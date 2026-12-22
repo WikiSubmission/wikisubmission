@@ -185,4 +185,5 @@ export { Toast, useToast } from "./toast.tsx";
 export { Tooltip } from "./tooltip.tsx";
 export { TrendLine } from "./trend-line.tsx";
 export { TypingIndicator } from "./typing.tsx";
+export { Unfold } from "./unfold.tsx";
 export { Beat, Waveform } from "./waveform.tsx";

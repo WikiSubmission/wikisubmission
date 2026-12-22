@@ -9,6 +9,8 @@ export interface PickTileProps {
   /** What it is known by, filling the tile: an `Artwork`, a `Geometry`, a portrait. */
   picture: ReactNode;
   selected: boolean;
+  /** What stands until another is picked: chosen, it leaves the rest as they are. */
+  standing?: boolean;
   onSelect: () => void;
 }
 
@@ -17,20 +19,22 @@ const TILE = "pick-tile group flex w-figure-pick shrink-0 flex-col items-center 
 /**
  * One of a set chosen by its picture, in place of a menu of names: a sound by its drawing, an
  * artist by their portrait. The chosen one rounds into a circle where it stands and the rest step
- * back, so the row neither moves nor grows. It stands in `PickTiles`.
+ * back, so the row neither moves nor grows. Under the pointer a tile swells, lights and starts to
+ * round toward the circle it would become. It stands in `PickTiles`.
  */
-export function PickTile({ label, picture, selected, onSelect }: PickTileProps) {
+export function PickTile({ label, picture, selected, standing = false, onSelect }: PickTileProps) {
   return (
     <button
       type="button"
       aria-pressed={selected}
+      data-standing={standing || undefined}
       onClick={onSelect}
       className={cn(TILE, "rounded-card", focusRing)}
     >
       <span className="pick-tile-picture relative isolate size-figure-pick overflow-hidden text-accent-ink">
         {picture}
       </span>
-      <span className="text-caption w-full text-center font-medium text-ink-2 group-aria-pressed:text-ink-1">
+      <span className="text-caption w-full text-center font-medium text-ink-2 transition-colors duration-fast group-hover:text-ink-1 group-aria-pressed:text-ink-1">
         {label}
       </span>
     </button>
@@ -42,14 +46,14 @@ export function PickAdd({
   label,
   selected = false,
   onSelect,
-}: Omit<PickTileProps, "picture" | "selected"> & { selected?: boolean }) {
+}: Omit<PickTileProps, "picture" | "selected" | "standing"> & { selected?: boolean }) {
   return (
     <PickTile
       label={label}
       selected={selected}
       onSelect={onSelect}
       picture={
-        <span className="flex size-full items-center justify-center bg-fill text-ink-2">
+        <span className="flex size-full items-center justify-center bg-fill text-ink-2 transition-colors duration-fast group-hover:text-ink-1">
           <PlusGlyph aria-hidden />
         </span>
       }

@@ -226,6 +226,11 @@ export interface MediaTileProps {
   href?: string;
   /** The track in the player: its title in the accent. */
   live?: boolean;
+  /**
+   * One control over the artwork's top trailing corner, a glass GlyphButton: there under the pointer
+   * or with the focus, and always on a touch screen. It is pressed apart from the tile.
+   */
+  action?: ReactNode;
   className?: string;
 }
 
@@ -241,6 +246,7 @@ export function MediaTile({
   onClick,
   href,
   live = false,
+  action,
   className,
 }: MediaTileProps) {
   const inner = (
@@ -255,7 +261,7 @@ export function MediaTile({
     </>
   );
   const cls = cn("swell flex w-full flex-col gap-sm rounded-card text-start", focusRing, className);
-  return href ? (
+  const tile = href ? (
     <LinkElement href={href} className={cls}>
       {inner}
     </LinkElement>
@@ -263,6 +269,14 @@ export function MediaTile({
     <button type="button" onClick={onClick} className={cls}>
       {inner}
     </button>
+  );
+  return action ? (
+    <div className="group relative">
+      {tile}
+      <span className="hover-reveal absolute end-xs top-xs flex">{action}</span>
+    </div>
+  ) : (
+    tile
   );
 }
 

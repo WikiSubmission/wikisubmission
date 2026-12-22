@@ -863,9 +863,11 @@
   @variant md {
     .shelf-row {
       --shelf-n: 4;
-      margin-inline: calc(-1 * var(--spacing-desk-margin));
-      padding-inline: var(--spacing-desk-margin);
-      scroll-padding-inline: var(--spacing-desk-margin);
+      /* What stands beside the column, a sidebar, leaves it less than the page's margin to run into. */
+      --lead: var(--shelf-lead, var(--spacing-desk-margin));
+      margin-inline: calc(-1 * var(--lead)) calc(-1 * var(--spacing-desk-margin));
+      padding-inline: var(--lead) var(--spacing-desk-margin);
+      scroll-padding-inline: var(--lead) var(--spacing-desk-margin);
     }
     .shelf-lg {
       --shelf-n: 3;
@@ -1005,6 +1007,15 @@
     color: var(--color-ink-3);
     opacity: 1;
   }
+  /* The line at a section's head has no box, so its words answer the pointer. */
+  .line-field > textarea::placeholder {
+    transition: color var(--duration-fast) var(--ease-standard);
+  }
+  @media (hover: hover) {
+    .line-field:hover > textarea::placeholder {
+      color: var(--color-ink-2);
+    }
+  }
   .growing-text-few {
     max-height: calc(5lh + 2 * var(--spacing-xs));
     overflow: hidden;
@@ -1054,16 +1065,67 @@
     display: grid;
     grid-template-columns: max-content minmax(0, 1fr);
     column-gap: var(--spacing-lg);
-    row-gap: var(--spacing-sm);
+    margin-block: calc(-1 * var(--setup-room));
     min-width: 0;
+    --setup-room: calc(var(--spacing-sm) / 2);
   }
+  @variant max-md {
+    .setup {
+      column-gap: var(--spacing-md);
+    }
+  }
+  /* The room between rows is each row's own, so one that folds away takes it along. */
   .setup-row {
     display: grid;
     grid-column: 1 / -1;
     grid-template-columns: subgrid;
     align-items: first baseline;
     align-content: center;
-    min-height: var(--spacing-hit-sm);
+    min-height: calc(var(--spacing-hit-sm) + 2 * var(--setup-room));
+    padding-block: var(--setup-room);
+  }
+  /* What opens in place (unfold.tsx): its height, the gap above it and its ink together. The inset
+     keeps the washes and rings of what it holds, which its edge would cut. */
+  .unfold {
+    --unfold-gap: 0rem;
+    display: grid;
+    grid-template-rows: 0fr;
+    min-width: 0;
+    margin-top: calc(-1 * var(--unfold-gap));
+    opacity: 0;
+    transition:
+      grid-template-rows var(--duration-settle) var(--ease-settle),
+      margin-top var(--duration-settle) var(--ease-settle),
+      opacity var(--duration-settle) var(--ease-settle);
+  }
+  .unfold[data-arrives] {
+    transition-duration: var(--duration-page);
+  }
+  .unfold[data-open] {
+    grid-template-rows: 1fr;
+    margin-top: 0;
+    opacity: 1;
+  }
+  .unfold > div {
+    min-width: 0;
+    min-height: 0;
+    margin: calc(-1 * var(--spacing-xs));
+    padding: var(--spacing-xs);
+    overflow: hidden;
+  }
+  .setup > .unfold,
+  .setup > .unfold > div {
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+  }
+  .setup > .unfold > div {
+    display: grid;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .unfold,
+    .unfold[data-arrives] {
+      transition: none;
+    }
   }
   /* The steps of something being made (stages.tsx). Its pace stands still under Reduce Motion. */
   .stages {
@@ -1182,13 +1244,45 @@
     border-radius: var(--radius-card);
     transition:
       border-radius var(--duration-settle) var(--ease-settle),
-      scale var(--duration-settle) var(--ease-settle);
+      scale var(--duration-spring-release) var(--ease-spring-release);
+  }
+  /* The light a pointer brings, over the picture. */
+  .pick-tile-picture::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background-image: radial-gradient(
+      var(--press-light-size, 5rem) circle at var(--press-x, 50%) var(--press-y, 50%),
+      color-mix(in srgb, var(--color-glass-light) calc(var(--press-light) * 100%), transparent),
+      transparent
+    );
+    transition: --press-light var(--duration-spring-release) var(--ease-spring-release);
+  }
+  /* Pointed at, a tile starts toward the circle it becomes when it is chosen. */
+  @media (hover: hover) {
+    .pick-tile:hover .pick-tile-picture::after {
+      --press-light: 0.35;
+    }
+    .pick-tile:hover .pick-tile-picture {
+      border-radius: calc((var(--radius-card) + var(--spacing-figure-pick) / 2) / 2);
+      scale: 1.04;
+    }
   }
   .pick-tile[aria-pressed="true"] .pick-tile-picture {
     border-radius: calc(var(--spacing-figure-pick) / 2);
     scale: 1.04;
   }
-  .pick-tiles:has([aria-pressed="true"])
+  .pick-tile:active .pick-tile-picture {
+    scale: 1.07;
+    transition:
+      border-radius var(--duration-settle) var(--ease-settle),
+      scale var(--duration-spring-press) var(--ease-spring-press);
+  }
+  .pick-tile:active .pick-tile-picture::after {
+    --press-light: 0.5;
+  }
+  .pick-tiles:has([aria-pressed="true"]:not([data-standing]))
     .pick-tile[aria-pressed="false"]:not(:hover, :focus-visible) {
     opacity: 0.55;
   }
@@ -1287,8 +1381,12 @@
   }
   @media (prefers-reduced-motion: reduce) {
     .pick-tile,
-    .pick-tile-picture {
+    .pick-tile-picture,
+    .pick-tile:active .pick-tile-picture {
       transition: none;
+    }
+    .pick-tile[aria-pressed] .pick-tile-picture {
+      scale: none;
     }
   }
   @keyframes ws-making {
@@ -1571,32 +1669,6 @@
     20% {
       opacity: 1;
       transform: translateY(calc(var(--spacing-xs) / -2));
-    }
-  }
-  /*
-   * Something that arrives after the page around it (a search's overview): it opens from no height
-   * to its own and fades in, so what is beneath moves down smoothly rather than jumping. Its one
-   * child clips while it opens. Reduce Motion shows it at once.
-   */
-  .unfold {
-    display: grid;
-    grid-template-rows: 0fr;
-    opacity: 0;
-    transition:
-      grid-template-rows var(--duration-page) var(--ease-settle),
-      opacity var(--duration-page) var(--ease-settle);
-  }
-  .unfold[data-open="true"] {
-    grid-template-rows: 1fr;
-    opacity: 1;
-  }
-  .unfold > * {
-    min-height: 0;
-    overflow: hidden;
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .unfold {
-      transition: none;
     }
   }
   /* The first lines of a longer text, fading out where they stop. */
@@ -2589,6 +2661,15 @@
   .dashboard-body {
     grid-area: 3 / 2;
     padding-block: var(--spacing-lg) var(--spacing-section-md);
+    @variant md {
+      --shelf-lead: var(--spacing-xs);
+    }
+    /* A record's trail stands close under the bar on a phone; its row brings room of its own. */
+    @variant max-md {
+      &:has(> .dashboard-trail) {
+        padding-top: var(--spacing-xs);
+      }
+    }
   }
 }
 @layer utilities {

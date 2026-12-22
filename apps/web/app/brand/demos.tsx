@@ -64,6 +64,7 @@ import {
   TextArea,
   TextButton,
   ThinkingStar,
+  Unfold,
   useToast,
   VStack,
   Waveform,
@@ -693,13 +694,15 @@ export function SetupDemo() {
         ]}
         onChange={setVoice}
       />
-      <SetupText
-        label="Words"
-        lines
-        value={words}
-        onChange={setWords}
-        placeholder="Written for you, or type exactly what to sing"
-      />
+      <Unfold open={voice === "sung"}>
+        <SetupText
+          label="Words"
+          lines
+          value={words}
+          onChange={setWords}
+          placeholder="Written for you, or type exactly what to sing"
+        />
+      </Unfold>
     </Setup>
   );
 }

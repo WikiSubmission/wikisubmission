@@ -13,7 +13,7 @@ import { Segmented, SegmentedItem } from "./segmented.tsx";
  */
 export function Setup({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <fieldset className="setup enter">
+    <fieldset className="setup">
       <legend className="sr-only">{label}</legend>
       {children}
     </fieldset>
@@ -52,6 +52,8 @@ export function SetupChoice<T extends string | number>({
             key={o.value}
             as="button"
             selected={o.value === value}
+            // Five short choices stand whole beside their label on the narrowest phone.
+            className="max-md:min-w-0"
             onClick={() => onChange(o.value)}
           >
             {o.label}

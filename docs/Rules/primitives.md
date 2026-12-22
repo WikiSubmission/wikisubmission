@@ -214,7 +214,8 @@ The words are SwiftUI's wherever SwiftUI has one.
   reduced motion.
 - **Shelf** is one row of cards that scrolls sideways, freely: on a phone it runs to the
   screen's edges with the next card peeking in; on a desk a round glass glyph sits at each end with
-  more past it. A card passes the screen's edge on a straight cut, never a rounded one, with room
+  more past it. A card passes the screen's edge on a straight cut, never a rounded one, and stops short of a sidebar beside its
+  column (`--shelf-lead`), with room
   above and below for focus rings. `extraLarge` holds two wide cards whose title sits on one line, `large` fewer,
   larger cards and the regular row more, smaller ones, so rows of different kinds differ in shape
   without a label. `fit` keeps each card at its own width, close together from the column's
@@ -372,6 +373,8 @@ What plays a catalog (music) is drawn from one set, as Apple Music draws it
 - **TrackRow** is a track in a `List`: artwork, title on one line, who it is by, length. The row is one press
   (play); a control of its own stands after it, apart. The live track takes the accent's wash.
 - **MediaTile** is a track on a `Shelf`: artwork at the tile's width, its words beneath, no card.
+  `action` is one glass GlyphButton over the artwork's top trailing corner, under the pointer or the
+  focus and always on a touch screen, pressed apart from the tile.
 - **PlayButton** is play or pause in the tinted glass: the one control that leads a player. It is
   `regular` or `large` (the full player's) and has no `small`, since the control that leads is
   never the smallest on its bar (2026-10-17). `variant` is `accent`, the default; `ink` on a page
@@ -439,7 +442,8 @@ The dashboard's frame for it is `apps/web/app/dashboard/_frame/flow/`
   is a card that opens a section and makes a thing, with `children` for what it can be said with, a
   `note` of what was heard so far and an `accessory` for the other way in. `placement="foot"` floats
   over the page and changes it, or asks for the word that was pressed; `about` names the part it
-  speaks of and `whenEmpty` what sending nothing does. Enter sends, Shift Enter starts a line,
+  speaks of and `whenEmpty` what sending nothing does. `name` stands over the field at the head
+  (Prompt), so what is typed is still told from the rows of the Setup beneath. Enter sends, Shift Enter starts a line,
   Escape lets go. A page shows one Line; words that must be exact stand in its Setup.
 - **Setup** is what a thing will be made with, seen and settled before it is made: rows that are a
   **SetupChoice** (a few answers, all in sight, the standing one chosen) or a **SetupText** (words
@@ -457,7 +461,14 @@ The dashboard's frame for it is `apps/web/app/dashboard/_frame/flow/`
   puts it back.
 - **PickTile** is one of a set chosen by its picture, in place of a menu of names, in a row that is
   **PickTiles**, with **PickAdd** last. The chosen one rounds into a circle where it stands and the
-  rest step back, so nothing moves. Choices without pictures are Chips.
+  rest step back, so nothing moves. Under the pointer a tile swells, lights where the pointer is and
+  starts to round toward that circle. One that is `standing`, chosen until another is, leaves the
+  rest as they are. Choices without pictures are Chips.
+- **Unfold** is what opens in place and closes again, with what is beneath making way at the same
+  pace: the Setup under a Line, a row only one answer needs, a word's choices, a search's overview
+  as it `arrives`. Its children are given while it is closed too, so they are seen folding away.
+  `spacing` is that of the stack it stands in. Anything that would push a page down in one frame
+  goes in it.
 - **Waveform** is a recording drawn as it sounds, where the recording is the work being judged; a
   player's own is Scrubber. `parts` are named beneath and pointed at by a press; `making` is
   a sketch with a light passing over it.

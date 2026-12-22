@@ -110,7 +110,8 @@ Use the [review checklist](#screen-review) on the finished screen. The
   something (`.swell`, `motion.press.card-hover` and `card-press`; 2026-12-16, at the owner's
   request): CSS on the same springs, by less, since a card is larger, lit under the pointer as a
   control is. A card that only holds words stays still, but for a verse's, whose glass moves behind
-  words that hold still. A bare control in the reader's bar takes its glass under the pointer. It is the one movement a hover makes. Filters
+  words that hold still. A bare control in the reader's bar takes its glass under the pointer. A `PickTile` swells a little more, being small, and starts to round toward
+  the circle it becomes when chosen (2026-12-22). Those are the only movements a hover makes. Filters
   are the same glass as the pills beside them at rest, prominent glass when selected; the fill and
   its ink change in the same frame. Violet stays with actions and
   live reader states. Press feedback is liquid glass: the control grows and lights from within
@@ -129,7 +130,7 @@ Use the [review checklist](#screen-review) on the finished screen. The
   Generated paintings are a separate set: a card backdrop sits behind a tile's words, and a
   section graphic may stand as a framed picture between two sections of a room (not a document),
   at the card radius and with no words over it. See `docs/Rules/artwork.md`.
-- Forbidden: drop shadows (but the light lift of floating glass and of cards, below), decorative accent, hover movement (but the swell of drawn glass and of a card that opens something), restyled system chrome, exclamation
+- Forbidden: drop shadows (but the light lift of floating glass and of cards, below), decorative accent, hover movement (but the swell of drawn glass, of a card that opens something and of a `PickTile`), restyled system chrome, exclamation
   marks, decorative backdrops beyond the one opening backdrop above, ghost or translucent-over-page surfaces (a card's frost is the one, and reads as a pane, never a ghost), faint text, a control
   that is not a capsule (controls are capsules since 2026-09-13), and eyebrow-style components
   of any kind: no small label, mono line, or overline above a title or a group. Headings carry
@@ -396,6 +397,8 @@ same change.
 
 - A control beside a field is the field's height (`size="large"` beside an `Input`). A pill beside
   a row's title is the small pill, never taller than the title's line.
+- What opens or closes in place does it in an `Unfold`, so nothing beneath it jumps, and every
+  picture that is pressed answers the pointer.
 - Buttons in one row are one height, the one that leads included: all of them `Button`, never one
   drawn by hand beside it. A way to another page among them is a `ChipLink`, not a text link.
 - Buttons that act on one section sit `xs` apart. Cards stacked in one shelf column sit `sm`
@@ -409,6 +412,8 @@ same change.
   small pencil after its last word, on the corner of a picture. A word that leads somewhere
   carries a chevron instead (`InPlaceText`, `Statement`, `FlowPicture`).
 - The way back is a trail, Music and then the name (`BarTrail`), never a chevron alone.
+- What scrolls sideways beside a sidebar stops at its own column, never over the sidebar.
+- On a phone the trail over a record stands close under the bar; its row already brings room.
 - A section's header never drops out between two of its pages: it folds away and back.
 - A button is as wide as its label. In a column it never stretches across the page (`w-fit`).
 - Links in a row or a panel wrap as one compact run with each chevron against its name. Never
@@ -416,6 +421,8 @@ same change.
 
 **Say a thing once**
 
+- Two fields that could hold the same answer say which leads and which follows: each named in sight
+  after something is typed, and the one that follows says where it comes from while it is empty.
 - Do not repeat what the bar, the header or the title already says: a count line under a title
   that names the place, a date beside a pill under a dated heading, a label over chips that say
   what they are, a sentence that restates the title.

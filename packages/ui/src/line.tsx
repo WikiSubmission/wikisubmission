@@ -19,6 +19,11 @@ export interface LineProps {
   placement?: "head" | "foot";
   /** What the line is for, read aloud as the field's name. */
   label: string;
+  /**
+   * At the head, its name over the field, seen after something is typed too: "Prompt", so it is told
+   * from the rows of the `Setup` beneath it.
+   */
+  name?: string;
   /** Shown while it is empty: an example of what to say, or the question being asked. */
   placeholder: string;
   value: string;
@@ -59,6 +64,7 @@ export interface LineProps {
 export function Line({
   placement = "head",
   label,
+  name,
   placeholder,
   value,
   onChange,
@@ -109,7 +115,7 @@ export function Line({
       value={value}
       onChange={onChange}
       rows={foot ? "few" : "all"}
-      className={cn("flex-1", foot ? "text-body py-xs" : "text-statement text-ink-1")}
+      className={cn("flex-1", foot ? "text-body py-xs" : "line-field text-statement text-ink-1")}
       onKeyDown={(e) => {
         if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
           e.preventDefault();
@@ -148,7 +154,16 @@ export function Line({
         </div>
       ) : (
         <>
-          {field}
+          {name ? (
+            <div className="flex min-w-0 flex-col gap-xs">
+              <span aria-hidden className="text-subhead text-ink-3">
+                {name}
+              </span>
+              {field}
+            </div>
+          ) : (
+            field
+          )}
           {children}
           <div className="flex min-w-0 flex-wrap items-center justify-end gap-sm">
             <div

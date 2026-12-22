@@ -14,6 +14,7 @@ import {
   type Score,
   standingOf,
   TAKES_BUCKET,
+  voiceAt,
   wordsOf,
 } from "./music";
 
@@ -256,25 +257,44 @@ export async function genreLines() {
 }
 export type GenreLine = Awaited<ReturnType<typeof genreLines>>[number];
 
+/** A sound's samples, by name, without its voices heard alone. */
+const samplesOf = <T extends { added: boolean; voice: string }>(all: readonly T[]) =>
+  namedSamples(all.filter((s) => !s.voice));
+/** The latest each voice was heard singing, all of them the newest first; one worded anew is not heard yet. */
+const sungOf = <T extends { voice: string }>(voices: readonly string[], all: readonly T[]) =>
+  voices.map((v) => all.find((s) => s.voice === v));
+/** What plays of a recording kept, null where there is none or it has no address. */
+const heardAt = (
+  src: Map<string | null, string>,
+  of: { id: string; audio_path: string } | undefined,
+) => {
+  const from = of && src.get(of.audio_path);
+  return { plays: from ? { id: of.id, src: from } : null };
+};
+
 /**
  * The sounds by name, for a track to be played in, with the voices and the kept samples its tracks
- * take turns with; each is heard by the newest it kept, or its latest.
+ * take turns with; each sound is heard by the newest it kept, or its latest, and each voice by the latest it
+ * was heard singing.
  */
 export async function soundLines() {
   const db = await authClient();
   const { data, error } = await db
     .from("music_sounds")
     .select(
-      "id, name, pattern, tone, voices, jobs:music_jobs(status), samples:music_samples(id, added, audio_path, kept, let_go)",
+      "id, name, pattern, tone, voices, jobs:music_jobs(status), samples:music_samples(id, added, audio_path, kept, let_go, voice)",
     )
     .order("name")
     .order("created_at", { referencedTable: "music_samples", ascending: false });
   if (error) throw error;
-  const samples = data.map((s) => namedSamples(s.samples).filter((k) => !k.let_go));
+  const samples = data.map((s) => samplesOf(s.samples).filter((k) => !k.let_go));
+  const sung = data.map((s) => sungOf(s.voices, s.samples));
   const heard = samples.map((all) => all.find((k) => k.kept) ?? all[0]);
   const src = await played(db, [
     ...new Set(
-      [...heard, ...samples.flat().filter((k) => k.kept)].flatMap((k) => k?.audio_path ?? []),
+      [...heard, ...samples.flat().filter((k) => k.kept), ...sung.flat()].flatMap(
+        (k) => k?.audio_path ?? [],
+      ),
     ),
   ]);
   return data.map((s, i) => {
@@ -286,10 +306,14 @@ export async function soundLines() {
       drawing: drawingOf(s) as Drawing,
       drafting: s.jobs.some(isLive),
       preview: from ? { id: sample.id, src: from } : null,
-      voices: s.voices,
+      voices: s.voices.map((voice, at) => ({
+        voice,
+        name: voiceAt(voice, at),
+        ...heardAt(src, sung[i]?.[at]),
+      })),
       kept: (samples[i] ?? [])
         .filter((k) => k.kept)
-        .map((k) => ({ id: k.id, name: k.name, src: src.get(k.audio_path) ?? null })),
+        .map((k) => ({ id: k.id, name: k.name, ...heardAt(src, k) })),
     };
   });
 }
@@ -300,7 +324,7 @@ export async function soundRecord(id: string) {
   const { data, error } = await db
     .from("music_sounds")
     .select(
-      "*, jobs:music_jobs(kind, status, note, detail, created_at, started_at, finished_at), samples:music_samples(id, added, note, audio_path, song_id, seconds, peaks, kept, let_go)",
+      "*, jobs:music_jobs(kind, status, note, detail, created_at, started_at, finished_at), samples:music_samples(id, added, note, audio_path, song_id, seconds, peaks, kept, let_go, voice)",
     )
     .eq("id", id)
     .order("created_at", { referencedTable: "music_samples", ascending: false })
@@ -308,17 +332,23 @@ export async function soundRecord(id: string) {
   if (error) throw error;
   if (!data) return null;
   const { samples: all, ...sound } = data;
-  const samples = namedSamples(all).filter((s) => !s.let_go);
+  const samples = samplesOf(all).filter((s) => !s.let_go);
+  const sung = sungOf(sound.voices, all);
   const jobs = data.jobs as Array<Job & { note: string }>;
   const src = await played(
     db,
-    samples.map((s) => s.audio_path),
+    [...samples, ...sung].flatMap((s) => s?.audio_path ?? []),
   );
   return {
     ...sound,
     jobs,
     stalled: await stalled(db, jobs),
     drawing: drawingOf(sound) as Drawing,
+    sung: sound.voices.map((voice, at) => ({
+      voice,
+      name: voiceAt(voice, at),
+      ...heardAt(src, sung[at]),
+    })),
     samples: samples.map((s) => ({
       id: s.id,
       name: s.name,

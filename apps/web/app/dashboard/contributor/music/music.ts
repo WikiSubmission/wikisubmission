@@ -35,6 +35,8 @@ export const FRESH: Settings = {
 
 /** What a voice is called: "Low baritone" of "Low baritone: weathered, close"; null where it has no name. */
 export const voiceName = (voice: string) => /^([^:]{1,30}):/u.exec(voice)?.[1]?.trim() || null;
+/** The same among its sound's others, where one without a name goes by its place. */
+export const voiceAt = (voice: string, index: number) => voiceName(voice) ?? `Voice ${index + 1}`;
 
 /** Samples, the newest first, each with a name that stays its own whatever is let go. */
 export function namedSamples<T extends { added: boolean }>(
@@ -220,11 +222,11 @@ export function makingOf(jobs: readonly Job[], month: Month): string | null {
   const live = jobs.filter((j) => isLive(j) && j.kind !== "cover");
   const first = live.find((j) => j.status === "running") ?? live.at(-1);
   if (!first) return null;
-  const recording = ["take", "mend", "sample", "hear"].includes(first.kind);
+  const played = ["take", "mend", "sample", "voice", "hear"].includes(first.kind);
   // Writing past the month's limit is kept, not refused, and starts with the next month.
-  if (first.status === "queued" && !recording && month.used.dollars >= month.dollars)
+  if (first.status === "queued" && !played && month.used.dollars >= month.dollars)
     return "Waits for next month";
-  const act = first.kind === "hear" ? "heard" : recording ? "recorded" : "written";
+  const act = first.kind === "hear" ? "heard" : played ? "made" : "written";
   return first.status === "running" ? `Being ${act}` : `Waiting to be ${act}`;
 }
 
@@ -283,7 +285,7 @@ export function stagesOf(jobs: readonly Job[]): {
   const ofSound = ["hear", "sound", "sample"].includes(first.kind);
   const stages =
     first.kind === "mend"
-      ? [step("mend", "Recording")]
+      ? [step("mend", "Part")]
       : ofSound
         ? [
             ...(has("hear") ? [step("hear", "Listening")] : []),
@@ -293,16 +295,16 @@ export function stagesOf(jobs: readonly Job[]): {
         : [
             ...(has("read") ? [step("read", "Idea")] : []),
             ...(has("read") || has("score") ? [step("score", "Music")] : []),
-            step("take", "Recording"),
+            step("take", "Takes"),
           ];
   const titles: Record<string, string> = {
     read: "Reading your idea",
     score: "Writing the music",
-    mend: "Recording that part again",
+    mend: "Making that part again",
     hear: "Listening to your recording",
     sound: "Writing the sound",
-    sample: beside.length > 1 ? `Recording ${beside.length} samples` : "Recording a sample",
-    take: beside.length > 1 ? `Recording ${beside.length} takes` : "Recording the take",
+    sample: beside.length > 1 ? `Making ${beside.length} samples` : "Making a sample",
+    take: beside.length > 1 ? `Making ${beside.length} takes` : "Making the take",
   };
   const running = first.status === "running";
   return {

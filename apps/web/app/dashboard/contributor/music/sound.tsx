@@ -7,8 +7,11 @@ import {
   Chip,
   HStack,
   otherGeometry,
+  PauseGlyph,
+  PlayGlyph,
   ShuffleGlyph,
   Text,
+  VStack,
   Waveform,
 } from "@ws/ui";
 import { useOptimistic, useRef, useState, useTransition } from "react";
@@ -24,11 +27,13 @@ import {
   type FlowWord,
   Making,
   useFlow,
+  useRecording,
 } from "../../_frame/flow";
 import { RemoveRecord } from "../../_frame/remove-record";
 import {
   bringSample,
   draftSound,
+  hearVoice,
   judgeSample,
   moreSamples,
   removeSound,
@@ -69,7 +74,7 @@ export function SoundPage({ sound, tracks, month }: SoundProps) {
   const line = {
     label: "What to change in the sound",
     placeholder: "Say what to change",
-    whenEmpty: !drafted ? undefined : sound.samples.length ? "More samples" : "Record samples",
+    whenEmpty: !drafted ? undefined : sound.samples.length ? "More samples" : "Make samples",
     send: (note: string) => (note || !drafted ? draftSound(sound.id, note) : moreSamples(sound.id)),
   };
   return (
@@ -131,7 +136,9 @@ export function SoundPage({ sound, tracks, month }: SoundProps) {
           value={sound.voices.join("\n")}
           save={set("voices")}
           placeholder="Voices its tracks take turns with, a line each, such as Low baritone: weathered, close"
-        />
+        >
+          <Voices sound={sound} />
+        </FlowText>
         <FlowText
           title="How its covers look"
           value={sound.look}
@@ -182,9 +189,11 @@ function Samples({ sound, month }: Omit<SoundProps, "tracks">) {
   const { editable, run } = useFlow();
   const kept = sound.samples.filter((s) => s.kept);
   const samples = [...sound.samples.filter((s) => !s.kept), ...kept];
-  const making = makingOf(sound.jobs, month);
-  const stages = stagesOf(sound.jobs);
-  const failed = making ? null : (failedOf(sound.jobs) as SoundRecord["jobs"][number] | null);
+  // A voice says how it goes beside its own name.
+  const jobs = sound.jobs.filter((j) => j.kind !== "voice");
+  const making = makingOf(jobs, month);
+  const stages = stagesOf(jobs);
+  const failed = making ? null : (failedOf(jobs) as SoundRecord["jobs"][number] | null);
   const verdict = (id: string, said: "kept" | "gone") => {
     const was = kept.some((s) => s.id === id) ? "kept" : "open";
     void run(judgeSample(id, said), said === "kept" ? "Kept" : "Let go", () =>
@@ -200,7 +209,7 @@ function Samples({ sound, month }: Omit<SoundProps, "tracks">) {
           note={
             sound.stalled
               ? "Nothing has started: the studio may not be running."
-              : sound.jobs.find(isLive)?.note
+              : jobs.find(isLive)?.note
           }
           since={stages.since}
           stages={stages.stages}
@@ -253,6 +262,59 @@ function Samples({ sound, month }: Omit<SoundProps, "tracks">) {
       })}
       {editable ? <BringRecording sound={sound.id} /> : null}
     </FlowPart>
+  );
+}
+
+/** Each voice, sung by the model in the same few words once it is asked for, so they can be told apart. */
+function Voices({ sound }: { sound: SoundRecord }) {
+  const { editable } = useFlow();
+  // A sound not written yet has nothing for a voice to sing over.
+  if (!sound.wanted.length || !(editable || sound.sung.some((v) => v.plays))) return null;
+  return (
+    <VStack spacing="xs" width="reading">
+      {sound.sung.map((v) => (
+        <Voice key={v.voice} sound={sound} voice={v} />
+      ))}
+    </VStack>
+  );
+}
+
+function Voice({ sound, voice }: { sound: SoundRecord; voice: SoundRecord["sung"][number] }) {
+  const { editable, run } = useFlow();
+  const { on, toggle } = useRecording(voice.plays);
+  const jobs = sound.jobs.filter((j) => j.kind === "voice" && j.note === voice.voice);
+  const live = jobs.find(isLive);
+  const failed = failedOf(jobs);
+  return (
+    <HStack spacing="sm" className="min-h-hit">
+      <div className="min-w-0 flex-1">
+        <Text>{voice.name}</Text>
+        {failed ? (
+          <Text font="subhead" color="danger">
+            {failed.detail || "It was not made."}
+          </Text>
+        ) : null}
+      </div>
+      {live ? (
+        <Text font="subhead" color="tertiary">
+          {isRunning(live)
+            ? "Being sung"
+            : sound.stalled
+              ? "The studio may not be running"
+              : "Waiting to be sung"}
+        </Text>
+      ) : null}
+      {voice.plays ? (
+        <Chip icon={on ? <PauseGlyph /> : <PlayGlyph />} onClick={toggle}>
+          {on ? "Pause" : "Play"}
+        </Chip>
+      ) : null}
+      {editable && !live ? (
+        <Chip onClick={() => void run(hearVoice(sound.id, voice.voice))}>
+          {failed ? "Try again" : voice.plays ? "Sing again" : "Hear it"}
+        </Chip>
+      ) : null}
+    </HStack>
   );
 }
 

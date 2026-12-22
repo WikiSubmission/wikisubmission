@@ -363,12 +363,15 @@ export function FlowText({
   save,
   placeholder,
   font = "body",
+  children,
 }: {
   title: string;
   value: string;
   save: (value: string) => Save;
   placeholder?: string;
   font?: "body" | "reading";
+  /** What follows from the words, beneath them. */
+  children?: ReactNode;
 }) {
   const { editable, say } = useFlow();
   if (!editable && !value) return null;
@@ -392,6 +395,7 @@ export function FlowText({
           }
         />
       </VStack>
+      {children}
     </FlowPart>
   );
 }

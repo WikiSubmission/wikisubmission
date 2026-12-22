@@ -22,6 +22,7 @@ import {
   standingOf,
   stylesIn,
   tempoIn,
+  voiceAt,
   voiceName,
   wordsOf,
 } from "./music.ts";
@@ -83,11 +84,7 @@ test("the steps of what is being made follow from one job to the next", () => {
   assert.equal(stagesOf([at("cover", "running", "1"), at("take", "done", "1", "2")]), null);
   const read = at("read", "done", "1", "2");
   const score = at("score", "done", "2", "3");
-  assert.deepEqual(states([at("read", "running", "1")]), [
-    "Idea now",
-    "Music next",
-    "Recording next",
-  ]);
+  assert.deepEqual(states([at("read", "running", "1")]), ["Idea now", "Music next", "Takes next"]);
   const takes = stagesOf([
     at("take", "running", "3"),
     at("take", "done", "3", "4"),
@@ -95,14 +92,14 @@ test("the steps of what is being made follow from one job to the next", () => {
     score,
     at("score", "done", "0", "0"),
   ]);
-  assert.equal(takes?.title, "Recording 2 takes");
+  assert.equal(takes?.title, "Making 2 takes");
   assert.equal(takes?.since, "1s");
   assert.deepEqual(
     takes?.stages.map((s) => s.state),
     ["done", "done", "now"],
   );
   // Another take of the score there is.
-  assert.deepEqual(states([read, score, at("take", "running", "9")]), ["Recording now"]);
+  assert.deepEqual(states([read, score, at("take", "running", "9")]), ["Takes now"]);
   const waits = stagesOf([at("score", "queued", "9"), read, score]);
   assert.deepEqual([waits?.title, waits?.since], [null, null]);
   assert.deepEqual(
@@ -128,12 +125,9 @@ test("what is being made is said, a cover aside, and what the month holds back",
   assert.equal(makingOf([job("cover", "running")], month()), null);
   assert.equal(makingOf([job("read", "running")], month()), "Being written");
   assert.equal(makingOf([job("read", "queued")], month()), "Waiting to be written");
-  assert.equal(makingOf([job("take", "queued")], month()), "Waiting to be recorded");
-  assert.equal(
-    makingOf([job("take", "queued"), job("take", "running")], month()),
-    "Being recorded",
-  );
-  assert.equal(makingOf([job("take", "queued")], month({ dollars: 20 })), "Waiting to be recorded");
+  assert.equal(makingOf([job("take", "queued")], month()), "Waiting to be made");
+  assert.equal(makingOf([job("take", "queued"), job("take", "running")], month()), "Being made");
+  assert.equal(makingOf([job("take", "queued")], month({ dollars: 20 })), "Waiting to be made");
   assert.equal(makingOf([job("score", "queued")], month({ dollars: 20 })), "Waits for next month");
 });
 
@@ -221,7 +215,7 @@ test("a sound's training says its steps, and what is asked of it is read a line 
   const sound = { kind: "sound", status: "done", created_at: "a", finished_at: at };
   const sample = { kind: "sample", status: "running", created_at: at, started_at: at };
   const steps = stagesOf([sample, { ...sample }, sound]);
-  assert.equal(steps?.title, "Recording 2 samples");
+  assert.equal(steps?.title, "Making 2 samples");
   assert.deepEqual(
     steps?.stages.map((s) => `${s.label} ${s.state}`),
     ["Sound done", "Samples now"],
@@ -247,4 +241,5 @@ test("a sample keeps its name when another is let go, and a voice is called by i
   );
   assert.equal(voiceName("Low baritone: weathered, close"), "Low baritone");
   assert.equal(voiceName("a warm voice, close"), null);
+  assert.equal(voiceAt("a warm voice, close", 1), "Voice 2");
 });

@@ -44,6 +44,7 @@ const REFUSALS: ReadonlyArray<Refusal> = [
   ["music_sounds_name", "There is a sound by that name."],
   ["a sound with tracks stays", "It has tracks, so it stays."],
   ["no copy of this sample", "ElevenLabs has no copy of this sample, so it cannot be kept."],
+  ["one of its sound's", "That voice is no longer in the sound."],
   ["follows a kept sample", "That sample is no longer kept. Pick another."],
   ["says what is heard in it first", "Say what to change, so it is written first."],
   ["passage_from_fkey", "There is no such verse."],
@@ -614,6 +615,17 @@ export async function moreSamples(id: string): Promise<Why> {
   await gate();
   if (!isUuid(id)) return NOT_SAVED_SHORT;
   const { error } = await (await authClient()).rpc("request_music_sample", { p_sound: id });
+  return ended(error);
+}
+
+/** One of a sound's voices sung in it by the model, to be heard before a track is made with it. */
+export async function hearVoice(id: string, voice: string): Promise<Why> {
+  await gate();
+  if (!isUuid(id) || typeof voice !== "string") return NOT_SAVED_SHORT;
+  const { error } = await (await authClient()).rpc("request_music_voice", {
+    p_sound: id,
+    p_voice: voice,
+  });
   return ended(error);
 }
 

@@ -233,7 +233,8 @@ The pages are One flow's (`docs/Features/dashboard.md`), for contributors with t
   ours, at most ten minutes, which is kept, and the sound is written from what is heard in it. It must
   be music we own. Its cover is a drawing, and pressing it draws another at random. Beneath are its traits in words, which can be set by hand: how it sounds, what is
   always and never heard, who sings it, a line a voice ("Low baritone: weathered, close"), and how its
-  covers look.
+  covers look. Hear it, beside a voice, has the model sing two lines in it, the same for every voice; no
+  one's own voice is used. A voice worded anew is heard anew.
 - **An artist's** and **a genre's page** hold their name, their place among the others, their words
   and their tracks. A genre says how its music is written, and whether it is sung or from verses.
 
@@ -253,7 +254,7 @@ The `ai` service runs the queue (`music_jobs`) wherever `ELEVENLABS_API_KEY` is
 set; without the key a track says it waits, and after two minutes that the studio may not be running. The jobs: `read` fills in what the line left open,
 `score` writes a plan of sections, `take` records it with ElevenLabs and measures how loud it is,
 `mend` records one part again, `cover` paints one, `sound` drafts a sound's traits and asks for two
-samples, `sample` records one, and `hear` has ElevenLabs listen to a recording brought to a sound and
+samples, `sample` makes one, `voice` sings one of a sound's voices, and `hear` has ElevenLabs listen to a recording brought to a sound and
 asks for the draft. Two recordings at most are made at once. Music and covers have no limit of ours: ElevenLabs' plan is the
 ceiling, and its refusal is what the track's page says. What Claude writes for them is held to a
 month's dollars (`music_studio`, $20 unless an admin changes it), held as a job is claimed.
@@ -275,6 +276,12 @@ voice the sound's other tracks have used least; a person may pick either in the 
 are two. The track is conditioned on its sample at low strength, from its fullest half minute, and its
 score is told what the sound's other tracks are, so it takes another key, pace, lead and way in. It
 keeps its voice and sample when it is made again, unless they are changed or the sample is let go.
+
+A voice is heard in 20 seconds (`voicing` in `score.ts`): the same words for each, at the middle of the
+sound's tempo, over the sound's own styles, held to no sample and asked for in no key, so that only the
+voice differs. It is a row of `music_samples` that names its voice, is never kept, and no track or draft
+reads it. A singer picked in the settings plays it.
+
 A draft reads what was kept, let go, brought and asked to change (`learnedOf` in `runner.ts`). A sound
 with nothing kept holds its tracks by its words alone, and its tile plays its latest sample. This is
 not ElevenLabs' own training of a model (its Finetunes), which this does not use. A cover is drawn
@@ -330,7 +337,7 @@ site's search dock; the site map, whose Music link it makes live; the sitemaps a
 - 2026-12-22: A sound keeps several samples and has several voices, and its tracks take turns with
   them, at the owner's request: tracks under one sound came out near identical. Samples are each asked
   for in other words, a new score is told what the sound's other tracks are, and a track follows its
-  sample lightly, for the same reason.
+  sample lightly, for the same reason. A voice can be heard on its own before a track is sung in it.
 - 2026-12-22: At the owner's request, the sounds were cut from ten to four and each is trained by ear
   on samples that also preview it. Before, a sound was words alone, never heard, and held to
   nothing until a track in it was live.

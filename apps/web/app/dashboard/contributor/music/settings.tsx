@@ -22,7 +22,7 @@ import {
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useFlow, useRecording } from "../../_frame/flow";
 import { remake } from "./actions";
-import { FREESTYLE, lengthsWith, passageOf, type Settings, voiceName } from "./music";
+import { FREESTYLE, lengthsWith, passageOf, type Settings, voiceAt } from "./music";
 import type { Piece, SoundLine, Take, TrackRecord } from "./reads";
 
 /**
@@ -103,27 +103,37 @@ const VOCALS = [
 ] as const;
 const TAKES = [1, 2, 3, 4].map((n) => ({ value: n, label: String(n) }));
 
-/** A voice as one of several to choose from; one without a name goes by its place. */
-const voicesOf = (sound: SoundLine, standing: string) =>
-  [...new Set([...sound.voices, ...(standing ? [standing] : [])])].map((v, i) => ({
-    value: v,
-    label: voiceName(v) ?? `Voice ${i + 1}`,
-  }));
+interface Heard {
+  value: string;
+  label: string;
+  plays: { id: string; src: string } | null;
+}
 
-/** The kept samples a track may follow, each heard as it is picked. */
-function SampleChoice({
-  sound,
+/** The sound's voices to choose from, with the one a track has where the sound words it no longer. */
+const singersOf = (sound: SoundLine, standing: string): Heard[] => [
+  ...sound.voices.map((v) => ({ value: v.voice, label: v.name, plays: v.plays })),
+  ...(standing && !sound.voices.some((v) => v.voice === standing)
+    ? [{ value: standing, label: voiceAt(standing, sound.voices.length), plays: null }]
+    : []),
+];
+
+/** Which of a sound's several, each heard as it is picked where there is something to hear. */
+function HeardChoice({
+  label,
   value,
+  options,
   onChange,
 }: {
-  sound: SoundLine;
+  label: string;
+  /** None leaves it to turns. */
   value: string | null;
-  onChange: (sample: string | null) => void;
+  options: Heard[];
+  onChange: (value: string | null) => void;
 }) {
   const { stop } = useRecording(null);
   return (
-    <SetupRow label="Sample">
-      <SetupNames label="Sample">
+    <SetupRow label={label}>
+      <SetupNames label={label}>
         <Chip
           selected={value === null}
           onClick={() => {
@@ -133,12 +143,12 @@ function SampleChoice({
         >
           Varies
         </Chip>
-        {sound.kept.map((k) => (
-          <SampleChip
-            key={k.id}
-            sample={k}
-            selected={k.id === value}
-            onChange={() => onChange(k.id)}
+        {options.map((o) => (
+          <HeardChip
+            key={o.value}
+            option={o}
+            selected={o.value === value}
+            onChange={() => onChange(o.value)}
           />
         ))}
       </SetupNames>
@@ -146,26 +156,27 @@ function SampleChoice({
   );
 }
 
-function SampleChip({
-  sample: { id, name, src },
+function HeardChip({
+  option: { label, plays },
   selected,
   onChange,
 }: {
-  sample: SoundLine["kept"][number];
+  option: Heard;
   selected: boolean;
   onChange: () => void;
 }) {
-  const { on, toggle } = useRecording(src ? { id, src } : null);
+  const { on, toggle, stop } = useRecording(plays);
   return (
     <Chip
       selected={selected}
-      icon={src ? on ? <PauseGlyph /> : <PlayGlyph /> : undefined}
+      icon={plays ? on ? <PauseGlyph /> : <PlayGlyph /> : undefined}
       onClick={() => {
-        if (selected || !on) toggle();
+        if (!plays) stop();
+        else if (selected || !on) toggle();
         if (!selected) onChange();
       }}
     >
-      {name}
+      {label}
     </Chip>
   );
 }
@@ -215,20 +226,20 @@ export function MakeSettings({
       {/* One voice, or one sample, leaves nothing to choose. */}
       <Unfold open={mayBeSung && value.sung && (sound?.voices.length ?? 0) > 1}>
         {sound ? (
-          <SetupChoice
+          <HeardChoice
             label="Singer"
-            names
-            value={value.voice}
-            options={[{ value: "", label: "Varies" }, ...voicesOf(sound, value.voice)]}
-            onChange={(voice) => onChange({ voice })}
+            value={value.voice || null}
+            options={singersOf(sound, value.voice)}
+            onChange={(voice) => onChange({ voice: voice ?? "" })}
           />
         ) : null}
       </Unfold>
       <Unfold open={(sound?.kept.length ?? 0) > 1}>
         {sound ? (
-          <SampleChoice
-            sound={sound}
+          <HeardChoice
+            label="Sample"
             value={value.sample}
+            options={sound.kept.map((k) => ({ value: k.id, label: k.name, plays: k.plays }))}
             onChange={(sample) => onChange({ sample })}
           />
         ) : null}

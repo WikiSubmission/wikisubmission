@@ -332,7 +332,6 @@ function studioOf(jobs: MusicJob[], over: Partial<Studio> = {}) {
       Promise.resolve({
         sound,
         learned: ["Let go: brass"],
-        held: { song: "kept", start: 0, end: 30_000 },
       }),
     fetch: () => Promise.resolve(new Blob([new Uint8Array(4)])),
     piece: () =>
@@ -490,7 +489,7 @@ Deno.test("a sound is drafted from its inspiration, and a thin draft is refused"
   assertEquals([thin.status, thin.made], ["failed", undefined]);
 });
 
-Deno.test("a sample plays the sound alone for half a minute, held to the one kept", async () => {
+Deno.test("a sample plays the sound for half a minute, in a tune of its own", async () => {
   const { studio, files } = studioOf([]);
   const plans: unknown[] = [];
   const end = await runJob(studio, job("sample", { track_id: null, sound_id: "s" }), {
@@ -506,13 +505,15 @@ Deno.test("a sample plays the sound alone for half a minute, held to the one kep
   );
   const styles = chunks[0]?.positive_styles as string[];
   assert(styles.includes("low frame drums") && !styles.includes(""));
-  assert(JSON.stringify(chunks[0]?.conditioning_ref).includes('"song_id":"kept"'));
+  assertEquals(chunks[0]?.conditioning_ref, undefined);
   assertEquals([end.status, end.seconds, end.cost], ["done", 30, 0]);
   assertEquals((end.made as { styles: string[] }).styles, sound.wanted);
   assert([...files][0]?.startsWith("s/"));
-  // Two of them differ by the sound alone.
-  const other: Sound = { ...sound, wanted: ["brass"] };
-  assertEquals(sampleOf(sound), sampleOf(other));
+  // ElevenLabs answers one plan with one tune, so what is asked differs each time.
+  const drawn = (at: number) => sampleOf(sound, () => at);
+  assertEquals([drawn(0).tempo, drawn(0.999).tempo], [sound.tempo_low, sound.tempo_high]);
+  assert(drawn(0).key !== drawn(0.999).key);
+  assert(drawn(0).sections[1]?.sound[1] !== drawn(0.999).sections[1]?.sound[1]);
 });
 
 Deno.test("a recording brought is listened to, and goes when it is refused", async () => {

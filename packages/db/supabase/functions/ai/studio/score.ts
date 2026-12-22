@@ -195,32 +195,66 @@ export function referenceIn(song: string, seconds: number, peaks: number[]): Ref
   return { song, start, end: Math.min(ms, start + REFERENCE_MS) };
 }
 
+/** What a sample's melody may do, and how one may open: a sound is heard in more than one tune. */
+const MELODIES = [
+  "a melody that climbs slowly and falls back",
+  "a low, slow theme in long held notes",
+  "a short rhythmic figure, turned over and over",
+  "a call and its answer between two instruments",
+  "a winding, ornamented line over a held note",
+  "a wide leap, then small steps back down",
+  "a falling melody, each phrase lower than the last",
+  "a sparse melody with silence between its phrases",
+];
+const OPENINGS = [
+  ["the lead instrument alone, close and clear", "the rest arriving beneath it"],
+  ["the rhythm alone", "the melody entering over it"],
+  ["one held note and the room around it", "the instruments entering one by one"],
+  ["everything together from the first beat"],
+];
+const HOMES = [
+  "C",
+  "C sharp",
+  "D",
+  "E flat",
+  "E",
+  "F",
+  "F sharp",
+  "G",
+  "A flat",
+  "A",
+  "B flat",
+  "B",
+];
+
 /**
- * What a sample of a sound plays: half a minute that opens on what leads the sound and then has all
- * of it. Always this and nothing else, so that what differs between two samples is the sound. Its
- * length is what claim_music_job holds for one.
+ * What a sample of a sound plays: half a minute of it, in a tune of its own. ElevenLabs answers one
+ * plan with much the same piece each time, so every sample draws its melody, its opening, its home
+ * note and its tempo within the sound's; what stays the same is the sound. Its length is what
+ * claim_music_job holds for one.
  */
-export const sampleOf = (sound: Pick<Sound, "tempo_low" | "tempo_high">): Score => ({
-  idea: "",
-  key: "",
-  tempo: Math.round((sound.tempo_low + sound.tempo_high) / 2),
-  sections: [
-    {
-      name: "Opening",
-      seconds: 10,
-      sound: ["the lead instrument alone, close and clear", "the rest arriving beneath it"],
-      words: [],
-      verses: [],
-    },
-    {
-      name: "Theme",
-      seconds: 20,
-      sound: ["everything playing together", "one short memorable phrase, answered and repeated"],
-      words: [],
-      verses: [],
-    },
-  ],
-});
+export function sampleOf(
+  sound: Pick<Sound, "tempo_low" | "tempo_high">,
+  random: () => number = Math.random,
+): Score {
+  const one = <T>(of: readonly T[]) => of[Math.floor(random() * of.length)] as T;
+  const melody = one(MELODIES);
+  return {
+    idea: "",
+    key: `centered on ${one(HOMES)}`,
+    tempo: sound.tempo_low + Math.floor(random() * (sound.tempo_high - sound.tempo_low + 1)),
+    sections: [
+      { name: "Opening", seconds: 10, sound: [...one(OPENINGS), melody], words: [], verses: [] },
+      {
+        name: "Theme",
+        seconds: 20,
+        sound: ["everything playing together", melody],
+        words: [],
+        verses: [],
+      },
+    ],
+  };
+}
 
 /** The whole piece, its first section conditioned on the sound's kept sample, which carries through. */
 export function planOf(score: Score, sound: Sound, held: Reference | null = null): Plan {

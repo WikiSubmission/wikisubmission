@@ -230,7 +230,7 @@ The pages are One flow's (`docs/Features/dashboard.md`), for contributors with t
   over; both can be undone. Something said in the Line writes the sound again and records two more
   samples; nothing said records two more of it as it is. Add our own recording gives it a recording of
   ours, at most ten minutes, which is kept, and the sound is written from what is heard in it. It must
-  be music we own. Beneath are its traits in words, which can be set by hand: how it sounds, what is
+  be music we own. Its cover is a drawing, and pressing it draws another at random. Beneath are its traits in words, which can be set by hand: how it sounds, what is
   always and never heard, who sings it and how its covers look.
 - **An artist's** and **a genre's page** hold their name, their place among the others, their words
   and their tracks. A genre says how its music is written, and whether it is sung or from verses.
@@ -265,9 +265,11 @@ A piece with no sound is Freestyle (`FREESTYLE` in `score.ts`): its score is wri
 for word, over the genre's habits where they differ, with nothing wanted, refused or held to a model
 track, and what came of earlier takes is its own track's alone. Reading a line never picks a sound.
 
-A sample is always the same half minute (`sampleOf` in `score.ts`), its lead instrument and then all
-of it, so two samples differ by the sound alone; it is instrumental. The kept one is what every new
-track and sample in the sound is conditioned on, at medium strength, from its fullest half minute.
+A sample is half a minute of the sound in a tune of its own (`sampleOf` in `score.ts`): its melody,
+opening, home note and tempo are drawn at random, since ElevenLabs answers one plan with much the same
+piece each time. It is instrumental, and is not conditioned on the kept one, whose tune it would play
+again. The kept one is what every new track in the sound is conditioned on, at medium strength, from
+its fullest half minute.
 A draft reads what was kept, let go, brought and asked to change (`learnedOf` in `runner.ts`). A sound
 with nothing kept holds its tracks by its words alone, and its tile plays its latest sample. This is
 not ElevenLabs' own training of a model (its Finetunes), which this does not use. A cover is drawn
@@ -320,6 +322,8 @@ site's search dock; the site map, whose Music link it makes live; the sitemaps a
 
 ## Decisions
 
+- 2026-12-22: Samples each play a tune of their own and are not held to the kept one. All were asked
+  for with one plan, and those made after one was kept repeated its tune.
 - 2026-12-22: At the owner's request, the sounds were cut from ten to four and each is trained by ear
   on samples that also preview it. Before, a sound was words alone, never heard, and held to
   nothing until a track in it was live.

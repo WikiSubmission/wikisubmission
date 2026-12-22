@@ -65,11 +65,10 @@ export interface MusicJob {
   audio_path: string | null;
 }
 
-/** A sound with what its training says: a line for each sample judged, and the one it is held to. */
+/** A sound with what its training says: a line for each sample judged. */
 export interface Trained {
   sound: Sound;
   learned: string[];
-  held: Reference | null;
 }
 
 /** A track with all its music needs: what to write for, the score as it stands, what it is held to. */
@@ -197,10 +196,11 @@ export async function runJob(
       );
     }
     if (job.kind === "sample") {
-      const { sound, held } = await studio.sound(job.sound_id ?? "");
+      const { sound } = await studio.sound(job.sound_id ?? "");
       const score = sampleOf(sound);
       const { made, more } = await record(
-        planOf(score, sound, held),
+        // Not held to the kept sample: conditioned on it, a new one plays its tune again.
+        planOf(score, sound),
         job.sound_id ?? "",
         secondsOf(score),
         "ElevenLabs gave no id for this sample, so it cannot be kept.",
@@ -430,7 +430,7 @@ export function studioIn(db: Db): Studio {
     // The translation's footnote mark says nothing to a composer.
     return verses.map((v) => `${v.verse_id} ${v.english.replace(/±/gu, "")}`).join("\n");
   };
-  /** What everything in a sound is held to: its kept sample, where it is fullest. */
+  /** What every track in a sound is held to: its kept sample, where it is fullest. */
   const heldTo = async (sound: string | null): Promise<Reference | null> => {
     if (!sound) return null;
     const { data, error } = await db
@@ -493,7 +493,7 @@ export function studioIn(db: Db): Studio {
       );
     },
     async sound(id) {
-      const [sound, samples, held] = await Promise.all([
+      const [sound, samples] = await Promise.all([
         db.from("music_sounds").select(SOUND).eq("id", id).single(),
         db
           .from("music_samples")
@@ -501,11 +501,9 @@ export function studioIn(db: Db): Studio {
           .eq("sound_id", id)
           .order("created_at", { ascending: false })
           .limit(20),
-        heldTo(id),
       ]);
       return {
         sound: must("the sound", sound),
-        held,
         learned: learnedOf(must("its samples", samples)),
       };
     },

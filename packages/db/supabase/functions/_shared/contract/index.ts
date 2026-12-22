@@ -6,6 +6,7 @@ export * from "./ai.ts";
 export * from "./audience.ts";
 export * from "./email.ts";
 export * from "./library.ts";
+export * from "./loudness.ts";
 export * from "./notices.ts";
 export * from "./notifications.ts";
 export * from "./packs.ts";

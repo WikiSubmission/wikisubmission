@@ -11,7 +11,8 @@ final prompt, is `docs/Design/ARTWORK_CATALOG.md`, kept as their record.
 
 - **family**: `motif` (a generated object on transparent ground, laid over a tile), `cover` (a
   painted portrait poster with no words, a sura's and later a document's, in `assets/covers`;
-  its standard and prompts are `docs/Design/COVERS.md`), `figure` (the line figures in
+  its standard and prompts are `docs/Design/COVERS.md`), `track` (a square cover drawn for a track,
+  kept under its own id in the `music` bucket and not in git; Track covers, below), `figure` (the line figures in
   `assets/figures`), `icon`. New families are added here first.
 - **visual**: what the picture is or where it stands, lowercase and hyphenated. Sub-families
   are part of the visual: `theme-mercy`, `prophet-moses`.
@@ -110,6 +111,26 @@ There is no recurring figure.
   decisions saying what the earlier pass got wrong, so the next prompt learns from it.
 - Do not paint what the geometry or a backdrop can draw, and do not draw what needs a painting:
   the patterns and accent backdrops are code; a picture with a subject is generated.
+
+### Track covers
+
+A track's cover is a variant of the one house look, made on the dashboard as the track is
+(`docs/Features/music.md`), so the catalog reads as one set however many people add to it.
+
+- **The look is one prompt**, `artwork-look`, sent to the image model word for word. A sound adds
+  its palette, light and materials after it and nothing else, so a sound's covers are a family
+  within the house. `artwork-subject` directs the scene. Both are edited on the dashboard.
+- **The scene is chosen for the track**, one plain subject in the middle of a filled square, simple
+  enough to read at 44. It is told the scenes already drawn for that sound, so no two repeat.
+- **The first live track in a sound is its reference**: its cover is given to the image model for
+  the ones after, to match the hand, palette and light of, never the scene.
+- **Without a picture** a track wears its sound's line drawing (`Artwork`'s `drawing`) on the
+  dashboard and the usual stand-in for listeners. A cover is never needed to go live.
+- Everything under What the generated set holds to applies: no words, no faces, nothing about God,
+  a messenger, a prophet or an angel depicted.
+- The model and its request are in `packages/db/supabase/functions/ai/elevenlabs.ts`, the scene in
+  `packages/db/supabase/functions/ai/artwork.ts`. Neither knows of music, so another section's
+  pictures are asked for the same way.
 
 ## Where assets live
 

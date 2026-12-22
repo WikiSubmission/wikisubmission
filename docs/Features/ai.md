@@ -454,7 +454,8 @@ SubmissionAI, a name kept in one place (`apps/web/content/assistant.ts`). The us
   account removes its messages. `pnpm db check ai-chats` proves it.
 - `ai_prompts`: content, one row a use (`system`, `paradigm`, `chat`, `cards`, `sources`, `work`,
   `positions`, `voice`, `lesson`, `overview`, `theme`, `figure`, `topic`, `sura`, `document`, and the Daily reading
-  writer's `today-passage`, `today-topic`, `today-rules`). A row missing or empty leaves the code's
+  writer's `today-passage`, `today-topic`, `today-rules`, and for music and pictures `music-read`,
+  `music-score`, `music-sound`, `artwork-subject`, `artwork-look`). A row missing or empty leaves the code's
   default in force, and an admin's first save of a prompt with no row adds it (`add_ai_prompt`),
   so a new prompt is editable once the site that lists it deploys. The service reads the rows at most once a minute, and a
   failed read keeps the prompts it had. Developers read them and admins edit them on the dashboard;
@@ -473,7 +474,8 @@ SubmissionAI, a name kept in one place (`apps/web/content/assistant.ts`). The us
 - Variables on the service, as `packages/db/ai.Dockerfile` lists and allows them:
   `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `ANTHROPIC_API_KEY`,
   `OPENAI_API_KEY` and `AI_GUEST_SECRET`, all required; optional `AI_ALLOWED_ORIGINS`,
-  `AI_MODEL`, `AI_DEEP_MODEL`, `AI_FAST_MODEL`, `OPENAI_MODEL` and `AI_WRITERS`. On the web app: `NEXT_PUBLIC_AI_URL`.
+  `AI_MODEL`, `AI_DEEP_MODEL`, `AI_FAST_MODEL`, `OPENAI_MODEL`, `AI_WRITERS` and `ELEVENLABS_API_KEY` (the music studio,
+  `docs/Features/music.md`; without it nothing is recorded or painted). On the web app: `NEXT_PUBLIC_AI_URL`.
 
 ## What it touches
 

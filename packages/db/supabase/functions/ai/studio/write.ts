@@ -35,6 +35,8 @@ export interface Asked {
   /** The verses it begins from, in order, with the headings above them; empty where none are. */
   passage: string;
   sung: boolean;
+  /** What a person gave to be sung, word for word; empty where the words are left to the score. */
+  words: string;
   seconds: number;
   /** What the team wants of this score alone. */
   note: string;
@@ -110,6 +112,21 @@ function sungIn(reply: unknown, genre: GenreAsked, stood: boolean): boolean {
   return sung;
 }
 
+const plain = (text: string) =>
+  text
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim();
+
+/** The lines a person gave to be sung that a score leaves out or changes. */
+export function unsungIn(words: string, score: Score): string[] {
+  const sung = ` ${plain(score.sections.flatMap((s) => s.words).join(" "))} `;
+  return words
+    .split("\n")
+    .map((l) => l.trim())
+    .filter((l) => plain(l) && !sung.includes(` ${plain(l)} `));
+}
+
 /** The whole of what Claude is asked for a score. */
 export function scorePrompt(instructions: string, a: Asked): string {
   const parts = [
@@ -118,6 +135,12 @@ export function scorePrompt(instructions: string, a: Asked): string {
     soundText(a.sound),
     `The piece\nTitle: ${a.title}\n${line("Brief", a.brief)}${
       a.passage ? `The verses it begins from:\n${a.passage}\n` : ""
+    }${
+      a.sung && a.words
+        ? `The words to be sung, given by the team. Sing every line as it is written, in this order, and repeat them as the piece needs; add no other words${
+            a.note ? ", unless what is asked for this time changes them" : ""
+          }:\n${a.words}\n`
+        : ""
     }`,
   ];
   if (a.learned.length) {
@@ -176,8 +199,16 @@ export async function writeScore(
     const reply = readJson(answer.text);
     const sung = asked.note ? sungIn(reply, asked.genre, asked.sung) : asked.sung;
     const read = readScore(reply, { ...asked, sung });
-    if (!read.problems.length) return read.score;
-    problems = read.problems;
+    // What is asked for this time may be other words, so only without a note are these held to.
+    const unsung =
+      sung && asked.words && !asked.note && !read.problems.length
+        ? unsungIn(asked.words, read.score)
+        : [];
+    if (!read.problems.length && !unsung.length) return read.score;
+    problems = [
+      ...read.problems,
+      ...unsung.map((l) => `"${l}" is to be sung as it is written, and is not.`),
+    ];
   }
   throw new Error(`The score did not hold: ${problems.join(" ")}`);
 }
@@ -296,6 +327,9 @@ export interface Line {
   from: string | null;
   to: string | null;
   sung: boolean | null;
+  /** What is to be sung, word for word, and how long it runs, where a person said. */
+  words: string;
+  seconds: number | null;
 }
 
 /** What a line was read as; finish_music_job keeps only what was left open. */
@@ -322,8 +356,9 @@ export async function readLine(
   tally: Tally,
   claude: AskClaude = ask,
 ): Promise<LineRead> {
-  // Asked to be sung, it belongs to a genre that is.
-  const genres = given.sung ? every.filter((g) => g.words !== "none") : every;
+  // Asked to be sung, or not to be, it belongs to a genre that may.
+  const against = given.sung === null ? null : given.sung ? "none" : "required";
+  const genres = every.filter((g) => g.words !== against);
   if (!genres.length) {
     throw new Error("No genre says how the studio writes in it yet.");
   }
@@ -336,6 +371,8 @@ export async function readLine(
     given.from &&
       `It is from ${given.from === given.to ? given.from : `${given.from} to ${given.to}`}.`,
     given.sung !== null && (given.sung ? "It is sung." : "It is not sung."),
+    given.seconds && `It runs ${given.seconds} seconds.`,
+    given.sung && given.words && `These are its words, sung as they are:\n${given.words}`,
   ].filter(Boolean);
   const prompt = [
     instructions,
@@ -408,7 +445,9 @@ export async function readLine(
       from: picked.passage === "none" && !given.from ? null : from,
       to: picked.passage === "none" && !given.from ? null : to,
       sung: picked.words === "none" ? false : picked.words === "required" || v.sung === true,
-      seconds: Math.min(600, Math.max(30, Math.round(Number(v.seconds)) || picked.seconds)),
+      seconds:
+        given.seconds ??
+        Math.min(600, Math.max(30, Math.round(Number(v.seconds)) || picked.seconds)),
       brief: said("brief").slice(0, 2000),
     };
   }

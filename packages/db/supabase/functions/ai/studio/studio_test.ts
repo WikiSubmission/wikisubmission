@@ -7,7 +7,7 @@ import { compose, paint, Refused, refusalIn } from "../elevenlabs.ts";
 import type { Tally } from "../write/common.ts";
 import { type MusicJob, runJob, type Studio, workStudio } from "./runner.ts";
 import { mendPlan, planOf, readScore, referenceIn, type Score, type Sound } from "./score.ts";
-import { type AskClaude, scorePrompt } from "./write.ts";
+import { type AskClaude, scorePrompt, unsungIn } from "./write.ts";
 
 const sound: Sound = {
   name: "Desert",
@@ -109,6 +109,7 @@ Deno.test("the prompt carries what came of earlier takes and asks for no words w
     brief: "",
     passage: "12:4 Recall",
     sung: false,
+    words: "",
     seconds: 90,
     note: "",
     before: null,
@@ -174,6 +175,47 @@ Deno.test("words asked for are sung, over how the piece stood, or refused by nam
   }
 });
 
+Deno.test("words a person gives are sung as they are, and the length they set is kept", async () => {
+  const given = "GOD alone\nHe was there";
+  assertEquals(unsungIn(given, score), ["GOD alone"]);
+  const whole = {
+    ...score,
+    sections: score.sections.map((s) =>
+      s.words.length ? { ...s, words: ["God alone,", "he was there"] } : s,
+    ),
+  };
+  assertEquals(unsungIn(given, whole), []);
+  const { studio } = studioOf([], {
+    piece: async () => {
+      const piece = await studioOf([]).studio.piece("");
+      return { ...piece, asked: { ...piece.asked, words: given } };
+    },
+    line: async () => {
+      const line = await studioOf([]).studio.line("");
+      return { ...line, given: { ...line.given, sung: true, words: given, seconds: 60 } };
+    },
+  });
+  // Left out, they are asked for again, and a score without them is never recorded.
+  const again = await runJob(studio, job("score"), { claude: says(score, whole) });
+  assertEquals(again.made, whole);
+  const never = await runJob(studio, job("score"), { claude: says(score, score) });
+  assertEquals(never.status, "failed");
+  assert(never.detail.includes("GOD alone"), never.detail);
+  const read = await runJob(studio, job("read"), {
+    claude: says({
+      title: "One",
+      genre: "Songs",
+      sound: "Desert",
+      from: "",
+      to: "",
+      sung: true,
+      seconds: 200,
+      brief: "One word.",
+    }),
+  });
+  assertEquals((read.made as { seconds: number }).seconds, 60);
+});
+
 type Made = { score: Score };
 
 /** The studio in memory, holding one track. */
@@ -204,6 +246,8 @@ function studioOf(jobs: MusicJob[], over: Partial<Studio> = {}) {
           from: null,
           to: null,
           sung: null,
+          words: "",
+          seconds: null,
         },
         choices: {
           genres: [
@@ -247,6 +291,7 @@ function studioOf(jobs: MusicJob[], over: Partial<Studio> = {}) {
           brief: "",
           passage: "",
           sung: true,
+          words: "",
           seconds: 90,
           before: null,
           learned: [],

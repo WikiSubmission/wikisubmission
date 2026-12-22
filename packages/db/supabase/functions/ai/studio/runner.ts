@@ -428,7 +428,9 @@ export function studioIn(db: Db): Studio {
       const [piece, genres, sounds] = await Promise.all([
         db
           .from("music_pieces")
-          .select("said, sound_id, passage_from, passage_to, sung, track:music_tracks(genre_id)")
+          .select(
+            "said, sound_id, passage_from, passage_to, sung, words, seconds, track:music_tracks(genre_id)",
+          )
           .eq("track_id", track)
           .single(),
         db
@@ -446,6 +448,8 @@ export function studioIn(db: Db): Studio {
           from: p.passage_from,
           to: p.passage_to,
           sung: p.sung,
+          words: p.words,
+          seconds: p.seconds,
         },
         choices: {
           genres: must("the genres", genres).map(({ genre, ...rest }) => ({
@@ -471,12 +475,12 @@ export function studioIn(db: Db): Studio {
         await db
           .from("music_pieces")
           .select(
-            `brief, passage_from, passage_to, sung, seconds, score, sound_id, sound:music_sounds(${SOUND}), track:music_tracks(title, genre:music_genres(name, notes:music_genre_notes(instructions, words)))`,
+            `brief, passage_from, passage_to, sung, words, seconds, score, sound_id, sound:music_sounds(${SOUND}), track:music_tracks(title, genre:music_genres(name, notes:music_genre_notes(instructions, words)))`,
           )
           .eq("track_id", track)
           .single(),
       );
-      if (!p.sound || !p.seconds) {
+      if (!p.sound || !p.seconds || !p.brief) {
         throw new Error("The line has not been read yet.");
       }
       const [earlier, held] = await Promise.all([
@@ -507,6 +511,7 @@ export function studioIn(db: Db): Studio {
           passage:
             p.passage_from && p.passage_to ? await passage(p.passage_from, p.passage_to) : "",
           sung: p.sung === true && notes?.words !== "none",
+          words: p.words,
           seconds: p.seconds,
           before: score,
           learned: must("earlier takes", earlier)

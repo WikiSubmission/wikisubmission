@@ -97,6 +97,7 @@ create table public.music_pieces (
   passage_from text references public.quran_verses (verse_id),
   passage_to text references public.quran_verses (verse_id),
   sung boolean,
+  words text not null default '' check (char_length(words) <= 4000),
   seconds integer check (seconds between 10 and 600),
   score jsonb check (score is null or public.music_score_ok(score)),
   take_id uuid,
@@ -112,6 +113,7 @@ create index music_pieces_to on public.music_pieces (passage_to);
 create index music_pieces_by on public.music_pieces (created_by);
 comment on table public.music_pieces is 'How a track the studio makes is made: the line it was asked for in, its sound, its verses, and the score its takes are recorded from. Runtime.';
 comment on column public.music_pieces.titled is 'The working title taken from the line, which reading the line replaces; null once it is read.';
+comment on column public.music_pieces.words is 'What a person gave to be sung, word for word; empty where the words are left to the score.';
 comment on column public.music_pieces.take_id is 'The take chosen for the track, and the one listeners hear once it is live.';
 
 create table public.music_takes (
@@ -362,28 +364,31 @@ end $$;
 
 /**
  * A track asked for in a line: the track, unpublished and the team's own, and how it is made. What
- * the person chose or the line plainly says (a sound, verses, sung or not) is kept; the rest is left
- * for the line to be read, after which its score, its takes and its cover are asked for.
+ * the person chose or the line plainly says (its title, a sound, verses, sung or not, the words, its
+ * length) is kept; the rest is left for the line to be read, after which its score, its takes and its
+ * cover are asked for.
  */
 create function public.start_music_track(p_said text, p_title text, p_slug text, p_artist uuid, p_sound uuid default null,
-  p_from text default null, p_to text default null, p_sung boolean default null, p_takes integer default 2) returns uuid
+  p_from text default null, p_to text default null, p_sung boolean default null, p_takes integer default 2,
+  p_named boolean default false, p_words text default '', p_seconds integer default null) returns uuid
 language plpgsql security definer set search_path = '' as $$
 declare
   track uuid;
 begin
   track := public.save_music_track(null, jsonb_build_object('title', p_title, 'slug', p_slug,
     'artists', jsonb_build_array(p_artist), 'rights', 'original'));
-  insert into public.music_pieces (track_id, said, titled, sound_id, passage_from, passage_to, sung, created_by)
-    values (track, btrim(p_said), btrim(p_title), p_sound, p_from, coalesce(p_to, p_from), p_sung, auth.uid());
+  insert into public.music_pieces (track_id, said, titled, sound_id, passage_from, passage_to, sung, words, seconds, created_by)
+    values (track, btrim(p_said), case when p_named then null else btrim(p_title) end, p_sound, p_from, coalesce(p_to, p_from),
+      p_sung, btrim(p_words), p_seconds, auth.uid());
   insert into public.music_jobs (track_id, kind, takes, requested_by) values (track, 'read', p_takes, auth.uid());
   return track;
 end $$;
 
-/** How a track is made, changed: its sound, verses, whether it is sung, length, score, or chosen take. */
+/** How a track is made, changed: its sound, verses, whether it is sung and what, length, score, or chosen take. */
 create function public.save_music_piece(p_track uuid, p_patch jsonb) returns void
 language plpgsql security definer set search_path = '' as $$
 begin
-  perform public.music_patch_check(p_patch, array['sound_id', 'passage_from', 'passage_to', 'sung', 'seconds', 'score', 'take_id']);
+  perform public.music_patch_check(p_patch, array['sound_id', 'passage_from', 'passage_to', 'sung', 'words', 'seconds', 'score', 'take_id']);
   if (p_patch->>'sung')::boolean and exists (select 1 from public.music_tracks t
     join public.music_genre_notes n on n.genre_id = t.genre_id where t.id = p_track and n.words = 'none') then
     raise exception 'its genre is never sung';
@@ -397,6 +402,7 @@ begin
     passage_from = case when p_patch ? 'passage_from' then nullif(p_patch->>'passage_from', '') else passage_from end,
     passage_to = case when p_patch ? 'passage_to' then nullif(p_patch->>'passage_to', '') else passage_to end,
     sung = coalesce((p_patch->>'sung')::boolean, sung),
+    words = coalesce(btrim(p_patch->>'words'), words),
     seconds = coalesce((p_patch->>'seconds')::integer, seconds),
     score = case when p_patch ? 'score' then p_patch->'score' else score end,
     take_id = coalesce((p_patch->>'take_id')::uuid, take_id)
@@ -430,7 +436,7 @@ begin
     if exists (select 1 from public.music_jobs where track_id = p_track and kind = 'read' and status in ('queued', 'running')) then
       raise exception 'the line is being read';
     end if;
-    if piece.seconds is null then
+    if piece.brief = '' then
       -- Its line was never read: the reading failed, so it is asked for again, with the note.
       insert into public.music_jobs (track_id, kind, note, takes, requested_by) values (p_track, 'read', note, p_count, auth.uid());
       return;
@@ -613,7 +619,7 @@ begin
       from public.music_pieces p where p.track_id = t.id and t.id = job.track_id and t.title = p.titled and not t.published;
     update public.music_tracks set genre_id = coalesce(genre_id, (p_made->>'genre_id')::uuid) where id = job.track_id;
     update public.music_pieces set titled = null, sound_id = coalesce(sound_id, (p_made->>'sound_id')::uuid),
-      brief = p_made->>'brief', sung = coalesce(sung, (p_made->>'sung')::boolean), seconds = (p_made->>'seconds')::integer,
+      brief = p_made->>'brief', sung = coalesce(sung, (p_made->>'sung')::boolean), seconds = coalesce(seconds, (p_made->>'seconds')::integer),
       passage_from = coalesce(passage_from, p_made->>'from'), passage_to = coalesce(passage_to, p_made->>'to')
       where track_id = job.track_id;
     insert into public.music_jobs (track_id, kind, note, takes, requested_by) values
@@ -657,7 +663,7 @@ declare
 begin
   foreach f in array array['music_score_ok(jsonb)', 'music_score_sung(jsonb)', 'music_score_seconds(jsonb)', 'save_music_genre_notes(uuid, jsonb)',
     'save_music_sound(uuid, jsonb)', 'remove_music_sound(uuid)',
-    'start_music_track(text, text, text, uuid, uuid, text, text, boolean, integer)', 'save_music_piece(uuid, jsonb)',
+    'start_music_track(text, text, text, uuid, uuid, text, text, boolean, integer, boolean, text, integer)', 'save_music_piece(uuid, jsonb)',
     'request_music_job(uuid, text, text, integer, uuid, integer)', 'request_music_sound(uuid, text)', 'cancel_music_jobs(uuid)',
     'let_go_music_take(uuid, boolean)', 'make_music_live(uuid, uuid, text, text)',
     'music_studio_state()', 'save_music_studio(numeric)',

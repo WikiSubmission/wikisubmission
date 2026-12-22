@@ -212,7 +212,10 @@ begin
   perform public.save_music_sound(other_sound, '{"inspiration": "Rain on a tin roof"}');
   perform public.request_music_sound(other_sound, 'Slow');
   perform public.request_music_sound(other_sound, 'Warm');
-  second := public.start_music_track('A beat', 'A beat', 'check-a-beat', artist);
+  second := public.start_music_track('A beat', 'A beat', 'check-a-beat', artist, p_sung => true, p_named => true, p_words => ' GOD ', p_seconds => 60);
+  if (select titled is not null or words <> 'GOD' or seconds <> 60 or not sung from public.music_pieces where track_id = second) then
+    raise exception 'what a person set before a track is made was not kept';
+  end if;
   execute 'reset role';
   perform set_config('request.jwt.claims', '', true);
   -- What a removed track cost stays in the month, and what was still being made of it goes nowhere.

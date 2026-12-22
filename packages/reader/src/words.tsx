@@ -275,6 +275,11 @@ export const WordRow = memo(function WordRow({
       onPointerDown={(e) => {
         touch.current = e.pointerType !== "mouse";
       }}
+      onMouseDown={(e) => {
+        // A press in the glance leaves focus on its word: Safari gives a pressed button none, so
+        // the word's blur put the card away before the click reached Details.
+        if (document.getElementById(glanceId)?.contains(e.target as Node)) e.preventDefault();
+      }}
       onClick={onClick}
       onPointerOver={onPointerOver}
       onPointerOut={onPointerOut}

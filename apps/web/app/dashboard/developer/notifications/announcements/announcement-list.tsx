@@ -97,12 +97,12 @@ function Detail({ a, withdraw }: { a: AnnouncementRow; withdraw: boolean }) {
   );
 }
 
-/** + Announcement: the composer, in the sheet over the list. */
+/** Add announcement: the composer, in the sheet over the list. */
 function NewAnnouncement() {
   return (
     <ButtonLink variant="primary" href={newAnnouncementHref()}>
       <PlusGlyph aria-hidden />
-      Announcement
+      Add announcement
     </ButtonLink>
   );
 }

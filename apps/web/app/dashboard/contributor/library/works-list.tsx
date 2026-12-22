@@ -123,7 +123,7 @@ export function WorksList({ filters, page }: { filters: WorksFilters; page: Work
         <EditOnly>
           <ButtonLink variant="primary" href={add}>
             <PlusGlyph aria-hidden />
-            Work
+            Add work
           </ButtonLink>
         </EditOnly>
       </TrailAside>

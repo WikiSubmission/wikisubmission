@@ -24,6 +24,8 @@
   counts installations. “Signed-in accounts” counts accounts. When the sign-in record
   is missing, say “Sign-in status unavailable.” Calling those answers guests would
   change the meaning of the figures.
+- A button that adds something starts with Add and names it: "Add track," "Add section." The plus
+  beside it does not stand in for the word.
 - Name the next step in a multi-step task and the outcome on the final button.
   Put an access restriction where the person can find it before starting. Explain
   what they can change and which role or grant allows it. Say each fact once.

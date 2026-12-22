@@ -29,7 +29,7 @@ import type { AreaRow } from "./sorted-area";
  * not, Request to edit at the heading's end for a contributor (Requested once asked); a
  * community held on its own, as a member keeps one, carries the seal after its name. A developer
  * and above edit everything and see neither. A row opens the community's sheet. A place is added
- * from + Community at the trail's trailing end, from the Physical layout.
+ * from Add community at the trail's trailing end, from the Physical layout.
  */
 export async function CommunityTable() {
   const [rows, counts, areas, vicinities, viewer, grants, requests] = await Promise.all([

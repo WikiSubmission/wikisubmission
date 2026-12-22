@@ -10,7 +10,7 @@ import { useEditAccess } from "./edit-access";
 /**
  * Add a record by its name, and one choice where the record needs it from the start (a group's
  * platform): a pill, the small button with a plus beneath a group's list, or the primary button with a plus
- * at the trail's trailing end ("+ Community"), that opens the field dialog,
+ * at the trail's trailing end ("Add community"), that opens the field dialog,
  * and on a save goes to the new record's sheet. With `suggest` the field offers matches as it is
  * typed (a city from Google), and the one chosen travels as its value with the words shown. `add`
  * answers with where the record is, or what went wrong.
@@ -84,7 +84,7 @@ function AddRecordControl({
         open={open}
         onClose={() => setOpen(false)}
         title={label}
-        note={note ?? (label === field ? undefined : field)}
+        note={note ?? (label.toLowerCase().endsWith(field.toLowerCase()) ? undefined : field)}
         canSave={(suggest ? shown : draft).trim().length > 0}
         busy={pending}
         error={why}

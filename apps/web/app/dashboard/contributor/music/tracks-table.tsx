@@ -68,7 +68,7 @@ const needsLine = (t: TrackRow) => `Needs ${t.needs.join(", ").toLowerCase()}`;
  * as they are; the address keeps both. A row is the track with who it is by, its genre, when it came out and its length;
  * after its title, quiet, stand Featured and one mark of what keeps it off the site: what it still
  * needs, or Not live where it needs nothing. A live track carries no other mark. The way to add
- * one is the page's own action, at the head beside its name, as every list's is: + Track, the one
+ * one is the page's own action, at the head beside its name, as every list's is: Add track, the one
  * filled button, which opens the steps; the empty list says only that it is empty.
  */
 export function TracksTable({ tracks, addHref }: { tracks: TrackRow[]; addHref: string }) {

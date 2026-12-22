@@ -345,7 +345,7 @@ export function WorkPositions({
   );
 }
 
-/** Write a position for a work: one statement, in plain words; the quotes come on its sheet. */
+/** Add a position to a work: one statement, in plain words; the quotes come on its sheet. */
 export function AddPosition({ work, glyph = false }: { work: string; glyph?: boolean }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -364,7 +364,7 @@ export function AddPosition({ work, glyph = false }: { work: string; glyph?: boo
           }}
         >
           <PlusGlyph aria-hidden />
-          Write a position
+          Add position
         </Button>
       ) : (
         <Button
@@ -374,13 +374,13 @@ export function AddPosition({ work, glyph = false }: { work: string; glyph?: boo
             setOpen(true);
           }}
         >
-          Write a position
+          Add position
         </Button>
       )}
       <FieldDialog
         open={open}
         onClose={() => setOpen(false)}
-        title="Write a position"
+        title="Add a position"
         note="One sentence of what the work says is so, commands or teaches. Its quotes come next, on its sheet."
         saveLabel="Write"
         canSave={statement.trim().length > 0}

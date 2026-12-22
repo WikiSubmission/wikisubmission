@@ -173,7 +173,7 @@ same works.
     asks for Anthropic's server-side fallback (`fallbacks: "default"`), which answers a
     classifier's decline on another model within the same request; Haiku 5.5 has none. A tool
     call the declining model made before the switch is left out of the turn sent back.
-- **Adding files and books.** A work is added under Contributor Library with + Work: its shelf,
+- **Adding files and books.** A work is added under Contributor Library with Add work: its shelf,
   title, kind, credit and date, and a file of a kept type (`LIBRARY_MEDIA`) of up to 100 MB,
   whose text is read into it without a model call. Listing and AI use are separate switches. A
   file is kept once under its hash, however often it is added.

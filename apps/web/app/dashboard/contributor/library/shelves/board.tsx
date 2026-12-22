@@ -52,7 +52,7 @@ export async function ShelvesBoard() {
           total: sections.length,
           add: (
             <AddRecord
-              label="Section"
+              label="Add section"
               field="Section"
               placeholder="Archives"
               primary
@@ -80,7 +80,7 @@ export async function ShelvesBoard() {
         },
         topics: {
           total: topics.length,
-          add: <AddRecord key="topics" label="Topic" field="Topic" primary add={addTopic} />,
+          add: <AddRecord key="topics" label="Add topic" field="Topic" primary add={addTopic} />,
           body: (
             <FoundTable
               key="topics"
@@ -99,7 +99,9 @@ export async function ShelvesBoard() {
         },
         authors: {
           total: authors.length,
-          add: <AddRecord key="authors" label="Author" field="Author" primary add={addAuthor} />,
+          add: (
+            <AddRecord key="authors" label="Add author" field="Author" primary add={addAuthor} />
+          ),
           body: (
             <FoundTable
               key="authors"

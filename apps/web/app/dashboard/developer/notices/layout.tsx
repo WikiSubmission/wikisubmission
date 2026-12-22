@@ -10,7 +10,7 @@ import { NoticeTable } from "./notice-table";
 
 /**
  * Notices, a section whose one tool is the section itself: the notices as the base, one notice's
- * sheet over them. An admin writes one from + Alert, in the composer's steps in the sheet over the
+ * sheet over them. An admin writes one from Add alert, in the composer's steps in the sheet over the
  * list: from the empty state before the first, and at the trail's trailing end once there are some.
  */
 export default async function NoticesLayout({ children }: { children: ReactNode }) {

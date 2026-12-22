@@ -79,7 +79,7 @@ export async function removeShelf(id: string) {
   return refusal(error, false);
 }
 
-/** + Section, as the add dialog calls it. */
+/** Add section, as the add dialog calls it. */
 export async function addSection(title: string) {
   return addShelf(title, null);
 }

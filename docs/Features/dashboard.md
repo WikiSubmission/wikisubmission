@@ -311,7 +311,7 @@ feature is `docs/Features/notifications.md`. Four pages:
   Activity (`activity/@device`). A member card's History lists every push and email to them,
   newest first, with its channel.
 - Announcements: a table, newest first, each opening to it as it went and, within six hours,
-  Withdraw. "+ Announcement" (admins) opens the composer's three steps
+  Withdraw. "Add announcement" (admins) opens the composer's three steps
   (`announcements/composer.tsx`): Audience (who it reaches, the devices a push goes to, the
   iPhone app, the Android app or browsers, and for the iPhone app its versions), Message (a push notification, an email, or both, each written
   for itself) and Review.

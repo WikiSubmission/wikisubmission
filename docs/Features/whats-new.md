@@ -27,7 +27,7 @@ start or end; a build at or past its version sees it once.
   `packages/db/scripts/sql/check-whats-new.sql`.
 - Dashboard: `apps/web/app/dashboard/developer/whats-new/`, the section What's New under
   Operations (developers read, admins write). `layout.tsx` draws the editions (`edition-table.tsx`)
-  with + Edition, which asks the version and the app; `[id]/page.tsx` is an edition's sheet;
+  with Add edition, which asks the version and the app; `[id]/page.tsx` is an edition's sheet;
   `[id]/feature-list.tsx` its features; `[id]/preview.tsx` the notice as the app lays it out;
   `actions.ts` every write.
 - App: `apps/ios/WikiSubmission/Features/WhatsNew/WhatsNew.swift` holds the store
@@ -41,7 +41,7 @@ start or end; a build at or past its version sees it once.
 
 ## How it works
 
-**Writing one.** + Edition asks a version and the app it is for, the iPhone app or the Android
+**Writing one.** Add edition asks a version and the app it is for, the iPhone app or the Android
 app, and makes a draft; each app numbers its own versions, so 1.1 on Android says nothing of iOS.
 The list puts the latest first across both apps: a published edition by when it went out, a
 draft by when it was begun. An Android edition's features
@@ -108,7 +108,7 @@ and loaded, stands in the symbol's place. The notice in Notices is words alone.
 
 ## Decisions
 
-- 2026-12-14: The dashboard writes Android editions: + Edition asks which app, the list shows each
+- 2026-12-14: The dashboard writes Android editions: Add edition asks which app, the list shows each
   edition's app, and an Android feature's dialog has no symbol.
 - 2026-12-10: A feature's symbol draws in the accent again, as this document and a Settings
   row's glyph have it; the row had drawn it in the first ink, white on a dark phone.

@@ -10,7 +10,7 @@ import { TracksTable } from "./tracks-table";
  * narrows and ranks them in place: who each is by, its genre, when it came out, its length, and
  * what it still lacks before listeners may hear it (its recording, why it may be shared, the
  * credit or license that reason asks for), as its sheet's switch requires. One is added from
- * + Track at the page's head, in steps (`new/track-composer.tsx`).
+ * Add track at the page's head, in steps (`new/track-composer.tsx`).
  */
 export async function TracksBoard() {
   const [list, genres] = await Promise.all([trackLines(), genreLines()]);

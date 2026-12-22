@@ -6,7 +6,7 @@ import { requireTool } from "../../../_frame/access";
 import { SheetTitle } from "../../../_frame/sheet-frame";
 import { AddWorkForm } from "./add-form";
 
-/** Add a work, opened from + Work over the list, on the shelf the list was showing. */
+/** Add a work, opened from Add work over the list, on the shelf the list was showing. */
 export default async function AddPage({
   searchParams,
 }: {

@@ -13,7 +13,7 @@ export const LEADS = /^\/[A-Za-z0-9/_.?=&%#:~-]*$/;
 
 /**
  * The platforms an edition may be for, as the database names them, and the ones that have an app
- * to show it, in the order + Edition offers them and the list groups them. An edition is one
+ * to show it, in the order Add edition offers them and the list groups them. An edition is one
  * platform's: each app numbers its own versions.
  */
 export const PLATFORMS = { ios: "iPhone app", android: "Android app", web: "Site" } as const;

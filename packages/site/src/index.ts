@@ -234,28 +234,6 @@ const groups: SiteGroup[] = [
     ],
   },
   {
-    // Media's own page waits for the archive: until then its address leads to Music, and the group is
-    // Music alone.
-    id: "music",
-    label: "Music",
-    description: "Tracks from the community, by artist and by genre.",
-    bar: { label: "Music", href: site.music, status: "live" },
-    links: [
-      {
-        label: "Archive",
-        href: "/media/archive",
-        description: "Audio and video, transcribed and searchable to the second.",
-        status: "planned",
-      },
-      {
-        label: "Music",
-        href: site.music,
-        description: "Tracks from the community, by artist and by genre.",
-        status: "live",
-      },
-    ],
-  },
-  {
     id: "practices",
     label: "Practices",
     description: "Prayer and fasting, for your city.",
@@ -313,6 +291,28 @@ const groups: SiteGroup[] = [
         href: "/newsletters",
         description: "Every issue, searchable.",
         status: "planned",
+      },
+    ],
+  },
+  {
+    // Media's own page waits for the archive: until then its address leads to Music, and the group is
+    // Music alone.
+    id: "music",
+    label: "Music",
+    description: "Tracks from the community, by artist and by genre.",
+    bar: { label: "Music", href: site.music, status: "live" },
+    links: [
+      {
+        label: "Archive",
+        href: "/media/archive",
+        description: "Audio and video, transcribed and searchable to the second.",
+        status: "planned",
+      },
+      {
+        label: "Music",
+        href: site.music,
+        description: "Tracks from the community, by artist and by genre.",
+        status: "live",
       },
     ],
   },

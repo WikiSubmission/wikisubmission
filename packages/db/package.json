@@ -23,6 +23,7 @@
     "sync": "node ../../scripts/with-env.mjs sh scripts/sync.sh",
     "load": "node ../../scripts/with-env.mjs sh scripts/load.sh",
     "role": "node ../../scripts/with-env.mjs sh scripts/role.sh",
+    "signin": "node ../../scripts/with-env.mjs node scripts/signin.mjs",
     "check": "node ../../scripts/with-env.mjs sh scripts/check.sh",
     "functions:serve": "sh scripts/functions-serve.sh",
     "functions:check": "sh scripts/functions-check.sh",

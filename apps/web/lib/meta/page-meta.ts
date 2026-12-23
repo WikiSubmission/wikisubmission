@@ -22,6 +22,8 @@ export interface MusicFacts {
   genre?: string;
   /** The recording, where it streams from, and its media type. */
   audio?: { url: string; type: string };
+  /** The recording under the track's card as an MP4, which link previews play and audio they do not. */
+  video?: string;
   /** The track's artwork, or the artist's picture. */
   picture?: string;
   /** An artist's tracks, each with its page. */
@@ -178,6 +180,13 @@ export function pageMeta(page: PageMeta): Metadata {
           ...(music.duration ? { duration: Math.round(music.duration) } : {}),
           ...(music.by?.length ? { musicians: music.by.map((a) => absolute(a.path)) } : {}),
           ...(music.audio ? { audio: [{ url: music.audio.url, type: music.audio.type }] } : {}),
+          ...(music.video
+            ? {
+                videos: [
+                  { url: music.video, secureUrl: music.video, type: "video/mp4", ...CARD_SIZE },
+                ],
+              }
+            : {}),
         }
       : {};
   return {

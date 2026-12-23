@@ -193,7 +193,11 @@ recording in the player has no track address. A genre, an artist and Favorites k
 Each page says what it is (`metadata.md`): a track is Open Graph's `music.song` with its length,
 its artists' pages and its recording as `og:audio`, and a MusicRecording under a trail from
 Music through its first artist; an artist is a MusicGroup with their picture and their tracks.
-Each has its own card (`/og?k=track&s=<slug>`, `/og?k=artist&s=<slug>`). Every published track,
+Each has its own card (`/og?k=track&s=<slug>`, `/og?k=artist&s=<slug>`). A track can also have a
+preview, a small MP4 of its card with the recording playing, sent as `og:video`, since link previews
+do not play `og:audio`. It is under 10 MB with the card, what Messages allows, and is let go when the
+track's title, recording or cover changes, so a link never plays an older one. Only a script makes one
+so far, a track at a time. The apps share the same address, so a link sent from them plays too. Every published track,
 artist and genre is in `/music/sitemap.xml`; Favorites is kept out of the index.
 
 ### In the dashboard
@@ -395,7 +399,7 @@ The studio is the site's dashboard alone; the apps have no dashboard.
 
 - `music_artists`: slug, name, bio, image_path, position. `music_genres`: slug, name, position
   (no genre may be `artist`, `track` or `favorites`, the pages beside it). `music_tracks`: slug,
-  former_slugs, title, genre_id, released, lyrics, audio_path, duration (whole seconds), cover_path, rights
+  former_slugs, title, genre_id, released, lyrics, audio_path, duration (whole seconds), cover_path, preview_path, rights
   (`original`, `permission`, `licensed`, `public_domain`), rights_note, published, featured
   (only while published). `music_track_artists`: track_id, artist_id, position. Content: rows
   live in production, logged in `content_changes`, and copied down by `pnpm db sync`.
@@ -412,8 +416,8 @@ The studio is the site's dashboard alone; the apps have no dashboard.
   `save_music_artist`, `save_music_genre`, the `remove_music_*` functions and
   `set_music_favorite`, which check the role, the fields a patch may name, and what a published
   or featured track needs.
-- The public `music` bucket: audio (mp3, m4a, aac) and pictures (jpeg, png, webp), at most 50 MB
-  a file, at `tracks/<track>/` (recording and cover) and `artists/<artist>/`.
+- The public `music` bucket: audio (mp3, m4a, aac), pictures (jpeg, png, webp) and previews (mp4), at most 50 MB
+  a file, at `tracks/<track>/` (recording, cover and preview) and `artists/<artist>/`.
 - `packages/db/scripts/sql/check-music.sql` proves the role check, free addresses, credits in
   order, the publish and feature rules, an artist with tracks staying, a published track staying
   until it is unpublished, favorites kept and read by their owner alone, and that a guest reads
@@ -430,6 +434,8 @@ site's search dock; the site map, whose Music link it makes live; the sitemaps a
 
 ## Decisions
 
+- 2026-12-23: The owner asked whether a shared track could be played where its link is posted. A preview is
+  being tried on one track. Which apps play it is to be seen there before every track is given one.
 - 2026-12-23: Another take recorded the newest score, whichever take was open, so going back to an older one
   and asking again brought the newer arrangement. It now records the one in view.
 - 2026-12-23: A cover is drawn only when asked for. The first recording had drawn one by itself, and most went

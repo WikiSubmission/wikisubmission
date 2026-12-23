@@ -110,6 +110,7 @@ document, track, artist, apps, page, topic, work, community and vicinity.
   (Theme, Library, Music), the name, then its facts (a topic's passages, statements and works; a
   work's credit, kind and year; a track's artists, year and genre, or its length where it has no
   genre; a community's region and country). Music's cards carry a note at the top trailing corner.
+  A track may also send its card as a video with the recording playing (`og:video`, `music.md`).
 - Every card is in color and sets its words large, to read in a feed's small preview: the mark
   with the site's name beside it at the leading top, then at the leading foot a small line naming
   the place, the name semibold and tracked tight, and its line under it in the regular weight. No

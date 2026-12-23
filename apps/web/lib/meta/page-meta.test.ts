@@ -203,6 +203,13 @@ describe("pageGraph", () => {
     assert.equal(og.type, "music.song");
     assert.equal(og.duration, 147);
     assert.deepEqual(og.audio, [{ url: "https://example.org/a.m4a", type: "audio/mp4" }]);
+    assert.equal(og.videos, undefined);
+    const video = "https://example.org/a.mp4";
+    const shared = pageMeta({ ...track, music: { ...track.music, name: "Ever", video } })
+      .openGraph as Record<string, unknown>;
+    assert.deepEqual(shared.videos, [
+      { url: video, secureUrl: video, type: "video/mp4", width: 1200, height: 630 },
+    ]);
   });
 
   test("an artist lists their tracks", () => {

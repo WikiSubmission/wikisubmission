@@ -2,7 +2,7 @@
 -- artists in order, each at a free address; a track is published only with its file, its length
 -- and its rights, a permission named, and featured only once published; an artist with tracks
 -- stays; a published track stays until it is unpublished; artists keep the order a contributor sets; a guest hears the published tracks and their credits alone; a member keeps favorites
--- of their own; and each change reaches the change log. Its own rows only; all rolled back.
+-- of their own; a link's preview goes when what it shows changes; and each change reaches the change log. Its own rows only; all rolled back.
 begin;
 do $$
 declare
@@ -122,6 +122,17 @@ begin
     raise exception 'an order naming only some of the artists was kept';
   end if;
   execute 'reset role';
+
+  -- A link's preview stays through a change it does not show, and goes with one it does.
+  update public.music_tracks set preview_path = 'tracks/' || track || '/a.mp4' where id = track;
+  update public.music_tracks set lyrics = 'Other words' where id = track;
+  if (select preview_path from public.music_tracks where id = track) is null then
+    raise exception 'a preview was lost to a change it does not show';
+  end if;
+  update public.music_tracks set audio_path = 'tracks/' || track || '/b.mp3' where id = track;
+  if (select preview_path from public.music_tracks where id = track) is not null then
+    raise exception 'a preview kept playing a recording the track no longer has';
+  end if;
 
   select count(*) into n from public.content_changes
     where actor = contributor_id and table_name = 'music_track_artists';

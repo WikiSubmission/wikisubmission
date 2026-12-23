@@ -51,6 +51,7 @@ function meta(slug: string, s: Found | null): PageMeta {
       duration: s.duration,
       ...(s.genre ? { genre: s.genre.name } : {}),
       audio: { url: s.src, type: audioType(s.src) },
+      ...(s.preview ? { video: s.preview } : {}),
       ...(s.artwork ? { picture: s.artwork } : {}),
     },
   };

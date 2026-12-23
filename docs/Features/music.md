@@ -174,9 +174,11 @@ a haptic (`Favorites.set`).
 
 The Media directory links to Music. The catalog and player live on Music.
 
-An artist's page: their picture behind their name (where there is none, the `echo` backdrop, and in the
-apps the drifting pixels a track without a cover takes, `TileField`), in the apps a square that shows the
-picture whole (`squareFrame`), Play and Shuffle; Featured; Tracks, each row with the year and whoever else it is by; About, their bio;
+An artist's page: their picture whole, a square as wide as a phone's column and 320 points a side where there
+is more room. In the apps (`squareFrame`) their name stands over its foot, and with no picture the square is the
+drifting pixels a track without a cover takes (`TileField`). On the site (`Artwork` at `head`) the name stands
+beneath it on a phone and beside its foot on a desk, over the `echo` backdrop, which stands alone with no
+picture. Then Play and Shuffle; Featured; Tracks, each row with the year and whoever else it is by; About, their bio;
 and Collaborators, the artists they share tracks with.
 
 A row of artwork (`FeaturedShelf`) is named for the list it holds (Featured, New, Favorites).
@@ -452,7 +454,7 @@ site's search dock; the site map, whose Music link it makes live; the sitemaps a
 
 - 2026-12-23: The owner saw an artist's picture cut at its head and foot in the app. Pictures of artists are
   square, and the page set them 3:2; it now shows the whole square, 320 points a side on a wide window. The
-  site sets the picture as a band behind the name, as a community's is, which still crops it.
+  site had set it as a band behind the name, which cropped it too, and at the owner's choice shows it whole.
 - 2026-12-23: At the owner's request, music opens on its artwork, and orange says a track has lyrics. They had
   opened by themselves unless turned off once, a choice kept for every track. Orange over yellow, which has no
   token and fades on a light page. A recording's transcript and a recitation's verses still open by themselves.

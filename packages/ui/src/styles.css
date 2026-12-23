@@ -2459,6 +2459,12 @@
   .artwork-stage {
     width: min(100cqw, 100cqh);
   }
+  /* The apps' `squareFrame`: the column's whole width until a 3:2 picture there would stand a hero
+     tall, then a hero's square. The last term is vast in a narrower column and below zero in a wider. */
+  .artwork-head {
+    --turn: calc(var(--spacing-figure-hero) * 1.5);
+    width: min(100%, max(var(--spacing-figure-hero), (var(--turn) - 100%) * 999));
+  }
   /* What scrolls in the artwork's place (`MediaScroll`), faded at both ends as the app's words are.
      It reaches a little past the column, so a line's focus ring stands clear of its letters. */
   .media-scroll {

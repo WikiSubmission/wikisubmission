@@ -1,5 +1,5 @@
 import { site } from "@ws/site";
-import { Page, PageHeader, Text, VStack } from "@ws/ui";
+import { Artwork, Page, PageHeader, Text, VStack } from "@ws/ui";
 import { notFound } from "next/navigation";
 import { FeaturedShelf } from "../../../../components/music/featured-shelf";
 import { JsonLd } from "../../../../lib/meta/json-ld";
@@ -70,9 +70,10 @@ export async function generateMetadata({ params }: Props) {
 }
 
 /**
- * An artist, as Apple Music sets an artist's page: their picture behind their name, Play and
- * Shuffle; their featured tracks as a row of artwork; every track of theirs, the newest first;
- * their bio under About; and the artists they share tracks with, as Collaborators.
+ * An artist, as Apple Music sets an artist's page: their picture whole, as the apps show it, with
+ * their name, Play and Shuffle beneath it on a phone and beside its foot on a desk; their featured
+ * tracks as a row of artwork; every track of theirs, the newest first; their bio under About; and
+ * the artists they share tracks with, as Collaborators.
  */
 export default async function ArtistPage({ params }: Props) {
   const a = await artist((await params).slug);
@@ -83,12 +84,17 @@ export default async function ArtistPage({ params }: Props) {
   const with_ = (await artistsIn(list)).filter((x) => x.slug !== a.slug);
   return (
     <Page
-      {...(a.picture ? { picture: a.picture } : { backdrop: "echo" as const })}
+      backdrop="echo"
       header={
         <VStack spacing="md" alignment="leading">
           <PageEnds path={artistHref(a.slug)} title={a.name} />
-          <PageHeader title={a.name} onPicture={Boolean(a.picture)} />
-          <PlayActions tracks={list} />
+          <div className="flex w-full flex-col gap-md md:flex-row md:items-end md:gap-lg">
+            {a.picture ? <Artwork src={a.picture} seed={a.id} size="head" /> : null}
+            <VStack spacing="md" alignment="leading" className="min-w-0">
+              <PageHeader title={a.name} />
+              <PlayActions tracks={list} />
+            </VStack>
+          </div>
         </VStack>
       }
     >

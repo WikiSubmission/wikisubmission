@@ -36,6 +36,8 @@ const ARTWORK_SIZE = {
   regular: "size-hit rounded-control",
   /** The width it is given: a tile's. */
   fill: "w-full rounded-card",
+  /** At a page's head: its column's width on a phone, a hero's square wherever there is more room. */
+  head: "artwork-head rounded-card",
   /** The largest square its `MediaStage` holds, the full player's. */
   stage: "artwork-stage rounded-card",
 } as const;
@@ -100,7 +102,10 @@ export function Artwork({
       ) : null}
       {glyph && !drawing && !making ? (
         <MusicGlyph
-          className={cn("relative", size === "fill" || size === "stage" ? "size-1/3" : undefined)}
+          className={cn(
+            "relative",
+            size === "fill" || size === "head" || size === "stage" ? "size-1/3" : undefined,
+          )}
         />
       ) : null}
       {src ? (

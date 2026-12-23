@@ -76,8 +76,8 @@ export function SetupNames({ label, children }: { label: string; children: React
 }
 
 /**
- * A row answered in words, typed where they stand; `lines` lets Enter begin another, a handful in
- * sight. `settled` is for one that needs no answer: left empty it reads as an answer already given,
+ * A row answered in words, typed where they stand; `lines` lets Enter begin another, in a
+ * field that keeps its width and opens once to its depth, so nothing jumps as it is typed in. `settled` is for one that needs no answer: left empty it reads as an answer already given,
  * checked, and gives way to the pencil under the pointer.
  */
 export function SetupText({
@@ -105,6 +105,7 @@ export function SetupText({
         value={value}
         onChange={(v) => onChange(lines ? v : v.replace(/\n/gu, " "))}
         placeholder={placeholder}
+        data-hint={placeholder}
         rows={lines ? "few" : "all"}
         mark={
           <>
@@ -119,6 +120,7 @@ export function SetupText({
         }}
         className={cn(
           "in-place-text setup-text text-label-sm text-ink-1",
+          lines && "setup-text-lines",
           answered && "in-place-settled",
         )}
       />

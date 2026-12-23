@@ -1141,6 +1141,35 @@
   .setup-text {
     margin-inline-start: var(--spacing-xs);
   }
+  /* As wide as its hint at the least, so the first letter typed does not draw the wash in. */
+  .setup-text::after {
+    grid-area: 1 / 1;
+    height: 0;
+    overflow: hidden;
+    content: attr(data-hint);
+    visibility: hidden;
+  }
+  /* Lines of their own keep one width whatever is typed, and open once, as they are typed in, to the
+     depth they then hold; past eight lines they scroll. */
+  .setup-text-lines {
+    width: auto;
+    max-width: 60ch;
+    min-height: 1lh;
+    max-height: 8lh;
+    margin-inline-end: var(--spacing-xs);
+    transition-property: background-color, outline-color, min-height;
+  }
+  .setup-text-lines > textarea {
+    max-height: 8lh;
+  }
+  .setup-text-lines:is(:focus-within, [data-filled]) {
+    min-height: 4lh;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .setup-text-lines {
+      transition-property: background-color, outline-color;
+    }
+  }
   /* What opens in place (unfold.tsx): its height, the gap above it and its ink together. The inset
      keeps the washes and rings of what it holds, which its edge would cut. */
   .unfold {

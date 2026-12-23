@@ -17,6 +17,8 @@ export interface GrowingTextProps {
   dir?: "auto" | undefined;
   /** Stands after the last word, in the copy that sets the size, so it follows what is typed. */
   mark?: ReactNode;
+  /** It is never narrower than its hint, however little is typed (`.setup-text`). */
+  "data-hint"?: string | undefined;
   className?: string;
   ref?: Ref<HTMLTextAreaElement> | undefined;
 }
@@ -33,10 +35,15 @@ export function GrowingText({
   mark,
   className,
   ref,
+  "data-hint": hint,
   ...rest
 }: GrowingTextProps) {
   return (
-    <span className={cn("growing-text", rows === "few" && "growing-text-few", className)}>
+    <span
+      data-hint={hint}
+      data-filled={value ? "" : undefined}
+      className={cn("growing-text", rows === "few" && "growing-text-few", className)}
+    >
       <span aria-hidden>
         {`${value || rest.placeholder || ""} `}
         {mark}

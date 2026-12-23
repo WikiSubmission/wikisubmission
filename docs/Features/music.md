@@ -202,9 +202,10 @@ The pages are One flow's (`docs/Features/dashboard.md`), for contributors with t
   opens its page. Beneath it the Line, named Prompt and marked Experimental. A verse, a moment or a feeling typed there becomes a track;
   a line each makes several, at most twenty. Verses are read from the words and said back
   beneath as they are typed. It is made in Freestyle, which is the line and nothing beside it, unless a
-  preset is pressed. A preset is a tile for each artist whose work a track may follow, and an artist
+  preset is pressed. A preset is a tile for each artist whose work a track may follow, known by their picture, and an artist
   with several works to follow shows them as Variant beneath. Each plays its sample as it is pressed
-  and pauses when pressed again; a name in the line is only words. Train preset opens the one pressed,
+  and pauses when pressed again; a name in the line is only words. The glyph at a tile's corner opens the
+  preset without playing it, as Manage preset does for the one pressed,
   and Add preset asks whose music it should follow, one film or album after a colon, and opens it. Once
   there is a line or a tile is pressed, how it is made opens beneath: Title, Minutes and Takes, and in
   Freestyle Voice (Vocals or Instrumental) and Words. The prompt leads: it says what the track is, and a
@@ -228,15 +229,19 @@ The pages are One flow's (`docs/Features/dashboard.md`), for contributors with t
 - **Make live** copies the chosen take to the public bucket. A live track has Take down, Remove track and a star
   for Featured; Undo puts back both. A take made after a track is live changes nothing listeners
   hear until Use this take.
-- **A preset's page** trains it by ear. It is named by the work it follows, or by the artist where it
-  follows all of theirs, and Variants goes to the artist's others and adds one. Its samples, half a
-  minute each, stand next, the newest at the top, with those kept beneath: Keep makes one something its
-  tracks follow, beside any kept before, and Let go passes one over; both can be undone. Keeping several
-  that differ is what keeps its tracks from sounding alike. Something said in the Line writes the preset
-  again and records two more samples; nothing said records two more of it as it is. Add our own recording
-  gives it a recording of ours, at most ten minutes, which is kept, and the preset is written from what
-  is heard in it. It must be music we own. Its cover is a drawing, and pressing it draws another at
-  random. Beneath are its traits in words, which can be set by hand: how it sounds, and what is always
+- **A preset's page** is an artist's: their picture and name at the head, then a card for each variant
+  with what it waits for ("2 to hear"), and Add variant last. The page holds every variant, so a card
+  goes to its own at once, and the address keeps which (`?variant=`). What follows is the chosen one's,
+  under its name. The picture is shown in black and white, is shared by the variants and is pressed to
+  change it; Shuffle cover draws a variant another drawing at random, which its card and its tracks
+  without a cover wear.
+- **A preset is trained** by ear. Its samples, half a minute each, stand with the newest at the top and
+  those kept beneath: Keep makes one something its tracks follow, beside any kept before, and Let go
+  passes one over; both can be undone. Keeping several that differ is what keeps its tracks from
+  sounding alike. Something said in the Line writes the preset again and records two more samples;
+  nothing said records two more of it as it is. Add our own recording gives it a recording of ours, at
+  most ten minutes, which is kept, and the preset is written from what is heard in it. It must be music
+  we own. Beneath are its traits in words, which can be set by hand: how it sounds, and what is always
   and never heard.
 - **An artist's** and **a genre's page** hold their name, their place among the others, an artist's
   words, and their tracks. A genre is only how listeners browse; it says nothing of how a track is made.
@@ -286,7 +291,8 @@ with nothing kept holds its tracks by its words alone, and its tile plays its la
 not ElevenLabs' own training of a model (its Finetunes), which this does not use. A cover is drawn
 beside that of the sound's first live track.
 
-Whose work a sound follows (`music_sounds.artist` and `work`) is for the team and for Claude, which
+Whose work a sound follows (`music_sounds.artist` and `work`, and `picture_path`, a file in the
+private `music-takes` bucket) is for the team and for Claude, which
 writes from it what is heard and never who is heard. No name goes further: a draft, a score, a title
 or a brief that holds one is asked for once more and then refused, and `runner.ts` looks through every
 plan for the names before it is sent (`namesIn` in `score.ts`), so traits set by hand are held to it

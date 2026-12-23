@@ -1,7 +1,6 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { Chip } from "./chip.tsx";
 import { cn } from "./cn.ts";
 import { GrowingText } from "./growing-text.tsx";
 import { CheckGlyph, EditGlyph } from "./icons.tsx";
@@ -109,7 +108,7 @@ export function SetupText({
         rows={lines ? "few" : "all"}
         mark={
           <>
-            {answered ? <CheckGlyph className="edit-mark" /> : null}
+            {answered ? <CheckGlyph filled className="edit-mark" /> : null}
             <EditGlyph className="edit-mark" />
           </>
         }
@@ -118,7 +117,10 @@ export function SetupText({
           e.preventDefault();
           e.currentTarget.form?.requestSubmit();
         }}
-        className={cn("in-place-text text-body text-ink-1", answered && "in-place-settled")}
+        className={cn(
+          "in-place-text setup-text text-label-sm text-ink-1",
+          answered && "in-place-settled",
+        )}
       />
     </SetupRow>
   );

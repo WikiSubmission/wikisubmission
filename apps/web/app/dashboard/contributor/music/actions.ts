@@ -515,7 +515,20 @@ export async function addSound(follows: Follows): Promise<Made<{ id: string }>> 
   const work = words(follows.work, 80, null);
   if (typeof work !== "string") return work;
   const { kind, tone } = geometryFor(`${artist} ${work}`);
-  const made = await save("save_music_sound", null, { artist, work, pattern: kind, tone });
+  // Another of an artist's is known by the same picture.
+  const { data: theirs } = await (await authClient())
+    .from("music_sounds")
+    .select("picture_path")
+    .eq("artist", artist)
+    .not("picture_path", "is", null)
+    .limit(1);
+  const made = await save("save_music_sound", null, {
+    artist,
+    work,
+    pattern: kind,
+    tone,
+    picture_path: theirs?.[0]?.picture_path ?? null,
+  });
   if ("error" in made) return made;
   const failed = await draftSound(made.id, "");
   return failed ? { error: failed } : made;
@@ -558,6 +571,11 @@ export async function setSound(id: string, fact: string, value: string): Promise
   const patch = SOUND_FACTS[fact]?.(value) ?? NOT_SAVED_SHORT;
   if (typeof patch === "string") return patch;
   if (fact !== "artist") return saved("save_music_sound", id, patch);
+  return savedForArtist(id, patch);
+}
+
+/** What is true of the artist a sound follows, saved on every one of their sounds. */
+async function savedForArtist(id: string, patch: Patch): Promise<Why> {
   const db = await authClient();
   const { data: sound } = await db.from("music_sounds").select("artist").eq("id", id).maybeSingle();
   if (!sound) return "Gone since the page was drawn.";
@@ -567,6 +585,30 @@ export async function setSound(id: string, fact: string, value: string): Promise
     if (failed) return failed;
   }
   return null;
+}
+
+/** A picture no sound is known by any more. */
+async function discardPicture(path: string | null | undefined) {
+  if (!path) return;
+  const { count } = await (await authClient())
+    .from("music_sounds")
+    .select("id", { count: "exact", head: true })
+    .eq("picture_path", path);
+  if (count === 0) await discard(TAKES_BUCKET, [path]);
+}
+
+/** The picture of who a sound follows, sent from the browser, for every one of the artist's. */
+export async function setSoundPicture(id: string, path: string): Promise<Why> {
+  await gate();
+  if (!isUuid(id) || !String(path).startsWith(`${id}/`)) return NOT_SAVED_SHORT;
+  const { data: was } = await (await authClient())
+    .from("music_sounds")
+    .select("picture_path")
+    .eq("id", id)
+    .maybeSingle();
+  const failed = await savedForArtist(id, { picture_path: path });
+  if (!failed && was?.picture_path !== path) await discardPicture(was?.picture_path);
+  return failed;
 }
 
 /** The drawing a sound is known by. */
@@ -624,13 +666,19 @@ export async function removeSound(id: string): Promise<Why> {
   await gate();
   if (!isUuid(id)) return "Not removed.";
   const db = await authClient();
-  const { data: samples } = await db.from("music_samples").select("audio_path").eq("sound_id", id);
+  const { data: was } = await db
+    .from("music_sounds")
+    .select("picture_path, samples:music_samples(audio_path)")
+    .eq("id", id)
+    .maybeSingle();
   const { error } = await db.rpc("remove_music_sound", { p_id: id });
-  if (!error)
+  if (!error) {
     await discard(
       TAKES_BUCKET,
-      (samples ?? []).map((s) => s.audio_path),
+      (was?.samples ?? []).map((s) => s.audio_path),
     );
+    await discardPicture(was?.picture_path);
+  }
   return ended(error);
 }
 

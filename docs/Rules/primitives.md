@@ -173,7 +173,8 @@ The words are SwiftUI's wherever SwiftUI has one.
   (`apps/web/components/document-page.tsx`). The mark in the sentence, FootnoteMark, was removed
   on 2026-10-08 with no caller; the first document that cites comes back for it.
   Standalone notes (`numbered={false}`) use a ± mark and light captions below the same divider.
-- Group headings are `Text` at `label` in sentence case. There is no overline or eyebrow component.
+- Group headings are `Text` at `label` in sentence case. There is no overline or eyebrow component; the one
+  overline is the owner's, over the artists in Music's Prompt.
 - **Card** is the only container: glass over the content behind it, its edge light rather than a line.
   Everything else is a Card with a different filling. If it reads as a flat slab, it is wrong.
   A borderless card set inside a white panel or sheet takes the `inset` tone, a step darker, as a
@@ -367,7 +368,10 @@ What plays a catalog (music) is drawn from one set, as Apple Music draws it
   seed picks, inside a hairline rim in the `card-edge` ink so it keeps its edge on the page in both
   appearances, as the app's `artworkEdge` draws it (2026-12-10). `small` 32 in a mini player,
   `regular` 44 in a row, `fill` on a tile and a player.
-  `glyph={false}` leaves the note off where the artwork stands behind words (a featured card).
+  `making` is a cover not made yet: its plain tone and a light that breathes at its middle, with no
+  drawing.
+  `portrait` shows a person's picture in black and white, so photographs from different places read
+  as one set. `glyph={false}` leaves the note off where the artwork stands behind words (a featured card).
   `drawing` puts a set's own line drawing in the note's place, for a piece known by the set it
   belongs to (a track by its sound, on the dashboard).
 - **TrackRow** is a track in a `List`: artwork, title on one line, who it is by, length. The row is one press
@@ -443,14 +447,14 @@ The dashboard's frame for it is `apps/web/app/dashboard/_frame/flow/`
   `note` of what was heard so far and an `accessory` for the other way in. Where another way in leads
   the page, `leads={false}` leaves its button plain. `placement="foot"` floats
   over the page and changes it, or asks for the word that was pressed; `about` names the part it
-  speaks of and `whenEmpty` what sending nothing does. `name` stands over the field at the head
-  (Prompt), so what is typed is still told from the rows of the Setup beneath. Enter sends, Shift Enter starts a line,
+  speaks of and `whenEmpty` what sending nothing does. At the head the field is a wash two lines deep in the `statement` role, with
+  `name` over it as a heading (Prompt), so what is typed is still told from the rows of the Setup beneath. Enter sends, Shift Enter starts a line,
   Escape lets go. A page shows one Line; words that must be exact stand in its Setup.
 - **Setup** is what a thing will be made with, seen and settled before it is made: rows that are a
   **SetupChoice** (a few answers, all in sight, the standing one chosen) or a
   **SetupText** (words typed where they stand, its placeholder saying what happens if it is left empty;
-  `settled` where that is answer enough, which then stands in full ink with a check, a pencil in its
-  place under the pointer), or a control
+  `settled` where that is answer enough, which then stands in full ink with a green filled check, a
+  pencil in its place under the pointer), in the size of the choices beside it, or a control
   of their own in a **SetupRow**, its chips in a **SetupNames**. It opens in the Line at a section's head once there is something
   to make, and in a card where a made thing is made again, filled with what that one had. Five rows
   or so. What the service would otherwise guess at the cost of a wrong result belongs here.
@@ -467,7 +471,14 @@ The dashboard's frame for it is `apps/web/app/dashboard/_frame/flow/`
   rest step back, so nothing moves. Under the pointer a tile swells, lights where the pointer is and
   starts to round toward that circle. One that is `standing`, chosen until another is, leaves the
   rest as they are. One that `plays` is heard as it is picked and paused when pressed again, as a
-  phone's ringtones are, with a play mark over its picture. Choices without pictures are Chips.
+  phone's ringtones are, with a play mark over its picture. Its `action` is one glass glyph clipped to the
+  corner, the way to the thing itself without picking it. Choices without pictures are Chips.
+- **CardTabs** switch among a few things of one kind where each has more to say than its name: a
+  **CardTab** has a small picture, a label and a note of where it stands ("2 to hear"), the chosen one on
+  the prominent glass of a choice made (a raised gray in dark, where near white is too stark at a
+  card's size), and the rest on the fill, and what follows on the page is the chosen one's.
+  **CardTabAdd** is last. A name is never cut short; the row scrolls sideways and never wraps. Views named by a word are a
+  Segmented.
 - **Unfold** is what opens in place and closes again, with what is beneath making way at the same
   pace: the Setup under a Line, a row only one answer needs, a word's choices, a search's overview
   as it `arrives`. Its children are given while it is closed too, so they are seen folding away.
@@ -477,8 +488,7 @@ The dashboard's frame for it is `apps/web/app/dashboard/_frame/flow/`
   player's own is Scrubber. `parts` are named beneath and pointed at by a press; `making` is
   a sketch with a light passing over it.
   Both lay **Seek** over what they draw: under a pointer a line and its time say where a press
-  lands. **Beat** is four bars that rise and fall over a picture
-  of what is being made.
+  lands.
 
 An editable thing always says so at rest. A wash only on hover is invisible on a phone and has to
 be found on a desk (the owner, 2026-12-22).

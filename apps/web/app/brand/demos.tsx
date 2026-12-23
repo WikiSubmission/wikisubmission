@@ -21,6 +21,9 @@ import {
   BookGlyph,
   Breadcrumbs,
   Button,
+  CardTab,
+  CardTabAdd,
+  CardTabs,
   Checkbox,
   ChevronGlyph,
   Chip,
@@ -649,6 +652,27 @@ export function PicksDemo() {
       ))}
       <PickAdd label="Add sound" selected={pick === "add"} onSelect={() => setPick("add")} />
     </PickTiles>
+  );
+}
+
+/** A few things of one kind, each a card that switches what follows. */
+export function CardTabsDemo() {
+  const [chosen, setChosen] = useState<string>(PICKS[0]?.id ?? "");
+  return (
+    <CardTabs label="Sound">
+      {PICKS.map((p, i) => (
+        <CardTab
+          key={p.id}
+          as="button"
+          picture={<Artwork src={null} seed={p.id} drawing={p} />}
+          label={p.label}
+          note={i ? `${i} kept` : "2 to hear"}
+          selected={chosen === p.id}
+          onClick={() => setChosen(p.id)}
+        />
+      ))}
+      <CardTabAdd label="Add sound" onSelect={() => setChosen("")} />
+    </CardTabs>
   );
 }
 

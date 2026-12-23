@@ -1,6 +1,6 @@
 "use client";
 
-import { Beat, clock, cn, focusRing, LinkElement, List, PauseGlyph, PlayGlyph, Text } from "@ws/ui";
+import { clock, cn, focusRing, LinkElement, List, PauseGlyph, PlayGlyph, Text } from "@ws/ui";
 import type { ReactNode } from "react";
 import { type Recording, useRecording } from "./recording";
 
@@ -89,15 +89,5 @@ export function FlowRows({ children }: { children: ReactNode }) {
     <List as="ul" variant="plain" className="flow-rows">
       {children}
     </List>
-  );
-}
-
-/** A picture whose thing is being made: the beat over it, in the tile's own ink. */
-export function Making({ on, children }: { on: boolean; children: ReactNode }) {
-  return (
-    <span className="relative block">
-      {children}
-      {on ? <Beat className="flow-beat" /> : null}
-    </span>
   );
 }

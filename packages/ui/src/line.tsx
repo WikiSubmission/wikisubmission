@@ -118,7 +118,7 @@ export function Line({
       value={value}
       onChange={onChange}
       rows={foot ? "few" : "all"}
-      className={cn("flex-1", foot ? "text-body py-xs" : "line-field text-body text-ink-1")}
+      className={cn("flex-1", foot ? "text-body py-xs" : "line-field text-statement text-ink-1")}
       onKeyDown={(e) => {
         if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
           e.preventDefault();
@@ -158,8 +158,8 @@ export function Line({
       ) : (
         <>
           {name ? (
-            <div className="flex min-w-0 flex-col gap-xs">
-              <span aria-hidden className="text-subhead flex items-center gap-xs text-ink-3">
+            <div className="flex min-w-0 flex-col gap-sm">
+              <span aria-hidden className="text-heading flex items-center gap-xs text-ink-1">
                 {name}
               </span>
               {field}

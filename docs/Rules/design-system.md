@@ -423,8 +423,13 @@ same change.
   small pencil after its last word, on the corner of a picture. Look at the wash in dark, where the
   hover's tint disappears against the page. A word that leads somewhere
   carries a chevron instead (`InPlaceText`, `Statement`, `FlowPicture`).
-- What is answered for the person reads as answered: full ink and a check, not a gray invitation with a
-  pencil. It can still be typed over (`SetupText`'s `settled`).
+- What is answered for the person reads as answered: full ink and a green filled check, not a gray invitation
+  with a pencil. It can still be typed over (`SetupText`'s `settled`).
+- The chosen one of a set is told at a glance on the white page and on the black: white on white says
+  nothing, and near white on black is too stark for anything larger than a chip (`CardTabs`).
+- Where a card is for saying something, the field leads it: a heading over it, words a step larger than
+  the rows beneath, and a wash that shows where to type (`Line`). A row's own words are never larger than
+  the choices beside them.
 - The way back is a trail, Music and then the name (`BarTrail`), never a chevron alone.
 - What scrolls sideways beside a sidebar stops at its own column, never over the sidebar.
 - On a phone the trail over a record stands close under the bar; its row already brings room.

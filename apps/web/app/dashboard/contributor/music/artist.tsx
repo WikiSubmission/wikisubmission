@@ -1,7 +1,6 @@
 "use client";
 
 import { Artwork } from "@ws/ui";
-import { useRef } from "react";
 import { artistHref } from "../../../../lib/music";
 import {
   Flow,
@@ -14,15 +13,14 @@ import {
   moved,
   movesFrom,
   placeOf,
-  useFlow,
 } from "../../_frame/flow";
 import { PublicPage } from "../../_frame/public-page";
 import { RemoveRecord } from "../../_frame/remove-record";
 import { removeArtist, reorder, setArtist, setArtistPicture } from "./actions";
+import { useBringPicture } from "./bring-picture";
 import { musicHome } from "./links";
 import type { ArtistLine, TrackLine } from "./reads";
 import { TrackRows } from "./rows";
-import { accepting, PICTURES, refusal, sendFile } from "./upload";
 
 /** Where one of an ordered set stands, as a word that moves it. */
 export function placeWord(
@@ -100,38 +98,16 @@ export function ArtistPage({
 
 /** An artist's picture, pressed to bring another. */
 function Portrait({ artist }: { artist: ArtistLine }) {
-  const { run, say } = useFlow();
-  const file = useRef<HTMLInputElement>(null);
-  const bring = async (brought: File) => {
-    const why = refusal(brought, PICTURES);
-    if (why) return say(why, "danger");
-    await run(
-      (async () => {
-        const sent = await sendFile(`artists/${artist.id}`, brought, PICTURES);
-        return "error" in sent ? sent.error : setArtistPicture(artist.id, sent.path);
-      })(),
-      "The picture is changed",
-    );
-  };
+  const { choose, field } = useBringPicture({
+    folder: `artists/${artist.id}`,
+    save: (path) => setArtistPicture(artist.id, path),
+  });
   return (
     <>
-      <FlowPicture
-        label={artist.picture ? "Change the picture" : "Add picture"}
-        onPress={() => file.current?.click()}
-      >
+      <FlowPicture label={artist.picture ? "Change the picture" : "Add picture"} onPress={choose}>
         <Artwork src={artist.picture} seed={artist.name} size="fill" />
       </FlowPicture>
-      <input
-        ref={file}
-        type="file"
-        hidden
-        accept={accepting(PICTURES)}
-        onChange={(e) => {
-          const brought = e.target.files?.[0];
-          e.target.value = "";
-          if (brought) void bring(brought);
-        }}
-      />
+      {field}
     </>
   );
 }

@@ -63,6 +63,15 @@ begin
   sound := public.save_music_sound(null, '{"artist": "Check one", "wanted": ["low strings"], "tone": "amber"}');
   other_sound := public.save_music_sound(null, '{"artist": "Check one", "work": "Rain"}');
   refused := false;
+  -- Its picture is a file of its own in the private bucket, kept by a change that says nothing of it.
+  perform public.save_music_sound(sound, jsonb_build_object('picture_path', sound || '/' || other_sound || '.jpg'));
+  perform public.save_music_sound(sound, '{"tone": "amber"}');
+  if (select s.picture_path from public.music_sounds s where s.id = sound) is distinct from sound || '/' || other_sound || '.jpg' then
+    raise exception 'a sound lost its picture to another change';
+  end if;
+  begin perform public.save_music_sound(sound, '{"picture_path": "https://elsewhere.example/a.jpg"}');
+    raise exception 'a picture was taken from elsewhere';
+  exception when check_violation then null; end;
   begin perform public.save_music_sound(null, '{"artist": " check ONE", "work": "rain "}');
   exception when unique_violation then refused := true; end;
   if not refused then raise exception 'one work of an artist was added twice'; end if;

@@ -326,7 +326,6 @@ export function FlowName({
   value: string;
   save: (value: string) => Save;
 }) {
-  const { editable, say } = useFlow();
   // The way down to the page, in the row above it, ends on this name.
   const crumb = useRecordCrumb();
   const path = useDashboardPath();
@@ -336,21 +335,39 @@ export function FlowName({
   }, [crumb, value, path]);
   return (
     <h1 className="min-w-0">
-      <InPlaceText
-        label={label}
-        value={value}
-        font="page-title"
-        onSave={
-          editable
-            ? async (next) => {
-                const why = await tried(save(next));
-                if (why) say(why, "danger");
-                return why;
-              }
-            : undefined
-        }
-      />
+      <Renamed label={label} value={value} font="page-title" save={save} />
     </h1>
+  );
+}
+
+/** A name edited where it stands, what went wrong said in the page's toast. */
+function Renamed({
+  label,
+  value,
+  font,
+  save,
+}: {
+  label: string;
+  value: string;
+  font: "page-title" | "title";
+  save?: ((value: string) => Save) | undefined;
+}) {
+  const { editable, say } = useFlow();
+  return (
+    <InPlaceText
+      label={label}
+      value={value}
+      font={font}
+      onSave={
+        editable && save
+          ? async (next) => {
+              const why = await tried(save(next));
+              if (why) say(why, "danger");
+              return why;
+            }
+          : undefined
+      }
+    />
   );
 }
 
@@ -426,7 +443,7 @@ export function FlowPicture({
       {children}
       <span
         aria-hidden
-        className="bar-float absolute end-sm bottom-sm inline-flex size-hit-sm items-center justify-center rounded-pill"
+        className="flow-picture-mark bar-float absolute inline-flex size-hit-sm items-center justify-center rounded-pill"
       >
         <LiquidGlass />
         {glyph}
@@ -459,36 +476,76 @@ export function FlowPart({
 
 /**
  * The head of a thing's page: its picture beside its name, its sentence and what can be done with
- * it, one above the other on a phone.
+ * it, one above the other on a phone. `compact` is a small picture beside a name, where the page is
+ * about what the thing holds.
  */
 export function FlowHead({
   picture,
   name,
   parts,
   acts,
+  compact = false,
 }: {
   picture: ReactNode;
   name: ReactNode;
-  parts: ReadonlyArray<string | FlowWord>;
+  parts?: ReadonlyArray<string | FlowWord>;
   /**
    * Everything done to the whole of it, the act that leads first and its removal beside it, since
    * what stands beneath grows. Each says for itself who sees it.
    */
   acts?: ReactNode;
+  compact?: boolean;
 }) {
   return (
-    <header className="flow-head">
+    <header className="flow-head" data-compact={compact || undefined}>
       <div className="flow-picture min-w-0">{picture}</div>
       <VStack spacing="md" className="min-w-0">
         {name}
-        <FlowWords parts={parts} />
-        {acts ? (
-          <HStack spacing="sm" wrap className="empty:hidden">
-            {acts}
-          </HStack>
-        ) : null}
+        {parts ? <FlowWords parts={parts} /> : null}
+        {acts ? <FlowActs>{acts}</FlowActs> : null}
       </VStack>
     </header>
+  );
+}
+
+const FlowActs = ({ children }: { children: ReactNode }) => (
+  <HStack spacing="sm" wrap className="empty:hidden">
+    {children}
+  </HStack>
+);
+
+/**
+ * The one of several a page is on, beneath the CardTabs that choose it: its name, its sentence, what
+ * can be done with it and all it holds. Give it a key of its own, so it enters as it is chosen.
+ */
+export function FlowChosen({
+  label,
+  name,
+  save,
+  parts,
+  acts,
+  children,
+}: {
+  /** Names the field its name is typed in: "Work". */
+  label: string;
+  name: string;
+  /** Saves another name; without it the name is only read. */
+  save?: ((value: string) => Save) | undefined;
+  parts: ReadonlyArray<string | FlowWord>;
+  acts?: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <VStack as="section" spacing="xl" className="enter min-w-0" aria-label={name}>
+      <VStack spacing="md" className="min-w-0">
+        <h2 className="min-w-0">
+          <Renamed label={label} value={name} font="title" save={save} />
+        </h2>
+        <FlowWords parts={parts} />
+        {acts ? <FlowActs>{acts}</FlowActs> : null}
+      </VStack>
+      {children}
+    </VStack>
   );
 }
 

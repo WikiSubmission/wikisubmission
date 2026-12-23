@@ -14,6 +14,11 @@ export interface PickTileProps {
   /** Where it is something heard, whether it plays now: pressing it plays it, and pauses it again. */
   plays?: "playing" | "paused" | undefined;
   onSelect: () => void;
+  /**
+   * One control over the top trailing corner, a small glass one: the way to the thing itself, with
+   * no need to pick it. There under the pointer or with the focus, and always on a touch screen.
+   */
+  action?: ReactNode;
 }
 
 const TILE = "pick-tile group flex w-figure-pick shrink-0 flex-col items-center gap-sm";
@@ -32,8 +37,9 @@ export function PickTile({
   standing = false,
   plays,
   onSelect,
+  action,
 }: PickTileProps) {
-  return (
+  const tile = (
     <button
       type="button"
       aria-pressed={selected}
@@ -54,6 +60,14 @@ export function PickTile({
       </span>
     </button>
   );
+  return action ? (
+    <div className="group relative shrink-0">
+      {tile}
+      <span className="pick-tile-action hover-reveal absolute flex">{action}</span>
+    </div>
+  ) : (
+    tile
+  );
 }
 
 /** The last of a set of picks: the way to add one, a plus on the fill. Pressed while it is asking. */
@@ -61,7 +75,9 @@ export function PickAdd({
   label,
   selected = false,
   onSelect,
-}: Omit<PickTileProps, "picture" | "selected" | "standing" | "plays"> & { selected?: boolean }) {
+}: Omit<PickTileProps, "picture" | "selected" | "standing" | "plays" | "action"> & {
+  selected?: boolean;
+}) {
   return (
     <PickTile
       label={label}

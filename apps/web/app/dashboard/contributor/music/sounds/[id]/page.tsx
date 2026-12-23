@@ -3,12 +3,16 @@ import { notFound } from "next/navigation";
 import { pageMeta } from "../../../../../../lib/meta/page-meta";
 import { requireTool } from "../../../../_frame/access";
 import { soundPage } from "../../links";
-import { soundRecord, studioMonth, trackLines } from "../../reads";
+import { soundRecords, studioMonth, trackLines } from "../../reads";
 import { SoundPage } from "../../sound";
 
-type Params = { params: Promise<{ id: string }> };
+type Params = {
+  params: Promise<{ id: string }>;
+  /** The variant gone to from this one, which the page keeps in its address. */
+  searchParams: Promise<{ variant?: string }>;
+};
 
-export async function generateMetadata({ params }: Params) {
+export async function generateMetadata({ params }: Pick<Params, "params">) {
   return pageMeta({
     kind: "page",
     title: "Preset",
@@ -19,15 +23,16 @@ export async function generateMetadata({ params }: Params) {
   });
 }
 
-export default async function Sound({ params }: Params) {
+export default async function Sound({ params, searchParams }: Params) {
   const { id } = await params;
   await requireTool("music", soundPage(id));
   if (!isUuid(id)) notFound();
-  const [sound, tracks, month] = await Promise.all([
-    soundRecord(id),
-    trackLines({ sound: id }),
+  const [sounds, month, { variant }] = await Promise.all([
+    soundRecords(id),
     studioMonth(),
+    searchParams,
   ]);
-  if (!sound) notFound();
-  return <SoundPage key={id} sound={sound} tracks={tracks} month={month} />;
+  if (!sounds.length) notFound();
+  const tracks = await trackLines({ sounds: sounds.map((s) => s.id) });
+  return <SoundPage key={id} first={variant ?? id} sounds={sounds} tracks={tracks} month={month} />;
 }

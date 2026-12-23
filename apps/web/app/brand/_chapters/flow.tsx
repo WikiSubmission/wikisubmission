@@ -1,6 +1,7 @@
 // The One flow chapter of the brand page: what a dashboard page is made of in place of a form.
-import { Artwork, Beat, HStack, Section, Text, VStack } from "@ws/ui";
+import { Artwork, HStack, Section, Text, VStack } from "@ws/ui";
 import {
+  CardTabsDemo,
   InPlaceDemo,
   LineDemo,
   PicksDemo,
@@ -50,6 +51,13 @@ export function FlowChapter() {
         >
           <PicksDemo />
         </Specimen>
+        <Specimen
+          name="CardTabs, CardTab and CardTabAdd"
+          usage="<CardTabs label><CardTab href picture label note selected><CardTabAdd label onSelect>"
+          note="The switch among a few things that each have more to say than a name. The chosen one is filled, a raised gray in dark, and what follows is its own."
+        >
+          <CardTabsDemo />
+        </Specimen>
         <Specimens>
           <Specimen
             name="Setup, SetupChoice and SetupText"
@@ -69,7 +77,7 @@ export function FlowChapter() {
         <Specimen
           name="Waveform"
           usage="<Waveform peaks duration at onSeek parts part onPart>"
-          note="A recording drawn as it sounds, where the recording is the work. Its parts are named beneath it and pointed at by a press. Beat stands where one is being made."
+          note="A recording drawn as it sounds, where the recording is the work. Its parts are named beneath it and pointed at by a press."
         >
           <WaveformDemo />
         </Specimen>
@@ -82,14 +90,14 @@ export function FlowChapter() {
             <PlayDemo />
           </Specimen>
           <Specimen
-            name="Artwork, drawing"
-            usage="<Artwork drawing={{ kind, tone }}>  <Beat />"
+            name="Artwork, drawing and making"
+            usage="<Artwork drawing={{ kind, tone }}>  <Artwork making />"
             note="A piece without a picture wears the drawing of the set it belongs to."
           >
             <HStack spacing="md">
               <Artwork src={null} seed="one" drawing={{ kind: "waves", tone: "amber" }} />
               <Artwork src={null} seed="two" drawing={{ kind: "rays", tone: "plum" }} />
-              <Beat />
+              <Artwork src={null} seed="two" drawing={{ kind: "rays", tone: "plum" }} making />
               <Text as="span" font="subhead" color="tertiary">
                 Being recorded
               </Text>

@@ -22,15 +22,7 @@ import {
 import { useRouter } from "next/navigation";
 import { useDeferredValue, useEffect, useRef, useState } from "react";
 import { tried } from "../../../../lib/dashboard/refusals";
-import {
-  Flow,
-  FlowBody,
-  FlowPart,
-  type FlowWord,
-  FlowWords,
-  Making,
-  useFlow,
-} from "../../_frame/flow";
+import { Flow, FlowBody, FlowPart, type FlowWord, FlowWords, useFlow } from "../../_frame/flow";
 import { RemoveDialog } from "../../_frame/remove-record";
 import {
   addNamed,
@@ -178,15 +170,13 @@ function Home({ tracks, sounds, artists, genres, month, sets, sound }: HomeProps
                 key={t.id}
                 href={trackPage(t.id)}
                 artwork={
-                  <Making on={t.making}>
-                    <Artwork
-                      src={t.artwork}
-                      seed={t.id}
-                      size="fill"
-                      drawing={t.drawing}
-                      glyph={!t.making}
-                    />
-                  </Making>
+                  <Artwork
+                    src={t.artwork}
+                    seed={t.id}
+                    size="fill"
+                    drawing={t.drawing}
+                    making={t.drawn && !t.artwork}
+                  />
                 }
                 title={t.title}
                 subtitle={t.standing}
@@ -399,7 +389,7 @@ function MakeLine({
         !adding && (heard || chosen) ? (
           <HStack spacing="sm" wrap className="enter">
             {heard}
-            {chosen ? <ChipLink href={soundPage(chosen.id)}>Train preset</ChipLink> : null}
+            {chosen ? <ChipLink href={soundPage(chosen.id)}>Manage preset</ChipLink> : null}
           </HStack>
         ) : null
       }

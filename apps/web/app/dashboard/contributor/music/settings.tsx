@@ -1,11 +1,12 @@
 "use client";
 
 import {
+  Artwork,
   Button,
   Card,
   Chip,
   ComposeGlyph,
-  Geometry,
+  GlyphLink,
   HStack,
   PauseGlyph,
   PickTile,
@@ -16,12 +17,15 @@ import {
   SetupNames,
   SetupRow,
   SetupText,
+  SlidersGlyph,
+  Text,
   Unfold,
   VStack,
 } from "@ws/ui";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useFlow, useRecording } from "../../_frame/flow";
 import { remake } from "./actions";
+import { soundPage } from "./links";
 import { FREESTYLE, lengthsWith, passageOf, type Settings, variantName } from "./music";
 import type { Piece, SoundLine, Take, TrackRecord } from "./reads";
 
@@ -54,31 +58,36 @@ export function SoundPicks({
       return theirs.find((s) => s.id === value) ?? theirs.find((s) => s.preview) ?? first;
     });
   return (
-    <PickTiles label="Preset">
-      <PickTile
-        label={FREESTYLE}
-        picture={
-          <span className="flex size-full items-center justify-center bg-fill-2">
-            <ComposeGlyph color="primary" aria-hidden />
-          </span>
-        }
-        selected={value === null}
-        standing
-        onSelect={() => {
-          stop();
-          onChange(null);
-        }}
-      />
-      {artists.map((s) => (
-        <SoundPick
-          key={s.artist}
-          sound={s}
-          selected={s.id === value}
-          onChange={() => onChange(s.id)}
+    <VStack spacing="sm">
+      <Text font="caption" color="tertiary" className="uppercase">
+        Artist-inspired presets
+      </Text>
+      <PickTiles label="Preset">
+        <PickTile
+          label={FREESTYLE}
+          picture={
+            <span className="flex size-full items-center justify-center bg-fill-2">
+              <ComposeGlyph color="primary" aria-hidden />
+            </span>
+          }
+          selected={value === null}
+          standing
+          onSelect={() => {
+            stop();
+            onChange(null);
+          }}
         />
-      ))}
-      {children}
-    </PickTiles>
+        {artists.map((s) => (
+          <SoundPick
+            key={s.artist}
+            sound={s}
+            selected={s.id === value}
+            onChange={() => onChange(s.id)}
+          />
+        ))}
+        {children}
+      </PickTiles>
+    </VStack>
   );
 }
 
@@ -93,11 +102,24 @@ function SoundPick({
   onChange: () => void;
 }) {
   const { on, toggle, stop } = useRecording(sound.preview);
+  const { editable } = useFlow();
   return (
     <PickTile
       label={sound.artist}
       picture={<SoundPicture sound={sound} />}
       selected={selected}
+      action={
+        editable ? (
+          <GlyphLink
+            href={soundPage(sound.id)}
+            variant="glass"
+            aria-label={`Manage ${sound.artist}`}
+            title="Manage preset"
+          >
+            <SlidersGlyph />
+          </GlyphLink>
+        ) : null
+      }
       plays={sound.preview ? (on ? "playing" : "paused") : undefined}
       onSelect={() => {
         if (!sound.preview) stop();
@@ -109,8 +131,8 @@ function SoundPick({
   );
 }
 
-const SoundPicture = ({ sound }: { sound: Pick<SoundLine, "id" | "drawing"> }) => (
-  <Geometry intensity="fill" seed={sound.id} kind={sound.drawing.kind} tone={sound.drawing.tone} />
+const SoundPicture = ({ sound }: { sound: Pick<SoundLine, "id" | "drawing" | "picture"> }) => (
+  <Artwork src={sound.picture} seed={sound.id} drawing={sound.drawing} size="fill" portrait />
 );
 
 const VOCALS = [

@@ -5,17 +5,6 @@ import { cn, focusRing } from "./cn.ts";
 import { UI_COPY } from "./copy.ts";
 import { Seek } from "./seek.tsx";
 
-/** Four bars that rise and fall: something is being made. Its owner says what, in words. */
-export function Beat({ className }: { className?: string }) {
-  return (
-    <span aria-hidden className={cn("beat", className)}>
-      {[0, 1, 2, 3].map((i) => (
-        <span key={i} style={{ "--i": i } as CSSProperties} />
-      ))}
-    </span>
-  );
-}
-
 /* A recording nothing is known of yet stands as an even line, and one being made as a sketch. */
 const EVEN = Array.from({ length: 120 }, () => 12);
 const SKETCH = EVEN.map((_, i) =>

@@ -38,6 +38,14 @@ export const soundName = ({ artist, work }: Follows) => (work ? `${work} by ${ar
 /** What a sound is called among the others of its artist. */
 export const variantName = ({ work }: Follows) => work || "Overall";
 
+/** How far a sound's training is, in a few words: what waits to be heard, else what is kept. */
+export function trainedBy(samples: ReadonlyArray<{ kept: boolean }>): string {
+  const kept = samples.filter((s) => s.kept).length;
+  const open = samples.length - kept;
+  if (open) return `${open} to hear`;
+  return kept ? `${kept} kept` : "No samples";
+}
+
 /** An artist as they are typed, with one work after a colon or a spaced dash where there is one. */
 export function followsIn(typed: string): Follows {
   const [artist = "", ...work] = typed.trim().split(/\s*:\s+|\s+[-\u2013\u2014]\s+/u);

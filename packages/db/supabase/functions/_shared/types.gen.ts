@@ -1225,14 +1225,14 @@ isOneToOne: false
                   ]
                 },"music_sounds": {
                   Row: {
-                    "artist": string,"created_at": string,"description": string,"id": string,"look": string,"pattern": string,"refused": (string)[],"tempo_high": number,"tempo_low": number,"tone": string,"updated_at": string,"wanted": (string)[],"work": string
+                    "artist": string,"created_at": string,"description": string,"id": string,"look": string,"pattern": string,"picture_path": string | null,"refused": (string)[],"tempo_high": number,"tempo_low": number,"tone": string,"updated_at": string,"wanted": (string)[],"work": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "artist": string,"created_at"?: string,"description"?: string,"id"?: string,"look"?: string,"pattern"?: string,"refused"?: (string)[],"tempo_high"?: number,"tempo_low"?: number,"tone"?: string,"updated_at"?: string,"wanted"?: (string)[],"work"?: string
+                    "artist": string,"created_at"?: string,"description"?: string,"id"?: string,"look"?: string,"pattern"?: string,"picture_path"?: string | null,"refused"?: (string)[],"tempo_high"?: number,"tempo_low"?: number,"tone"?: string,"updated_at"?: string,"wanted"?: (string)[],"work"?: string
                   }
                   Update: {
-                    "artist"?: string,"created_at"?: string,"description"?: string,"id"?: string,"look"?: string,"pattern"?: string,"refused"?: (string)[],"tempo_high"?: number,"tempo_low"?: number,"tone"?: string,"updated_at"?: string,"wanted"?: (string)[],"work"?: string
+                    "artist"?: string,"created_at"?: string,"description"?: string,"id"?: string,"look"?: string,"pattern"?: string,"picture_path"?: string | null,"refused"?: (string)[],"tempo_high"?: number,"tempo_low"?: number,"tone"?: string,"updated_at"?: string,"wanted"?: (string)[],"work"?: string
                   }
                   Relationships: [
 

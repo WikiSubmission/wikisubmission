@@ -200,9 +200,11 @@ joins them is `_frame/flow/`, which knows nothing of music:
 - `FlowHead` is the picture (`FlowPicture`, whose `glyph` says what a press does at once), the name (`FlowName`), the sentence and everything
   done to the whole of it, its removal included. `FlowText` is a passage edited in place, `FlowPart` a heading over anything else, with its Add
   as `action`. `PublicPage` is the way to the public page, on what the public sees.
+- `FlowChosen` is one of several a page holds, beneath the `CardTabs` that choose it: its name, sentence, acts
+  and parts. The page reads them all, so going between them is at once, and `FlowHead` is `compact` above.
 - `FlowProgress` is something being made: what is being done now, for how long, and its `Stages`.
 - `FlowPlay` is a row's picture that plays its recording.
-- `useRecording` plays one recording at a time; `Making` draws the beat over a picture.
+- `useRecording` plays one recording at a time.
 
 To set another section this way:
 

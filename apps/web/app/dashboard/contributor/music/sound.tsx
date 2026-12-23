@@ -2,31 +2,32 @@
 
 import {
   Artwork,
+  Button,
   ButtonLink,
   Card,
+  CardTab,
+  CardTabAdd,
+  CardTabs,
   Chip,
-  ChipLink,
   HStack,
   otherGeometry,
-  ShuffleGlyph,
   Text,
   Waveform,
 } from "@ws/ui";
-import { useRouter } from "next/navigation";
-import { useOptimistic, useRef, useState, useTransition } from "react";
+import { useRef, useState } from "react";
 import { EditOnly } from "../../_frame/edit-access";
 import {
   Flow,
   FlowBody,
+  FlowChosen,
   FlowHead,
   FlowName,
   FlowPart,
   FlowPicture,
   FlowProgress,
   FlowText,
-  type FlowWord,
-  Making,
   useFlow,
+  useRecording,
 } from "../../_frame/flow";
 import { RemoveRecord } from "../../_frame/remove-record";
 import {
@@ -38,46 +39,62 @@ import {
   removeSound,
   setSound,
   setSoundDrawing,
+  setSoundPicture,
 } from "./actions";
+import { useBringPicture } from "./bring-picture";
 import { musicHome, soundPage, trackIn } from "./links";
 import {
   failedOf,
   isLive,
-  isRunning,
   type Month,
   makingOf,
   stagesOf,
   TAKES_BUCKET,
+  trainedBy,
   variantName,
 } from "./music";
-import type { Drawing, SoundRecord, TrackLine } from "./reads";
+import type { SoundRecord, TrackLine } from "./reads";
 import { TrackRows } from "./rows";
 import { accepting, RECORDINGS, recordingLength, refusal, sendFile } from "./upload";
 import { TakeWave } from "./wave";
 
 interface SoundProps {
   sound: SoundRecord;
-  tracks: TrackLine[];
   month: Month;
 }
 
 /**
- * One sound, after an artist or one work of theirs, trained by ear: half-minute samples of it are
- * heard, those that are right are kept, and something said in the Line writes it again and records two
- * more. Its tracks take turns with the kept ones, so they are of one family and not one track. Beneath
- * stand its traits in words, which a person may set for themself.
+ * An artist whose work tracks may follow, and the sounds after them, one for their work overall or
+ * for each work chosen. The cards go between them at once, since the page holds them all, and the
+ * one chosen keeps its place in the address. A sound is trained by ear: half-minute samples of it
+ * are heard, those that are right are kept, and something said in the Line writes it again and records
+ * two more. Its tracks take turns with the kept ones, so they are of one family and not one track.
+ * Beneath stand its traits in words, which a person may set for themself.
  */
-export function SoundPage({ sound, tracks, month }: SoundProps) {
+export function SoundPage({
+  sounds,
+  first,
+  tracks,
+  month,
+}: {
+  /** Every sound of one artist: never none. */
+  sounds: SoundRecord[];
+  /** The one the page opens on. */
+  first: string;
+  tracks: TrackLine[];
+  month: Month;
+}) {
+  const [chosen, setChosen] = useState(first);
+  // The one chosen may have been removed.
+  const sound = sounds.find((s) => s.id === chosen) ?? (sounds[0] as SoundRecord);
+  const choose = (id: string) => {
+    setChosen(id);
+    window.history.replaceState(null, "", `?${new URLSearchParams({ variant: id })}`);
+  };
   const set = (fact: string) => (v: string) => setSound(sound.id, fact, v);
-  const live = sound.jobs.some(isLive);
   const drafted = sound.wanted.length > 0;
-  const asks = (key: string, text: string, prompt: string, value = text): FlowWord => ({
-    key,
-    text,
-    ask: { prompt, value },
-    save: set(key),
-  });
-  const artist = asks("artist", sound.artist, "Whose music should it follow?");
+  const sibling = sounds.find((s) => s.id !== sound.id);
+  const made = tracks.filter((t) => t.sound === sound.id);
   const line = {
     label: "What to change in the preset",
     placeholder: "Say what to change",
@@ -85,32 +102,35 @@ export function SoundPage({ sound, tracks, month }: SoundProps) {
     send: (note: string) => (note || !drafted ? draftSound(sound.id, note) : moreSamples(sound.id)),
   };
   return (
-    <Flow line={line} live={live || tracks.some((t) => t.drawn)}>
+    <Flow line={line} live={sounds.some((s) => s.jobs.some(isLive)) || tracks.some((t) => t.drawn)}>
       <FlowBody>
         <FlowHead
+          compact
           picture={<Cover sound={sound} />}
-          name={
-            sound.work ? (
-              <FlowName label="Work" value={sound.work} save={set("work")} />
-            ) : (
-              <FlowName label="Artist" value={sound.artist} save={set("artist")} />
-            )
-          }
+          name={<FlowName label="Artist" value={sound.artist} save={set("artist")} />}
+        />
+        <Variants sounds={sounds} chosen={sound.id} choose={choose} month={month} />
+        <FlowChosen
+          key={sound.id}
+          label="Work"
+          name={variantName(sound)}
+          save={sound.work ? set("work") : undefined}
           parts={[
-            ...(sound.work ? ["After ", artist, "."] : ["Follows their work overall."]),
+            ...(sound.work ? [] : ["Follows all of their work. "]),
             ...(drafted
               ? [
-                  " ",
-                  asks(
-                    "tempo",
-                    sound.tempo_low === sound.tempo_high
-                      ? `${sound.tempo_low}`
-                      : `${sound.tempo_low} to ${sound.tempo_high}`,
-                    "How fast? Slow, or 60 to 80",
-                  ),
+                  {
+                    key: "tempo",
+                    text:
+                      sound.tempo_low === sound.tempo_high
+                        ? `${sound.tempo_low}`
+                        : `${sound.tempo_low} to ${sound.tempo_high}`,
+                    ask: { prompt: "How fast? Slow, or 60 to 80" },
+                    save: set("tempo"),
+                  },
                   " beats a minute.",
                 ]
-              : []),
+              : ["Being written."]),
           ]}
           acts={
             <>
@@ -118,108 +138,147 @@ export function SoundPage({ sound, tracks, month }: SoundProps) {
                 <ButtonLink href={trackIn(sound.id)} size="large" variant="primary">
                   Make a track
                 </ButtonLink>
+                <Shuffle sound={sound} />
               </EditOnly>
-              {tracks.length ? null : (
+              {made.length ? null : (
                 <RemoveRecord
-                  label={sound.variants.length > 1 ? "Remove variant" : "Remove preset"}
+                  label={sibling ? "Remove variant" : "Remove preset"}
                   note="Its samples go with it. This cannot be undone."
                   remove={() => removeSound(sound.id)}
-                  back={musicHome}
+                  back={sibling ? soundPage(sibling.id) : musicHome}
                   size="large"
                 />
               )}
             </>
           }
-        />
-        <Variants sound={sound} />
-        <Samples sound={sound} month={month} />
-        <FlowText
-          title="How it sounds"
-          value={sound.description}
-          save={set("description")}
-          placeholder="What it is, in a few words"
-        />
-        <FlowText
-          title="Always heard"
-          value={sound.wanted.join("\n")}
-          save={set("wanted")}
-          placeholder="Instruments, rhythm and room, a line each"
-        />
-        <FlowText
-          title="Never heard"
-          value={sound.refused.join("\n")}
-          save={set("refused")}
-          placeholder="What would spoil it, a line each"
-        />
-        <TrackRows title="Made with it" tracks={tracks} />
+        >
+          <Samples sound={sound} month={month} />
+          <FlowText
+            title="How it sounds"
+            value={sound.description}
+            save={set("description")}
+            placeholder="What it is, in a few words"
+          />
+          <FlowText
+            title="Always heard"
+            value={sound.wanted.join("\n")}
+            save={set("wanted")}
+            placeholder="Instruments, rhythm and room, a line each"
+          />
+          <FlowText
+            title="Never heard"
+            value={sound.refused.join("\n")}
+            save={set("refused")}
+            placeholder="What would spoil it, a line each"
+          />
+          <TrackRows title="Made with it" tracks={made} />
+        </FlowChosen>
       </FlowBody>
     </Flow>
   );
 }
 
-/** Its drawing, pressed for another at random, which its tracks without a cover take too. */
+/** The artist, pressed to bring a picture, which every one of their sounds then has. */
 function Cover({ sound }: { sound: SoundRecord }) {
-  const { run } = useFlow();
-  const [, start] = useTransition();
-  const [drawing, show] = useOptimistic<Drawing>(sound.drawing);
-  const change = (next: Drawing) =>
-    start(async () => {
-      show(next);
-      await run(setSoundDrawing(sound.id, next), "New cover", () =>
-        setSoundDrawing(sound.id, drawing),
-      );
-    });
+  const { choose, field } = useBringPicture({
+    folder: sound.id,
+    bucket: TAKES_BUCKET,
+    save: (path) => setSoundPicture(sound.id, path),
+  });
   return (
-    <FlowPicture
-      label="Shuffle the cover"
-      glyph={<ShuffleGlyph />}
-      onPress={() => change(otherGeometry(drawing))}
-    >
-      <Making on={sound.jobs.some(isRunning)}>
-        <Artwork seed={sound.id} size="fill" drawing={drawing} />
-      </Making>
-    </FlowPicture>
+    <>
+      <FlowPicture label={sound.picture ? "Change the picture" : "Add picture"} onPress={choose}>
+        <Artwork src={sound.picture} seed={sound.id} size="fill" drawing={sound.drawing} portrait />
+      </FlowPicture>
+      {field}
+    </>
   );
 }
 
+/** Another drawing at random, on its card and on its tracks without a cover. */
+function Shuffle({ sound }: { sound: SoundRecord }) {
+  const { run } = useFlow();
+  const was = sound.drawing;
+  return (
+    <Button
+      size="large"
+      onClick={() =>
+        void run(setSoundDrawing(sound.id, otherGeometry(was)), "New cover", () =>
+          setSoundDrawing(sound.id, was),
+        )
+      }
+    >
+      Shuffle cover
+    </Button>
+  );
+}
+
+/** The Line's question while a variant is being added. */
+const ADDING = "variant";
+
 /** The works of its artist a track may follow, a sound each, and the way to another. */
-function Variants({ sound }: { sound: SoundRecord }) {
-  const { editable, ask } = useFlow();
-  const router = useRouter();
-  const several = sound.variants.length > 1;
-  if (!editable && !several) return null;
+function Variants({
+  sounds,
+  chosen,
+  choose,
+  month,
+}: {
+  sounds: SoundRecord[];
+  chosen: string;
+  choose: (id: string) => void;
+  month: Month;
+}) {
+  const { editable, open, close, ask } = useFlow();
+  const { stop } = useRecording(null);
+  if (!editable && sounds.length < 2) return null;
+  const go = (id: string) => {
+    stop();
+    close();
+    if (id !== chosen) choose(id);
+  };
   const add = () =>
     ask({
-      key: "variant",
+      key: ADDING,
       text: "Add variant",
       ask: { prompt: "Which work of theirs? A film, an album or a song" },
       save: async (work) => {
-        const made = await addSound({ artist: sound.artist, work });
+        const made = await addSound({ artist: sounds[0]?.artist ?? "", work });
         if ("error" in made) return made.error;
-        router.push(soundPage(made.id));
+        choose(made.id);
         return null;
       },
     });
   return (
-    <FlowPart
-      title="Variants"
-      action={editable ? <Chip onClick={add}>Add variant</Chip> : undefined}
-    >
-      {several ? (
-        <HStack spacing="sm" wrap>
-          {sound.variants.map((v) => (
-            <ChipLink key={v.id} href={soundPage(v.id)} selected={v.id === sound.id}>
-              {variantName(v)}
-            </ChipLink>
-          ))}
-        </HStack>
+    <CardTabs label="Variant">
+      {sounds.map((s) => (
+        <CardTab
+          key={s.id}
+          href={soundPage(s.id)}
+          picture={<Artwork seed={s.id} drawing={s.drawing} />}
+          label={variantName(s)}
+          note={makingOf(s.jobs, month) ?? trainedBy(s.samples)}
+          selected={s.id === chosen}
+          onClick={(e) => {
+            // Asked for in another tab, it opens there and this page stays on its own.
+            if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+            e.preventDefault();
+            go(s.id);
+          }}
+        />
+      ))}
+      {editable ? (
+        <CardTabAdd
+          label="Add variant"
+          asking={open === ADDING}
+          onSelect={open === ADDING ? close : add}
+        />
       ) : null}
-    </FlowPart>
+    </CardTabs>
   );
 }
 
 /** What it is trained on: what is being recorded, then the samples to judge, then those kept. */
-function Samples({ sound, month }: Omit<SoundProps, "tracks">) {
+function Samples({ sound, month }: SoundProps) {
   const { editable, run } = useFlow();
   const kept = sound.samples.filter((s) => s.kept);
   const samples = [...sound.samples.filter((s) => !s.kept), ...kept];

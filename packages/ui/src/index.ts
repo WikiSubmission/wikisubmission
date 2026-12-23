@@ -15,6 +15,7 @@ export {
   TextButton,
   TextLink,
 } from "./button.tsx";
+export { CardTab, CardTabAdd, CardTabs } from "./card-tabs.tsx";
 export { CheckSeal } from "./check-seal.tsx";
 export {
   Chip,
@@ -188,4 +189,4 @@ export { Tooltip } from "./tooltip.tsx";
 export { TrendLine } from "./trend-line.tsx";
 export { TypingIndicator } from "./typing.tsx";
 export { Unfold } from "./unfold.tsx";
-export { Beat, Waveform } from "./waveform.tsx";
+export { Waveform } from "./waveform.tsx";

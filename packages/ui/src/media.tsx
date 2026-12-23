@@ -52,6 +52,13 @@ export interface ArtworkProps {
    * set known by one: a sound's, on the dashboard.
    */
   drawing?: { kind: GeometryKind; tone: GeometryTone } | undefined;
+  /** The picture is of a person: black and white, so photographs from different places are one set. */
+  portrait?: boolean;
+  /**
+   * It is being made: a light that breathes at its middle, over its plain tone where there is no
+   * picture yet. Its owner says what is made, in words.
+   */
+  making?: boolean;
   className?: string;
 }
 
@@ -68,6 +75,8 @@ export function Artwork({
   size = "regular",
   glyph = true,
   drawing,
+  portrait = false,
+  making = false,
   className,
 }: ArtworkProps) {
   const tone = drawing?.tone ?? geometryFor(seed).tone;
@@ -81,13 +90,13 @@ export function Artwork({
       )}
       style={{ "--artwork-tone": `var(--color-tile-${tone})` } as CSSProperties}
     >
-      {src || drawing ? null : <TileField tone={tone} seed={seed} />}
-      {drawing && !src ? (
+      {src || drawing || making ? null : <TileField tone={tone} seed={seed} />}
+      {drawing && !src && !making ? (
         <span className="absolute inset-0 isolate">
           <Geometry intensity="fill" seed={seed} kind={drawing.kind} tone={drawing.tone} />
         </span>
       ) : null}
-      {glyph && !drawing ? (
+      {glyph && !drawing && !making ? (
         <MusicGlyph
           className={cn("relative", size === "fill" || size === "stage" ? "size-1/3" : undefined)}
         />
@@ -98,9 +107,10 @@ export function Artwork({
           alt=""
           loading="lazy"
           decoding="async"
-          className="absolute inset-0 size-full object-cover"
+          className={cn("absolute inset-0 size-full object-cover", portrait && "grayscale")}
         />
       ) : null}
+      {making ? <span className="artwork-breath" /> : null}
     </span>
   );
 }

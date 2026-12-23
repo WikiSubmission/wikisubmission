@@ -31,7 +31,6 @@ import {
   FlowProgress,
   FlowText,
   type FlowWord,
-  Making,
   namesOf,
   useFlow,
 } from "../../_frame/flow";
@@ -340,7 +339,8 @@ function Head({
     note: track.note,
     takes: piece?.takes.length ?? 0,
   });
-  const drawing = track.jobs.some((j) => j.kind === "cover" && isRunning(j));
+  // Without a cover yet, it is one with the track being made.
+  const drawing = track.jobs.some((j) => isLive(j) && (j.kind === "cover" || !track.artwork));
   const covers = pointed === "cover" && !open;
   // One thing is open at a time: a word's choices put the covers away, and closing them brings
   // nothing back.
@@ -348,15 +348,13 @@ function Head({
     if (open && pointed === "cover") setPointed(null);
   }, [open, pointed, setPointed]);
   const artwork = (
-    <Making on={drawing}>
-      <Artwork
-        src={track.artwork}
-        seed={track.id}
-        size="fill"
-        drawing={piece?.sound?.drawing}
-        glyph={!drawing}
-      />
-    </Making>
+    <Artwork
+      src={track.artwork}
+      seed={track.id}
+      size="fill"
+      drawing={piece?.sound?.drawing}
+      making={drawing}
+    />
   );
   const act = async (
     save: Promise<string | null>,

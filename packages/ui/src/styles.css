@@ -1009,11 +1009,26 @@
     color: var(--color-ink-3);
     opacity: 1;
   }
-  /* The line at a section's head has no box, so its words answer the pointer. */
+  /* The line at a section's head stands on the wash of what can be typed in, a step stronger as it is
+     pointed at or typed in, two lines deep before a word is said. */
+  .line-field {
+    --wash: var(--wash-rest);
+    min-height: calc(2lh + 2 * var(--spacing-sm));
+    padding: var(--spacing-sm) var(--spacing-md);
+    border-radius: var(--radius-card);
+    background-color: var(--wash);
+    transition: background-color var(--duration-fast) var(--ease-standard);
+  }
+  .line-field:focus-within {
+    --wash: var(--wash-held);
+  }
   .line-field > textarea::placeholder {
     transition: color var(--duration-fast) var(--ease-standard);
   }
   @media (hover: hover) {
+    .line-field:hover {
+      --wash: var(--wash-held);
+    }
     .line-field:hover > textarea::placeholder {
       color: var(--color-ink-2);
     }
@@ -1031,6 +1046,7 @@
      words by its outline, so they keep the page's edge. In dark the hover's own tint is lost
      against the page, so there each is a step stronger. */
   .in-place-text,
+  .line-field,
   .statement-word {
     --wash-rest: var(--color-hover);
     --wash-held: var(--color-fill);
@@ -1073,9 +1089,14 @@
     visibility: hidden;
   }
   /* Left empty and already answered: words in full ink and a check, until it is typed in. */
-  .in-place-settled:not(:focus-within) > textarea::placeholder,
-  .in-place-settled .edit-mark {
+  .in-place-settled:not(:focus-within) > textarea::placeholder {
     color: var(--color-ink-1);
+  }
+  .in-place-settled .edit-mark:first-child {
+    width: var(--spacing-icon-sm);
+    height: var(--spacing-icon-sm);
+    vertical-align: text-bottom;
+    color: var(--color-success);
   }
   .in-place-settled .edit-mark + .edit-mark {
     display: none;
@@ -1103,6 +1124,10 @@
     align-content: center;
     min-height: calc(var(--spacing-hit-sm) + 2 * var(--setup-room));
     padding-block: var(--setup-room);
+  }
+  /* Words among the choices: their size, and a wash that starts where the choices' does. */
+  .setup-text {
+    margin-inline-start: var(--spacing-xs);
   }
   /* What opens in place (unfold.tsx): its height, the gap above it and its ink together. The inset
      keeps the washes and rings of what it holds, which its edge would cut. */
@@ -1194,6 +1219,20 @@
       width: 100%;
     }
   }
+  .flow-head[data-compact] {
+    grid-template-columns: var(--spacing-figure-card) minmax(0, 1fr);
+    gap: var(--spacing-md);
+    align-items: center;
+  }
+  .flow-picture-mark {
+    inset-inline-end: var(--spacing-sm);
+    inset-block-end: var(--spacing-sm);
+  }
+  /* Clipped to a small picture's corner, clear of the face in it. */
+  .flow-head[data-compact] .flow-picture-mark {
+    inset-inline-end: calc(-1 * var(--spacing-xs));
+    inset-block-end: calc(-1 * var(--spacing-xs));
+  }
   .flow-body {
     padding-bottom: calc(var(--spacing-hit-lg) + var(--spacing-xl));
   }
@@ -1218,13 +1257,6 @@
     .pick-tile[aria-pressed="false"]:not(:hover, :focus-visible) .pick-tile-glyph:not([data-on]) {
       opacity: 0;
     }
-  }
-  .flow-beat {
-    position: absolute;
-    inset: 0;
-    width: fit-content;
-    margin: auto;
-    color: var(--color-accent-ink);
   }
   /* A pressable word of a statement keeps its place in the line: the wash reaches past it, the
      words around it never move, and a long one breaks across lines with a whole wash on each. */
@@ -1261,12 +1293,34 @@
   }
   /* Picks: the chosen one rounds into a circle and the rest step back; the row never moves. The
      inset leaves room for the ring and the swell inside a row that scrolls. */
+  /* Cards that switch what follows, with room about them for the
+     swell and the focus the row's edge would cut. */
+  .card-tabs {
+    padding: var(--spacing-xs);
+    margin: calc(-1 * var(--spacing-xs));
+  }
+  .card-tab {
+    /* A name is never cut short, so a long one has a wider card. */
+    flex: none;
+    min-width: calc(var(--spacing-hit) * 3.5);
+    @variant md {
+      min-width: calc(var(--spacing-hit) * 5);
+    }
+  }
+  .card-tab-note {
+    color: color-mix(in srgb, currentColor 70%, transparent);
+  }
   .pick-tiles {
     padding: var(--spacing-xs);
     margin: calc(-1 * var(--spacing-xs));
   }
   .pick-tile {
     transition: opacity var(--duration-settle) var(--ease-standard);
+  }
+  /* Clipped to the corner, past the picture's edge, so it covers no one's face. */
+  .pick-tile-action {
+    inset-block-start: calc(-1 * var(--spacing-xs) / 2);
+    inset-inline-end: calc(-1 * var(--spacing-xs) / 2);
   }
   .pick-tile-picture {
     border-radius: var(--radius-card);
@@ -1380,18 +1434,6 @@
     flex: var(--share) 1 0;
     min-width: max-content;
   }
-  .beat {
-    display: inline-flex;
-    align-items: flex-end;
-    gap: calc(var(--spacing-xs) / 2);
-    height: var(--spacing-icon-lg);
-  }
-  .beat > span {
-    width: calc(var(--spacing-xs) / 1.5);
-    height: calc(35% + var(--i) * 12%);
-    border-radius: var(--radius-pill);
-    background-color: currentColor;
-  }
   @media (prefers-reduced-motion: no-preference) {
     .waveform[data-making] .waveform-played {
       clip-path: none;
@@ -1401,10 +1443,6 @@
     }
     .stage-now[data-run] {
       animation: ws-stage var(--usual) cubic-bezier(0.2, 0.6, 0.4, 1) var(--run) both;
-    }
-    .beat > span {
-      animation: ws-beat var(--duration-typing) ease-in-out infinite alternate;
-      animation-delay: calc(var(--i) * var(--duration-typing) * -0.37);
     }
   }
   @media (prefers-reduced-motion: reduce) {
@@ -1431,14 +1469,6 @@
     }
     to {
       width: 92%;
-    }
-  }
-  @keyframes ws-beat {
-    from {
-      height: 25%;
-    }
-    to {
-      height: 100%;
     }
   }
   /* A refresh glyph the size of its line's text, its place kept, fading in once a reading has
@@ -2363,6 +2393,35 @@
       transparent 70%
     );
   }
+  /* The light of a picture being made: it swells and brightens as it breathes. */
+  .artwork-breath {
+    position: absolute;
+    inset: 0;
+    width: 22%;
+    margin: auto;
+    aspect-ratio: 1;
+    border-radius: var(--radius-pill);
+    background-image: radial-gradient(
+      closest-side,
+      color-mix(in srgb, var(--color-accent-ink) 90%, transparent),
+      color-mix(in srgb, var(--color-accent-ink) 55%, transparent) 35%,
+      transparent
+    );
+    opacity: 0.7;
+    @media (prefers-reduced-motion: no-preference) {
+      animation: ws-breath var(--duration-breathe) ease-in-out infinite alternate;
+    }
+  }
+  @keyframes ws-breath {
+    from {
+      scale: 0.7;
+      opacity: 0.45;
+    }
+    to {
+      scale: 1.25;
+      opacity: 1;
+    }
+  }
   /*
    * A picture at a row's or a tile's size (a sura's painting in a Row, a track's artwork, a
    * genre's tile): a hairline rim inside its edge, over the picture, as the app's `artworkEdge`
@@ -2739,8 +2798,25 @@
    past both edges, so where a finger points a field's words are never smaller. */
 @layer utilities {
   @media (pointer: coarse) {
-    :is(input, select, textarea):is(.text-subhead, .text-label-sm, .text-caption) {
+    :is(input, select, textarea, .growing-text):is(.text-subhead, .text-label-sm, .text-caption) {
       font-size: var(--text-body);
+    }
+  }
+}
+
+/* On a dark page the prominent glass is near white, which a chip carries and a card does not: the
+   chosen card is a raised gray there. */
+@layer utilities {
+  :where([data-theme="dark"], .appearance-dark) .card-tab.glass-prominent {
+    --color-prominent: color-mix(in srgb, var(--color-ink-1) 24%, var(--color-page));
+    --color-control-sheen: var(--color-card-sheen);
+    color: var(--color-ink-1);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme]) .card-tab.glass-prominent {
+      --color-prominent: color-mix(in srgb, var(--color-ink-1) 24%, var(--color-page));
+      --color-control-sheen: var(--color-card-sheen);
+      color: var(--color-ink-1);
     }
   }
 }

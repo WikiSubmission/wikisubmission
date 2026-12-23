@@ -25,6 +25,7 @@ create table public.music_sounds (
   look text not null default '' check (char_length(look) <= 1000),
   pattern text not null default 'waves' check (pattern in ('star', 'rings', 'rays', 'petals', 'steps', 'waves')),
   tone text not null default 'indigo' check (tone in ('indigo', 'teal', 'sage', 'amber', 'rose', 'plum')),
+  picture_path text check (picture_path ~ '^[0-9a-f-]+/[0-9a-f-]+\.(jpg|png|webp)$'),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   check (tempo_low <= tempo_high)
@@ -33,6 +34,7 @@ create unique index music_sounds_name on public.music_sounds (lower(btrim(artist
 comment on table public.music_sounds is 'A preset of the music studio: whose work a track follows, the styles wanted and refused, the tempo, how its covers look, and the drawing it is known by. Content.';
 comment on column public.music_sounds.artist is 'Whose work it follows. For the team alone: never sent to ElevenLabs, which refuses the names of artists and works, and never shown to listeners; the traits written from it are what is asked for.';
 comment on column public.music_sounds.work is 'The one of their works it follows, held the same way; empty where it follows the artist overall.';
+comment on column public.music_sounds.picture_path is 'A picture of the artist, the same on each of their sounds, at music-takes/<picture_path>: private, since who is followed is for the team. Without one the drawing stands.';
 comment on column public.music_sounds.look is 'What the covers in this sound share beyond the house look: their palette, light and materials.';
 
 create table public.music_samples (
@@ -326,7 +328,7 @@ declare
   saved uuid := p_id;
 begin
   perform public.music_patch_check(p_patch, array['artist', 'work', 'description', 'wanted', 'refused',
-    'tempo_low', 'tempo_high', 'look', 'pattern', 'tone']);
+    'tempo_low', 'tempo_high', 'look', 'pattern', 'tone', 'picture_path']);
   if exists (select 1 from jsonb_array_elements(coalesce(p_patch->'wanted', '[]') || coalesce(p_patch->'refused', '[]')) x
     where jsonb_typeof(x) <> 'string' or length(btrim(x #>> '{}')) not between 1 and 200) then
     raise exception 'a style is a few words';
@@ -344,7 +346,8 @@ begin
     tempo_high = coalesce((p_patch->>'tempo_high')::integer, tempo_high),
     look = case when p_patch ? 'look' then btrim(p_patch->>'look') else look end,
     pattern = coalesce(p_patch->>'pattern', pattern),
-    tone = coalesce(p_patch->>'tone', tone)
+    tone = coalesce(p_patch->>'tone', tone),
+    picture_path = case when p_patch ? 'picture_path' then p_patch->>'picture_path' else picture_path end
   where id = saved;
   if not found then raise exception 'no such sound'; end if;
   return saved;
@@ -752,12 +755,13 @@ begin
 end $$;
 
 -- The takes, private until one becomes a track and its file is copied to the music bucket, and the
--- samples sounds are trained on, which stay private.
+-- samples sounds are trained on and the pictures of who they follow, which stay private.
 do $$
 begin
   if to_regclass('storage.buckets') is null or to_regclass('storage.objects') is null then return; end if;
   insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
-    values ('music-takes', 'music-takes', false, 52428800, array['audio/mpeg', 'audio/mp4', 'audio/x-m4a', 'audio/aac'])
+    values ('music-takes', 'music-takes', false, 52428800,
+      array['audio/mpeg', 'audio/mp4', 'audio/x-m4a', 'audio/aac', 'image/jpeg', 'image/png', 'image/webp'])
     on conflict (id) do nothing;
   drop policy if exists "Contributors hear the takes" on storage.objects;
   drop policy if exists "Contributors remove takes" on storage.objects;

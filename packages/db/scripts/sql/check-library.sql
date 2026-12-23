@@ -279,6 +279,8 @@ begin
   perform public.set_ai_position_state(pos, (select revision from public.ai_positions where id = pos), 'approved');
   if (select state from public.ai_positions where id = pos) <> 'approved' then raise exception 'the admin did not approve it'; end if;
   -- A topic's page holds the approved statement with its quote and the work it is drawn from.
+  execute 'reset role';
+  insert into public.library_work_topics(work_id, topic_id) values (w, t);
   execute 'set local role anon';
   perform set_config('request.jwt.claims','{"role":"anon"}',true);
   got := public.library_topic('check-law');
@@ -288,6 +290,27 @@ begin
     or not (got -> 'statements' -> 0 -> 'work' ? 'author') then
     raise exception 'a topic''s page did not hold its approved statement (%)', got;
   end if;
+  -- The work filed there says what it has to do with the topic: the statement it makes on it, or
+  -- the first sentence of its description that names the topic, a title's period ending none.
+  if got -> 'works' -> 0 ->> 'about' <> 'The Quran is the only source of religious law.' then
+    raise exception 'a filed work without a description did not say its statement (%)', got -> 'works';
+  end if;
+  execute 'reset role';
+  update public.library_works set description = 'A lecture in Tucson. Dr. Khalifa checks each law against the Quran. Questions follow.' where id = w;
+  execute 'set local role anon';
+  if public.library_topic('check-law') -> 'works' -> 0 ->> 'about' <> 'Dr. Khalifa checks each law against the Quran.' then
+    raise exception 'a filed work did not say the sentence that names the topic (%)', public.library_topic('check-law') -> 'works';
+  end if;
+  execute 'reset role';
+  update public.library_works set description = 'A lecture in Tucson. Questions follow.' where id = w;
+  delete from public.ai_position_topics where position_id = pos and topic_id = t;
+  execute 'set local role anon';
+  if public.library_topic('check-law') -> 'works' -> 0 ->> 'about' <> 'A lecture in Tucson.' then
+    raise exception 'a filed work with nothing on the topic did not say its opening (%)', public.library_topic('check-law') -> 'works';
+  end if;
+  execute 'reset role';
+  insert into public.ai_position_topics(position_id, topic_id) values (pos, t);
+  execute 'set local role anon';
   if public.library_topic('no-such-topic') is not null then raise exception 'a slug that names no topic read a page'; end if;
   execute 'set local role authenticated';
   perform set_config('request.jwt.claims','{"role":"authenticated","sub":"00000000-0000-4000-8000-000000000072"}',true);

@@ -463,9 +463,8 @@ site's search dock; the site map, whose Music link it makes live; the sitemaps a
 - 2026-12-23: The lock screen lost the track's title when the Quran opened, since the recitation, with nothing to
   play, cleared what the music had said. The last to play now holds it.
 - 2026-12-23: The owner asked whether a shared track could be played where its link is posted, and that
-  nothing be made ahead for it. The first version was a file made by a script for each track and named in
-  `music_tracks.preview_path`, which the site no longer reads; the column, its trigger and the bucket's
-  `video/mp4` go in a migration once no deployed site reads them.
+  nothing be made ahead for it. The first version was a file made by a script for each track and named in a
+  column of its row; both are gone.
 - 2026-12-23: Another take recorded the newest score, whichever take was open, so going back to an older one
   and asking again brought the newer arrangement. It now records the one in view.
 - 2026-12-23: A cover is drawn only when asked for. The first recording had drawn one by itself, and most went

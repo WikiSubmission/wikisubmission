@@ -123,17 +123,6 @@ begin
   end if;
   execute 'reset role';
 
-  -- A link's preview stays through a change it does not show, and goes with one it does.
-  update public.music_tracks set preview_path = 'tracks/' || track || '/a.mp4' where id = track;
-  update public.music_tracks set lyrics = 'Other words' where id = track;
-  if (select preview_path from public.music_tracks where id = track) is null then
-    raise exception 'a preview was lost to a change it does not show';
-  end if;
-  update public.music_tracks set audio_path = 'tracks/' || track || '/b.mp3' where id = track;
-  if (select preview_path from public.music_tracks where id = track) is not null then
-    raise exception 'a preview kept playing a recording the track no longer has';
-  end if;
-
   select count(*) into n from public.content_changes
     where actor = contributor_id and table_name = 'music_track_artists';
   if n < 1 then raise exception 'the contributor''s credits were not logged'; end if;

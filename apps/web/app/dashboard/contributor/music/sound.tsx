@@ -56,6 +56,7 @@ import {
 import type { SoundRecord, TrackLine } from "./reads";
 import { TrackRows } from "./rows";
 import { accepting, RECORDINGS, recordingLength, refusal, sendFile } from "./upload";
+import { useFailure } from "./use-failure";
 import { TakeWave } from "./wave";
 
 interface SoundProps {
@@ -95,11 +96,23 @@ export function SoundPage({
   const drafted = sound.wanted.length > 0;
   const sibling = sounds.find((s) => s.id !== sound.id);
   const made = tracks.filter((t) => t.sound === sound.id);
+  const failed = failedOf(sound.jobs) as SoundRecord["jobs"][number] | null;
+  // Preset words that could not be written are asked for again in the Line, as they were.
+  const unwritten = failed?.kind === "sound" ? failed : null;
   const line = {
     label: "What to change in the preset",
     placeholder: "Say what to change",
-    whenEmpty: !drafted ? undefined : sound.samples.length ? "More samples" : "Make samples",
-    send: (note: string) => (note || !drafted ? draftSound(sound.id, note) : moreSamples(sound.id)),
+    whenEmpty: unwritten
+      ? "Try again"
+      : !drafted
+        ? undefined
+        : sound.samples.length
+          ? "More samples"
+          : "Make samples",
+    send: (note: string) =>
+      note || !drafted || unwritten
+        ? draftSound(sound.id, note || (unwritten?.note ?? ""))
+        : moreSamples(sound.id),
   };
   return (
     <Flow line={line} live={sounds.some((s) => s.jobs.some(isLive)) || tracks.some((t) => t.drawn)}>
@@ -285,7 +298,7 @@ function Samples({ sound, month }: SoundProps) {
   const { jobs } = sound;
   const making = makingOf(jobs, month);
   const stages = stagesOf(jobs);
-  const failed = making ? null : (failedOf(jobs) as SoundRecord["jobs"][number] | null);
+  useFailure(jobs);
   const verdict = (id: string, said: "kept" | "gone") => {
     const was = kept.some((s) => s.id === id) ? "kept" : "open";
     void run(judgeSample(id, said), said === "kept" ? "Kept" : "Let go", () =>
@@ -308,26 +321,6 @@ function Samples({ sound, month }: SoundProps) {
         >
           {stages.since ? <Waveform peaks={[]} duration={0} label={making} making /> : null}
         </FlowProgress>
-      ) : null}
-      {failed ? (
-        <HStack spacing="sm" wrap className="min-h-hit">
-          <Text color="danger" className="min-w-0 flex-1">
-            {failed.detail || "It was not made."}
-          </Text>
-          {editable && failed.kind !== "hear" ? (
-            <Chip
-              onClick={() =>
-                void run(
-                  failed.kind === "sample"
-                    ? moreSamples(sound.id)
-                    : draftSound(sound.id, failed.note),
-                )
-              }
-            >
-              Try again
-            </Chip>
-          ) : null}
-        </HStack>
       ) : null}
       {samples.map((s) => {
         const wave = { title: s.name, take: { ...s, parts: [] } };

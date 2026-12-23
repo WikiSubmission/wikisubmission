@@ -446,11 +446,12 @@ The dashboard's frame for it is `apps/web/app/dashboard/_frame/flow/`
   is a card that opens a section and makes a thing, with `children` for what it can be said with, a
   `note` of what was heard so far and an `accessory` for the other way in. Where another way in leads
   the page, `leads={false}` leaves its button plain. `placement="foot"` floats
-  over the page and changes it, or asks for the word that was pressed; `about` names the part it
+  over the page and changes it, or asks for the word that was pressed (`sheet` is the same row in a sheet's
+  footer, over its actions, for what the sheet shows); `about` names the part it
   speaks of and `whenEmpty` what sending nothing does. At the head the field is a wash two lines deep in the `statement` role, with
   `name` over it as a heading (Prompt), so what is typed is still told from the rows of the Setup beneath. Enter sends, Shift Enter starts a line,
   except in `lines`, a deep field for text of many lines that its button sends; `modes` across from the name are the ways it may be filled (Inspire, Provide lyrics);
-  Escape lets go. A page shows one Line; words that must be exact stand in its Setup.
+  Escape lets go. A page or a sheet shows one Line; words that must be exact stand in its Setup.
 - **Setup** is what a thing will be made with, seen and settled before it is made: rows that are a
   **SetupChoice** (a few answers, all in sight, the standing one chosen) or a
   **SetupText** (words typed where they stand, its placeholder saying what happens if it is left empty; it is never
@@ -807,7 +808,7 @@ The landmark's name comes from `UI_COPY`. Added 2026-10-08.
 
 - **Toast** says what came of an act the reader just did where they will see it wherever they
   are: a capsule of floating glass (`glass-float`) at the foot of the viewport, centered above the
-  dock, standing four seconds, read aloud as it arrives. `danger` leads with the `AlertGlyph`, for
+  dock, standing four seconds, read aloud as it arrives. A word too long for it breaks inside it. `danger` leads with the `AlertGlyph`, for
   an act that did not happen ("One test a minute"). Words only, except one `action` for an act that leads somewhere ("Bookmarked", View). A page renders
   its one toast from `useToast()`. Why an act did not happen is a toast, never a line of red
   words beside the control (2026-11-18): `Failure` in `apps/web/components/failure.tsx` takes the

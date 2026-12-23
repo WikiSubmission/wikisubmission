@@ -81,6 +81,8 @@ export function InPlaceText({
       onBlur={() => void save()}
       onKeyDown={(e) => {
         if (e.key === "Escape") {
+          // It puts the words back and leaves the sheet they may stand in open.
+          e.preventDefault();
           leaving.current = true;
           e.currentTarget.blur();
         }

@@ -15,6 +15,7 @@ import {
   type Month,
   makingOf,
   namedSamples,
+  newsOf,
   partSet,
   passageIn,
   renamedIn,
@@ -189,6 +190,19 @@ test("a failure stands until something is asked again", () => {
   assert.equal(failedOf([job("score", "failed", "1"), job("score", "queued", "2")]), null);
   assert.equal(failedOf([job("take", "failed", "2"), job("score", "done", "1")])?.kind, "take");
   assert.equal(failedOf([job("cover", "failed", "3"), job("take", "done", "1")]), null);
+  const at = "2026-12-22T10:00:00Z";
+  const told = (detail: string, minutes: number) =>
+    newsOf(
+      { ...job("take", "failed"), detail, finished_at: at },
+      Date.parse(at) + minutes * 60_000,
+    );
+  assert.equal(told("ElevenLabs refused.", 1), "ElevenLabs refused.");
+  assert.equal(told("", 1), "It was not made.");
+  assert.equal(told("ElevenLabs refused.", 11), null);
+  assert.equal(
+    told(`The score did not hold: ${"too long ".repeat(40)}`, 1),
+    "The score did not hold.",
+  );
 });
 
 test("a track says the first thing it still needs", () => {

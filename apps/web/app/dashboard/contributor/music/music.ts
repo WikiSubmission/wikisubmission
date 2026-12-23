@@ -359,6 +359,20 @@ export function failedOf(jobs: readonly Job[]): Job | null {
   return latest?.status === "failed" ? latest : null;
 }
 
+/** How long a failure is news to someone who opens the page after it. */
+const NEWS = 10 * 60_000;
+/** Why a job failed, short enough for a toast, or null once it is no longer news. */
+export function newsOf(job: Job, now: number): string | null {
+  if (now - Date.parse(job.finished_at ?? job.created_at) > NEWS) return null;
+  const why = job.detail?.trim() || "It was not made.";
+  if (why.length <= 160) return why;
+  const first = why
+    .slice(0, 160)
+    .match(/^.*?[.:](?=\s)/su)?.[0]
+    .replace(/:$/u, ".");
+  return first ?? `${why.slice(0, 159).trimEnd()}\u2026`;
+}
+
 /* What a track still needs before listeners hear it */
 
 export interface Standing {

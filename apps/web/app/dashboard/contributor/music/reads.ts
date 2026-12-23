@@ -331,7 +331,7 @@ export async function soundRecords(id: string) {
   const { data, error } = await db
     .from("music_sounds")
     .select(
-      "*, jobs:music_jobs(kind, status, note, detail, created_at, started_at, finished_at), samples:music_samples(id, added, note, audio_path, song_id, seconds, peaks, kept, let_go)",
+      "*, jobs:music_jobs(id, kind, status, note, detail, created_at, started_at, finished_at), samples:music_samples(id, added, note, audio_path, song_id, seconds, peaks, kept, let_go)",
     )
     .eq("artist", one.artist)
     .order("work")
@@ -339,7 +339,7 @@ export async function soundRecords(id: string) {
   if (error) throw error;
   const sounds = data.map(({ samples, ...sound }) => ({
     ...sound,
-    jobs: sound.jobs as Array<Job & { note: string }>,
+    jobs: sound.jobs as Array<Job & { id: string; note: string }>,
     samples: namedSamples(samples).filter((s) => !s.let_go),
   }));
   const paths = sounds.flatMap((s) => [s.picture_path ?? [], s.samples.map((k) => k.audio_path)]);

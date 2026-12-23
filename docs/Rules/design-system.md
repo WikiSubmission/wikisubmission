@@ -349,6 +349,8 @@ Each of these was corrected more than once; check a screen against them before i
   inside it is tapped.
 - An error or the result of an action is a toast, never a line of red text or a word such as
   "Copied" set beside the control.
+- Something long to be read and approved opens in a sheet over its page, its act in the sheet's foot; the
+  page keeps one card that opens it.
 - Be generous with line limits: a title, an author or a description cut short is a defect.
 - An icon leads its label, keeps a fixed width, and aligns with the first line of text that
   wraps. An icon that acts is a real button. Chevrons, icons and checkmarks sit centered on

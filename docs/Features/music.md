@@ -218,14 +218,15 @@ The pages are One flow's (`docs/Features/dashboard.md`), for contributors with t
   prompt asks for singing. Draft it opens the track's page, where the draft is written and waits to be read. What is typed under Inspire also finds a live
   track by name. Beneath: In the making, where a bin on a cover removes that track once it is
   confirmed, and Live.
-- **A draft** is what is written before anything is recorded: its idea, its key, tempo and length, then
-  each part with its lyrics and its direction, changed where they stand or, for the whole of it, in the
-  Line. It is skimmed first: on the page itself with no card, the lyrics at the size of text, and one clipped
-  line of what the music does in each part, whose name opens the whole direction. Record it makes one take, and the track's first
-  cover with it. Where the draft is the chosen take with some parts changed, it says how many are recorded
-  again and leaves out the idea, key and length already heard; the others read "As recorded", and Record changes
-  keeps those exactly. A part with only other words shows no line of its music, which is as it was. Every change to a track that needs new writing or new lyrics stops here too, and Let go
-  puts back the score of the take there was.
+- **A draft** is what is written before anything is recorded, and is read in a sheet over the track,
+  which opens as it is written; closed, it waits on the page as a card with Review draft. It has its idea,
+  its key, tempo and length, then each part with its lyrics and one clipped line of what the music does,
+  whose name opens the whole direction. Both are changed where they stand, or the whole of it by saying
+  what to change at the sheet's foot. Record it makes one take, and the track's first cover with it.
+  Where the draft is the chosen take with some parts changed, it says how many are recorded again and
+  leaves out what was already heard: a part that stays as recorded is its name alone, and one with only
+  other words shows no line of its music. Record changes keeps the rest exactly. Every change to a track
+  that needs new writing or new lyrics stops here too, and Let go puts back the score of the take there was.
 - **A track's page** says the track as a sentence: who it is by, its preset, its verses, whether it
   is sung, its genre and its day. A word is pressed to change it; what it still needs before it can
   be live is a word asking. Beneath are its takes, the newest first, the chosen one large with its parts named. Any of
@@ -260,6 +261,8 @@ The pages are One flow's (`docs/Features/dashboard.md`), for contributors with t
   and never heard.
 - **An artist's** and **a genre's page** hold their name, their place among the others, an artist's
   words, and their tracks. A genre is only how listeners browse; it says nothing of how a track is made.
+  It names how a track sounds. When it is for (a time of day) and what it is about (scripture, a story) are
+  not genres: a track has one, and those cut across them all.
 
 A voice or words asked for in the Line are followed however the track stood, and the track is then
 sung. Lyrics a person gave are held to (`music_pieces.words`): a score that leaves out, changes, moves or
@@ -373,6 +376,11 @@ site's search dock; the site map, whose Music link it makes live; the sitemaps a
 
 ## Decisions
 
+- 2026-12-22: The draft moved from the track's page to a sheet, at the owner's request: nine parts of
+  lyrics over the takes were too much to read past. What the studio could not make is said in a toast.
+- 2026-12-22: Six empty genres from an earlier plan of this section were removed, at the owner's request.
+  Scripture, Songs to God, Stories and Throughout the day are not sounds, and Beats and Abstract rhythms
+  had no track. Shoegaze was added.
 - 2026-12-22: The owner liked a take's instrumentals and wanted other lyrics. Any change had recorded the
   whole piece again, and one part could be made again only unread, from under the waveform. A change is now
   always a draft, and records only the parts it touches.

@@ -14,9 +14,10 @@ export interface LineProps {
   /**
    * `head` opens a section as a card, where the line makes something; `foot` floats at the foot of
    * the window, where it changes what the page shows. A page keeps one of the two; the foot's comes
-   * over a head's only to ask one question.
+   * over a head's only to ask one question. `sheet` stands in a sheet's footer, over its actions, and
+   * changes what the sheet shows.
    */
-  placement?: "head" | "foot";
+  placement?: "head" | "foot" | "sheet";
   /** What the line is for, read aloud as the field's name. */
   label: string;
   /**
@@ -89,7 +90,9 @@ export function Line({
   finds,
   fieldRef,
 }: LineProps) {
-  const foot = placement === "foot";
+  // In a sheet it is the same one row, resting on the sheet's own glass.
+  const floats = placement === "foot";
+  const foot = placement !== "head";
   // At the foot it is drawn at the page's end, so nothing it is placed in can hold or clip it.
   const [body, setBody] = useState<HTMLElement | null>(null);
   useEffect(() => setBody(document.body), []);
@@ -151,11 +154,14 @@ export function Line({
       }}
       className={
         foot
-          ? "line-foot glass-float flex flex-wrap items-center gap-sm rounded-sheet py-xs ps-md pe-xs"
+          ? cn(
+              "flex flex-wrap items-center gap-sm rounded-sheet py-xs ps-md pe-xs",
+              floats ? "line-foot glass-float" : "w-full bg-fill",
+            )
           : "card-surface relative flex min-w-0 flex-col gap-md rounded-sheet p-sheet-margin"
       }
     >
-      {foot ? <LiquidGlass floating kind="surface" /> : null}
+      {floats ? <LiquidGlass floating kind="surface" /> : null}
       {about ? (
         <Chip onClick={about.onClear} onDismiss={about.onClear} dismissLabel={UI_COPY.clear}>
           {about.label}
@@ -197,6 +203,6 @@ export function Line({
       )}
     </form>
   );
-  if (!foot) return form;
+  if (!floats) return form;
   return body ? createPortal(form, body) : null;
 }

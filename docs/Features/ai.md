@@ -306,7 +306,7 @@ SubmissionAI, a name kept in one place (`apps/web/content/assistant.ts`). The us
   place and say so as they start: a large job then has a limit of its own. A writer's `max_tokens` leaves room for the model's thinking, which spends from the
   same allowance. The kinds:
   - `accounts`: every figure, theme, topic, sura and document, drafted through
-    `answerFromLibrary` on Opus 5.5 at high effort, then judged on faithfulness, coverage, voice
+    `answerFromLibrary` on Opus 5.6 at high effort, then judged on faithfulness, coverage, voice
     and clarity, one kept. `--kinds=` narrows it, `--drafts=` sets the drafts, `--fresh` writes
     chosen pages again.
   - `passages`: for each theme and figure without passages, three to eight chosen from the
@@ -520,6 +520,9 @@ repository.
   by a search after the run and mended by hand. Before the other 170 pages are written the
   writer names such a line itself, with a card no screen would draw, and writes the page
   again. Over the 380 drafts kept from earlier runs it names those two pages and no other.
+- 2026-12-23: At the owner's request the writer and the judge moved from Opus 5.5 to Opus 5.6
+  (`WRITER` in `ai/models.ts`), at the same price. The chat's models did not change. A draft's
+  record now names the model that wrote it, and its page is stored under that name.
 - 2026-12-22: The twelve themes were written first, one draft a page. Of 350 quoted stretches
   three were not their verse's words (a word changed to fit the sentence twice, a sentence
   left out once), so the writer now reads a quotation against the verse cited beside it and

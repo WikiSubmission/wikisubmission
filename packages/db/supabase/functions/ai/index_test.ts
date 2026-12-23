@@ -562,13 +562,13 @@ Deno.test("an overview written ahead answers without Claude and spends none of t
 });
 
 Deno.test("an overview on a model that will not stop thinking thinks briefly, with room", async () => {
-  Deno.env.set("AI_FAST_MODEL", "claude-opus-5-5");
+  Deno.env.set("AI_FAST_MODEL", "claude-opus-5-6");
   const s = services();
   try {
     assertEquals((await ask("task=overview&q=patience")).status, 200);
     const claude = s.seen.find((r) => r.url.startsWith("https://api.anthropic.com/"));
     const sent = claude ? await claude.json() : {};
-    assertEquals(sent.model, "claude-opus-5-5");
+    assertEquals(sent.model, "claude-opus-5-6");
     assertEquals(sent.thinking, { type: "adaptive" });
     assertEquals(sent.output_config, { effort: "low" });
     assertEquals(sent.max_tokens > 700, true);

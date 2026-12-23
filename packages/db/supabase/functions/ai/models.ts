@@ -11,13 +11,14 @@ export const chatModel = () => env("AI_MODEL", "optional") ?? "claude-haiku-5-5"
 export const deepModel = () => env("AI_DEEP_MODEL", "optional") ?? "claude-sonnet-5-5";
 
 /** What `pnpm db ai:write` writes with: work done once and read by everyone. */
-export const WRITER = "claude-opus-5-5";
+export const WRITER = "claude-opus-5-6";
 
 /**
  * Dollars per million input and output tokens, at the list price (Anthropic's pricing, checked
  * 2026-10-19). Haiku 5.5 is a tenth of Haiku 4.5's $1 and $5, which this table had held.
  */
 const PRICE: Record<string, [number, number]> = {
+  "claude-opus-5-6": [4, 20],
   "claude-opus-5-5": [4, 20],
   "claude-sonnet-5-5": [2, 10],
   "claude-haiku-5-5": [0.1, 0.5],

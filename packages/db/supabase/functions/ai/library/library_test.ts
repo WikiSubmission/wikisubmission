@@ -1448,7 +1448,7 @@ Deno.test("a work's line is asked of Claude once and kept as the column takes it
     );
     assertEquals(line, "Worship of God alone, the first commandment, kept in the Quran.");
     assertEquals(sent.length, 1);
-    assertEquals(sent[0].model, "claude-opus-5-5");
+    assertEquals(sent[0].model, "claude-opus-5-6");
     assertEquals(String(sent[0].system).startsWith("You write the line about a work"), true);
     assertEquals(tally.dollars() > 0, true);
     assertEquals(keep("Too short."), null);

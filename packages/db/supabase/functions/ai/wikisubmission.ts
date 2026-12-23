@@ -76,7 +76,7 @@ const MAX_TOKENS: Record<Mode, number> = {
   document: 16000,
 };
 /**
- * An overview's room on a model that cannot answer without thinking (Sonnet 5.5, Opus 5.5): its
+ * An overview's room on a model that cannot answer without thinking (Sonnet 5.5, an Opus 5): its
  * thinking counts against it, so it gets the room an answer needs after a short think.
  */
 const THINKING_OVERVIEW_TOKENS = 6000;
@@ -149,11 +149,11 @@ export interface Spent {
 /** Adaptive thinking is for the current models; the 4.5 generation took a fixed budget or none. */
 const thinks = (model: string) => !/-4-5\b/.test(model);
 /**
- * Whether a model answers with its thinking turned off. Sonnet 5.5, Opus 5.5 and the Fable models
- * refuse the setting, so an overview on one of them thinks briefly instead.
+ * Whether a model answers with its thinking turned off. Sonnet 5.5, Opus from 5.5 on and the Fable
+ * models refuse the setting, so an overview on one of them thinks briefly instead.
  */
 const stopsThinking = (model: string) =>
-  thinks(model) && !/sonnet-5-5|opus-5-5|fable-5|mythos-5/.test(model);
+  thinks(model) && !/sonnet-5-5|opus-5-[5-9]|fable-5|mythos-5/.test(model);
 /**
  * The models whose safety classifiers can decline a benign question. For them Anthropic retries a
  * decline on the model it recommends, inside the same request, so a false alarm is not an error.

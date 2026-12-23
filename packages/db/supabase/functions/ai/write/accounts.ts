@@ -58,6 +58,8 @@ interface Candidate {
   name: string;
   text: string;
   sources: AiSource[];
+  /** The model that wrote it; a draft kept from before the record named one has none. */
+  model?: string;
   useful: boolean;
   /** The quotations that are not their verse's words, which alone make a draft not useful. */
   misquoted?: string[];
@@ -174,6 +176,7 @@ async function write(
     name: target.name,
     text: answer.text,
     sources: answer.sources,
+    model: WRITER,
     useful:
       !written.truncated &&
       isUseful(answer) &&
@@ -341,7 +344,7 @@ export async function writeAccounts(
     const c = drafts[choice.index];
     if (!c) continue;
     statements.push(
-      `insert into public.quran_overviews (kind, name, text, sources, model, generated_at) values (${lit(c.kind)}, ${lit(c.name)}, ${lit(c.text)}, ${jsonLit(c.sources)}, ${lit(WRITER)}, now())\non conflict (kind, name) do update set text = excluded.text, sources = excluded.sources, model = excluded.model, generated_at = excluded.generated_at\n${UNLESS_EDITED};`,
+      `insert into public.quran_overviews (kind, name, text, sources, model, generated_at) values (${lit(c.kind)}, ${lit(c.name)}, ${lit(c.text)}, ${jsonLit(c.sources)}, ${lit(c.model ?? WRITER)}, now())\non conflict (kind, name) do update set text = excluded.text, sources = excluded.sources, model = excluded.model, generated_at = excluded.generated_at\n${UNLESS_EDITED};`,
     );
   }
   const sql = new URL("accounts.sql", dir);

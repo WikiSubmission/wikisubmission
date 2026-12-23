@@ -169,7 +169,7 @@ same works.
   - Models: Haiku 5.5 for overviews and for chat with Fast on, Sonnet 5.5 with Fast off;
     `AI_FAST_MODEL`, `AI_MODEL` and `AI_DEEP_MODEL` override them (`ai/models.ts`, which holds
     every model id and price). An overview sends thinking disabled, since Haiku 5.5 thinks by
-    default and would spend an overview's 700 tokens on it. A request to Sonnet 5.5 or Opus 5.5
+    default and would spend an overview's 700 tokens on it. A request to Sonnet 5.5 or an Opus 5
     asks for Anthropic's server-side fallback (`fallbacks: "default"`), which answers a
     classifier's decline on another model within the same request; Haiku 5.5 has none. A tool
     call the declining model made before the switch is left out of the turn sent back.

@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  ArrowOutGlyph,
   DownloadGlyph,
   EllipsisGlyph,
   GlyphButton,
@@ -14,7 +15,7 @@ import {
   useToast,
 } from "@ws/ui";
 import { useRef, useState } from "react";
-import { artistHref, creditLine, type Playable, saveHref } from "../../lib/music";
+import { artistHref, creditLine, type Playable, saveHref, trackHref } from "../../lib/music";
 import { useMusic } from "./music";
 import { shareTrack } from "./share-track";
 
@@ -25,7 +26,8 @@ type Listed = Pick<Playable, "id" | "slug" | "title" | "artists" | "src">;
  * A track row's menu, beside its length, as the app's: to play it next, keep it as a favorite or
  * no longer (a guest's kept in this browser until they sign in), its artists' pages, its recording
  * saved, and its link shared. A favorite kept or let go is said by the player, once it is written.
- * The dashboard's rows, which the player does not play, give `playsNext={false}`.
+ * The dashboard's rows, which the player does not play, give `playsNext={false}`: theirs opens the
+ * track in Music first, in a tab of its own.
  */
 export function TrackMenu(
   props: { track: Playable; playsNext?: true } | { track: Listed; playsNext: false },
@@ -63,6 +65,17 @@ export function TrackMenu(
         aria-label={track.title}
       >
         <OptionList>
+          {props.playsNext === false ? (
+            <Option
+              as="a"
+              href={trackHref(track.slug)}
+              target="_blank"
+              rel="noreferrer"
+              leading={<ArrowOutGlyph aria-hidden />}
+              title="Open"
+              onClick={() => setOpen(false)}
+            />
+          ) : null}
           {next ? (
             <Option
               leading={<QueueGlyph aria-hidden />}

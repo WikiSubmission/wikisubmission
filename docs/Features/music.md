@@ -232,9 +232,10 @@ The pages are One flow's (`docs/Features/dashboard.md`), for contributors with t
   sings, its length, key and tempo. Lyrics is the whole song as it is read, and Music is the idea and then
   what is heard in each part; an instrumental has no Lyrics and no tabs. Both are changed where they stand,
   or the whole of it by saying what to change at the sheet's foot. That records nothing: the sheet stays
-  open while the draft is written again, then shows the new one. Record it makes one take, and the track's
-  first cover with it. Where the draft is the chosen take with some parts changed, it names the parts
-  recorded again, or counts them past three, with lyric and music changes counted apart, and each tab shows only the parts that differ. Record changes keeps the rest exactly. Each part shown plays as it was
+  open while the draft is written again, then shows the new one. Record it makes one take. A track shows
+  its preset's drawing until a cover is asked for, on its own page. Where the draft is the chosen take with some parts changed, it names the parts
+  recorded again, or counts them past three, with lyric and music changes counted apart, and each tab shows only the parts that differ. Record changes keeps the rest exactly, and the line says how long a
+  recording it uses credits for, which is the whole track's however little of it changed. Each part shown plays as it was
   recorded, and Keep original puts its lyrics or its music back, so it is not recorded again. Where several
   lines of a part differ and the rest stand, each says what it was, with Undo for that one alone. Keep all original does
   so for the music of every part, and what is sung stays. Music left empty goes back too. With nothing left to
@@ -244,7 +245,8 @@ The pages are One flow's (`docs/Features/dashboard.md`), for contributors with t
   sings it, its genre and its day. Without a genre it says Choose a genre, which a track may go live without. A word is pressed to change it; what it still needs before it can
   be live is a word asking. Beneath are its takes, the selected version first and then the newest, the one shown large with its parts named. Any of
   them plays from a press on it, and Choose makes it the one, which puts it first; on a live track View opens it and
-  changes nothing listeners hear. A part
+  changes nothing listeners hear. Another take, in the Line, performs the one in view once more as it was
+  written, and is not offered while something is being recorded. A part
   pressed on the timeline is pointed at and plays alone, and opens beneath with its place in the recording, its
   lyrics and what it was told to play. Either is changed there and opens the draft with that part alone
   different, and Re-record does so with the part as it is written, for one sung or played wrong. Each change saves as its field is left, or on Command Enter, and opens the draft, one already there included. A part
@@ -428,6 +430,11 @@ site's search dock; the site map, whose Music link it makes live; the sitemaps a
 
 ## Decisions
 
+- 2026-12-23: Another take recorded the newest score, whichever take was open, so going back to an older one
+  and asking again brought the newer arrangement. It now records the one in view.
+- 2026-12-23: A cover is drawn only when asked for. The first recording had drawn one by itself, and most went
+  with tracks let go. A track also records one request at a time, and a draft of a few parts says that
+  credits go to the whole length.
 - 2026-12-23: At the owner's request, Music lists every track down the page, last, under a short row of genres
   and one of artists. Tracks and genres had stood in columns that swiped, a grid that hid most of them.
 - 2026-12-23: At the owner's request, a press on the track playing starts it again, on all three platforms. It had paused it.

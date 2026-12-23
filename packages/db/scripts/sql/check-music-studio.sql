@@ -159,12 +159,21 @@ begin
   execute 'set local role authenticated';
   perform set_config('request.jwt.claims', json_build_object('sub', granted, 'role', 'authenticated')::text, true);
   perform public.request_music_job(track, 'take', '', 2);
+  refused := false;
+  begin perform public.request_music_job(track, 'take');
+  exception when raise_exception then refused := true; end;
+  if not refused then raise exception 'a take was asked for while one was being recorded'; end if;
   execute 'reset role';
   perform set_config('request.jwt.claims', '', true);
   if (select string_agg(kind || note, ',' order by kind, id) from public.music_jobs where track_id = track and status = 'queued')
-    <> 'cover,takeSlower,takeSlower' then
-    raise exception 'takes asked for did not come with the note and a first cover';
+    <> 'takeSlower,takeSlower' then
+    raise exception 'takes asked for did not come with the note alone';
   end if;
+  execute 'set local role authenticated';
+  perform set_config('request.jwt.claims', json_build_object('sub', granted, 'role', 'authenticated')::text, true);
+  perform public.request_music_job(track, 'cover');
+  execute 'reset role';
+  perform set_config('request.jwt.claims', '', true);
   update public.music_jobs set created_at = now() - interval '1 minute' where track_id = track and kind = 'cover';
   job := public.claim_music_job(0.4);
   if job.kind <> 'cover' then raise exception 'the first claim was %', job; end if;

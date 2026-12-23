@@ -60,6 +60,7 @@ const REFUSALS: ReadonlyArray<Refusal> = [
   ["passage_to_fkey", "There is no such verse."],
   ["the line is being read", "It is still being read. Try again in a moment."],
   ["the score comes first", "It is still being written."],
+  ["a take is being recorded", "One is being recorded. Hear it first."],
   ["kept no copy", "One part of this take cannot be made again. Say it of the whole track."],
   ["words_check", "The lyrics are at most 4,000 characters."],
   ["the take listeners hear stays", "Listeners hear this take, so it stays."],
@@ -414,8 +415,11 @@ export async function removeTrack(id: string): Promise<Why> {
 type Request =
   /** Written again, `from` a take where that is what is heard and changed. */
   | { kind: "score"; note: string; from?: string | undefined }
-  /** Recorded: whole, or `from` a take, of which only what differs is made again. */
-  | { kind: "take"; count?: number; from?: string | undefined }
+  /**
+   * Recorded: whole, `from` a take, of which only what differs is made again, or `again`, a take
+   * performed once more as it was written.
+   */
+  | { kind: "take"; from?: string | undefined; again?: string | undefined }
   | { kind: "cover"; note: string };
 
 /** What is asked for in the Line on a track's page. */
@@ -426,10 +430,13 @@ export async function request(track: string, asked: Request): Promise<Why> {
   if (typeof note !== "string") return note.error;
   const from = "from" in asked ? asked.from : undefined;
   if (from !== undefined && !isUuid(from)) return NOT_SAVED_SHORT;
+  // The score a track holds is its newest, which is not the take a person went back to.
+  const base = asked.kind === "score" ? from : asked.kind === "take" ? asked.again : undefined;
+  if (base !== undefined && !isUuid(base)) return NOT_SAVED_SHORT;
   const db = await authClient();
-  if (asked.kind === "score" && from) {
+  if (base) {
     const [{ data: take }, { data: piece }] = await Promise.all([
-      db.from("music_takes").select("score").eq("id", from).eq("track_id", track).maybeSingle(),
+      db.from("music_takes").select("score").eq("id", base).eq("track_id", track).maybeSingle(),
       db
         .from("music_pieces")
         .select("words, track:music_tracks(lyrics, published)")
@@ -450,7 +457,6 @@ export async function request(track: string, asked: Request): Promise<Why> {
     p_track: track,
     p_kind: asked.kind,
     p_note: note,
-    ...("count" in asked && asked.count ? { p_count: asked.count } : {}),
     ...(asked.kind === "take" && from ? { p_take: from } : {}),
   });
   return ended(error);

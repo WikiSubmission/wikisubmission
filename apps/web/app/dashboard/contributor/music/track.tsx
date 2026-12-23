@@ -181,6 +181,9 @@ export function TrackPage(props: TrackProps) {
     before.current = { written, last: written ?? was.last };
   }, [written, writing]);
 
+  // One recording at a time: a second press while one is made would pay for another.
+  const making = track.jobs.some((j) => isLive(j) && j.kind !== "cover");
+
   const edit = (on: boolean) => {
     setPointed(null);
     setEditing(on);
@@ -211,7 +214,11 @@ export function TrackPage(props: TrackProps) {
           }
         : {
             icon: unwritten ? <RefreshGlyph aria-hidden /> : <PlusGlyph aria-hidden />,
-            whenEmpty: unwritten ? "Try again" : takes.length ? "Another take" : undefined,
+            whenEmpty: unwritten
+              ? "Try again"
+              : takes.length && !making
+                ? "Another take"
+                : undefined,
           }),
       send: async (said) => {
         const name = renamedIn(said);
@@ -228,10 +235,10 @@ export function TrackPage(props: TrackProps) {
           return why;
         }
         if (unwritten) return request(track.id, { kind: "score", note: unwritten.note });
-        // Another take sings the lyrics as they stand, changed or not.
+        // Another take is of the one in view, and sings the lyrics as they stand, changed or not.
         return chosen && isResung(track, chosen)
           ? resing(track, piece, chosen)
-          : request(track.id, { kind: "take" });
+          : request(track.id, { kind: "take", again: chosen?.id });
       },
     };
 
@@ -442,8 +449,7 @@ function Head({
     note: track.note,
     takes: piece?.takes.length ?? 0,
   });
-  // Without a cover yet, it is one with the track being made.
-  const drawing = track.jobs.some((j) => isLive(j) && (j.kind === "cover" || !track.artwork));
+  const drawing = track.jobs.some((j) => isLive(j) && j.kind === "cover");
   const covers = pointed === "cover" && !open;
   // One thing is open at a time: a word's choices put the covers away, and closing them brings
   // nothing back.
@@ -963,11 +969,14 @@ function draftSaid(score: Score, from: Take | undefined): string {
       ? `Now with ${sungBy(score.voice)}. `
       : "";
   const what = newIn(from, changed);
-  if (changes === all) return `${now}Every part is recorded again${what}.`;
+  // Few parts changed read as a small recording, and ElevenLabs charges for the whole one.
+  const length = clock(score.sections.reduce((sum, s) => sum + s.seconds, 0));
+  const spends = `Recording uses credits for all ${length}.`;
+  if (changes === all) return `${now}Every part is recorded again${what}. ${spends}`;
   const names = changed.map((i) => score.sections[i]?.name ?? "");
   const which =
     changes <= 3 && new Set(names).size === changes ? namesOf(names) : `${changes} of ${all} parts`;
-  return `${now}${which} ${changes === 1 ? "is" : "are"} recorded again${what}. The rest stays as you heard it.`;
+  return `${now}${which} ${changes === 1 ? "is" : "are"} recorded again${what}. The rest stays as you heard it. ${spends}`;
 }
 
 type View = "lyrics" | "music";

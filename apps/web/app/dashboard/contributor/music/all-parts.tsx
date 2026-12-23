@@ -8,26 +8,37 @@ import {
   CopyGlyph,
   clock,
   cn,
+  GlyphButton,
   HStack,
   InPlaceText,
   ListGlyph,
+  PasteGlyph,
   Sheet,
   Text,
   useToast,
   VStack,
 } from "@ws/ui";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { tried } from "../../../../lib/dashboard/refusals";
 import { useFlow } from "../../_frame/flow";
-import { keepRecorded, recordAgain, setTakePart } from "./actions";
-import { directionOf, type Score, scoreFacts, scoreText, stretchOf } from "./music";
+import { keepRecorded, pasteParts, recordAgain, setTakePart } from "./actions";
+import {
+  directionOf,
+  isScoreText,
+  partText,
+  type Score,
+  scoreFacts,
+  scoreText,
+  stretchOf,
+} from "./music";
 import { PlayPart } from "./part";
 import type { Piece, Take } from "./reads";
 import { TakeWave } from "./wave";
 
 /**
  * A take read whole, every part's lyrics and music in order, heard from here, and copied as one text to
- * be worked on elsewhere. A draft of the take is what is read, as it is where a part is pointed at. Each
+ * be worked on elsewhere, or a part at a time. What comes back is pasted once, whatever parts it holds,
+ * and the draft it makes opens. A draft of the take is what is read, as it is where a part is pointed at. Each
  * is changed where it stands or asked for again as it is, as many as are wanted, and the draft they make
  * opens once this is closed.
  */
@@ -57,23 +68,53 @@ export function AllParts({
   shown.current = open;
   const changed = useRef(false);
   const [busy, setBusy] = useState(false);
-  const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = useState<number | "all" | null>(null);
   const { toast, show } = useToast({ inline: true });
   const drafted = piece.draft && take.changes ? piece.draft : null;
   const score: Score = drafted ?? take.score;
-  const copy = () =>
-    void navigator.clipboard.writeText(scoreText(title, score, take.seconds)).then(
+  const copy = (what: number | "all", text: string) =>
+    void navigator.clipboard.writeText(text).then(
       () => {
-        setCopied(true);
-        setTimeout(() => setCopied(false), 1500);
+        setCopied(what);
+        setTimeout(() => setCopied((now) => (now === what ? null : now)), 1500);
       },
       () => show("Not copied. Select the text instead.", "danger"),
     );
+  // A field left for this is saved first, or each would write over the other.
+  const saving = useRef<Promise<unknown>>(Promise.resolve());
+  const paste = async (text: string) => {
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+    await saving.current;
+    setBusy(true);
+    const refused = await tried(pasteParts(track, take.id, text));
+    setBusy(false);
+    if (refused) return show(refused, "danger");
+    changed.current = false;
+    onOpen(false);
+    onRead();
+  };
+  const pasting = useRef(paste);
+  pasting.current = paste;
+  const takes = open && changeable;
+  // From the keyboard too, wherever the focus is: a text of parts is never one field's.
+  useEffect(() => {
+    if (!takes) return;
+    const heard = (e: ClipboardEvent) => {
+      const text = e.clipboardData?.getData("text/plain") ?? "";
+      if (!isScoreText(text)) return;
+      e.preventDefault();
+      void pasting.current(text);
+    };
+    document.addEventListener("paste", heard);
+    return () => document.removeEventListener("paste", heard);
+  }, [takes]);
   const save = (at: number, field: "words" | "sound") =>
     changeable
       ? async (typed: string) => {
           setBusy(true);
-          const refused = await tried(setTakePart(track, take.id, at, field, typed));
+          const sent = tried(setTakePart(track, take.id, at, field, typed));
+          saving.current = sent;
+          const refused = await sent;
           setBusy(false);
           // Closed from the field itself, the sheet is gone by the time what was typed is saved.
           if (!shown.current) {
@@ -118,9 +159,30 @@ export function AllParts({
             <div className="w-full">
               <TakeWave take={take} title={title} flush />
             </div>
-            <Button variant={drafted ? "bordered" : "primary"} disabled={busy} onClick={copy}>
-              {copied ? <CheckGlyph aria-hidden /> : <CopyGlyph aria-hidden />}
-              {copied ? "Copied" : "Copy all"}
+            {changeable ? (
+              <Button
+                disabled={busy}
+                onClick={() =>
+                  void navigator.clipboard.readText().then(paste, () =>
+                    // Refused, or a browser that lets only the keyboard paste.
+                    show(
+                      "The browser did not allow it. Paste from the keyboard instead.",
+                      "danger",
+                    ),
+                  )
+                }
+              >
+                <PasteGlyph aria-hidden />
+                Paste
+              </Button>
+            ) : null}
+            <Button
+              variant={drafted ? "bordered" : "primary"}
+              disabled={busy}
+              onClick={() => copy("all", scoreText(title, score, take.seconds))}
+            >
+              {copied === "all" ? <CheckGlyph aria-hidden /> : <CopyGlyph aria-hidden />}
+              {copied === "all" ? "Copied" : "Copy all"}
             </Button>
             {drafted ? (
               <Button
@@ -147,9 +209,10 @@ export function AllParts({
             const waits = drafted !== null && !!take.changes?.includes(i);
             return (
               <Card key={from} role="group" aria-label={part.name}>
-                <HStack spacing="sm" className="pb-md">
+                <HStack spacing="sm" wrap className="pb-md">
                   <PlayPart take={take} at={i} />
-                  <div className="min-w-0 flex-1">
+                  {/* On a phone the acts go beneath, or the name breaks a word a line. */}
+                  <div className="min-w-1/2 flex-1">
                     <Text as="h3" font="heading">
                       {part.name}
                     </Text>
@@ -157,18 +220,28 @@ export function AllParts({
                       {clock(from)} to {clock(to)}
                     </Text>
                   </div>
-                  {changeable && take.keeps && !(waits && resung) ? (
-                    <Button
-                      size="small"
+                  <HStack spacing="sm" className="ms-auto">
+                    <GlyphButton
+                      aria-label={copied === i ? `Copied ${part.name}` : `Copy ${part.name}`}
+                      title="Copy"
                       disabled={busy}
-                      aria-label={
-                        waits ? `Keep ${part.name} as recorded` : `Re-record ${part.name}`
-                      }
-                      onClick={() => void again(i, waits)}
+                      onClick={() => copy(i, partText(part))}
                     >
-                      {waits ? "Keep original" : "Re-record"}
-                    </Button>
-                  ) : null}
+                      {copied === i ? <CheckGlyph aria-hidden /> : <CopyGlyph aria-hidden />}
+                    </GlyphButton>
+                    {changeable && take.keeps && !(waits && resung) ? (
+                      <Button
+                        size="small"
+                        disabled={busy}
+                        aria-label={
+                          waits ? `Keep ${part.name} as recorded` : `Re-record ${part.name}`
+                        }
+                        onClick={() => void again(i, waits)}
+                      >
+                        {waits ? "Keep original" : "Re-record"}
+                      </Button>
+                    ) : null}
+                  </HStack>
                 </HStack>
                 {/* Far enough apart that the wash of one never meets the other's. */}
                 <VStack spacing="md">

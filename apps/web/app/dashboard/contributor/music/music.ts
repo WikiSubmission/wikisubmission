@@ -681,6 +681,15 @@ export const scoreFacts = (score: Score, seconds: number) => [
   sungParts(score).length ? sungBy(score.voice) : "instrumental",
 ];
 
+/** One part of a score as text: its name, its length, its lyrics and a line for each thing heard. */
+export const partText = (part: Score["sections"][number]) =>
+  [
+    `[${part.name}] ${Math.round(part.seconds)} seconds`,
+    ...(part.words.length ? ["Lyrics:", ...part.words] : []),
+    "Music:",
+    ...part.sound.map((heard) => `- ${directionOf([heard])}`),
+  ].join("\n");
+
 /**
  * A score as one text, to be worked on elsewhere: each part under its name with its lyrics and a line
  * for each thing heard. It ends with what a part may hold, so what comes back can be pasted in. Whose
@@ -689,16 +698,104 @@ export const scoreFacts = (score: Score, seconds: number) => [
 export const scoreText = (title: string, score: Score, seconds: number) =>
   [
     [title, scoreFacts(score, seconds).join(", "), score.idea].filter(Boolean).join("\n"),
-    ...score.sections.map((s) =>
-      [
-        `[${s.name}] ${Math.round(s.seconds)} seconds`,
-        ...(s.words.length ? ["Lyrics:", ...s.words] : []),
-        "Music:",
-        ...s.sound.map((heard) => `- ${directionOf([heard])}`),
-      ].join("\n"),
-    ),
-    "If this is rewritten: keep the parts, their names and their order. A part has at most 29 lines of lyrics and 12 lines of music, each under 200 characters. Never name an artist or a song.",
+    ...score.sections.map(partText),
+    `${LIMITS} give back the parts that change, each laid out as above under its name in brackets, all in one block of text. Keep the names. A part has at most 29 lines of lyrics and 12 lines of music, each under 200 characters, and runs 3 to 120 seconds. Say in full what is heard in it, since it is recorded from its own lines alone. Never name an artist or a song.`,
   ].join("\n\n");
+
+/** How the last of a copied score begins, which is said to whoever rewrites it. */
+const LIMITS = "If this is rewritten:";
+
+/** A part's name as a copied score has it, "[Verse 1] 26 seconds", whatever marks it came back in. */
+const HEAD = /^\[([^\]]+)\](?:[\s,:-]*(\d+)\s*(?:s|secs?|seconds?)\b)?[\s.:]*$/iu;
+const FIELD = /^(lyrics|music)\s*(?::\s*(.*))?$/iu;
+const bareLine = (line: string) => line.replace(/^[\s#>*_`]+|[\s*_`]+$/gu, "");
+
+/** Whether a text names parts as a copied score does, so that it is meant for more than one field. */
+export const isScoreText = (text: string) =>
+  text.split("\n").some((l) => HEAD.test(bareLine(l))) &&
+  text.split("\n").some((l) => FIELD.test(bareLine(l)));
+
+/**
+ * A copied score read back into its parts, all of them or only those that were rewritten; what it
+ * does not say of a part stays. Any part it cannot place refuses the whole, so nothing goes missing
+ * unsaid.
+ */
+export function scorePasted(text: string, score: Score): Score | { error: string } {
+  const found: Array<{ name: string; seconds: number | null; words: string[]; sound: string[] }> =
+    [];
+  let field: "words" | "sound" | null = null;
+  // Past the end of a list, what is said about it is not one more thing heard.
+  let ended = false;
+  for (const raw of text.split(/\r?\n/u)) {
+    const line = bareLine(raw);
+    const part = found.at(-1);
+    if (line.startsWith(LIMITS)) break;
+    const head = HEAD.exec(line);
+    if (head) {
+      found.push({
+        name: (head[1] as string).trim(),
+        seconds: head[2] ? Number(head[2]) : null,
+        words: [],
+        sound: [],
+      });
+      field = null;
+      continue;
+    }
+    if (!part) continue;
+    const label = FIELD.exec(line);
+    // A lyric may be the word alone; a label comes before what it names, once.
+    const named = label?.[1]?.toLowerCase() === "lyrics" ? "words" : "sound";
+    if (label && (label[2] !== undefined || (field !== named && !part[named].length))) {
+      field = named;
+      ended = false;
+      if (label[2]) part[field].push(label[2]);
+      continue;
+    }
+    const marked = /^\s*[-*\u2022]\s+/u.test(raw);
+    if (!line) {
+      ended = field === "sound" && part.sound.length > 0;
+      continue;
+    }
+    if (!field) return { error: `Say which lines of ${part.name} are lyrics and which are music.` };
+    if (field === "sound" && ended && !marked) continue;
+    part[field].push(field === "sound" ? line.replace(/^[-\u2022]\s+/u, "") : line);
+  }
+  if (!found.length)
+    return {
+      error: "No part is named in it. Each begins with its name in brackets, as Copy all has it.",
+    };
+  const same = (a: string, b: string) => a.toLowerCase() === b.trim().toLowerCase();
+  const placed = new Set<number>();
+  let next = score;
+  for (const part of found) {
+    const places = score.sections.flatMap((s, i) => (same(part.name, s.name) ? [i] : []));
+    if (!places.length) return { error: `This track has no part named ${part.name}.` };
+    // Of several with one name, each is known by its turn, so all of them have to be there.
+    if (places.length !== found.filter((f) => same(f.name, part.name)).length)
+      return { error: `${part.name} is not there as many times as the track has it.` };
+    const at = places.find((i) => !placed.has(i)) as number;
+    placed.add(at);
+    const was = next.sections[at] as Score["sections"][number];
+    for (const one of ["words", "sound"] as const) {
+      if (!part[one].length) continue;
+      const none =
+        one === "words" && /^\(?(?:none|no lyrics|instrumental)\)?\.?$/iu.test(part[one].join(" "));
+      const set = partSet(next, at, one, none ? "" : part[one].join("\n"));
+      if ("error" in set) return { error: `${was.name}: ${set.error}` };
+      // Music read back as it was copied keeps the words it was recorded from.
+      if (one === "words" || !playedAlike(was, set.sections[at] as typeof was)) next = set;
+    }
+    if (part.seconds !== null && part.seconds !== Math.round(was.seconds)) {
+      if (part.seconds < 3 || part.seconds > 120)
+        return { error: `${was.name}: from 3 to 120 seconds.` };
+      const { seconds } = part;
+      next = { ...next, sections: next.sections.map((s, i) => (i === at ? { ...s, seconds } : s)) };
+    }
+  }
+  if (next.sections.reduce((sum, s) => sum + s.seconds, 0) > 600)
+    return { error: "At most 10 minutes in all." };
+  return next;
+}
 
 /* Values said in the Line */
 

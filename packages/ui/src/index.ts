@@ -105,6 +105,7 @@ export {
   MoonGlyph,
   MusicGlyph,
   OrganizationGlyph,
+  PasteGlyph,
   PauseGlyph,
   PeopleGlyph,
   PersonGlyph,

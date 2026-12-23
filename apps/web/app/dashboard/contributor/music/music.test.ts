@@ -9,6 +9,7 @@ import {
   gapOf,
   heardAs,
   isAsWritten,
+  isScoreText,
   isStalled,
   type Job,
   lengthsWith,
@@ -28,6 +29,7 @@ import {
   type Score,
   saidIn,
   sameMusic,
+  scorePasted,
   scoreText,
   singing,
   soundName,
@@ -416,6 +418,56 @@ test("a whole score is one text, each part with its lyrics and what is heard", (
       ].join("\n\n"),
     ),
   );
+});
+
+test("a copied score is read back whole, in part, and never with a part lost", () => {
+  const part = { seconds: 20, verses: [] };
+  const score: Score = {
+    idea: "Slow rain.",
+    key: "D minor",
+    tempo: 70,
+    voice: "female",
+    sections: [
+      { ...part, name: "Intro", sound: ["New: low drone"], words: [] },
+      { ...part, name: "Verse 1", sound: ["ney enters", "Soft drum."], words: ["One", "Two"] },
+      { ...part, name: "Chorus", sound: ["full band"], words: ["Music"] },
+      { ...part, name: "Chorus", sound: ["full band again"], words: ["Again"] },
+    ],
+  };
+  const copied = scoreText("Rain", score, 80);
+  assert.ok(isScoreText(copied));
+  assert.ok(!isScoreText("One\n[softly]\nTwo"));
+  assert.deepEqual(scorePasted(copied, score), score);
+  const at = (text: string, i: number) => {
+    const read = scorePasted(text, score);
+    assert.ok(!("error" in read), "error" in read ? read.error : "");
+    assert.deepEqual(
+      read.sections.filter((_, n) => n !== i),
+      score.sections.filter((_, n) => n !== i),
+    );
+    return read.sections[i];
+  };
+  // As an assistant gives it back: one part, in its own marks, with something said before and after.
+  const back =
+    "Here it is.\n\n**[Verse 1] 14 seconds**\n\n**Lyrics:**\nOne\n\nThree\n\n**Music:**\n- Ney runs.\n- Drum doubles.\n\nWant the chorus too?";
+  assert.deepEqual(at(back, 1), {
+    ...part,
+    name: "Verse 1",
+    seconds: 14,
+    words: ["One", "Three"],
+    sound: ["Ney runs", "Drum doubles"],
+  });
+  assert.deepEqual(at("[intro]\nMusic: high drone", 0)?.sound, ["high drone"]);
+  assert.deepEqual(at("[Verse 1]\nLyrics:\n(none)", 1)?.words, []);
+  const wrong = (text: string) => {
+    const read = scorePasted(text, score);
+    return "error" in read ? read.error : null;
+  };
+  assert.match(wrong("[Verse 2]\nLyrics:\nOne") ?? "", /no part named Verse 2/);
+  assert.match(wrong("[Chorus]\nLyrics:\nOne") ?? "", /as many times/);
+  assert.match(wrong("[Verse 1]\nOne") ?? "", /which are music/);
+  assert.match(wrong("One\nTwo") ?? "", /No part is named/);
+  assert.match(wrong("[Verse 1] 2 seconds\nMusic:\n- Ney") ?? "", /3 to 120/);
 });
 
 test("a part of a draft goes back to how it was recorded, and what else changed stays", () => {

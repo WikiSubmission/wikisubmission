@@ -24,6 +24,7 @@ import {
   type Settings,
   saidIn,
   sameMusic,
+  scorePasted,
   singing,
   stylesIn,
   sungAlike,
@@ -590,6 +591,18 @@ export async function setTakePart(
   return changeTake(track, take, (base, from) =>
     field === "sound" && !text ? putBack(base, from, field, at) : partSet(base, at, field, text),
   );
+}
+
+/**
+ * A take's score brought back as one text, whole or only the parts rewritten, each put in its place in
+ * the draft at once.
+ */
+export async function pasteParts(track: string, take: string, typed: string): Promise<Why> {
+  await gate();
+  const text = words(typed, 60_000, "There is nothing to paste.");
+  if (!isUuid(track) || !isUuid(take)) return NOT_SAVED_SHORT;
+  if (typeof text !== "string") return text.error;
+  return changeTake(track, take, (base) => scorePasted(text, base));
 }
 
 /** One part of a take to be recorded again as it is written; it waits in the draft as a change does. */

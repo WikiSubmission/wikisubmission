@@ -261,7 +261,9 @@ The pages are One flow's (`docs/Features/dashboard.md`), for contributors with t
   sheet's foot. Re-record on a card puts that part in the draft as it is written, and Keep original in its
   place takes the part out again, whatever was changed in it; nothing is recorded until the draft is. At
   the foot, Re-record from the place being heard keeps what comes before it in that part, and Line before and Line after say
-  which line it is sung from. Download saves the chosen take's recording under the track's name. New take, or the
+  which line it is sung from. A part waiting to be
+  recorded has Follow another part, which has it played like the part chosen, and its text says so in a line,
+  Follows: Verse 1. Download saves the chosen take's recording under the track's name. New take, or the
   preset, the verses or the voice in the sentence, opens the settings the take was made with and a
   line for anything else to change; what comes of it is a draft, and the take stays. It is for another version
   of the whole track: lyrics already sung are changed in the parts, and are asked for here only where there are none. Where only the lyrics changed, line
@@ -347,7 +349,9 @@ played (`condition_strength` high, thirty seconds of it at most), so its music s
 that sang other words, one asked for again as it is written (`again` in its section) and one with another direction are
 made from their direction alone: held to the recording, they would sing it again as it was, old words included. One
 whose start is right keeps it (`kept`, its seconds and the lines sung in them): that much is the recording, and only
-the rest is made, in the same order. The stretches are never joined by us: ElevenLabs plays a track as one
+the rest is made, in the same order. A part may
+follow another (`follows`, that part's place): it is held to that one's recording at medium strength, thirty seconds
+of it at most, since a rhythm described in words came back as another rhythm. The stretches are never joined by us: ElevenLabs plays a track as one
 piece, so what is new follows the rest of it. Another key, tempo or number of parts is another piece and
 is recorded whole. The month's seconds count the whole length either way.
 
@@ -420,6 +424,9 @@ site's search dock; the site map, whose Music link it makes live; the sitemaps a
 - 2026-12-22: A rewrite of three parts had to be pasted a field at a time. One paste now fills every part it
   names, and the text asks for the answer in that shape. Its buttons gave way to the text itself, a view
   of the sheet beside the cards.
+- 2026-12-22: A second verse rewritten in words alone came back faster and in another rhythm than the first, four
+  times. It can now follow the first one's recording. It is chosen and not assumed, since a chorus should not be
+  played like a verse. How closely it follows is to be judged by ear on the first recording made with it.
 - 2026-12-22: A verse right but for its end had to be sung again whole. A part now keeps its start. Recording
   only a part and joining it ourselves would spend less, and the owner declined it: the
   music is made as a whole, so a track's full length is counted however little of it changes.

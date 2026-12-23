@@ -15,6 +15,8 @@ interface Part {
   again?: number | undefined;
   /** How much of its start stays as it was recorded when it is. */
   kept?: Kept | undefined;
+  /** The place of the part whose recording it is held to, so that it is played like that one. */
+  follows?: number | undefined;
 }
 /** The start of a part that is right as it was recorded: how long it is, and the lines sung in it. */
 export interface Kept {
@@ -66,6 +68,20 @@ export function keptOf(was: Part, is: Part): Kept | null {
     : null;
 }
 
+/** The place of the part one is played like, or null where it follows none there is. */
+export const followedBy = (
+  part: Pick<Part, "follows">,
+  at: number,
+  parts: number,
+): number | null =>
+  part.follows !== undefined &&
+  Number.isInteger(part.follows) &&
+  part.follows >= 0 &&
+  part.follows < parts &&
+  part.follows !== at
+    ? part.follows
+    : null;
+
 /** Whether someone else sings; a score that does not say who is changed by its directions alone. */
 export const isResung = (before: Pick<Scored, "voice">, after: Pick<Scored, "voice">) =>
   !!before.voice && !!after.voice && before.voice !== after.voice;
@@ -90,6 +106,7 @@ export function changedParts(before: Scored, after: Scored): number[] | null {
     was(i).seconds === s.seconds &&
     playedAlike(was(i), s) &&
     singsAlike(was(i), s) &&
+    was(i).follows === s.follows &&
     !isAgain(was(i), s)
       ? []
       : [i],

@@ -1,10 +1,18 @@
 "use client";
 
-import { isResung, keptOf, LEAST_SECONDS, playedAlike, singsAlike } from "@ws/db/contract";
-import { Button, clock, HStack, InPlaceText, PlayButton, Text, VStack } from "@ws/ui";
+import {
+  followedBy,
+  isResung,
+  keptOf,
+  LEAST_SECONDS,
+  playedAlike,
+  singsAlike,
+} from "@ws/db/contract";
+import { Button, Chip, clock, HStack, InPlaceText, PlayButton, Text, Unfold, VStack } from "@ws/ui";
+import { useState } from "react";
 import { tried } from "../../../../lib/dashboard/refusals";
 import { useFlow, useRecording } from "../../_frame/flow";
-import { keepRecorded, recordAgain, recordFrom, setTakePart } from "./actions";
+import { followPart, keepRecorded, recordAgain, recordFrom, setTakePart } from "./actions";
 import { directionOf, type Field, fitOf, type Section, stretchOf } from "./music";
 import type { Piece, Take, TrackRecord } from "./reads";
 
@@ -105,6 +113,67 @@ export function KeptStart({
         </HStack>
       ) : null}
     </HStack>
+  );
+}
+
+/**
+ * The part one is played like, offered where it is to be recorded again: its own lines describe a
+ * rhythm, and a recording is one.
+ */
+export function Follows({
+  part,
+  take,
+  at,
+  busy = false,
+  onFollow,
+}: {
+  part: Section;
+  take: Take;
+  at: number;
+  busy?: boolean;
+  onFollow?: ((other: number | null) => void) | undefined;
+}) {
+  const [open, setOpen] = useState(false);
+  const other = take.parts[followedBy(part, at, take.parts.length) ?? -1];
+  if (other)
+    return (
+      <HStack spacing="xs" wrap>
+        <Text as="span" font="subhead" color="secondary" className="min-w-1/2 flex-1">
+          Follows {other.name}
+        </Text>
+        {onFollow ? (
+          <Button
+            size="small"
+            disabled={busy}
+            onClick={() => {
+              setOpen(false);
+              onFollow(null);
+            }}
+          >
+            Stop following
+          </Button>
+        ) : null}
+      </HStack>
+    );
+  if (!onFollow || !take.keeps || !take.changes?.includes(at)) return null;
+  return (
+    <div>
+      <Button size="small" disabled={busy} aria-expanded={open} onClick={() => setOpen(!open)}>
+        Follow another part
+      </Button>
+      <Unfold open={open}>
+        <HStack spacing="xs" wrap className="pt-sm">
+          {take.parts.map((p, i) =>
+            i === at ? null : (
+              // biome-ignore lint/suspicious/noArrayIndexKey: a part is its place, and two may share a name
+              <Chip key={i} disabled={busy} onClick={() => onFollow(i)}>
+                {p.name}
+              </Chip>
+            ),
+          )}
+        </HStack>
+      </Unfold>
+    </div>
   );
 }
 
@@ -254,6 +323,12 @@ export function TakePart({
         </HStack>
       ) : null}
       <KeptStart part={{ verses: [], ...part }} take={take} at={at} onLines={again} />
+      <Follows
+        part={{ verses: [], ...part }}
+        take={take}
+        at={at}
+        onFollow={(other) => void run(followPart(track.id, take.id, at, other))}
+      />
       {sings ? (
         <VStack spacing="xs">
           {heading("words", "Lyrics")}

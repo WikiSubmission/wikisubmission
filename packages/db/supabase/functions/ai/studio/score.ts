@@ -4,6 +4,7 @@
 
 import {
   changedParts,
+  followedBy,
   isAgain,
   isResung,
   isVoice,
@@ -26,6 +27,8 @@ export interface Section {
   again?: number;
   /** How much of its start stays as it was recorded when it is. */
   kept?: Kept;
+  /** The place of the part whose recording it is held to, so that it is played like that one. */
+  follows?: number;
 }
 
 export interface Score {
@@ -240,7 +243,7 @@ interface Made {
   negative_styles: string[];
   context_adherence: "high";
   conditioning_ref?: Span;
-  condition_strength?: "low" | "high";
+  condition_strength?: "low" | "medium" | "high";
 }
 /** ElevenLabs' composition plan for its second music models: parts made, and parts kept as they are. */
 export interface Plan {
@@ -414,7 +417,8 @@ const KEPT_AT_MOST_MS = 120_000;
  * A take changed only where its score is: what is the same is kept as it was recorded, in stretches as
  * long as they run, and a section with the same music is held closely to how it was played, but for one
  * that sings other words or was sung wrong: held to that recording, it sings the old words again. One
- * whose start was right keeps that start, and only the rest of it is made. What the recording ended too
+ * whose start was right keeps that start, and only the rest of it is made. One told to follow another
+ * part is held to that part's recording instead, which its own lines cannot say as well. What the recording ended too
  * soon to hold is left out rather than asked for past its end.
  */
 export function revisePlan(
@@ -439,6 +443,21 @@ export function revisePlan(
       last.range.end_ms = end;
     else chunks.push({ song_id: song, range: { start_ms: start, end_ms: end } });
   };
+  const spanOf = (at: number) => {
+    const sum = (to: number) => before.sections.slice(0, to).reduce((ms, s) => ms + s.seconds, 0);
+    const start = sum(at) * 1000;
+    return { start_ms: start, end_ms: Math.min(sum(at + 1) * 1000, start + REFERENCE_MS, ms) };
+  };
+  const follow = (part: Made, s: Section, at: number) => {
+    const other = followedBy(s, at, before.sections.length);
+    if (other === null) return false;
+    const range = spanOf(other);
+    if (range.end_ms - range.start_ms < KEPT_MS) return false;
+    part.conditioning_ref = { song_id: song, range };
+    // Any closer, and it might sing that part's words; any less, and it keeps little of its rhythm.
+    part.condition_strength = "medium";
+    return true;
+  };
   after.sections.forEach((s, i) => {
     const was = before.sections[i];
     const start = from;
@@ -451,19 +470,21 @@ export function revisePlan(
       const stays = sofar ? Math.round(sofar.seconds * 1000) : 0;
       if (sofar && start + stays <= end) {
         keep(start, start + stays);
-        chunks.push(
-          made(
-            after,
-            { ...s, seconds: s.seconds - stays / 1000, words: s.words.slice(sofar.lines) },
-            sound,
-          ),
+        const rest = made(
+          after,
+          { ...s, seconds: s.seconds - stays / 1000, words: s.words.slice(sofar.lines) },
+          sound,
         );
+        follow(rest, s, i);
+        chunks.push(rest);
         return;
       }
       const again = made(after, s, sound);
       // Held to how it was played, the voice and the words of the one before would come out again.
       const echoes = was && ((was.words.length > 0 && !singsAlike(was, s)) || isAgain(was, s));
-      if (recorded && was && playedAlike(was, s) && !echoes && !resung) {
+      // Another voice would come with the recording of the part it follows.
+      const follows = !resung && follow(again, s, i);
+      if (!follows && recorded && was && playedAlike(was, s) && !echoes && !resung) {
         again.conditioning_ref = {
           song_id: song,
           range: { start_ms: start, end_ms: Math.min(end, start + REFERENCE_MS) },

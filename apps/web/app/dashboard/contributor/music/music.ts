@@ -3,6 +3,7 @@
 
 import {
   changedParts,
+  followedBy,
   isAgain,
   type Kept,
   keptOf,
@@ -119,6 +120,8 @@ export interface Section {
   again?: number;
   /** How much of its start stays as it was recorded when it is. */
   kept?: Kept;
+  /** The place of the part whose recording it is held to, so that it is played like that one. */
+  follows?: number;
 }
 export interface Score {
   idea: string;
@@ -644,7 +647,10 @@ export function partFrom(
 
 /** Whether a part is recorded again only because it was asked for, with nothing in it changed. */
 export const isAsWritten = (was: Section, is: Section) =>
-  isAgain(was, is) && was.seconds === is.seconds && playedAlike(was, is) && singsAlike(was, is);
+  (isAgain(was, is) || was.follows !== is.follows) &&
+  was.seconds === is.seconds &&
+  playedAlike(was, is) &&
+  singsAlike(was, is);
 
 /**
  * A draft with the lyrics or the music of one part, or of every one, as the take has them; what else
@@ -666,13 +672,29 @@ export function putBack(
       const was = take.sections[i];
       if (!was || (at !== null && i !== at)) return s;
       if (field === "sound") {
-        const { again: _, kept: __, ...rest } = s;
+        const { again: _, kept: __, follows: ___, ...rest } = s;
         const again = was.again ? { again: was.again } : {};
-        return { ...rest, ...again, sound: was.sound, seconds: was.seconds };
+        const follows = was.follows === undefined ? {} : { follows: was.follows };
+        return { ...rest, ...again, ...follows, sound: was.sound, seconds: was.seconds };
       }
       return playedAlike(was, s) ? { ...was } : { ...s, words: was.words };
     }),
   };
+}
+
+/** A score with one part played like another as it is recorded, or by its own lines alone. */
+export function partFollows(
+  score: Score,
+  at: number,
+  other: number | null,
+): Score | { error: string } {
+  const part = score.sections[at];
+  if (!part) return { error: "Gone since the page was drawn." };
+  const { follows: _, ...own } = part;
+  const next: Section = other === null ? own : { ...own, follows: other };
+  if (other !== null && followedBy(next, at, score.sections.length) === null)
+    return { error: "A part follows another part of the same track." };
+  return { ...score, sections: score.sections.map((s, i) => (i === at ? next : s)) };
 }
 
 /** One change among a part's lines: what stands there now, from `at`, and what stood there before. */
@@ -771,10 +793,20 @@ export const scoreFacts = (score: Score, seconds: number) => [
   sungParts(score).length ? sungBy(score.voice) : "instrumental",
 ];
 
-/** One part of a score as text: its name, its length, its lyrics and a line for each thing heard. */
-export const partText = (part: Score["sections"][number]) =>
+/**
+ * One part of a score as text: its name, its length, the part it follows, its lyrics and a line for
+ * each thing heard.
+ */
+export const partText = (
+  part: Score["sections"][number],
+  at: number,
+  parts: ReadonlyArray<{ name: string }>,
+) =>
   [
     `[${part.name}] ${Math.round(part.seconds)} seconds`,
+    ...[parts[followedBy(part, at, parts.length) ?? -1]].flatMap((other) =>
+      other ? [`Follows: ${other.name}`] : [],
+    ),
     ...(part.words.length ? ["Lyrics:", ...part.words] : []),
     "Music:",
     ...part.sound.map((heard) => `- ${directionOf([heard])}`),
@@ -789,7 +821,7 @@ export const scoreText = (title: string, score: Score, seconds: number) =>
   [
     [title, scoreFacts(score, seconds).join(", "), score.idea].filter(Boolean).join("\n"),
     ...score.sections.map(partText),
-    `${LIMITS} give back the parts that change, each laid out as above under its name in brackets, all in one block of text. Keep the names. A part has at most 29 lines of lyrics and 12 lines of music, each under 200 characters, and runs 3 to 120 seconds. Say in full what is heard in it, since it is recorded from its own lines alone. Never name an artist or a song.`,
+    `${LIMITS} give back the parts that change, each laid out as above under its name in brackets, all in one block of text. Keep the names. A part has at most 29 lines of lyrics and 12 lines of music, each under 200 characters, and runs 3 to 120 seconds. Say in full what is heard in it, since it is recorded from its own lines alone. A part that should keep the rhythm and sound of another has a line under its name saying which, such as Follows: Verse 1. Never name an artist or a song.`,
   ].join("\n\n");
 
 /** How the last of a copied score begins, which is said to whoever rewrites it. */
@@ -798,6 +830,7 @@ const LIMITS = "If this is rewritten:";
 /** A part's name as a copied score has it, "[Verse 1] 26 seconds", whatever marks it came back in. */
 const HEAD = /^\[([^\]]+)\](?:[\s,:-]*(\d+)\s*(?:s|secs?|seconds?)\b)?[\s.:]*$/iu;
 const FIELD = /^(lyrics|music)\s*(?::\s*(.*))?$/iu;
+const FOLLOWS = /^follows\s*:\s*(.+?)\.?$/iu;
 const bareLine = (line: string) => line.replace(/^[\s#>*_`]+|[\s*_`]+$/gu, "");
 
 /** Whether a text names parts as a copied score does, so that it is meant for more than one field. */
@@ -811,8 +844,13 @@ export const isScoreText = (text: string) =>
  * unsaid.
  */
 export function scorePasted(text: string, score: Score): Score | { error: string } {
-  const found: Array<{ name: string; seconds: number | null; words: string[]; sound: string[] }> =
-    [];
+  const found: Array<{
+    name: string;
+    seconds: number | null;
+    follows: string | null;
+    words: string[];
+    sound: string[];
+  }> = [];
   let field: "words" | "sound" | null = null;
   // Past the end of a list, what is said about it is not one more thing heard.
   let ended = false;
@@ -825,6 +863,7 @@ export function scorePasted(text: string, score: Score): Score | { error: string
       found.push({
         name: (head[1] as string).trim(),
         seconds: head[2] ? Number(head[2]) : null,
+        follows: null,
         words: [],
         sound: [],
       });
@@ -832,6 +871,12 @@ export function scorePasted(text: string, score: Score): Score | { error: string
       continue;
     }
     if (!part) continue;
+    // Said before its lyrics, where no line of a song can be taken for it.
+    const follows = field ? null : FOLLOWS.exec(line);
+    if (follows) {
+      part.follows = follows[1] as string;
+      continue;
+    }
     const label = FIELD.exec(line);
     // A lyric may be the word alone; a label comes before what it names, once.
     const named = label?.[1]?.toLowerCase() === "lyrics" ? "words" : "sound";
@@ -874,6 +919,16 @@ export function scorePasted(text: string, score: Score): Score | { error: string
       if ("error" in set) return { error: `${was.name}: ${set.error}` };
       // Music read back as it was copied keeps the words it was recorded from.
       if (one === "words" || !playedAlike(was, set.sections[at] as typeof was)) next = set;
+    }
+    if (part.follows) {
+      const named = part.follows;
+      const other = /^(?:none|no one|nothing)$/iu.test(named)
+        ? null
+        : score.sections.findIndex((s) => same(named, s.name));
+      if (other === -1) return { error: `${was.name}: this track has no part named ${named}.` };
+      const led = partFollows(next, at, other);
+      if ("error" in led) return { error: `${was.name}: ${led.error}` };
+      next = led;
     }
     if (part.seconds !== null && part.seconds !== Math.round(was.seconds)) {
       const timed = partTimed(next, at, part.seconds);

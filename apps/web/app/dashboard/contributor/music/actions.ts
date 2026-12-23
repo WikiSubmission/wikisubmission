@@ -19,6 +19,7 @@ import {
   type Follows,
   isField,
   partAgain,
+  partFollows,
   partFrom,
   partSet,
   passageIn,
@@ -631,6 +632,19 @@ export async function recordFrom(
   return changeTake(track, take, (base, from) =>
     partFrom(base, from, at, seconds, lines, Date.now()),
   );
+}
+
+/** One part of a take to be played like another part of it, or by its own lines alone. */
+export async function followPart(
+  track: string,
+  take: string,
+  at: number,
+  other: number | null,
+): Promise<Why> {
+  await gate();
+  if (!isUuid(track) || !isUuid(take) || !Number.isInteger(at)) return NOT_SAVED_SHORT;
+  if (other !== null && !Number.isInteger(other)) return NOT_SAVED_SHORT;
+  return changeTake(track, take, (base) => partFollows(base, at, other));
 }
 
 /** A take changed into a draft, or the draft there is of it changed further. */

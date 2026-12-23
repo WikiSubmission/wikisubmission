@@ -23,6 +23,7 @@ import {
   namedSamples,
   newsOf,
   partAgain,
+  partFollows,
   partFrom,
   partSet,
   passageIn,
@@ -553,6 +554,41 @@ test("a part is recorded again from a place in it, and its start stays", () => {
   assert.equal(partAgain(half, 0, 9)?.sections[0]?.kept, undefined);
   assert.deepEqual(partAgain(half, 1, 9)?.sections[0]?.kept, { seconds: 10, lines: 2 });
   assert.deepEqual(putBack(half, take, "words", 0), take);
+});
+
+test("a part follows another's recording, by a press or in its text", () => {
+  const part = (name: string, words: string[]) => ({
+    name,
+    seconds: 20,
+    sound: ["Oud."],
+    words,
+    verses: [],
+  });
+  const take: Score = {
+    idea: "",
+    key: "D minor",
+    tempo: 72,
+    sections: [part("Verse 1", ["a"]), part("Verse 2", ["b"])],
+  };
+  const led = partFollows(take, 1, 0) as Score;
+  assert.equal(led.sections[1]?.follows, 0);
+  assert.ok(!sameMusic(take, led));
+  const [was, is] = [take.sections[1], led.sections[1]];
+  assert.ok(was && is && isAsWritten(was, is));
+  assert.deepEqual(partFollows(led, 1, null), take);
+  assert.deepEqual(putBack(led, take, "sound", 1), take);
+  assert.deepEqual(putBack(led, take, "words", 1), take);
+  for (const other of [1, 2, -1]) assert.ok("error" in partFollows(take, 1, other));
+  // Its text says so, and is read back the same way; a text that says nothing of it leaves it.
+  const copied = scoreText("Rain", led, 40);
+  assert.ok(copied.includes("[Verse 2] 20 seconds\nFollows: Verse 1\nLyrics:\nb"));
+  assert.deepEqual(scorePasted(copied, take), led);
+  assert.deepEqual(scorePasted("[Verse 2]\nLyrics:\nb", led), led);
+  assert.deepEqual(scorePasted("[Verse 2]\nFollows: none", led), take);
+  assert.ok("error" in scorePasted("[Verse 2]\nFollows: Verse 9", take));
+  // Within the lyrics it is a line of the song.
+  const sung = scorePasted("[Verse 2]\nLyrics:\nFollows: me", take) as Score;
+  assert.deepEqual(sung.sections[1]?.words, ["Follows: me"]);
 });
 
 test("one change among a part's lines is taken back and the others stay", () => {

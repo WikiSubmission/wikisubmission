@@ -21,7 +21,14 @@ import {
 import { useEffect, useRef, useState } from "react";
 import { tried } from "../../../../lib/dashboard/refusals";
 import { useFlow } from "../../_frame/flow";
-import { keepRecorded, pasteParts, recordAgain, recordFrom, setTakePart } from "./actions";
+import {
+  followPart,
+  keepRecorded,
+  pasteParts,
+  recordAgain,
+  recordFrom,
+  setTakePart,
+} from "./actions";
 import {
   directionOf,
   type Field,
@@ -32,7 +39,7 @@ import {
   scoreText,
   stretchOf,
 } from "./music";
-import { AgainFrom, KeptStart, PartLength, PlayPart } from "./part";
+import { AgainFrom, Follows, KeptStart, PartLength, PlayPart } from "./part";
 import type { Piece, Take } from "./reads";
 import { TakeWave } from "./wave";
 
@@ -164,6 +171,13 @@ export function AllParts({
     if (refused) show(refused, "danger");
     else changed.current = true;
   };
+  const follow = async (at: number, other: number | null) => {
+    setBusy(true);
+    const refused = await tried(followPart(track, take.id, at, other));
+    setBusy(false);
+    if (refused) show(refused, "danger");
+    else changed.current = true;
+  };
   // In another voice every sung part is recorded again, and none can be kept back.
   const resung = drafted !== null && isResung(take, drafted);
   const name = changeable ? "Edit parts" : "All parts";
@@ -278,7 +292,7 @@ export function AllParts({
                         size="small"
                         aria-label={copied === i ? `Copied ${part.name}` : `Copy ${part.name}`}
                         disabled={busy}
-                        onClick={() => copy(i, partText(part))}
+                        onClick={() => copy(i, partText(part, i, score.sections))}
                       >
                         {copied === i ? "Copied" : "Copy"}
                       </Button>
@@ -309,6 +323,15 @@ export function AllParts({
                         }
                       />
                     ) : null}
+                    {resung ? null : (
+                      <Follows
+                        part={part}
+                        take={take}
+                        at={i}
+                        busy={busy}
+                        onFollow={changeable ? (other) => void follow(i, other) : undefined}
+                      />
+                    )}
                     {sings ? (
                       <InPlaceText
                         label={`Lyrics of ${part.name}`}

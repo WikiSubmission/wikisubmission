@@ -101,7 +101,7 @@ import {
   unchangedOf,
   wordsOf,
 } from "./music";
-import { KeptStart, PartLength, PlayPart, TakePart } from "./part";
+import { Follows, KeptStart, PartLength, PlayPart, TakePart } from "./part";
 import type { ArtistLine, GenreLine, Piece, SoundLine, Take, TrackRecord } from "./reads";
 import { EditTake, lyricsOf, settingsOf } from "./settings";
 import { accepting, PICTURES, RECORDINGS, recordingLength, refusal, sendFile } from "./upload";
@@ -1042,7 +1042,14 @@ function DraftSheet({
               onSave={saves((typed) => setPart(track.id, i, "seconds", typed))}
             />
           }
-          kept={changes && from ? <KeptStart part={part} take={from} at={i} /> : null}
+          kept={
+            changes && from ? (
+              <>
+                <KeptStart part={part} take={from} at={i} />
+                <Follows part={part} take={from} at={i} />
+              </>
+            ) : null
+          }
           play={changes && from ? <PlayPart take={from} at={i} /> : null}
           onKeep={take ? () => void keep(take, field, i) : undefined}
           changes={take ? linesChanged(from?.parts[i]?.[field] ?? [], lines) : []}

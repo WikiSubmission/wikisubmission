@@ -224,6 +224,53 @@ Deno.test("a part whose start was right keeps it, and only the rest of it is mad
   assertEquals((longer.chunks[1] as typeof rest).duration_ms, 21_500);
 });
 
+Deno.test("a part told to follow another is held to that one's recording", () => {
+  const [well, egypt] = score.sections as [Score["sections"][0], Score["sections"][0]];
+  const verse = { ...egypt, seconds: 26, words: ["One"] };
+  const before = {
+    ...score,
+    sections: [
+      { ...well, seconds: 3 },
+      verse,
+      { ...verse, words: ["Two"] },
+      { ...well, seconds: 50 },
+    ],
+  };
+  const second = (change: Partial<Score["sections"][0]>, voice = before.voice): Score => ({
+    ...before,
+    voice,
+    sections: before.sections.map((s, i) => (i === 2 ? { ...s, ...change } : s)),
+  });
+  type Chunk = { conditioning_ref?: unknown; condition_strength?: string; duration_ms: number };
+  const plan = (after: Score, from: Score = before) =>
+    revisePlan(from, after, sound, "song", 105_000).chunks;
+  const led = plan(second({ follows: 1, words: ["Other"] }));
+  // Verse 1 as it was sung, and what stands on either side of the new part kept.
+  assertEquals(led[0], { song_id: "song", range: { start_ms: 0, end_ms: 29_000 } });
+  assertEquals((led[1] as Chunk).conditioning_ref, {
+    song_id: "song",
+    range: { start_ms: 3000, end_ms: 29_000 },
+  });
+  assertEquals((led[1] as Chunk).condition_strength, "medium");
+  assertEquals(led[2], { song_id: "song", range: { start_ms: 55_000, end_ms: 105_000 } });
+  // Half a minute of a long one at most, and the rest of a part whose start stays follows it too.
+  const long = plan(second({ follows: 3 }))[1] as Chunk;
+  assertEquals(long.conditioning_ref, {
+    song_id: "song",
+    range: { start_ms: 55_000, end_ms: 85_000 },
+  });
+  const kept = { seconds: 10, lines: 0 };
+  const rest = plan(second({ follows: 1, again: 2, kept }))[1] as Chunk;
+  assertEquals([rest.duration_ms, rest.condition_strength], [16_000, "medium"]);
+  // Itself, or a part that is not there, is nothing to follow.
+  for (const follows of [2, 9])
+    assert(!(plan(second({ follows, words: ["Other"] }))[1] as Chunk).conditioning_ref);
+  // Another singer would bring back the one before.
+  const hers = { ...before, voice: "female" as const };
+  const his = plan(second({ follows: 1, words: ["Other"] }, "male"), hers);
+  assert(!his.some((c) => "conditioning_ref" in c && c.condition_strength === "medium"));
+});
+
 Deno.test("the prompt carries what came of earlier takes and asks for no words where none are sung", () => {
   const prompt = scorePrompt("House rules.", {
     sound,

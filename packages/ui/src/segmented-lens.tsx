@@ -7,12 +7,23 @@ import { useLiquidGlass } from "./liquid-glass.tsx";
  * The lens of a segmented control with links or buttons: the chosen fill lifts into clear
  * glass, bends and magnifies the segments it passes, and settles on the new choice. It can be
  * dragged as well as sent. It draws only while every segment fits the track, since a set that
- * scrolls would cut the lens at its edge.
+ * scrolls would cut the lens at its edge. A set that scrolls keeps its chosen segment in view.
  */
 export function SegmentedLens({ chosen }: { chosen: number }) {
   const mark = useRef<HTMLSpanElement>(null);
   const glass = useLiquidGlass();
   const [fits, setFits] = useState(false);
+
+  // The track alone is moved, never the page: a page may open on a choice past its edge.
+  useEffect(() => {
+    const track = mark.current?.parentElement;
+    const on = track?.querySelectorAll<HTMLElement>(":scope > [data-segment]")[chosen];
+    if (!track || !on) return;
+    const held = track.getBoundingClientRect();
+    const at = on.getBoundingClientRect();
+    if (at.left < held.left || at.right > held.right)
+      track.scrollLeft += at.left - held.left - (held.width - at.width) / 2;
+  }, [chosen]);
 
   useEffect(() => {
     const track = mark.current?.parentElement;

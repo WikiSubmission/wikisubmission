@@ -1,18 +1,18 @@
 package org.wikisubmission.android.features.library
 
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -260,8 +260,10 @@ fun LibrarySectionScreen(reads: LibraryReads, slug: String, series: String?, onB
         item(key = "title") { RoleText(found.shelf.title, WSTokens.Role.title, Modifier.padding(horizontal = WSTokens.Space.pageMargin).semantics { heading() }) }
         if (found.series.isNotEmpty()) {
           item(key = "series") {
-            Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = WSTokens.Space.pageMargin, vertical = WSTokens.Space.xs), horizontalArrangement = Arrangement.spacedBy(WSTokens.Space.sm)) {
-              for (s in found.series) Chip(s.title, s.id == chosen, { if (chosen != s.id) { chosen = s.id; works = emptyList() } })
+            // Opens on the chosen series: one named by a link may stand past the edge.
+            val row = rememberLazyListState(found.series.indexOfFirst { it.id == chosen }.coerceAtLeast(0))
+            LazyRow(state = row, contentPadding = PaddingValues(horizontal = WSTokens.Space.pageMargin, vertical = WSTokens.Space.xs), horizontalArrangement = Arrangement.spacedBy(WSTokens.Space.sm)) {
+              items(found.series, key = { it.id }) { s -> Chip(s.title, s.id == chosen, { if (chosen != s.id) { chosen = s.id; works = emptyList() } }) }
             }
           }
         }

@@ -196,7 +196,6 @@ private struct LibrarySectionView: View {
   let slug: String
   /// The series to open on, by slug; the first otherwise.
   var series: String?
-  @Environment(\.pageMargin) private var margin
   @Environment(Router.self) private var router
   @State private var section: Loadable<LibrarySection> = .idle
   @State private var chosen: LibraryShelf?
@@ -247,19 +246,13 @@ private struct LibrarySectionView: View {
       List {
         if !section.series.isEmpty {
           Section {
-            ScrollView(.horizontal) {
-              // The series as the site's Library bar chooses them (`Segmented`).
-              Segmented(
-                choices: section.series.map { RowChoice(id: Optional($0.id), title: $0.title) },
-                chosen: chosen?.id
-              ) { id in
-                if let series = section.series.first(where: { $0.id == id }) { choose(series) }
-              }
-              .padding(.horizontal, margin)
+            // The series as the site's Library bar chooses them.
+            RowChips(
+              choices: section.series.map { RowChoice(id: Optional($0.id), title: $0.title) },
+              chosen: chosen?.id
+            ) { id in
+              if let series = section.series.first(where: { $0.id == id }) { choose(series) }
             }
-            .scrollIndicators(.hidden)
-            // A chip swells as it is pressed; the row's bounds cut it flat at the top and foot.
-            .scrollClipDisabled()
             .listRowInsets(EdgeInsets())
             .listRowSeparator(.hidden)
             .listRowBackground(Color.clear)

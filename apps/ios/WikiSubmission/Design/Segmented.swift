@@ -53,6 +53,8 @@ struct Segmented<ID: Hashable>: View {
           .contentShape(Capsule())
         }
         .buttonStyle(.plain)
+        // Named for a scrolling row to bring the chosen one into view (`RowChips`).
+        .id(choice.id)
         .accessibilityAddTraits(selected ? [.isSelected] : [])
       }
     }

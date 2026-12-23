@@ -643,7 +643,7 @@ be found on a desk (the owner, 2026-12-22).
   Communities); the 32 sits in the dashboard's bar for a section's tools. The segments not chosen are
   in the second ink, darkening on hover. No accent, since a view is not an
   action. `brief` keeps a segment to its name on a phone, its glyph and count left for wider
-  screens (a topic's parts). Items are links (a view is an address) or buttons. It is a named group (a `fieldset`),
+  screens (a topic's parts). A track that scrolls keeps the chosen segment in view. Items are links (a view is an address) or buttons. It is a named group (a `fieldset`),
   never a landmark, so a screen reader's list of a page's regions does not offer it. Button
   segments make it a radio group (2026-10-17): the chosen segment is the one stop for Tab, so one
   is always chosen, and the arrow keys (following the reading direction), Home and End move the

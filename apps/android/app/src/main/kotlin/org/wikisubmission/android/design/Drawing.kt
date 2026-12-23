@@ -5,7 +5,6 @@ import kotlin.math.sin
 import kotlin.math.cos
 import kotlin.math.asin
 import kotlin.math.PI
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.runtime.derivedStateOf
@@ -326,6 +325,7 @@ uniform float2 spin;
 uniform float2 elevation;
 uniform float3 look;
 uniform float2 widths;
+uniform float4 fade;
 uniform float4 ink;
 
 const float PI = 3.14159265;
@@ -334,36 +334,28 @@ const float PARALLELS = 7.0;
 
 float strength(float facing) { return facing >= 0.0 ? 0.35 + 0.65 * facing : 0.35 + 0.2 * facing; }
 
-float3 surface(float2 q, float side, float turn) {
-  float d = side * sqrt(max(0.0, 1.0 - dot(q, q)));
-  float s = elevation.x;
-  float c = elevation.y;
-  float3 p = float3(q.x, q.y * c - d * s, q.y * s + d * c);
-  return float3(asin(clamp(-p.y, -1.0, 1.0)), atan(p.x, p.z) - turn, d);
-}
+// Project the latitude and longitude gradients onto the screen. This measures the line
+// before folding the distance about its center, so a moving hairline keeps its weight.
+float layer(float2 q, float pixel, float d, float turn, float width) {
+  float y = q.y * elevation.y - d * elevation.x;
+  float z = q.y * elevation.x + d * elevation.y;
+  float ring = max(length(float2(q.x, z)), 1e-5);
+  float lon = atan(q.x, z) - turn;
+  float lat = asin(clamp(-y, -1.0, 1.0));
+  float stepAngle = 2.0 * PI / MERIDIANS;
+  float toMeridian = abs(fract(lon / stepAngle + 0.5) - 0.5) * stepAngle;
+  float spacing = PI / (PARALLELS + 1.0);
+  float limit = (PARALLELS - 1.0) * 0.5;
+  float parallel = clamp(floor(lat / spacing + 0.5), -limit, limit) * spacing;
 
-float3 lines(float3 point) {
-  float lat = point.x;
-  float lon = point.y;
-  float meridianStep = 2.0 * PI / MERIDIANS;
-  float toMeridian = abs(fract(lon / meridianStep + 0.5) - 0.5) * meridianStep;
-  float parallelStep = PI / (PARALLELS + 1.0);
-  float k = clamp(floor((lat + PI / 2.0) / parallelStep + 0.5), 1.0, PARALLELS);
-  float parallel = k * parallelStep - PI / 2.0;
-  return float3(toMeridian, abs(lat - parallel), 0.3 + 0.5 * cos(parallel));
-}
-
-float layer(float2 q, float pixel, float facing, float turn, float width) {
-  float3 here = surface(q, facing, turn);
-  float3 at = lines(here);
-  float3 atX = lines(surface(q + float2(pixel, 0.0), facing, turn));
-  float3 atY = lines(surface(q + float2(0.0, pixel), facing, turn));
-  float meridianPixels = at.x / max(length(float2(atX.x - at.x, atY.x - at.x)), 1e-4);
-  float parallelPixels = at.y / max(length(float2(atX.y - at.y, atY.y - at.y)), 1e-4);
-  float pole = smoothstep(0.02, 0.25, cos(here.x));
+  // The slope diverges at the rim. Limit it to the depth one half pixel inside.
+  float depth = ring * max(abs(d), sqrt(pixel));
+  float meridianPixels = toMeridian * ring * depth / (pixel * length(float2(depth, q.x * elevation.y)));
+  float parallelPixels = abs(lat - parallel) * depth / (pixel * length(float2(depth, elevation.x + y * d)));
+  float pole = smoothstep(0.02, 0.25, ring);
   float meridian = clamp(width * 0.5 + 0.5 - meridianPixels, 0.0, 1.0) * pole;
-  float parallel = clamp(width * 0.5 + 0.5 - parallelPixels, 0.0, 1.0) * at.z;
-  return max(meridian, parallel) * strength(here.z);
+  float parallelInk = clamp(width * 0.5 + 0.5 - parallelPixels, 0.0, 1.0) * (0.3 + 0.5 * cos(parallel));
+  return max(meridian, parallelInk) * strength(d);
 }
 
 half4 main(float2 position) {
@@ -376,10 +368,12 @@ half4 main(float2 position) {
   float r = length(q);
   float level = clamp(widths.y * 0.5 + 0.5 - abs(r - 1.0) / pixel, 0.0, 1.0);
   if (r < 1.0) {
-    level = max(level, layer(q, pixel, 1.0, turn, widths.x));
-    level = max(level, layer(q, pixel, -1.0, turn, widths.y));
+    float depth = sqrt(max(0.0, 1.0 - dot(q, q)));
+    level = max(level, layer(q, pixel, depth, turn, widths.x));
+    level = max(level, layer(q, pixel, -depth, turn, widths.y));
   }
-  float alpha = level * ink.w * presence;
+  float progress = dot(position, fade.xy) + fade.z;
+  float alpha = level * ink.w * presence * clamp(progress * fade.w, 0.0, 1.0);
   return half4(half3(ink.rgb * alpha), half(alpha));
 }
 """
@@ -585,9 +579,11 @@ fun GlobeBackdrop(modifier: Modifier = Modifier, prominence: Float = 1f, pace: F
   if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
   val ink = WSTokens.Color.veilLine.color
   val still = motionReduced()
-  val time = drawnTime(if (still || formed) GLOBE_FORM else 0f, moving = true)
+  val time = remember { mutableFloatStateOf(if (formed) GLOBE_FORM else 0f) }
   // Its own turn, gliding to a new pace rather than lurching, as the iOS app's `BackdropClock`.
-  val turn = pacedTime(pace, ease = 0.8f, moving = !still)
+  val turn = pacedTime(pace, ease = 0.8f, moving = !still, fps = 30) { step ->
+    if (time.floatValue < GLOBE_FORM) time.floatValue += step
+  }
   Box(modifier.globe(ink, prominence, time, turn, still))
 }
 
@@ -597,15 +593,15 @@ fun GlobeBackdrop(modifier: Modifier = Modifier, prominence: Float = 1f, pace: F
  * skipping it ahead. `fps` holds a drawing that costs more to that many frames a second.
  */
 @Composable
-fun pacedTime(pace: Float, ease: Float, moving: Boolean, fps: Int? = null): State<Float> {
+fun pacedTime(pace: Float, ease: Float, moving: Boolean, fps: Int, onStep: (Float) -> Unit = {}): State<Float> {
   val time = remember { mutableFloatStateOf(0f) }
   val target = rememberUpdatedState(pace)
-  LaunchedEffect(moving) {
+  LaunchedEffect(moving, fps) {
     if (!moving) return@LaunchedEffect
     var speed = target.value
     var last = -1L
     // A little under the whole step, so a frame that comes a moment early is not passed over.
-    val wait = fps?.let { 900_000_000L / it } ?: 0L
+    val wait = 900_000_000L / fps
     while (true) {
       withFrameNanos { now ->
         if (last >= 0 && now - last < wait) return@withFrameNanos
@@ -613,6 +609,7 @@ fun pacedTime(pace: Float, ease: Float, moving: Boolean, fps: Int? = null): Stat
         last = now
         speed += (target.value - speed) * minOf(1f, step * ease)
         time.floatValue += step * speed
+        onStep(step)
       }
     }
   }
@@ -621,38 +618,32 @@ fun pacedTime(pace: Float, ease: Float, moving: Boolean, fps: Int? = null): Stat
 
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
 private fun Modifier.globe(ink: Color, prominence: Float, time: State<Float>, turn: State<Float>, still: Boolean): Modifier =
-  graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-    .drawWithContent {
-      drawContent()
-      // A stronger globe holds its full strength further across before it fades.
-      val held = if (prominence > 1f) 0.42f else 0.3f
-      val gone = if (prominence > 1f) 0.92f else 0.85f
-      drawRect(
-        Brush.linearGradient(0f to Color.Black, held to Color.Black, gone to Color.Transparent, start = Offset(size.width, 0f), end = Offset(0f, size.height)),
-        blendMode = BlendMode.DstIn,
-      )
+  drawWithCache {
+    val shader = RuntimeShader(GLOBE)
+    // Project onto the same diagonal as the mask, without a second offscreen pass.
+    val held = if (prominence > 1f) 0.42f else 0.3f
+    val gone = if (prominence > 1f) 0.92f else 0.85f
+    val squared = (size.width * size.width + size.height * size.height).coerceAtLeast(1f)
+    shader.setFloatUniform("fade", size.width / squared, -size.height / squared, gone - size.width * size.width / squared, 1f / (gone - held))
+    val brush = ShaderBrush(shader)
+    val radius = maxOf(size.width, size.height) * 0.8f
+    val hairline = WSTokens.hairline.toPx()
+    val near = hairline * (1 + 0.5f * maxOf(0f, prominence - 1f))
+    shader.setFloatUniform("radius", radius)
+    shader.setFloatUniform("spin", sin(GLOBE_TILT), cos(GLOBE_TILT))
+    shader.setFloatUniform("elevation", sin(GLOBE_ELEVATION), cos(GLOBE_ELEVATION))
+    shader.setFloatUniform("widths", near, hairline)
+    shader.setFloatUniform("ink", ink.red, ink.green, ink.blue, minOf(1f, ink.alpha * prominence))
+    onDrawBehind {
+      val t = time.value
+      val ramp = if (still) 1f else (t / GLOBE_FORM).coerceIn(0f, 1f)
+      val presence = ramp * ramp * (3 - 2 * ramp)
+      // It settles a little as it forms.
+      shader.setFloatUniform("center", size.width * 0.92f, size.height * 0.02f - (1 - presence) * GLOBE_SETTLE * density)
+      shader.setFloatUniform("look", if (still) 0f else turn.value * GLOBE_TURN, presence, 1f)
+      drawRect(brush)
     }
-    .drawWithCache {
-      val shader = RuntimeShader(GLOBE)
-      val brush = ShaderBrush(shader)
-      val radius = maxOf(size.width, size.height) * 0.8f
-      val hairline = WSTokens.hairline.toPx()
-      val near = hairline * (1 + 0.5f * maxOf(0f, prominence - 1f))
-      shader.setFloatUniform("radius", radius)
-      shader.setFloatUniform("spin", sin(GLOBE_TILT), cos(GLOBE_TILT))
-      shader.setFloatUniform("elevation", sin(GLOBE_ELEVATION), cos(GLOBE_ELEVATION))
-      shader.setFloatUniform("widths", near, hairline)
-      shader.setFloatUniform("ink", ink.red, ink.green, ink.blue, minOf(1f, ink.alpha * prominence))
-      onDrawBehind {
-        val t = time.value
-        val ramp = if (still) 1f else (t / GLOBE_FORM).coerceIn(0f, 1f)
-        val presence = ramp * ramp * (3 - 2 * ramp)
-        // It settles a little as it forms.
-        shader.setFloatUniform("center", size.width * 0.92f, size.height * 0.02f - (1 - presence) * GLOBE_SETTLE * density)
-        shader.setFloatUniform("look", if (still) 0f else turn.value * GLOBE_TURN, presence, 1f)
-        drawRect(brush)
-      }
-    }
+  }
 
 /**
  * How far a room's list has risen past its opening, in points, up to where a drawing behind the
@@ -694,6 +685,6 @@ private val GLOBE_TILT = -24f * PI.toFloat() / 180f
 private val GLOBE_ELEVATION = asin(0.16f)
 
 /** Its calm turn in radians a second, the seconds it takes to form, and how far it settles, in points. */
-private val GLOBE_TURN = PI.toFloat() / 40f
+private val GLOBE_TURN = PI.toFloat() / 60f
 private const val GLOBE_FORM = 2f
 private const val GLOBE_SETTLE = 6f

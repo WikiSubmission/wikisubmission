@@ -117,7 +117,7 @@ private struct Globe: View {
   }
 
   /// The calm turn, in radians per second.
-  private static let calm = Double.pi / 40
+  private static let calm = Double.pi / 60
   /// How long it takes to form: unhurried, so it comes in as a backdrop rather than an event.
   private static let intro = 2.0
   /// The tilt of its axis, leaning in from the corner.
@@ -128,6 +128,12 @@ private struct Globe: View {
   var body: some View {
     GeometryReader { proxy in
       let size = proxy.size
+      // The site's hairline, its own alpha raised by the prominence, never past solid.
+      let ink = WSTokens.Color.veilLine.resolve(in: environment)
+      let alpha = min(1, Double(ink.opacity) * prominence)
+      let pixels = Double(WSTokens.hairline * displayScale)
+      // The near side's lines weigh a little more as the globe is held stronger.
+      let near = pixels * (1 + 0.5 * max(0, prominence - 1))
       TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !decorativeMotion || scenePhase != .active || reduceMotion)) { context in
         let t = reduceMotion ? 0 : context.date.timeIntervalSince(born)
         let ramp = reduceMotion ? 1 : min(1, t / Self.intro)
@@ -137,12 +143,6 @@ private struct Globe: View {
         // and its lower leading quarter crosses it; it settles a little as it forms.
         let radius = max(size.width, size.height) * 0.8
         let center = CGPoint(x: size.width * 0.92, y: size.height * 0.02 - (1 - presence) * 6)
-        // The site's hairline, its own alpha raised by the prominence, never past solid.
-        let ink = WSTokens.Color.veilLine.resolve(in: environment)
-        let alpha = min(1, Double(ink.opacity) * prominence)
-        let pixels = Double(WSTokens.hairline * displayScale)
-        // The near side's lines weigh a little more as the globe is held stronger.
-        let near = pixels * (1 + 0.5 * max(0, prominence - 1))
         Rectangle()
           .colorEffect(
             ShaderLibrary.globe(

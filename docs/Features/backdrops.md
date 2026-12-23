@@ -37,10 +37,13 @@ Three hairline backdrops and a library of drawn scenes, chosen by name. A Sectio
   the chat and SubmissionAI's cards on the flourish. The Library and Communities sections on
   Explore and the site's home also use shelves and town. Explore opens on the meridians
   (`GlobeBackdrop`), a turning sphere drawn
-  per pixel by `Globe.metal`. It is seen a little from above, each meridian bright on the near side and
-  faint on the far, so the spin has a direction, held at twice the site's strength
-  (`prominence`). Either draws no frames while scrolled past, and keeps moving while its page
-  scrolls.
+  per pixel by `Globe.metal` on iOS and the shader in `Drawing.kt` on Android 13 and later. It is seen a little from above, each meridian bright on the near side and
+  faint on the far, so the spin has a direction, with the lines at 1.6 times the site's strength.
+  Both apps draw the globe at up to 30 frames a second. A turn takes two minutes. The globe
+  eases up to 1.4 times that pace as the greeting appears, then settles back. Each side is
+  sampled once per pixel. The slope of the sphere gives the lines their width, so they keep
+  their weight as they move. The greeting reserves its full height from the first letter.
+  The drawings keep moving as the page scrolls and stop when out of view.
 - Web: the landing page's opening section carries the meridians; the Quran front page's title band (`apps/web/app/quran/_explore/hero.tsx`) carries the flourish, as a shared chat's header does, placed as a band with the fade; a `Page` header carries one when it names it (the Library the shelves, Communities the town, Donate the lantern, Music the echo, Practices the dawn, a shared chat and Scripture the flourish, the rest the meridians); a prophet's page opens on a band carrying the dots. The Apps link preview card (`apps/web/lib/meta/card.tsx`) draws the meridians as standalone SVG.
 
 The app's onboarding has its own drawing. The welcome opens the door onto the passage. Later

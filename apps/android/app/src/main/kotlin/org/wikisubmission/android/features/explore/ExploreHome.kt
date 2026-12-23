@@ -25,6 +25,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
@@ -50,7 +51,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.time.LocalTime
 import kotlinx.coroutines.delay
@@ -176,7 +177,9 @@ fun ExploreHome(
   val chapters by catalog.chapters.collectAsStateWithLifecycle()
   val places by recent.all.collectAsStateWithLifecycle()
   val list = rememberLazyListState()
-  val risen by risenOf(list)
+  val risen = risenOf(list)
+  val scrolled by remember(risen) { derivedStateOf { risen.value > 0f } }
+  val showGlobe by remember(risen) { derivedStateOf { risen.value < DRAWN_GONE } }
   val greeting = rememberGreeting()
   val still = motionReduced()
   var typed by remember { mutableIntStateOf(if (ExploreEntrance.entered) greeting.text.length else 0) }
@@ -209,15 +212,15 @@ fun ExploreHome(
   RoomScaffold(
     bar = {
       // No title: the greeting is the page's heading.
-      RoomBar(null, actions = { BarGlyph(R.drawable.search, stringResource(R.string.search), onClick = frame.openSearch) }, ground = risen > 0f, notices = true)
+      RoomBar(null, actions = { BarGlyph(R.drawable.search, stringResource(R.string.search), onClick = frame.openSearch) }, ground = scrolled, notices = true)
     },
   ) { bars ->
     // The globe stays behind as the page scrolls, at half its speed, fading as the opening leaves;
     // taller than the opening, so its fade runs on past the greeting, and reaching up under the bar
     // and the status bar, so it runs off the top of the screen.
-    if (risen < DRAWN_GONE) {
+    if (showGlobe) {
       GlobeBackdrop(
-        Modifier.fillMaxWidth().height(WSTokens.Figure.hero * 2).drawnHead(bars.calculateTopPadding(), WSTokens.Figure.hero * 0.6f) { risen },
+        Modifier.fillMaxWidth().height(WSTokens.Figure.hero * 2).drawnHead(bars.calculateTopPadding(), WSTokens.Figure.hero * 0.6f) { risen.value },
         prominence = 1.6f,
         pace = if (typing) TYPING_PACE else 1f,
         formed = ExploreEntrance.entered,
@@ -287,10 +290,10 @@ private fun Opening(line: GreetingLine, typed: Int) {
   val ink2 = WSTokens.Color.ink2.color
   val shown =
     buildAnnotatedString {
-      val text = line.text.take(typed)
-      val lead = minOf(line.lead.length, text.length)
-      append(text.substring(0, lead))
-      withStyle(SpanStyle(color = ink2)) { append(text.substring(lead)) }
+      // Reserve the final line breaks so the shelves stay put while the greeting types.
+      append(line.text)
+      addStyle(SpanStyle(color = ink2), line.lead.length, length)
+      if (typed < length) addStyle(SpanStyle(color = Color.Transparent), typed, length)
     }
   Box(Modifier.fillMaxWidth().heightIn(min = WSTokens.Figure.card * 1.5f).padding(top = WSTokens.Space.sm, bottom = WSTokens.Space.xl).padding(horizontal = WSTokens.Space.pageMargin)) {
     // Read aloud whole from the first letter, so a screen reader never hears it half typed.
@@ -517,7 +520,7 @@ private object GreetingKept {
 private const val WORDS_CUE_MS = 300L
 
 /** The globe's pace while the greeting is typed, a multiple of its calm turn: quicker, never a spin. */
-private const val TYPING_PACE = 2.5f
+private const val TYPING_PACE = 1.4f
 
 /** The foot card's width to its height, as the iOS app's. */
 private const val ABOUT_ASPECT = 2.2f

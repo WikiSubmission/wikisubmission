@@ -56,8 +56,6 @@ struct ExploreHome: View {
   private static var entered = false
   /// While the greeting is being typed, which the globe quickens for.
   @State private var typing = false
-  /// When the page opened, so its words come in on the globe's cue however long the suras took.
-  @State private var opened = Date.now
 
   /// The page's sections, in order.
   enum Section: CaseIterable {
@@ -91,7 +89,7 @@ struct ExploreHome: View {
   private static let wordsCue = 0.3
   /// The globe's pace while the greeting is typed, as a multiple of its calm turn: a little
   /// quicker, as the onboarding's backdrop quickens, never a spin.
-  private static let typingPace = 2.5
+  private static let typingPace = 1.4
 
   var body: some View {
     ScrollView {
@@ -163,7 +161,7 @@ struct ExploreHome: View {
         await catalog.load()
         return
       }
-      opened = .now
+      let opened = Date.now
       if Self.entered {
         // Back again: drawn whole, at once, the sections already in.
         typed = line.text.count
@@ -210,9 +208,19 @@ struct ExploreHome: View {
 
   /// A greeting drawn for the hour (`Greeting`): a statement in the first ink and its turn in the
   /// second, addressed to no one by name.
+  // Only the greeting needs to read the letter count as it changes.
+  private struct GreetingText: View {
+    let line: Greeting.Line
+    @Binding var shown: Int
+
+    var body: some View {
+      TypedText(text: line.text, shown: shown, lead: line.lead.count)
+    }
+  }
+
   private var hero: some View {
     let line = greeting ?? Greeting.Line(lead: "", rest: "")
-    return TypedText(text: line.text, shown: typed, lead: line.lead.count)
+    return GreetingText(line: line, shown: $typed)
       .role(WSTokens.Role.title)
       .foregroundStyle(WSTokens.Color.ink1)
       .lineLimit(3)

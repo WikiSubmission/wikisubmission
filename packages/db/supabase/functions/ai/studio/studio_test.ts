@@ -7,8 +7,10 @@ import { compose, hear, paint, Refused, refusalIn } from "../elevenlabs.ts";
 import type { Tally } from "../write/common.ts";
 import { learnedOf, type MusicJob, runJob, type Studio, workStudio } from "./runner.ts";
 import {
+  CORE,
   FREESTYLE,
   ledAnew,
+  letsIn,
   mendPlan,
   namesIn,
   planOf,
@@ -94,6 +96,42 @@ Deno.test("a plan holds the sound in every section and never says whose work it 
   });
   assertEquals(second?.conditioning_ref, undefined);
   assert(!/Lindqvist|Still/u.test(JSON.stringify(chunks)));
+});
+
+Deno.test("a section is held to a sound's first traits and gets what it asks for by name", () => {
+  const wide = {
+    ...sound,
+    wanted: ["low frame drums", "a held drone", "strings beneath", "a long crescendo"],
+    refused: ["drums and percussion hits", "electronic beats", "bright synths"],
+  };
+  const { chunks } = planOf(score, wide);
+  const [first, second] = chunks as Array<{ positive_styles: string[]; negative_styles: string[] }>;
+  for (const c of [first, second]) {
+    assertEquals(
+      wide.wanted.map((w) => c?.positive_styles.includes(w)),
+      wide.wanted.map((_, i) => i < CORE),
+    );
+  }
+  assert(first?.negative_styles.includes("drums and percussion hits"));
+  // Its own words ask for frame drums.
+  assertEquals(second?.negative_styles, ["electronic beats", "bright synths"]);
+  assert(!letsIn({ sound: ["silence for two beats"] }, "electronic beats"));
+  assert(letsIn({ sound: ["a soft electronic beat arrives"] }, "electronic beats"));
+  const prompt = scorePrompt("", {
+    sound: wide,
+    title: "",
+    brief: "",
+    said: "",
+    passage: "",
+    sung: false,
+    words: "",
+    seconds: 90,
+    note: "",
+    before: null,
+    learned: [],
+    others: [],
+  });
+  assert(prompt.includes("take out: strings beneath; a long crescendo"));
 });
 
 Deno.test("a mend keeps every other section as it was recorded, within the recording", () => {

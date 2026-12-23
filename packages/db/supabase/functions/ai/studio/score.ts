@@ -200,14 +200,40 @@ export interface Plan {
 /** The longest stretch of a song another may be conditioned on. */
 const REFERENCE_MS = 30_000;
 
-function made(score: Score, section: Section, sound: Sound): Made {
+/**
+ * How many of a sound's traits, the first, are heard in every section. All of them in each made every
+ * section the same: the rest are a palette the score brings in and takes out.
+ */
+export const CORE = 2;
+
+const wordsIn = (text: string) =>
+  letters(text)
+    .toLowerCase()
+    .split(/[^\p{L}]+/u)
+    .filter((w) => w.length > 2)
+    .map((w) => w.replace(/s$/u, ""));
+
+/**
+ * Whether a section asks by name for something its sound refuses, "low drums" where drums are kept
+ * out, which lets it in there: what is asked for and refused at once is not played.
+ */
+export function letsIn(section: Pick<Section, "sound">, refused: string): boolean {
+  const asked = new Set(section.sound.flatMap(wordsIn));
+  return refused
+    .split(/\band\b|\bor\b|\bof\b|,/u)
+    .map(wordsIn)
+    .some((words) => words.length > 0 && words.every((w) => asked.has(w)));
+}
+
+function made(score: Score, section: Section, sound: Sound, traits = CORE): Made {
   const sung = section.words.length > 0;
+  const refused = sound.refused.filter((r) => !letsIn(section, r));
   // What is particular to the section leads, then what holds the piece and the sound together.
   const styles = [
     ...section.sound,
     `${score.tempo} BPM`,
     ...(score.key ? [score.key] : []),
-    ...sound.wanted,
+    ...sound.wanted.slice(0, traits),
     ...(sung ? ["clear lead vocal"] : ["instrumental only"]),
   ];
   return {
@@ -215,9 +241,7 @@ function made(score: Score, section: Section, sound: Sound): Made {
     duration_ms: section.seconds * 1000,
     positive_styles: [...new Set(styles)].slice(0, 50),
     negative_styles: [
-      ...new Set(
-        sung ? sound.refused.filter((r) => !VOICE.test(r)) : [...NO_VOICE, ...sound.refused],
-      ),
+      ...new Set(sung ? refused.filter((r) => !VOICE.test(r)) : [...NO_VOICE, ...refused]),
     ].slice(0, 50),
     context_adherence: "high",
   };
@@ -306,8 +330,13 @@ export function ledAnew(sound: Sound, random: () => number = Math.random): Sound
 }
 
 /** The whole piece, its first section conditioned on the sound's kept sample, which carries through. */
-export function planOf(score: Score, sound: Sound, held: Reference | null = null): Plan {
-  const chunks = score.sections.map((s) => made(score, s, sound));
+export function planOf(
+  score: Score,
+  sound: Sound,
+  held: Reference | null = null,
+  traits = CORE,
+): Plan {
+  const chunks = score.sections.map((s) => made(score, s, sound, traits));
   const first = chunks[0];
   if (first && held) {
     first.conditioning_ref = {

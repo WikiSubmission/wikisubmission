@@ -372,7 +372,11 @@ Begin with one idea: a single thing this piece does that another piece on the sa
 
 Where a sound is given, keep to it, so that every piece in it is heard as one body of work. Where none is, the team's own line is what it sounds like, and nothing is added out of habit. Either way, make this piece its own through its lead instrument, its key, its rhythm, its silences and its shape. The sound says whose work the team has in mind. Hear how that music is made and turn it into instruments, textures, harmony, rhythm and space. Never copy a melody, and never write the name of an artist, a composer, a song, an album, a film or a game anywhere in the score.
 
-Write each section's sound as short phrases in English a musician could act on: the instrument, how it is played, how loud, how near, what enters and what leaves. "Solo ney, breathy, close, almost no reverb" says something; "spiritual, emotional, epic" says nothing. Give the sections different lengths and densities. Leave room. Avoid what makes generated music sound generated: a pad under everything, a rise into the same large chorus, a drum loop that never changes, an ending that only fades.
+Write each section's sound as short phrases in English a musician could act on: the instrument, how it is played, how loud, how near, what enters and what leaves. "Solo ney, breathy, close, almost no reverb" says something; "spiritual, emotional, epic" says nothing. Write what holds through the whole section: a cue tied to one word, or counted in beats, is seldom played.
+
+Give the piece somewhere to go. Every section brings something not heard in the one before: an instrument that enters, a rhythm that starts, doubles, halves or stops, a low end that arrives, another register, another lead. A voice fewer or a chord a step higher is not enough by itself. Set the barest section far from the fullest, and let one turn be a surprise. A quiet piece needs this as much as a loud one, through rhythm and color where not through weight. When a line returns, what plays beneath it has changed. Where the piece is sung, give the instruments one or two sections without words, and let the music travel furthest there.
+
+Give the sections different lengths and densities, and leave room. Avoid what makes generated music sound generated: a pad under everything, the same instruments from the first section to the last, a rise into the same large chorus, a drum loop that never changes, an ending that only fades.
 
 If the piece is sung, write original words: plain, concrete, singable, each line short, with a line that returns because it has earned it. Praise and thank God alone, never a messenger or any person. Never set the words of scripture to be sung, never put new words in God's mouth or a prophet's, and never present your words as a verse. If the piece is not sung, no section has words.
 
@@ -386,7 +390,7 @@ Describe what can be heard: the instruments and how they are played, the harmony
 
 What you write is sent to a music model that refuses the names of people and works, so never name an artist, a composer, a song, an album, a film, a game or a brand. The aim is a sound of our own that stands near what inspired it, never a copy of it: someone who knows the work should recognize the manner and never a tune.
 
-Refuse what would make it generic or pull it away from its purpose: the instruments, effects and habits a music model falls back on.
+Refuse what would make it generic or pull it away from its purpose: the instruments, effects and habits a music model falls back on. Refuse drums or a beat only where they would make it something else, since a piece often needs a pulse to move.
 
 The team trains a sound by ear. Samples of it are recorded, some kept and some let go, and they may bring a recording of their own. What they kept is right, so hold to it and refine it; a recording they brought is what the sound should be, and what is heard in it leads over what you would guess from the name. What they let go is wrong somewhere, so do not write it again. When told what to change, change that and leave the rest as it stands.
 

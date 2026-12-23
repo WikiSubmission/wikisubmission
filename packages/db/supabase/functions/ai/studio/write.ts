@@ -6,6 +6,7 @@
 import { slug } from "../../_shared/contract/index.ts";
 import { ask, readJson, type Tally, WRITER } from "../write/common.ts";
 import {
+  CORE,
   FREESTYLE,
   type Named,
   namesIn,
@@ -88,10 +89,13 @@ const soundText = (s: Sound, sung = false) =>
   `The sound\nWhose work it follows (never write either name): ${
     s.work ? `${s.artist}, and of theirs ${s.work}` : s.artist
   }\n${line("What it is", s.description)}${line(
-    "In every section already, so do not repeat it",
-    s.wanted.join("; "),
+    "Heard in every section already, so do not repeat it",
+    s.wanted.slice(0, CORE).join("; "),
   )}${line(
-    "Refused",
+    "Its palette, for a section to bring in and a later one to take out",
+    s.wanted.slice(CORE).join("; "),
+  )}${line(
+    "Kept out of a section unless it asks for it by name, which one may where the piece needs the contrast",
     s.refused.join("; "),
   )}Tempo: ${s.tempo_low} to ${s.tempo_high} BPM, one tempo for the piece\n${
     sung
@@ -194,7 +198,7 @@ export function scorePrompt(instructions: string, a: Asked): string {
       a.note
         ? `${stands} That gives way to what is asked for this time: true where it asks for a voice, words, lyrics, singing or a chant, false where it asks for none, and otherwise as it stands. Where it is true, at least one section has words`
         : `${a.sung}`
-    }. idea: one or two sentences for the team. key: such as "D minor". tempo: a whole number. sections: 3 to 12 in order, each with a name of a few words, its seconds (3 to 120), its sound (3 to 8 short phrases, each under 200 characters), its words (${
+    }. idea: one or two sentences for the team. key: such as "D minor". tempo: a whole number. sections: 3 to 12 in order, each with a name of a few words, its seconds (3 to 120), its sound (3 to 8 short phrases, each under 200 characters, the first of them what is new since the section before), its words (${
       a.sung || a.note
         ? "one string a line, empty where nothing is sung"
         : "always empty: this piece is not sung"
@@ -323,7 +327,7 @@ export async function draftSound(
       ? `What came of its samples, the newest first\n${learned.map((l) => `- ${l}`).join("\n")}`
       : "",
     note ? `What to change this time: ${note}` : "",
-    `The reply is the sound as JSON. description: two or three sentences for the team. wanted: 5 to 10 short phrases in English heard in every section of every piece. refused: 3 to 8 short phrases. tempo_low and tempo_high: whole numbers from 30 to 220. look: a sentence or two on its covers' palette, light and materials.`,
+    `The reply is the sound as JSON. description: two or three sentences for the team. wanted: 5 to 10 short phrases in English, the first ${CORE} heard in every section of every piece and so true of a bare one and a full one alike, the rest brought in and taken out as a piece moves. refused: 3 to 8 short phrases. tempo_low and tempo_high: whole numbers from 30 to 220. look: a sentence or two on its covers' palette, light and materials.`,
   ]
     .filter(Boolean)
     .join("\n\n");

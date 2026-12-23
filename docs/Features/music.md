@@ -290,6 +290,11 @@ A piece with no sound is Freestyle (`FREESTYLE` in `score.ts`): its score is wri
 for word, with nothing wanted, refused or held to a model
 track, and what came of earlier takes is its own track's alone. Reading a line never picks a sound.
 
+A section is sent with its own directions, the preset's first two traits (`CORE` in `score.ts`), and what
+the preset refuses. The preset's other traits are a palette the score brings in and takes out, and something
+refused that a section names, by Claude or by a person in the draft, is let in there. Each section says first
+what is new in it, and a sung piece has sections for the instruments alone.
+
 A sample is half a minute of the sound in a piece of its own (`sampleOf` in `score.ts`): its melody,
 opening, home note, tempo and the trait said first are drawn at random, since samples asked for in the
 same words come out alike. It is instrumental, and is conditioned on no other. Those kept are the
@@ -356,6 +361,9 @@ site's search dock; the site map, whose Music link it makes live; the sitemaps a
 
 ## Decisions
 
+- 2026-12-22: The owner heard a good take as flat, with no variance or new beats. Every section had been sent
+  all of the preset's traits, a long crescendo among them, and refused drums throughout, so its parts were
+  asked for alike. Two traits now run through a track and the rest move.
 - 2026-12-22: Nothing is recorded, and no cover drawn, before a person has read the draft, at the owner's
   request: it was unclear whether a prompt would write lyrics, and what it wrote was first met in a
   finished take. How many takes to make is no longer asked: each is one, and Another take makes the next.

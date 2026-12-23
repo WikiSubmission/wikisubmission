@@ -212,7 +212,8 @@ export async function runJob(
       const score = sampleOf(sound);
       const { made, more } = await record(
         // Held to no other sample, since it is there to be another way the sound can go.
-        planOf(score, ledAnew(sound)),
+        // A sample is the whole sound at once.
+        planOf(score, ledAnew(sound), null, sound.wanted.length),
         sound,
         job.sound_id ?? "",
         secondsOf(score),

@@ -1819,7 +1819,8 @@
   }
   /*
  * A row that scrolls sideways without showing a bar, where the bar is noise: a rail of chips, a
- * shelf, the dashboard's tabs, the dock's suggestions. A list that scrolls down keeps its bar.
+ * shelf, the dashboard's tabs, the dock's suggestions. A list that scrolls down keeps its bar,
+ * but for a player's words and queue, whose faded ends say there is more (`MediaScroll`).
  */
   .scroll-quiet {
     scrollbar-width: none;
@@ -2458,6 +2459,24 @@
   .artwork-stage {
     width: min(100cqw, 100cqh);
   }
+  /* What scrolls in the artwork's place (`MediaScroll`), faded at both ends as the app's words are.
+     It reaches a little past the column, so a line's focus ring stands clear of its letters. */
+  .media-scroll {
+    position: absolute;
+    inset: 0 calc(-1 * var(--spacing-xs));
+    padding: var(--spacing-xl) var(--spacing-xs);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    --head: 8%;
+    mask-image: linear-gradient(transparent, black var(--head), black 90%, transparent);
+    @media (prefers-reduced-motion: no-preference) {
+      animation: ws-fade var(--duration-settle) var(--ease-settle) both;
+    }
+  }
+  .media-scroll[data-list] {
+    --head: var(--spacing-md);
+    padding-top: var(--spacing-md);
+  }
   /* A track's artwork standing in for a picture: a note on a tile tone, with an avatar's sheen. */
   .artwork {
     background-color: var(--artwork-tone);
@@ -2466,6 +2485,33 @@
       color-mix(in srgb, var(--color-accent-ink) 22%, transparent),
       transparent 70%
     );
+  }
+  /*
+   * A picture over what stands in for it (`LaidPicture`, in an artwork or an avatar): until it has
+   * loaded its place is the plain fill and nothing else, no tone, note or letter, which read as a
+   * picture of its own that then changed. The stand-in is drawn only where no picture came.
+   */
+  .laid-picture {
+    transition: opacity var(--duration-settle) var(--ease-settle);
+  }
+  .laid-picture:not([data-loaded]) {
+    opacity: 0;
+  }
+  .laid-picture[data-failed] {
+    display: none;
+  }
+  :is(.artwork, .avatar):has(> .laid-picture:not([data-failed])) {
+    background-color: var(--color-fill);
+    background-image: none;
+  }
+  :is(.artwork, .avatar):has(> .laid-picture:not([data-failed]))
+    > :not(.laid-picture, .artwork-breath) {
+    visibility: hidden;
+  }
+  @media (scripting: none) {
+    .laid-picture:not([data-loaded]) {
+      opacity: 1;
+    }
   }
   /* The light of a picture being made: it swells and brightens as it breathes. */
   .artwork-breath {

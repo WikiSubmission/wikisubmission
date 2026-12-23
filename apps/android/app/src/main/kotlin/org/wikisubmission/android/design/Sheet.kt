@@ -55,6 +55,8 @@ fun Sheet(
   detents: Detents = Detents.MediumLarge,
   ground: Color? = null,
   ambience: (@Composable BoxScope.() -> Unit)? = null,
+  /** What acts on the whole of a sheet with an ambience, at its top trailing corner beside the handle. */
+  toolbar: (@Composable () -> Unit)? = null,
   /** The handle; none where a choice at the sheet's foot is how it closes. */
   handle: Boolean = true,
   /** Kept up until what it holds closes it: no swipe, tap outside or Back lowers it. */
@@ -86,13 +88,16 @@ fun Sheet(
         Column(Modifier.fillMaxWidth().fillMaxHeight()) {
           // The handle says the sheet lowers, and lowers it on a tap.
           val close = stringResource(R.string.close)
-          Box(
-            Modifier.fillMaxWidth()
-              .clickable(onClickLabel = close, role = Role.Button) { scope.launch { state.hide() }.invokeOnCompletion { onDismiss() } }
-              .padding(top = WSTokens.Space.sm, bottom = WSTokens.Space.xs),
-            contentAlignment = Alignment.Center,
-          ) {
-            Box(Modifier.size(WSTokens.Space.lg + WSTokens.Space.sm, WSTokens.Space.xs * 0.8f).clip(CircleShape).background(WSTokens.Color.ink3.color))
+          Box(Modifier.fillMaxWidth()) {
+            Box(
+              Modifier.fillMaxWidth()
+                .clickable(onClickLabel = close, role = Role.Button) { scope.launch { state.hide() }.invokeOnCompletion { onDismiss() } }
+                .padding(top = WSTokens.Space.sm, bottom = WSTokens.Space.xs),
+              contentAlignment = Alignment.Center,
+            ) {
+              Box(Modifier.size(WSTokens.Space.lg + WSTokens.Space.sm, WSTokens.Space.xs * 0.8f).clip(CircleShape).background(WSTokens.Color.ink3.color))
+            }
+            toolbar?.let { Box(Modifier.align(Alignment.TopEnd).padding(top = WSTokens.Space.sm, end = WSTokens.Space.lg)) { it() } }
           }
           content()
         }

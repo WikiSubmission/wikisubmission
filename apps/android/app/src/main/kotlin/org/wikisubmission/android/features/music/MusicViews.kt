@@ -62,6 +62,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.wikisubmission.android.R
 import org.wikisubmission.android.backend.download
 import org.wikisubmission.android.design.TileField
+import org.wikisubmission.android.design.arrival
 import org.wikisubmission.android.design.GlassAction
 import org.wikisubmission.android.design.MenuRow
 import org.wikisubmission.android.design.MenuWidth
@@ -119,18 +120,27 @@ private fun playState(): PlayState {
 }
 
 /**
- * Artwork where it is, else a tone read from the seed with its sheen and a note, as the iOS app's
- * `Artwork` stands where a track has none: the same tone for the track on the site and in the app.
+ * Artwork, the plain fill and nothing else while it loads, as the iOS app's `PictureFill`; where
+ * there is none, or it failed, a tone read from the seed with its drifting dots and a note: the
+ * same tone for the track on the site and in the app. What waits on the picture reads it first and
+ * passes it (`picture`).
  */
 @Composable
-fun MediaArt(url: String?, seed: String, modifier: Modifier = Modifier, note: Dp? = null, moving: Boolean = true) {
-  val image by rememberRemoteImage(url)
+fun MediaArt(
+  url: String?,
+  seed: String,
+  modifier: Modifier = Modifier,
+  note: Dp? = null,
+  moving: Boolean = true,
+  picture: Remote = rememberRemoteImage(url).value,
+) {
+  val made = picture == Remote.Failed
   val tone = seedTone(seed)
-  Box(modifier.background(tone.color), contentAlignment = Alignment.Center) {
-    // Without a picture the tone takes its drifting dots, as the iOS app's `TileField`.
-    if (url == null) TileField(tone, seed, Modifier.matchParentSize(), moving)
-    (image as? Remote.Loaded)?.let { Image(it.image, contentDescription = null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
-    if (url == null && note != null) {
+  val shown = arrival(picture)
+  Box(modifier.background((if (made) tone else WSTokens.Color.fill).color), contentAlignment = Alignment.Center) {
+    if (made) TileField(tone, seed, Modifier.matchParentSize(), moving)
+    (picture as? Remote.Loaded)?.let { Image(it.image, contentDescription = null, Modifier.fillMaxSize().alpha(shown), contentScale = ContentScale.Crop) }
+    if (made && note != null) {
       Icon(painterResource(R.drawable.music_note), contentDescription = null, Modifier.size(note), tint = WSTokens.Color.accentInk.color)
     }
   }
@@ -273,7 +283,7 @@ fun GenreRow(genres: List<Genre>) {
   }
 }
 
-/** An artist: their picture round, else the monogram the site draws for them (`AvatarArt`), their name beneath. */
+/** An artist: their picture round, on the plain fill while it loads, else the monogram the site draws for them (`AvatarArt`), their name beneath. */
 @Composable
 fun ArtistTile(artist: Artist, modifier: Modifier = Modifier) {
   val music = LocalMusic.current
@@ -285,8 +295,12 @@ fun ArtistTile(artist: Artist, modifier: Modifier = Modifier) {
   ) {
     Box(Modifier.size(size).clip(CircleShape), contentAlignment = Alignment.Center) {
       val image by rememberRemoteImage(artist.picture)
-      AvatarArt(AvatarTone.picked(artist.name), monogram(artist.name), size)
-      (image as? Remote.Loaded)?.let { Image(it.image, contentDescription = null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
+      val shown = arrival(image)
+      when (val picture = image) {
+        is Remote.Loaded -> Image(picture.image, contentDescription = null, Modifier.fillMaxSize().alpha(shown), contentScale = ContentScale.Crop)
+        Remote.Loading -> Box(Modifier.fillMaxSize().background(WSTokens.Color.fill.color))
+        Remote.Failed -> AvatarArt(AvatarTone.picked(artist.name), monogram(artist.name), size)
+      }
     }
     // A name of one word keeps to one line and reaches into the gap on either side: held to the
     // picture's width, a long one broke in the middle of the word.
@@ -468,6 +482,7 @@ fun MusicHead(featured: List<Track>, tracks: List<Track>, favorites: Boolean = t
 /**
  * A featured track on its card, as the iOS app's `FeaturedCard`: its artwork fills the card, shaded
  * toward its foot; a card without artwork is its tone, unshaded, a note at its top trailing corner.
+ * While its artwork loads the card is the plain fill, its shade and words coming in with the picture.
  * The title and who it is by, under a clear capsule reading Playing while it plays. The card plays
  * the featured tracks on from it, the one playing from its start again; held, it offers its menu.
  */
@@ -480,14 +495,16 @@ private fun FeaturedCard(track: Track, list: List<Track>, modifier: Modifier) {
   var menu by remember { mutableStateOf(false) }
   val shape = RoundedCornerShape(WSTokens.Radius.card)
   val ink = WSTokens.Color.accentInk
+  val picture by rememberRemoteImage(track.artwork)
+  val shown = arrival(picture)
   CompositionLocalProvider(LocalDarkAppearance provides true) {
     Box(
       modifier.height(WSTokens.Figure.hero).clip(shape)
         .combinedClickable(role = Role.Button, onLongClick = { menu = true }, onClick = { music.play(track, list) }),
     ) {
-      MediaArt(track.artwork, track.id, Modifier.matchParentSize())
-      if (track.artwork != null) {
-        Box(Modifier.matchParentSize().background(Brush.verticalGradient(0.3f to Color.Transparent, 0.55f to Color.Black.copy(alpha = 0.35f), 1f to Color.Black.copy(alpha = 0.85f))))
+      MediaArt(track.artwork, track.id, Modifier.matchParentSize(), picture = picture)
+      if (picture != Remote.Failed) {
+        Box(Modifier.matchParentSize().alpha(shown).background(Brush.verticalGradient(0.3f to Color.Transparent, 0.55f to Color.Black.copy(alpha = 0.35f), 1f to Color.Black.copy(alpha = 0.85f))))
       } else {
         Icon(
           painterResource(R.drawable.music_note),
@@ -497,7 +514,7 @@ private fun FeaturedCard(track: Track, list: List<Track>, modifier: Modifier) {
         )
       }
       Column(
-        Modifier.align(Alignment.BottomStart).padding(WSTokens.Space.md + WSTokens.Space.xs),
+        Modifier.align(Alignment.BottomStart).padding(WSTokens.Space.md + WSTokens.Space.xs).alpha(shown),
         verticalArrangement = Arrangement.spacedBy(WSTokens.Space.sm),
       ) {
         if (playing) {

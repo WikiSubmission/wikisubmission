@@ -6,20 +6,19 @@ import {
   Artwork,
   BackwardGlyph,
   BookGlyph,
-  CloseGlyph,
   cn,
   ForwardGlyph,
   focusRing,
   GlyphButton,
   HStack,
   LyricsGlyph,
+  MediaScroll,
   MediaStage,
   Meter,
   PlayButton,
   PlayerToggle,
   RepeatGlyph,
   Sheet,
-  SheetButton,
   Text,
   VStack,
 } from "@ws/ui";
@@ -111,14 +110,15 @@ const coverOf = (chapter: number) => cover("sura", chapter)?.src;
 
 /**
  * The recitation's full player, as the app's Now Playing: over the page in the one sheet at its full
- * height, lowered by its chevron or a pull. At its head the sura's painting with the verse playing
+ * height, put away by its x or a pull with the recitation going on; the mini player's own x ends
+ * it. At its head the sura's painting with the verse playing
  * and the sura's name. Beneath, the sura's verses in the reader's translation, with the Arabic
  * beneath each only where the reader has it on, the one playing in the
  * first ink and the rest in the third, kept in view as it goes, each a press that recites from it;
  * or, with the verses off, the painting. Then how far through the sura it is, the verse before,
  * play or pause and the verse after, and at the foot the verses or the painting, the reciter (its
  * language's letters boxed, a menu of every recitation by language), Repeat the sura, and the sura
- * opened in the reader at the verse playing. The x stops the recitation.
+ * opened in the reader at the verse playing.
  */
 export function RecitationSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const recitation = useRecitation();
@@ -162,20 +162,7 @@ export function RecitationSheet({ open, onClose }: { open: boolean; onClose: () 
   };
 
   return (
-    <Sheet
-      open={open}
-      onClose={onClose}
-      title="Now Playing"
-      dismiss="lower"
-      scroll="child"
-      fill
-      // Ends the recitation: the mini player goes and the sheet closes; the chevron only lowers it.
-      actions={
-        <SheetButton aria-label="Stop the recitation" onClick={recitation.stop}>
-          <CloseGlyph />
-        </SheetButton>
-      }
-    >
+    <Sheet open={open} onClose={onClose} title="Now Playing" scroll="child" fill>
       <VStack spacing="md" className="min-h-0 flex-1">
         <HStack spacing="sm">
           <Artwork src={coverOf(current.chapter)} seed={seed} />
@@ -296,10 +283,10 @@ function Verses({
     placed.current = true;
   }, [playing, text]);
   return (
-    <div className="size-full overflow-y-auto">
+    <MediaScroll label="Verses">
       {/* A verse's lines a step apart, and a wider gap from one verse to the next, so the line
           recited reads as its verse's own. */}
-      <ol ref={list} dir={text?.dir} aria-label="Verses" className="flex flex-col gap-lg">
+      <ol ref={list} dir={text?.dir} className="flex flex-col gap-lg">
         {text?.verses.map((v) => (
           <li key={v.verse} data-verse={v.verse}>
             {/* Named by its verse alone, so a screen reader moving through a long sura hears where
@@ -310,7 +297,7 @@ function Verses({
               aria-labelledby={`${ids}-${v.verse}`}
               aria-describedby={`${ids}-${v.verse}-text`}
               onClick={() => onPlay(v.verse)}
-              className={cn("w-full rounded-control text-start", focusRing)}
+              className={cn("-mx-xs block rounded-control px-xs text-start", focusRing)}
             >
               <span id={`${ids}-${v.verse}`} className="sr-only">
                 {`Verse ${v.verse}`}
@@ -318,7 +305,7 @@ function Verses({
               <span id={`${ids}-${v.verse}-text`} className="block">
                 <Text
                   as="span"
-                  font="lead"
+                  font="heading"
                   color={v.verse === playing ? "primary" : "tertiary"}
                   lang={text?.lang}
                   className="block"
@@ -328,7 +315,7 @@ function Verses({
                 {v.also ? (
                   <Text
                     as="span"
-                    font="body"
+                    font="lead"
                     color={v.verse === playing ? "primary" : "tertiary"}
                     lang={text?.alsoLang}
                     dir={text?.alsoDir}
@@ -354,6 +341,6 @@ function Verses({
           </li>
         ))}
       </ol>
-    </div>
+    </MediaScroll>
   );
 }

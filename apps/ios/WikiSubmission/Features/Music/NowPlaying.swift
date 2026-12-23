@@ -5,11 +5,12 @@ import WSTokens
 /// What plays, as Apple Music's Now Playing holds it (docs/Rules/ios.md): the whole sheet takes the
 /// colors of what plays (a track's cover, blurred and deepened, or a recitation's sura tone), so
 /// it reads as the thing itself rather than a page. The artwork stands large and eases back while
-/// paused; beneath it the title and what it belongs to beside the heart (a track) and a menu; a
-/// slim scrubber that thickens under the finger; the transport as bare glyphs; and a row of
-/// quiet controls at the foot: for a track, Lyrics, AirPlay and Playing next, which take the
-/// artwork's place while open, with shuffle and repeat above the queue (a track with lyrics opens
-/// on them, until the listener turns them off on any track); for a recitation, its
+/// paused; beneath it the title, the width of the sheet, and what it belongs to; at the head,
+/// beside the grabber, a menu that holds Share; a slim scrubber that thickens under the finger; the
+/// transport as bare glyphs; and a row of quiet controls at the foot: for a track, Lyrics, the
+/// heart, AirPlay and Playing next, the lyrics and the queue taking the artwork's place while open,
+/// with shuffle and repeat above the queue. A track opens on its artwork, its lyrics glyph orange
+/// where it has them. For a recitation, its
 /// Verses, the sura's words lit verse by verse as the recitation moves where a song's lyrics
 /// stand, which it opens on, then who recites, AirPlay, Repeat the sura and Open in reader; for
 /// a Library recording, its transcript lit line by line in the same place (`TranscriptView`),
@@ -30,8 +31,6 @@ struct NowPlaying: View {
   /// The kind of thing the words were opened on by themselves (a recording, a recitation), so
   /// closing them keeps them closed as it plays on, and another kind opens on its own.
   @State private var opened: String?
-  /// The listener turned a track's lyrics off: they stay off, on every track, until turned on.
-  @AppStorage(Preferences.Key.lyricsOff) private var lyricsOff = false
   private let settings = ReaderSettings.shared
   private let catalog = Catalog.shared
   private let store = LocalStore.shared
@@ -43,7 +42,7 @@ struct NowPlaying: View {
     ZStack {
       if let item = player.current {
         VStack(spacing: WSTokens.Space.lg) {
-          grabber
+          head(item)
           // A video stands at the top under the grabber, as a phone's video player sets it, and
           // stays there with the transcript open beneath it.
           if item.video { stage(item) }
@@ -72,7 +71,7 @@ struct NowPlaying: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
               }
               .scrollIndicators(.hidden)
-              .mask(LinearGradient(stops: [.init(color: .black, location: 0.9), .init(color: .clear, location: 1)], startPoint: .top, endPoint: .bottom))
+              .softEnds(head: panel == .lyrics ? SoftEnds.words : SoftEnds.list)
               .transition(.opacity)
             }
           } else {
@@ -132,30 +131,16 @@ struct NowPlaying: View {
     }
     // A song after a recitation, a recitation after a recording: the panel opened for one kind of
     // thing closes for the next. Within a kind it stays, as lyrics stay open from song to song.
-    .onChange(of: kind) {
-      panel = nil
-      settle()
+    .onChange(of: kind) { panel = nil }
+    // Lyrics opened on one song close on the next that has none, back to its artwork.
+    .onChange(of: player.current?.id) {
+      if kind == "track", panel == .lyrics, !hasLyrics { panel = nil }
     }
-    // Each track rests where its words put it; the first as the sheet opens.
-    .onChange(of: player.current?.id, initial: true) { settle() }
-    // A track kept from the last launch can be here before the catalog that knows its lyrics.
-    .onChange(of: Music.shared.tracks.value?.count) { settle() }
   }
 
-  /// What a track shows with nothing chosen: its lyrics where it has them and they were not
-  /// turned off, else its artwork.
-  private var rest: Panel? {
-    guard kind == "track", let item = player.current else { return nil }
-    return !lyricsOff && Music.shared.track(item.id)?.hasLyrics == true ? .lyrics : nil
-  }
-
-  /// Puts a track at its rest, the queue left open if it is. Without animation: it happens as
-  /// the sheet opens and as a track changes, where the stage should stand, not move.
-  private func settle() {
-    guard kind == "track", panel != .queue, panel != rest else { return }
-    var still = Transaction()
-    still.disablesAnimations = true
-    withTransaction(still) { panel = rest }
+  /// The track playing has lyrics to show.
+  private var hasLyrics: Bool {
+    player.current.flatMap { Music.shared.track($0.id) }?.hasLyrics == true
   }
 
   /// What kind of thing plays: a recitation, a recording, a song.
@@ -233,6 +218,15 @@ struct NowPlaying: View {
     .accessibilityHidden(true)
   }
 
+  /// The sheet's bar: the grabber, and the menu at its trailing end where there is one.
+  private func head(_ item: Player.Item) -> some View {
+    let menus = item.verse != nil || Music.shared.track(item.id) != nil
+    return ZStack(alignment: .topTrailing) {
+      grabber
+      if menus { menu(item).padding(.top, WSTokens.Space.sm) }
+    }
+  }
+
   /// The handle at the top that says the player lowers, and lowers it on a tap.
   private var grabber: some View {
     Button { dismiss() } label: {
@@ -284,25 +278,14 @@ struct NowPlaying: View {
         }
         .aspectRatio(1, contentMode: .fit)
       } else {
-        let tone = item.verse.map { ChapterTile.tone($0.chapter) } ?? WSTokens.Color.tileIndigo
         Color.clear
           .aspectRatio(1, contentMode: .fit)
-          .background {
-            // Without a picture the tone takes its pixels, as a track's artwork does.
-            if item.artwork == nil { TileField(tone: tone, seed: item.id) } else { tone }
-          }
           .overlay {
-            RemoteImage(url: item.artwork, transaction: Transaction(animation: .easeOut(duration: WSTokens.Motion.settle))) { phase in
-              if let image = phase.image { image.resizable().scaledToFill().transition(.opacity) }
-            }
-          }
-          .overlay {
-            // Without a picture, a note on the tone, as a row's artwork shows.
-            if item.artwork == nil {
-              Image(systemName: "music.note")
-                .font(.system(size: WSTokens.Space.hitLg, weight: .semibold))
-                .foregroundStyle(WSTokens.Color.accentInk)
-            }
+            // Without a picture, a note on the tone, as a row's artwork shows; a verse's has none.
+            PictureFill(
+              url: item.artwork, tone: item.verse.map { ChapterTile.tone($0.chapter) } ?? WSTokens.Color.tileIndigo,
+              seed: item.id, note: item.verse == nil ? Font.system(size: WSTokens.Space.hitLg, weight: .semibold) : nil
+            )
           }
           .clipShape(shape)
       }
@@ -312,24 +295,21 @@ struct NowPlaying: View {
     .accessibilityHidden(true)
   }
 
-  /// The title over what it belongs to, the heart beside it for a track, and the menu.
+  /// The title over what it belongs to, the width of the sheet, a long title on two lines.
   private func heading(_ item: Player.Item) -> some View {
-    HStack(alignment: .center, spacing: WSTokens.Space.sm) {
-      VStack(alignment: .leading, spacing: 2) {
-        Text(item.title)
-          .role(WSTokens.Role.heading, weight: .semibold)
-          .foregroundStyle(WSTokens.Color.ink1)
-        Text(subtitle(item))
-          .role(WSTokens.Role.body)
-          .foregroundStyle(WSTokens.Color.ink2)
-      }
-      .lineLimit(1)
-      .frame(maxWidth: .infinity, alignment: .leading)
-      .accessibilityElement(children: .combine)
-      // The heart for a track alone: a recitation or a Library recording is no one's favorite.
-      if Music.shared.track(item.id) != nil { heart(item) }
-      if item.verse != nil || Music.shared.track(item.id) != nil { menu(item) }
+    VStack(alignment: .leading, spacing: 2) {
+      Text(item.title)
+        .role(WSTokens.Role.heading, weight: .semibold)
+        .foregroundStyle(WSTokens.Color.ink1)
+        .lineLimit(2)
+        .fixedSize(horizontal: false, vertical: true)
+      Text(subtitle(item))
+        .role(WSTokens.Role.body)
+        .foregroundStyle(WSTokens.Color.ink2)
+        .lineLimit(1)
     }
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .accessibilityElement(children: .combine)
   }
 
   /// While lyrics or the queue are open: the artwork small beside the title, as the stage
@@ -348,9 +328,6 @@ struct NowPlaying: View {
       }
       .lineLimit(1)
       .frame(maxWidth: .infinity, alignment: .leading)
-      // The heart for a track alone: a recitation or a Library recording is no one's favorite.
-      if Music.shared.track(item.id) != nil { heart(item) }
-      if item.verse != nil || Music.shared.track(item.id) != nil { menu(item) }
     }
   }
 
@@ -358,6 +335,8 @@ struct NowPlaying: View {
     item.verse.flatMap { catalog.chapter($0.chapter)?.title } ?? item.subtitle
   }
 
+  /// Keeps the track, at the foot beside its lyrics: a recitation or a Library recording is no
+  /// one's favorite, so theirs has none.
   private func heart(_ item: Player.Item) -> some View {
     let on = store.contents.favoriteTracks.contains(item.id)
     return Button {
@@ -366,10 +345,12 @@ struct NowPlaying: View {
       Image(systemName: on ? "heart.fill" : "heart")
         .contentTransition(.symbolEffect(.replace))
         .symbolEffect(.bounce, value: on)
+        .font(.body.weight(.semibold))
         .frame(width: WSTokens.Space.hit, height: WSTokens.Space.hit)
+        .contentShape(Rectangle())
     }
     .buttonStyle(.plain)
-    .foregroundStyle(WSTokens.Color.ink1)
+    .foregroundStyle(on ? WSTokens.Color.ink1 : WSTokens.Color.ink2)
     .accessibilityLabel(on ? "Remove \(item.title) from favorites" : "Add \(item.title) to favorites")
   }
 
@@ -468,7 +449,7 @@ struct NowPlaying: View {
         footGlyph("book", on: false, label: "Open in reader") { openReader(key) }
       } else if let work = item.work {
         // A recording's transcript takes the place a song's lyrics take, lit line by line.
-        footGlyph("quote.bubble", on: panel == .lyrics, label: "Transcript") { toggle(.lyrics) }
+        footGlyph("quote.bubble", on: panel == .lyrics, available: !cues.isEmpty, label: "Transcript") { toggle(.lyrics) }
           .disabled(cues.isEmpty)
         Spacer()
         AirPlayButton().frame(width: WSTokens.Space.hit, height: WSTokens.Space.hit)
@@ -478,10 +459,13 @@ struct NowPlaying: View {
           router.open(.work(work))
         }
       } else {
-        let track = Music.shared.track(item.id)
-        footGlyph("quote.bubble", on: panel == .lyrics, label: "Lyrics") { toggle(.lyrics) }
-          .disabled(!(track?.hasLyrics ?? false))
+        footGlyph("quote.bubble", on: panel == .lyrics, available: hasLyrics, label: "Lyrics") { toggle(.lyrics) }
+          .disabled(!hasLyrics)
         Spacer()
+        if Music.shared.track(item.id) != nil {
+          heart(item)
+          Spacer()
+        }
         AirPlayButton().frame(width: WSTokens.Space.hit, height: WSTokens.Space.hit)
         Spacer()
         footGlyph("list.bullet", on: panel == .queue, label: "Playing next") { toggle(.queue) }
@@ -490,11 +474,15 @@ struct NowPlaying: View {
     .padding(.horizontal, WSTokens.Space.md)
   }
 
-  private func footGlyph(_ symbol: String, on: Bool, label: LocalizedStringKey, action: @escaping () -> Void) -> some View {
+  /// `available` marks what only some have (a track's lyrics, a recording's transcript) in the
+  /// system's orange, until it is opened.
+  private func footGlyph(
+    _ symbol: String, on: Bool, available: Bool = false, label: LocalizedStringKey, action: @escaping () -> Void
+  ) -> some View {
     Button(action: action) {
       Image(systemName: symbol)
         .font(.body.weight(.semibold))
-        .foregroundStyle(on ? WSTokens.Color.page : WSTokens.Color.ink2)
+        .foregroundStyle(on ? WSTokens.Color.page : available ? WSTokens.Color.warning : WSTokens.Color.ink2)
         .frame(width: WSTokens.Space.hit, height: WSTokens.Space.hit)
         .background(on ? WSTokens.Color.ink1 : .clear, in: RoundedRectangle(cornerRadius: WSTokens.Radius.control, style: .continuous))
     }
@@ -503,11 +491,9 @@ struct NowPlaying: View {
     .accessibilityAddTraits(on ? .isSelected : [])
   }
 
-  /// Opens a panel or closes it. A track's lyrics opened or closed by hand is the listener's
-  /// choice for every track; the queue closed goes back to where the track rests.
+  /// Opens a panel in the artwork's place, or closes it back to the artwork.
   private func toggle(_ next: Panel) {
-    if kind == "track", next == .lyrics { lyricsOff = panel == .lyrics }
-    panel = panel == next ? (next == .queue ? rest : nil) : next
+    panel = panel == next ? nil : next
   }
 
   /// Who recites, chosen from the voices grouped by language, the language's letters boxed as
@@ -544,7 +530,7 @@ struct NowPlaying: View {
       .role(WSTokens.Role.title)
       .foregroundStyle(WSTokens.Color.ink1)
       .textSelection(.enabled)
-      .padding(.vertical, WSTokens.Space.md)
+      .padding(.vertical, WSTokens.Space.xl)
   }
 
   /// Shuffle and repeat as the list's own switches, then the tracks after this one; a press plays
@@ -588,7 +574,7 @@ struct NowPlaying: View {
         }
       }
     }
-    .padding(.vertical, WSTokens.Space.sm)
+    .padding(.vertical, WSTokens.Space.md)
   }
 
   // MARK: Helpers

@@ -59,11 +59,11 @@ struct TranscriptView: View {
 
   /// How long a hand on the transcript keeps it from following.
   private static let rest: TimeInterval = 4
-  /// Where a line's top stands, a third of the way down, and the fades at the head and foot (the
-  /// mask's own stops), which a line's top keeps clear of.
+  /// Where a line's top stands, a third of the way down, and the fades at the head and foot
+  /// (`softEnds`), which a line's top keeps clear of.
   private static let third: CGFloat = 0.3
-  private static let head: CGFloat = 0.08
-  private static let foot: CGFloat = 0.1
+  private static let head = SoftEnds.words
+  private static let foot = SoftEnds.foot
 
   /// The anchor that sets a line's top where it belongs. A scroll anchor matches the same point
   /// of the line and of the view, so one a third down set a long verse's third, not its top, a
@@ -131,15 +131,7 @@ struct TranscriptView: View {
       .scrollIndicators(.hidden)
       .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
       .simultaneousGesture(DragGesture(minimumDistance: WSTokens.Space.xs).onChanged { _ in touched = .now })
-      .mask(
-        LinearGradient(
-          stops: [
-            .init(color: .clear, location: 0), .init(color: .black, location: Self.head),
-            .init(color: .black, location: 1 - Self.foot), .init(color: .clear, location: 1),
-          ],
-          startPoint: .top, endPoint: .bottom
-        )
-      )
+      .softEnds()
       .onAppear {
         if let current { proxy.scrollTo(cues[current].id, anchor: anchor(for: cues[current].id)) }
       }
@@ -149,4 +141,32 @@ struct TranscriptView: View {
       }
     }
   }
+}
+
+/// What scrolls in the artwork's place in Now Playing, faded where it runs out from under the
+/// heading and into the scrubber, so no line is cut: lyrics, a transcript, a recitation's verses,
+/// the queue. The site's `MediaScroll` fades the same way.
+struct SoftEnds: ViewModifier {
+  /// The share of the height the head's fade takes: over words, which start well clear of it, and
+  /// over a list, which starts closer under the heading.
+  static let words: CGFloat = 0.08
+  static let list: CGFloat = 0.03
+  static let foot: CGFloat = 0.1
+  let head: CGFloat
+
+  func body(content: Content) -> some View {
+    content.mask(
+      LinearGradient(
+        stops: [
+          .init(color: .clear, location: 0), .init(color: .black, location: head),
+          .init(color: .black, location: 1 - Self.foot), .init(color: .clear, location: 1),
+        ],
+        startPoint: .top, endPoint: .bottom
+      )
+    )
+  }
+}
+
+extension View {
+  func softEnds(head: CGFloat = SoftEnds.words) -> some View { modifier(SoftEnds(head: head)) }
 }

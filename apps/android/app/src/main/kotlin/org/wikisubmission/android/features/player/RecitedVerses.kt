@@ -66,15 +66,7 @@ fun RecitedVerses(verses: List<RecitedVerse>, current: Int?, translation: Transl
     if (room == 0) list.scrollToItem(at) else list.animateScrollToItem(at, -(room * THIRD).toInt())
   }
   LazyColumn(
-    modifier.fillMaxWidth()
-      .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
-      .drawWithContent {
-        drawContent()
-        drawRect(
-          Brush.verticalGradient(0f to Color.Transparent, HEAD to Color.Black, 1f - FOOT to Color.Black, 1f to Color.Transparent),
-          blendMode = BlendMode.DstIn,
-        )
-      },
+    modifier.fillMaxWidth().softEnds(),
     state = list,
     contentPadding = PaddingValues(vertical = WSTokens.Space.xl),
     verticalArrangement = Arrangement.spacedBy(WSTokens.Space.lg),
@@ -105,9 +97,25 @@ fun RecitedVerses(verses: List<RecitedVerse>, current: Int?, translation: Transl
   }
 }
 
+/**
+ * What scrolls in the artwork's place in Now Playing (verses, lyrics, the queue), faded where it
+ * runs out from under the heading and into the scrubber, so no line is cut, as the iOS app's
+ * `softEnds`. The head's fade is shorter over a list (`LIST_HEAD`), which starts closer under the
+ * heading than words do.
+ */
+internal fun Modifier.softEnds(head: Float = WORDS_HEAD): Modifier =
+  graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen).drawWithContent {
+    drawContent()
+    drawRect(
+      Brush.verticalGradient(0f to Color.Transparent, head to Color.Black, 1f - FOOT to Color.Black, 1f to Color.Transparent),
+      blendMode = BlendMode.DstIn,
+    )
+  }
+
 /** Where a verse's top stands, a third of the way down, and the fades at the head and foot. */
 private const val THIRD = 0.3f
-private const val HEAD = 0.08f
+private const val WORDS_HEAD = 0.08f
+internal const val LIST_HEAD = 0.03f
 private const val FOOT = 0.1f
 
 /** How long a hand on the list keeps it from following, and how long the list's own glide lasts. */

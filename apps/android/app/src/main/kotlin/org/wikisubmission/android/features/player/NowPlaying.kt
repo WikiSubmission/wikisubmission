@@ -1,5 +1,6 @@
 package org.wikisubmission.android.features.player
 
+import org.wikisubmission.android.backend.AppConfig
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.layout.layout
 import org.wikisubmission.android.features.quran.ChapterTone
@@ -9,12 +10,8 @@ import org.wikisubmission.android.design.Chip
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.Image
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.BlendMode
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.BlurredEdgeTreatment
 import androidx.compose.ui.draw.blur
 import org.wikisubmission.android.features.quran.Translation
@@ -55,6 +52,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -74,9 +72,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import org.wikisubmission.android.features.music.Favorites
 import org.wikisubmission.android.features.music.MusicCatalog
+import org.wikisubmission.android.features.music.Track
+import org.wikisubmission.android.features.communities.shareLink
 import org.wikisubmission.android.design.MenuWidth
 import org.wikisubmission.android.design.Popover
 import org.wikisubmission.android.design.RoleText
@@ -97,7 +98,10 @@ import org.wikisubmission.tokens.color
  * or pause, and on as bare glyphs; and at the foot Verses, who recites, Repeat the sura (lit while
  * on) and Open in reader. Verses takes the artwork's place with the sura's verses lit verse by verse
  * as the recitation moves, where a song's lyrics stand, and the sheet opens on them, as the iOS
- * app's does; closed, they stay closed while the sheet stands.
+ * app's does; closed, they stay closed while the sheet stands. A track's title takes the width of
+ * the sheet, Share standing at the head and the heart at the foot between its lyrics and the queue.
+ * It opens on its artwork, its lyrics glyph orange where it has them; opened, they stay from track to
+ * track while the sheet stands.
  */
 @Composable
 fun NowPlaying(
@@ -119,16 +123,11 @@ fun NowPlaying(
     return
   }
   val key = item.verse
-  // A track of Music's: its heart, its lyrics, what plays next, shuffle and repeat.
+  // A track of Music's: Share, its heart, its lyrics, what plays next, shuffle and repeat.
   val track = if (key == null) music?.track(item.id) else null
   var panel by rememberSaveable { mutableStateOf<TrackPanel?>(null) }
-  var lyricsOpened by rememberSaveable { mutableStateOf(false) }
-  // A track with lyrics opens on them, once a sheet, as the iOS app's does.
+  // Lyrics opened on one track close on the next that has none, back to its artwork.
   LaunchedEffect(track?.id) {
-    if (track?.hasLyrics == true && !lyricsOpened) {
-      lyricsOpened = true
-      panel = TrackPanel.Lyrics
-    }
     if (panel == TrackPanel.Lyrics && track?.hasLyrics != true) panel = null
   }
   val sura = key?.let { catalog.chapter(it.chapter)?.title(readingIn()) } ?: item.subtitle
@@ -161,7 +160,7 @@ fun NowPlaying(
   val elapsed by smoothElapsed(clock.first, now.playing)
   var fullScreen by rememberSaveable { mutableStateOf(false) }
   if (fullScreen && item.video) FullScreenVideo(player) { fullScreen = false }
-  Sheet(onDismiss = onClose, detents = Detents.Large, ambience = { Ambience(item) }) {
+  Sheet(onDismiss = onClose, detents = Detents.Large, ambience = { Ambience(item) }, toolbar = track?.let { { ShareTrack(it) } }) {
     Column(
       Modifier.fillMaxWidth().fillMaxHeight().padding(horizontal = WSTokens.Space.lg).padding(bottom = WSTokens.Space.md),
       verticalArrangement = Arrangement.spacedBy(WSTokens.Space.lg),
@@ -190,22 +189,19 @@ fun NowPlaying(
             RoleText(item.title, WSTokens.Role.label, maxLines = 1)
             RoleText(item.subtitle, WSTokens.Role.subhead, tone = WSTokens.Color.ink2, maxLines = 1)
           }
-          favorites?.let { Heart(it, track.id) }
         }
-        // The foot fades into the sheet, as the iOS app's does.
-        Column(
-          Modifier.weight(1f)
-            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-            .drawWithContent {
-              drawContent()
-              drawRect(Brush.verticalGradient(0.9f to Color.Black, 1f to Color.Transparent), blendMode = BlendMode.DstIn)
+        // Another track's words, or the queue, begin at their head, wherever the last were left.
+        key(panel, if (panel == TrackPanel.Lyrics) track.id else null) {
+          Column(
+            Modifier.weight(1f)
+              .then(if (panel == TrackPanel.Lyrics) Modifier.softEnds() else Modifier.softEnds(LIST_HEAD))
+              .verticalScroll(rememberScrollState()),
+          ) {
+            when (panel) {
+              TrackPanel.Lyrics -> RoleText(track.lyrics.trim(), WSTokens.Role.title, Modifier.padding(vertical = WSTokens.Space.xl))
+              TrackPanel.Queue -> Upcoming(now, player)
+              null -> Unit
             }
-            .verticalScroll(rememberScrollState()),
-        ) {
-          when (panel) {
-            TrackPanel.Lyrics -> RoleText(track.lyrics.trim(), WSTokens.Role.title, Modifier.padding(vertical = WSTokens.Space.md))
-            TrackPanel.Queue -> Upcoming(now, player)
-            null -> Unit
           }
         }
       } else {
@@ -214,12 +210,9 @@ fun NowPlaying(
           Artwork(item, WSTokens.Figure.hero, Modifier.align(Alignment.CenterHorizontally).scale(rest))
           Spacer(Modifier.weight(1f))
         }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-          Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(WSTokens.Space.xs / 2)) {
-            RoleText(item.title, WSTokens.Role.heading, weight = FontWeight.SemiBold, maxLines = 1)
-            RoleText(sura, WSTokens.Role.body, tone = WSTokens.Color.ink2, maxLines = 1)
-          }
-          if (track != null) favorites?.let { Heart(it, track.id) }
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(WSTokens.Space.xs / 2)) {
+          RoleText(item.title, WSTokens.Role.heading, weight = FontWeight.SemiBold, maxLines = 2)
+          RoleText(sura, WSTokens.Role.body, tone = WSTokens.Color.ink2, maxLines = 1)
         }
       }
       Scrubber(elapsed, clock.second, player::seek)
@@ -247,9 +240,10 @@ fun NowPlaying(
       }
       if (track != null) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
-          FootGlyph(R.drawable.quote_glyph, stringResource(R.string.lyrics), on = panel == TrackPanel.Lyrics, enabled = track.hasLyrics) {
+          FootGlyph(R.drawable.quote_glyph, stringResource(R.string.lyrics), on = panel == TrackPanel.Lyrics, enabled = track.hasLyrics, available = track.hasLyrics) {
             panel = if (panel == TrackPanel.Lyrics) null else TrackPanel.Lyrics
           }
+          favorites?.let { Heart(it, track.id) }
           FootGlyph(R.drawable.list_glyph, stringResource(R.string.playing_next), on = panel == TrackPanel.Queue) {
             panel = if (panel == TrackPanel.Queue) null else TrackPanel.Queue
           }
@@ -271,7 +265,21 @@ private fun Modifier.widened(by: Dp): Modifier =
 /** What takes the artwork's place for a track: its lyrics, or what plays next. */
 private enum class TrackPanel { Lyrics, Queue }
 
-/** The heart beside a track's title: a favorite, or not yet. */
+/** Hands on the track's address on the site, from the sheet's top trailing corner. */
+@Composable
+private fun ShareTrack(track: Track) {
+  val context = LocalContext.current
+  val subject = stringResource(R.string.track_by, track.title, track.credit)
+  Box(
+    Modifier.size(WSTokens.Space.hit).clip(CircleShape).background(WSTokens.Color.fill.color)
+      .clickable(role = Role.Button) { context.shareLink(track.siteUrl(AppConfig.siteUrl), subject) },
+    contentAlignment = Alignment.Center,
+  ) {
+    Icon(painterResource(R.drawable.share), contentDescription = stringResource(R.string.share), Modifier.size(WSTokens.Icon.md), tint = WSTokens.Color.ink1.color)
+  }
+}
+
+/** The heart at the foot, beside the lyrics: a favorite, or not yet. */
 @Composable
 private fun Heart(favorites: Favorites, track: String) {
   val kept by favorites.list.collectAsStateWithLifecycle()
@@ -299,7 +307,7 @@ private fun Heart(favorites: Favorites, track: String) {
 @Composable
 private fun Upcoming(now: PlayState, player: Player) {
   val next = now.upcoming
-  Column(Modifier.padding(vertical = WSTokens.Space.sm), verticalArrangement = Arrangement.spacedBy(WSTokens.Space.md)) {
+  Column(Modifier.padding(vertical = WSTokens.Space.md), verticalArrangement = Arrangement.spacedBy(WSTokens.Space.md)) {
     Row(horizontalArrangement = Arrangement.spacedBy(WSTokens.Space.sm), verticalAlignment = Alignment.CenterVertically) {
       RoleText(stringResource(R.string.playing_next), WSTokens.Role.label, Modifier.weight(1f), maxLines = 1)
       Chip(stringResource(if (now.shuffle) R.string.shuffle_on else R.string.shuffle_off), now.shuffle, { player.setShuffle(!now.shuffle) }, glyph = R.drawable.shuffle_glyph, named = false)
@@ -440,9 +448,19 @@ private fun ReciterButton(chosen: String, choose: (org.wikisubmission.android.fe
   }
 }
 
-/** A quiet control at the foot: its glyph in the second ink, or on the first ink while on. */
+/**
+ * A quiet control at the foot: its glyph in the second ink, or on the first ink while on. What only
+ * some have (a track's lyrics) is in the system's orange where it is `available`, until opened.
+ */
 @Composable
-private fun FootGlyph(glyph: Int, label: String, on: Boolean, enabled: Boolean = true, onClick: () -> Unit) {
+private fun FootGlyph(glyph: Int, label: String, on: Boolean, enabled: Boolean = true, available: Boolean = false, onClick: () -> Unit) {
+  val ink =
+    when {
+      on -> WSTokens.Color.page
+      !enabled -> WSTokens.Color.ink3
+      available -> WSTokens.Color.warning
+      else -> WSTokens.Color.ink2
+    }
   val shape = RoundedCornerShape(WSTokens.Radius.control)
   Box(
     Modifier.size(WSTokens.Space.hit)
@@ -452,7 +470,7 @@ private fun FootGlyph(glyph: Int, label: String, on: Boolean, enabled: Boolean =
       .clickable(enabled = enabled, onClickLabel = label, role = Role.Button, onClick = onClick),
     contentAlignment = Alignment.Center,
   ) {
-    Icon(painterResource(glyph), contentDescription = label, Modifier.size(WSTokens.Icon.md), tint = (if (on) WSTokens.Color.page else if (enabled) WSTokens.Color.ink2 else WSTokens.Color.ink3).color)
+    Icon(painterResource(glyph), contentDescription = label, Modifier.size(WSTokens.Icon.md), tint = ink.color)
   }
 }
 

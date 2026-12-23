@@ -57,7 +57,9 @@ sign in.
 Every surface that plays draws with the same primitives (`Artwork`, `TrackRow`, `MediaTile`,
 `PlayButton`, `PlayerToggle`, `VolumeSlider`, `RepeatButton`, `Scrubber` and the glyphs), which
 `docs/Rules/primitives.md` describes. Here: a track's artwork is its cover, else its first
-artist's picture, else a note on a tile tone its id picks. A track released in the last seven
+artist's picture, else a note on a tile tone its id picks. That tile is only for a track with no
+picture, or one whose picture failed: while a picture loads there is the plain fill alone, and a
+featured card's shade and words come in with it. A track released in the last seven
 days carries a NEW pill (`isNew` in `lib/music/index.ts`). In a track list a "..." menu stands
 beside the length (`apps/web/components/music/track-menu.tsx`, `TrackMenu` in the apps): Play Next, the
 heart, its artists' pages, Download and Share, each led by its glyph. Download saves the recording under
@@ -70,13 +72,17 @@ The mini player (`DockMiniPlayer`) is one capsule of the dock's floating glass a
 artwork, title and artists, then the track before (on a desk), play or pause and the track
 after, a hairline along its foot filling as the track goes, and an x that stops the music. A
 press on it opens the full player, the one sheet at its full height with no scroll on any
-screen: the artwork (`MediaStage`), the title and the artists (each to theirs) beside the heart
-and Share, the scrubber, then shuffle, before, play or pause, after and repeat, the volume (not
-shown on iOS, which leaves it to the phone's buttons), and at the foot the lyrics and Playing
-next, each shown in the artwork's place while on. A track with lyrics shows them from the start;
-turned off by hand they stay off for every track until turned on again (`ws.music.lyrics` in the
-browser, `ws.music.lyricsOff` on the phone). A press on a track in Playing next plays from
-there.
+screen: Share and an x in its bar, the x putting the sheet away while the music plays on; the
+artwork (`MediaStage`); the title the width of the sheet, over the artists (each to theirs); the
+scrubber, then shuffle, before, play or pause, after and repeat, the volume (not shown on iOS,
+which leaves it to the phone's buttons); and at the foot the lyrics, the heart and Playing next. In
+the apps the grabber lowers the sheet, as each system has it, with no x; Share stands at the
+head, in the menu on iOS, and shuffle and repeat stand over the queue. The player always opens on the
+artwork. The lyrics glyph is the system's orange (`warning`) where a track has them, the filled
+glass of a choice made while they show, and dim where it has none. Lyrics and the queue show in the
+artwork's place with their ends faded and no scroll bar (`MediaScroll`, `softEnds` in the apps), and
+lyrics opened stay from track to track while the sheet stands. A press on a track in Playing next
+plays from there.
 
 A track plays from the list it was chosen in. A list's Play stands only while none of its tracks
 is in the player (`PlayActions`); once one is, the list keeps Shuffle alone. Shuffle plays the
@@ -97,7 +103,10 @@ other. The app's two players are `engine` and `spare` in `Player.swift`, which c
 every fade.
 
 The system's controls (lock screen, headset, media keys) pause, step and move the place, with
-the artwork. The queue, the place and the settings are kept in the browser, so a return finds
+the title, who it is by, the artwork and the length. On the site the music and the recitation share
+the page's one system player through `apps/web/lib/system-player.ts`: whichever last played speaks, and the
+other clearing itself never empties it. A private tab in Safari shows no title or artwork whatever a
+page says. The queue, the place and the settings are kept in the browser, so a return finds
 the track paused where it was left; stop clears them. The app keeps them on the phone the same
 way (`KeptPlace`), a list of songs or a Library recording, never playing on its own at launch; a
 recitation is not kept. Either keeps them only an hour past the listener's last play, pause or
@@ -429,7 +438,7 @@ The studio is the site's dashboard alone; the apps have no dashboard.
   until it is unpublished, favorites kept and read by their owner alone, and that a guest reads
   the published tracks and their credits alone.
 - In the browser's localStorage: `ws.music.place` and `ws.music.volume`, the player's queue,
-  place and settings; `ws.music.lyrics`, `off` once the listener turns lyrics off;
+  place and settings;
   `ws.music.favorites`, a guest's favorites until sign-in.
 
 ## What it touches
@@ -440,6 +449,13 @@ site's search dock; the site map, whose Music link it makes live; the sitemaps a
 
 ## Decisions
 
+- 2026-12-23: At the owner's request, music opens on its artwork, and orange says a track has lyrics. They had
+  opened by themselves unless turned off once, a choice kept for every track. Orange over yellow, which has no
+  token and fades on a light page. A recording's transcript and a recitation's verses still open by themselves.
+- 2026-12-23: At the owner's request, a title takes the sheet's width, the heart joins the foot, and the player
+  has one x, which leaves the music on. A chevron had stood beside an x that stopped it. The mini player's x stops it.
+- 2026-12-23: The lock screen lost the track's title when the Quran opened, since the recitation, with nothing to
+  play, cleared what the music had said. The last to play now holds it.
 - 2026-12-23: The owner asked whether a shared track could be played where its link is posted, and that
   nothing be made ahead for it. The first version was a file made by a script for each track and named in
   `music_tracks.preview_path`, which the site no longer reads; the column, its trigger and the bucket's

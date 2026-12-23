@@ -38,8 +38,6 @@ enum Preferences {
     static let bookmarksPending = "ws.bookmarks.pending"
     /// Favorite changes waiting for the account, as JSON (`Favorites.pending`).
     static let favoritesPending = "ws.favorites.pending"
-    /// Whether the listener turned a track's lyrics off in Now Playing, until they turn them on.
-    static let lyricsOff = "ws.music.lyricsOff"
     /// When the offline packs were last checked in full (`Packs`).
     static let packsChecked = "ws.packs.checked"
     /// When a city that follows the phone was last looked at (`PlaceFollower`).

@@ -356,16 +356,16 @@ The words are SwiftUI's wherever SwiftUI has one.
   monogram, the first letter of their name in bold white on a tile tone the name picks, with the tile's sheen, so
   the same person is always the same color. At 24, 32, or 44. `fill` takes the width of
   what holds it, in a PickTile. The name always sits beside it, so
-  the circle carries no text of its own, and the monogram is a layer rather than a fallback in
-  script. It earns its place only where a face identifies someone faster than a name does.
+  the circle carries no text of its own. While a picture loads the circle is the plain fill; the
+  monogram is for no picture, or one that failed. It earns its place only where a face identifies someone faster than a name does.
 
 ## Played
 
 What plays a catalog (music) is drawn from one set, as Apple Music draws it
 (`packages/ui/src/media.tsx`, `docs/Features/music.md`):
 
-- **Artwork** is square (`aspect-artwork`): the picture over a stand-in, a note on a tile tone the
-  seed picks, inside a hairline rim in the `card-edge` ink so it keeps its edge on the page in both
+- **Artwork** is square (`aspect-artwork`): the picture, or where there is none or it failed a
+  stand-in, a note on a tile tone the seed picks; the plain fill alone while the picture loads; inside a hairline rim in the `card-edge` ink so it keeps its edge on the page in both
   appearances, as the app's `artworkEdge` draws it (2026-12-10). `small` 32 in a mini player,
   `regular` 44 in a row, `fill` on a tile and a player.
   `making` is a cover not made yet: its plain tone and a light that breathes at its middle, with no
@@ -385,8 +385,12 @@ What plays a catalog (music) is drawn from one set, as Apple Music draws it
   whose accent is another act; or `quiet` for one of several recordings not chosen.
   **PlayerToggle** is a setting on or off (shuffle, repeat, lyrics, the queue), `pressed` while
   on, as `aria-pressed` says it: the prominent glass of a choice made, so on and off differ by
-  more than a color;
+  more than a color; `available` draws it in the system's orange while off, for what only some
+  have (a track's lyrics);
   **RepeatButton** is off, the list, or the one track.
+- **MediaScroll** is what scrolls in a player's stage, in the artwork's place: lyrics, a transcript, a
+  recitation's verses, `list` for the queue. Its head and foot fade, with no scroll bar, and the keyboard
+  scrolls it.
 - **Slider** is a value along a track, as the scrubber's: the share in the first ink on the fill,
   a range input over it in hundredths for the press, the drag and the arrow keys, its ends the
   caller's (2026-11-12, for a photo's zoom, from VolumeSlider's track).
@@ -606,7 +610,7 @@ be found on a desk (the owner, 2026-12-22).
 - **ArabicInline** is Arabic quoted inside a line of another script: the Arabic face at a touch
   above the surrounding size, its own direction. Arabic that stands alone takes the `arabic` role.
 - **SheetButton** is a round glyph on the fill in a sheet's toolbar, before its dismiss and drawn
-  as it is, for what acts on the whole sheet (`actions`): stopping the music.
+  as it is, for what acts on the whole sheet (`actions`): sharing the track that plays.
 - **Sheet** is the one modal shape, presented as the system presents a sheet: it rises from
   the bottom edge and rests on it, its top corners 24 round and its bottom flush, the home
   indicator's room kept beneath, the whole width on a phone and centered 520 wide above the

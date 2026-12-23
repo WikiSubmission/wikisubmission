@@ -1,5 +1,8 @@
 package org.wikisubmission.android.features.player
 
+import org.wikisubmission.android.design.Covers
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.Color
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.mutableDoubleStateOf
@@ -134,16 +137,20 @@ private fun LocalReaderSettingsReciter(): String =
   org.wikisubmission.android.features.quran.LocalReaderSettings.current.choices.collectAsStateWithLifecycle().value.reciter
 
 /**
- * What plays drawn small or large: a verse its sura's cover, cropped to a rounded square; a sura
- * without one its tone with a waveform, as the iOS app draws what has no artwork.
+ * What plays drawn small or large: a verse its sura's cover, cropped to a rounded square, on the
+ * plain fill until it has loaded; a sura without one its tone with a waveform, as the iOS app draws
+ * what has no artwork.
  */
 @Composable
 fun Artwork(item: PlayItem, size: Dp, modifier: Modifier = Modifier) {
   val chapter = item.verse?.chapter
   val shape = RoundedCornerShape(if (size > WSTokens.Space.hitLg) WSTokens.Radius.card else WSTokens.Radius.control)
   val image = chapter?.let { rememberCover("sura-$it", ARTWORK_PIXELS) }
+  val assets = LocalContext.current.assets
+  val covered = remember(chapter) { chapter != null && Covers.has(assets, "sura-$chapter") }
+  val ground = if (chapter == null) Color.Transparent else (if (covered) WSTokens.Color.fill else ChapterTone.tone(chapter)).color
   Box(
-    modifier.size(size).clip(shape).background((chapter?.let(ChapterTone::tone) ?: WSTokens.Color.fill).color),
+    modifier.size(size).clip(shape).background(ground),
     contentAlignment = Alignment.Center,
   ) {
     if (image != null) {
@@ -151,7 +158,7 @@ fun Artwork(item: PlayItem, size: Dp, modifier: Modifier = Modifier) {
     } else if (chapter == null) {
       // A track: its artwork, else its tone and a note, as Music's rows show it.
       org.wikisubmission.android.features.music.MediaArt(item.artwork, item.id, Modifier.fillMaxSize(), note = size * 0.4f, moving = size > WSTokens.Space.hitLg)
-    } else {
+    } else if (!covered) {
       Icon(painterResource(R.drawable.waveform_glyph), contentDescription = null, Modifier.size(size / 2), tint = WSTokens.Color.accentInk.color)
     }
   }

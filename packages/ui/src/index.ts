@@ -143,6 +143,7 @@ export { LiquidGlass } from "./liquid-glass.tsx";
 export { MarkdownText } from "./markdown-text.tsx";
 export {
   Artwork,
+  MediaScroll,
   MediaStage,
   MediaTile,
   PlayButton,

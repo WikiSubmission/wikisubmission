@@ -1,6 +1,5 @@
 "use client";
 
-import { GlyphButton, ShareGlyph, useToast } from "@ws/ui";
 import { trackLink } from "../../lib/music";
 
 /**
@@ -24,40 +23,7 @@ export async function shareLink(url: string, title: string): Promise<string | nu
   }
 }
 
-/** Shares a track by its link, as `shareLink` does. */
+/** Shares a track by its link, as `shareLink` does: its address, which opens Music on it in the player. */
 export function shareTrack(slug: string, title: string, by: string): Promise<string | null> {
   return shareLink(trackLink(window.location.origin, slug), `${title} by ${by}`);
-}
-
-/**
- * Shares a track: the system's share sheet where there is one (a phone, Safari), else the link
- * copied. The link is the track's address, which opens Music on it in the player. Said
- * in a toast: the caller's (the full player's, inside its sheet) or its own.
- */
-export function ShareTrack({
-  slug,
-  title,
-  by,
-  say,
-}: {
-  slug: string;
-  title: string;
-  /** Who it is by, as one line. */
-  by: string;
-  say?: (words: string) => void;
-}) {
-  const { toast, show } = useToast();
-  const tell = say ?? show;
-  const share = async () => {
-    const said = await shareTrack(slug, title, by);
-    if (said) tell(said);
-  };
-  return (
-    <>
-      <GlyphButton aria-label={`Share ${title}`} title="Share" onClick={() => void share()}>
-        <ShareGlyph />
-      </GlyphButton>
-      {say ? null : toast}
-    </>
-  );
 }

@@ -1,24 +1,9 @@
 "use client";
 
 import { cn } from "./cn.ts";
+import { markFailed, markIn, settleMounted } from "./laid-picture.tsx";
 import { BAND, bandShade, meanLight } from "./picture-light.ts";
 
-/**
- * A tile's backdrop picture (`Geometry`'s `backdrop`), marked once it has loaded, so the tile stays
- * the plain system fill until then and its tone and words fade in with the picture, as a poster
- * waits on its painting (`.geometry-waiting` in styles.css). A picture that fails is marked failed
- * as well as settled: its words show, on the plain fill in the page's inks, with no tone and no
- * shade, as the app sets a card whose picture did not come. One the browser had before the page
- * woke is marked as it mounts. Safari calls a lazy picture it has not fetched yet complete, so
- * complete alone is not loaded: a picture with no pixels is decoded first, which waits for it.
- */
-const mark = (img: HTMLImageElement) => {
-  img.dataset.loaded = "";
-};
-const fail = (img: HTMLImageElement) => {
-  img.dataset.failed = "";
-  mark(img);
-};
 /** Each picture's head and foot light, by address, so a tile drawn again does not measure again. */
 const measured = new Map<string, readonly [head: number, foot: number]>();
 
@@ -79,11 +64,18 @@ function shade(img: HTMLImageElement) {
  * can fail its first decode, which settles the tile as failed, and then arrive.
  */
 const shown = (img: HTMLImageElement) => {
-  delete img.dataset.failed;
-  mark(img);
+  markIn(img);
   shade(img);
 };
 
+/**
+ * A tile's backdrop picture (`Geometry`'s `backdrop`), marked once it has loaded, so the tile stays
+ * the plain system fill until then and its tone and words fade in with the picture, as a poster
+ * waits on its painting (`.geometry-waiting` in styles.css). A picture that fails is marked failed
+ * as well as settled: its words show, on the plain fill in the page's inks, with no tone and no
+ * shade, as the app sets a card whose picture did not come. One the browser had before the page
+ * woke is marked as it mounts (`settleMounted`).
+ */
 export function BackdropImage({ src, letterboxed }: { src: string; letterboxed: boolean }) {
   return (
     <img
@@ -91,17 +83,9 @@ export function BackdropImage({ src, letterboxed }: { src: string; letterboxed: 
       alt=""
       loading="lazy"
       decoding="async"
-      ref={(img) => {
-        if (!img?.complete || "loaded" in img.dataset) return;
-        if (img.naturalWidth > 0) shown(img);
-        else
-          img.decode().then(
-            () => shown(img),
-            () => fail(img),
-          );
-      }}
+      ref={(img) => settleMounted(img, shown, markFailed)}
       onLoad={(e) => shown(e.currentTarget)}
-      onError={(e) => fail(e.currentTarget)}
+      onError={(e) => markFailed(e.currentTarget)}
       className={cn("geometry-image", letterboxed && "geometry-image-letterboxed")}
     />
   );
@@ -120,12 +104,9 @@ export function HeaderPicture({ src }: { src: string }) {
       loading="eager"
       decoding="async"
       ref={(img) => {
-        if (img?.complete && img.naturalWidth > 0) mark(img);
+        if (img?.complete && img.naturalWidth > 0) markIn(img);
       }}
-      onLoad={(e) => {
-        delete e.currentTarget.dataset.failed;
-        mark(e.currentTarget);
-      }}
+      onLoad={(e) => markIn(e.currentTarget)}
       onError={(e) => {
         e.currentTarget.dataset.failed = "";
       }}

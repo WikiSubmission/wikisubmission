@@ -2,6 +2,7 @@ import type { CSSProperties } from "react";
 import { cn } from "./cn.ts";
 import { initial } from "./format.ts";
 import { geometryFor } from "./geometry-seed.ts";
+import { LaidPicture } from "./laid-picture.tsx";
 
 const SIZE = {
   /** 24, beside a bar glyph or in a table row. */
@@ -21,7 +22,7 @@ export interface AvatarProps {
   name: string;
   /**
    * The person's picture: the one they chose, else the provider's. Absent or broken falls back to
-   * the letter beneath it.
+   * the letter.
    */
   src?: string | null;
   size?: keyof typeof SIZE;
@@ -29,11 +30,12 @@ export interface AvatarProps {
 }
 
 /**
- * The person, as a circle: their picture over a monogram, the way Contacts draws one.
+ * The person, as a circle: their picture, else a monogram, the way Contacts draws one.
  * The monogram is the first letter of their name in bold white on a tile tone the name picks, with the tile's
  * sheen, so the same person is always the same color and two people side by side rarely match.
- * The name always sits beside it, so the circle carries no text for a screen reader. The
- * monogram is the layer beneath, so a picture that fails to load uncovers it without a round trip.
+ * The name always sits beside it, so the circle carries no text for a screen reader. While
+ * a picture loads the circle is the plain fill, as the apps draw it; the monogram shows only where
+ * there is none or it failed (`LaidPicture`).
  */
 export function Avatar({ name, src, size = "regular", className }: AvatarProps) {
   const { tone } = geometryFor(name);
@@ -49,11 +51,8 @@ export function Avatar({ name, src, size = "regular", className }: AvatarProps) 
     >
       <span className="tabular-nums">{initial(name)}</span>
       {src ? (
-        <img
+        <LaidPicture
           src={src}
-          alt=""
-          loading="lazy"
-          decoding="async"
           referrerPolicy="no-referrer"
           className="absolute inset-0 size-full object-cover"
         />

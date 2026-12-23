@@ -65,7 +65,8 @@ struct MusicHead: View {
 
 /// A featured track on its card, as the Quran tab's day card stands (`DailyCard`): its artwork
 /// fills the card, shaded toward its foot; a card without artwork is its tone over its pixels,
-/// unshaded, with a note at its top trailing corner. The title and who it is by, under a clear
+/// unshaded, with a note at its top trailing corner. While its artwork loads the card is the plain
+/// fill, with no shade and no words, which come in with the picture (`PictureFill`). The title and who it is by, under a clear
 /// capsule reading Playing while it plays; otherwise none, since every card here is featured.
 /// The card itself is the press, with no Play of its own: it plays the featured tracks on from
 /// it, the one already playing from its start again, as the site's card does; held, it offers the
@@ -74,11 +75,23 @@ struct FeaturedCard: View {
   let track: Track
   let list: [Track]
   @Environment(Player.self) private var player
+  /// The artwork shows; one the phone already holds does from the first, with no fade.
+  @State private var shown: Bool
+  @State private var failed = false
+
+  init(track: Track, list: [Track]) {
+    self.track = track
+    self.list = list
+    _shown = State(initialValue: track.artwork.flatMap(RemoteImages.held) != nil)
+  }
 
   private var live: Bool { player.current?.id == track.id }
+  /// It stands on its artwork, there or on its way; else on its tone.
+  private var pictured: Bool { track.artwork != nil && !failed }
 
   var body: some View {
     let playing = live && player.isPlaying
+    let waiting = pictured && !shown
     VStack(alignment: .leading, spacing: WSTokens.Space.sm) {
       if playing {
         Text("Playing")
@@ -100,12 +113,14 @@ struct FeaturedCard: View {
       }
     }
     .foregroundStyle(WSTokens.Color.accentInk)
+    .opacity(waiting ? 0 : 1)
     .padding(WSTokens.Space.md + WSTokens.Space.xs)
     .frame(maxWidth: .infinity, alignment: .bottomLeading)
     .frame(height: WSTokens.Figure.hero, alignment: .bottomLeading)
-    .background { art }
+    .background { art(waiting: waiting) }
+    .animation(.easeOut(duration: WSTokens.Motion.settle), value: waiting)
     .overlay(alignment: .topTrailing) {
-      if track.artwork == nil {
+      if !pictured {
         Image(systemName: "music.note")
           .role(WSTokens.Role.heading)
           .foregroundStyle(WSTokens.Color.accentInk)
@@ -126,20 +141,18 @@ struct FeaturedCard: View {
     .accessibilityHint("Plays")
   }
 
-  /// The artwork filling the card over its tone, shaded toward its foot for the words; where it
-  /// has none, the tone's pixels with no shade.
-  private var art: some View {
-    ChapterTile.tone(seed: track.id)
+  /// The artwork filling the card, shaded toward its foot for the words; where it has none, the
+  /// tone's pixels with no shade.
+  private func art(waiting: Bool) -> some View {
+    Color.clear
       .overlay {
-        if track.artwork == nil { TileField(tone: ChapterTile.tone(seed: track.id), seed: track.id) }
-      }
-      .overlay {
-        RemoteImage(url: track.artwork, transaction: Transaction(animation: .easeOut(duration: WSTokens.Motion.settle))) { phase in
-          if let image = phase.image { image.resizable().scaledToFill().transition(.opacity) }
+        PictureFill(url: track.artwork, tone: ChapterTile.tone(seed: track.id), seed: track.id) { picture in
+          shown = picture
+          failed = !picture
         }
       }
       .overlay {
-        if track.artwork != nil { DailyArt.foot }
+        if pictured { DailyArt.foot.opacity(waiting ? 0 : 1) }
       }
       .clipped()
       .accessibilityHidden(true)

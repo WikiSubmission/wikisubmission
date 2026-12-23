@@ -279,6 +279,10 @@ in its own room.
   else over the one item. While a verse plays, a reciter menu stands before play or pause and
   changes the voice from the verse playing (`quran-data.md`). A call or another app's audio
   pauses it and it resumes when the system says to; headphones taken out pause it.
+- Now Playing opens a track on its artwork, the lyrics glyph orange where it has them (`music.md`, The
+  player). The heart stands in the foot; the menu, with Share, beside the grabber, which lowers the sheet
+  as the system's players do, so it has no x. A picture still loading is the plain fill
+  (`PictureFill`).
 - Audio comes from the public `quran-audio` bucket (`<reciter>/<chapter>-<verse>.mp3`) and the
   public `music` bucket.
 - Shuffle and repeat follow the site's rules. A song fades into the next on a second `AVPlayer`;

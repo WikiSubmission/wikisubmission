@@ -33,6 +33,34 @@
   align-self: stretch;
   min-height: 0;
 }
+/*
+ * Until its picture has loaded the card is the plain fill: no shade and no words, which fade in
+ * with the picture, as a poster's do (`.cover` in the primitives' styles). A track with no artwork
+ * stands on its tone, its words on it from the start.
+ */
+.day-cover:has(> .day-cover-picture img) {
+  background-color: var(--color-fill);
+}
+.day-cover-picture > .artwork:has(> .laid-picture:not([data-failed])) {
+  background-color: transparent;
+}
+.day-cover > :not(.day-cover-picture),
+.day-cover-picture::before,
+.day-cover-picture::after {
+  transition: opacity var(--duration-settle) var(--ease-settle);
+}
+.day-cover:has(> .day-cover-picture img:not([data-loaded])) > :not(.day-cover-picture),
+.day-cover-picture:has(img:not([data-loaded]))::before,
+.day-cover-picture:has(img:not([data-loaded]))::after {
+  opacity: 0;
+}
+@media (scripting: none) {
+  .day-cover:has(> .day-cover-picture img:not([data-loaded])) > :not(.day-cover-picture),
+  .day-cover-picture:has(img:not([data-loaded]))::before,
+  .day-cover-picture:has(img:not([data-loaded]))::after {
+    opacity: 1;
+  }
+}
 .day-cover-picture {
   position: absolute;
   inset: 0;

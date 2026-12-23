@@ -301,6 +301,8 @@ A sheet keeps its own background and margins.
 - Never restyle system navigation chrome. Put the voice in the content.
 - A modal is told apart by light, not by gray. Its heading sits at the head of its content.
 - No drag indicator. One dismissal grammar: chevron lowers, x closes a flow, Cancel and Save for an editor.
+  Never a chevron and an x on one sheet. A player's sheet has the x, which puts it away and leaves what
+  plays playing; the mini player's own x ends it.
 
 ## 6. Product laws
 
@@ -344,7 +346,9 @@ Each of these was corrected more than once; check a screen against them before i
   loose line spacing.
 - Content arrives whole, with the house fade, once it has loaded: no pieces popping in, no
   layout shift, no loader inside a loader, no raw id or loud placeholder shown first. A tap is
-  answered at once. A picture's placeholder is the plain secondary fill.
+  answered at once. A picture's placeholder is the plain secondary fill, with no tone, glyph,
+  shade or words on it; a drawn stand-in is only for a thing with no picture, or whose picture
+  failed.
 - A sheet or a card never changes state or size just before it dismisses, or when a control
   inside it is tapped.
 - An error or the result of an action is a toast, never a line of red text or a word such as
@@ -500,6 +504,10 @@ same change.
   server is sent with them; elsewhere the verse is read before its card is shown.
 - Controls for the whole page stand with the header. They do not get a strip of their own under
   it.
+
+- Text that scrolls inside a sheet fades at both ends and shows no bar. A line is never cut hard.
+- A title has the width of its sheet. What acts on the whole sheet stands in its bar, not beside
+  the title.
 
 **Before reporting**
 

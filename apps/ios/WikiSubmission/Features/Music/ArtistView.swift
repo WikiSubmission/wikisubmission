@@ -7,6 +7,8 @@ import WSTokens
 struct ArtistView: View {
   let slug: String
   private let music = Music.shared
+  /// Their picture shows, or the pixels that stand in for it, so the name over it may.
+  @State private var settled = false
 
   var body: some View {
     LoadState(state: music.tracks, retry: { await music.load(again: true) }) { _ in
@@ -56,26 +58,23 @@ struct ArtistView: View {
     VStack(alignment: .leading, spacing: WSTokens.Space.md) {
       Color.clear
         .pictureFrame()
-        .background {
-          // With no picture, the drifting pixels every cover without one takes.
-          if artist.picture == nil {
-            TileField(tone: ChapterTile.tone(seed: artist.id), seed: artist.id)
-          } else {
-            ChapterTile.tone(seed: artist.id)
-          }
-        }
         .overlay {
-          RemoteImage(url: artist.picture, transaction: Transaction(animation: .easeOut(duration: WSTokens.Motion.settle))) { phase in
-            if let image = phase.image { image.resizable().scaledToFill().transition(.opacity) }
-          }
+          // With no picture, the drifting pixels every cover without one takes.
+          PictureFill(url: artist.picture, tone: ChapterTile.tone(seed: artist.id), seed: artist.id) { _ in settled = true }
         }
-        .overlay { LinearGradient(colors: [.clear, WSTokens.Color.scrim], startPoint: .center, endPoint: .bottom) }
+        // The shade and the name come in with the picture, never over the plain fill.
+        .overlay {
+          LinearGradient(colors: [.clear, WSTokens.Color.scrim], startPoint: .center, endPoint: .bottom)
+            .opacity(settled ? 1 : 0)
+        }
         .overlay(alignment: .bottomLeading) {
           Text(artist.name)
             .role(WSTokens.Role.title)
             .foregroundStyle(WSTokens.Color.accentInk)
             .padding(WSTokens.Space.md)
+            .opacity(settled ? 1 : 0)
         }
+        .animation(.easeOut(duration: WSTokens.Motion.settle), value: settled)
         .clipShape(RoundedRectangle(cornerRadius: WSTokens.Radius.card, style: .continuous))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(artist.name)

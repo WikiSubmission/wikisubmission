@@ -4,7 +4,6 @@ import {
   Artwork,
   BackwardGlyph,
   BookGlyph,
-  CloseGlyph,
   clock,
   cn,
   ForwardGlyph,
@@ -14,6 +13,7 @@ import {
   HStack,
   List,
   LyricsGlyph,
+  MediaScroll,
   MediaStage,
   NavLink,
   PlayButton,
@@ -35,25 +35,11 @@ import { Fragment, memo, useEffect, useRef, useState } from "react";
 import { browserAuth } from "../../lib/auth/client";
 import { currentCue, type TranscriptCue, transcriptCues } from "../../lib/library/transcript";
 import { artistHref, creditLine, SKIP_BACK, SKIP_FORWARD } from "../../lib/music";
-import { localStore } from "../../lib/storage";
 import { Favorite } from "./favorite";
 import { useMusic, usePlayhead, VideoStage } from "./music";
-import { ShareTrack, shareLink } from "./share-track";
+import { shareLink, shareTrack } from "./share-track";
 
 type View = "artwork" | "lyrics" | "queue";
-
-/** Kept in this browser once the listener turns a track's lyrics off, until they turn them on. */
-const KEPT_LYRICS = "ws.music.lyrics";
-
-function lyricsKeptOff(): boolean {
-  return localStore.read(KEPT_LYRICS, (raw) => raw === "off");
-}
-
-/** A private window keeps nothing; the choice holds for the visit. */
-function keepLyricsOff(off: boolean) {
-  if (off) localStore.write(KEPT_LYRICS, "off");
-  else localStore.remove(KEPT_LYRICS);
-}
 
 /** What a press on repeat turns it to, by what it was: off, then the list, then the one track. */
 const REPEAT_SAID = {
@@ -64,19 +50,19 @@ const REPEAT_SAID = {
 
 /**
  * The full player, as Apple Music's Now Playing: over the page in the one sheet at its full
- * height, lowered by its chevron or a pull, with no scroll. The track's artwork as large as the
- * room the controls leave (`MediaStage`); its title and
- * its artists (each the way to theirs) with Share (its link, which opens it playing) and the heart
- * that keeps it; the scrubber, the time gone
- * and the time left; shuffle, the track before, play or pause, the track after and repeat (a change
- * of shuffle or repeat said in a toast); the volume, where the browser lets a page set it; and at
- * the foot the lyrics and the queue, each shown in the artwork's place while on (a track with
- * lyrics shows them from the start, until the listener turns them off on any track), and the x that
- * stops the music, the mini player and the sheet with it. A Library recording, as the app's: its
- * credit, Share (its page's link) and no heart; fifteen-second skips in the transport, with no
- * shuffle or repeat; and at the foot its transcript, lit line by line in the artwork's place,
- * which it opens on, and the way to its page in the Library. A video shows its picture in the
- * artwork's place.
+ * height, with no scroll. Its bar holds Share (the track's link, which opens it playing) and the x,
+ * which puts the sheet away with the music playing on, as a pull does; the mini player's own x ends
+ * the music. The track's artwork as large as the room the controls leave (`MediaStage`); its title,
+ * the width of the sheet, and its artists (each the way to theirs); the scrubber, the time gone and
+ * the time left; shuffle, the track before, play or pause, the track after and repeat (a change of
+ * shuffle or repeat said in a toast); the volume, where the browser lets a page set it; and at the
+ * foot the lyrics, the heart that keeps the track, and the queue. A track opens on its artwork,
+ * its lyrics glyph orange where it has them; the lyrics and the queue take the artwork's place while
+ * on, the artwork small beside the title over them, and stay from track to track until the sheet is
+ * put away. A Library recording, as the app's: its credit, Share (its page's link) and no heart;
+ * fifteen-second skips in the transport, with no shuffle or repeat; and at the foot its transcript,
+ * lit line by line in the artwork's place, which it opens on, and the way to its page in the
+ * Library. A video shows its picture in the artwork's place.
  */
 export function NowPlaying() {
   const music = useMusic();
@@ -87,21 +73,27 @@ export function NowPlaying() {
   const open = Boolean(music?.expanded && track);
   const work = track?.work;
   const cues = useTranscript(work?.id);
-  // The listener turned lyrics off, on any track: they stay off until turned on again.
-  const [lyricsOff, setLyricsOff] = useState(lyricsKeptOff);
-  // A track with words rests on its lyrics unless they were turned off; one without rests on
-  // its artwork. A recording opens on its transcript, the way to follow it, once it has one.
+  // Each time the sheet comes up a track stands on its artwork, whatever was open when it was left.
+  const [stood, setStood] = useState(false);
+  if (open !== stood) {
+    setStood(open);
+    if (open && !work) setView("artwork");
+  }
+  // A recording opens on its transcript, the way to follow it, once it has one. Lyrics opened by
+  // hand stay from track to track; one without them, or one after a recording, shows its artwork.
   const opened = useRef<string | null>(null);
+  const recording = useRef(false);
   useEffect(() => {
     if (!track) return;
+    const after = recording.current;
+    recording.current = Boolean(work);
     if (work) {
       if (cues?.length && opened.current !== track.id) {
         opened.current = track.id;
         setView("lyrics");
       } else if (view === "queue" || (view === "lyrics" && !cues?.length)) setView("artwork");
-    } else if (view === "lyrics" && !track.lyrics) setView("artwork");
-    else if (view === "artwork" && track.lyrics && !lyricsOff) setView("lyrics");
-  }, [track, work, cues, view, lyricsOff]);
+    } else if (view === "lyrics" && (after || !track.lyrics)) setView("artwork");
+  }, [track, work, cues, view]);
   // What the player says (a favorite kept, a file that did not play) is said here too while the
   // sheet is open, each saying once.
   const said = music?.said;
@@ -114,34 +106,57 @@ export function NowPlaying() {
   if (!music || !track) return null;
   const close = () => music.expand(false);
   const toggleView = (v: View) => setView((was) => (was === v ? "artwork" : v));
-  // A track's lyrics turned off or on by hand is the listener's choice for every track.
-  const toggleLyrics = () => {
-    const off = view === "lyrics";
-    setLyricsOff(off);
-    keepLyricsOff(off);
-    setView(off ? "artwork" : "lyrics");
+  const share = async () => {
+    const said = work
+      ? // A recording is shared by its page in the Library.
+        await shareLink(`${window.location.origin}/library/work/${work.slug}`, track.title)
+      : await shareTrack(track.slug, track.title, creditLine(track.artists));
+    if (said) show(said);
   };
+  const by = (font: "lead" | "subhead") =>
+    work
+      ? work.credit
+      : track.artists.map((a, i) => (
+          <Fragment key={a.slug}>
+            {i ? (i === track.artists.length - 1 ? " & " : ", ") : null}
+            <NavLink href={artistHref(a.slug)} font={font} onClick={close}>
+              {a.name}
+            </NavLink>
+          </Fragment>
+        ));
   return (
     <Sheet
       open={open}
       onClose={close}
       title="Now Playing"
-      dismiss="lower"
       scroll="child"
       fill
-      // Ends the music: the mini player goes and the sheet closes; the chevron only lowers it.
       actions={
-        <SheetButton aria-label="Stop the music" onClick={music.stop}>
-          <CloseGlyph />
+        <SheetButton aria-label={`Share ${track.title}`} onClick={() => void share()}>
+          <ShareGlyph />
         </SheetButton>
       }
     >
       <VStack spacing="md" className="min-h-0 flex-1">
+        {view === "artwork" ? null : (
+          // The artwork small beside the title, as the stage goes to the words or the queue.
+          <HStack spacing="sm">
+            <Artwork src={track.artwork} seed={track.id} />
+            <VStack spacing="xs" className="min-w-0 flex-1">
+              <Text font="label" color="primary" className="truncate">
+                {track.title}
+              </Text>
+              <Text font="subhead" color="secondary" className="truncate">
+                {by("subhead")}
+              </Text>
+            </VStack>
+          </HStack>
+        )}
         <MediaStage>
           {view === "lyrics" && work ? (
             <TranscriptInPlace key={work.id} cues={cues ?? NO_CUES} onSeek={music.seek} />
           ) : view === "lyrics" ? (
-            <Lyrics id={track.id} />
+            <Lyrics key={track.id} id={track.id} />
           ) : view === "queue" ? (
             <Queue />
           ) : open && track.video ? (
@@ -152,54 +167,16 @@ export function NowPlaying() {
           )}
           {toast}
         </MediaStage>
-        <HStack spacing="sm">
-          <VStack spacing="xs" className="min-w-0 flex-1">
-            <Text font="title" className="truncate">
+        {view === "artwork" ? (
+          <VStack spacing="xs">
+            <Text font="title" className="line-clamp-2">
               {track.title}
             </Text>
             <Text font="lead" color="secondary" className="truncate">
-              {work
-                ? work.credit
-                : track.artists.map((a, i) => (
-                    <Fragment key={a.slug}>
-                      {i ? (i === track.artists.length - 1 ? " & " : ", ") : null}
-                      <NavLink href={artistHref(a.slug)} font="lead" onClick={close}>
-                        {a.name}
-                      </NavLink>
-                    </Fragment>
-                  ))}
+              {by("lead")}
             </Text>
           </VStack>
-          {/* The glyphs' own edges meet the column's, their round targets reaching past it, as
-              the scrubber and the times beneath do. */}
-          <HStack spacing="xs" className="-mr-xs">
-            {work ? (
-              // A recording is shared by its page in the Library, and is no one's favorite.
-              <GlyphButton
-                aria-label={`Share ${track.title}`}
-                title="Share"
-                onClick={() => {
-                  void shareLink(
-                    `${window.location.origin}/library/work/${work.slug}`,
-                    track.title,
-                  ).then((said) => said && show(said));
-                }}
-              >
-                <ShareGlyph />
-              </GlyphButton>
-            ) : (
-              <>
-                <ShareTrack
-                  slug={track.slug}
-                  title={track.title}
-                  by={creditLine(track.artists)}
-                  say={show}
-                />
-                <Favorite id={track.id} title={track.title} />
-              </>
-            )}
-          </HStack>
-        </HStack>
+        ) : null}
         <PlaceInTrack title={track.title} onSeek={music.seek} />
         <HStack spacing="sm" alignment="center" className="-mx-xs justify-between">
           {work ? null : (
@@ -252,6 +229,7 @@ export function NowPlaying() {
             <PlayerToggle
               label="Transcript"
               pressed={view === "lyrics"}
+              available={Boolean(cues?.length)}
               disabled={!cues?.length}
               onClick={() => toggleView("lyrics")}
             >
@@ -271,11 +249,13 @@ export function NowPlaying() {
             <PlayerToggle
               label="Lyrics"
               pressed={view === "lyrics"}
+              available={track.lyrics}
               disabled={!track.lyrics}
-              onClick={toggleLyrics}
+              onClick={() => toggleView("lyrics")}
             >
               <LyricsGlyph />
             </PlayerToggle>
+            <Favorite id={track.id} title={track.title} />
             <PlayerToggle
               label="Playing next"
               pressed={view === "queue"}
@@ -290,9 +270,9 @@ export function NowPlaying() {
   );
 }
 
-/** A track's words, read when first shown. */
+/** A track's words, read when first shown, and set as large as the app sets them. */
 function Lyrics({ id }: { id: string }) {
-  const [words, setWords] = useState<{ id: string; text: string } | null>(null);
+  const [words, setWords] = useState<string | null>(null);
   useEffect(() => {
     let live = true;
     void browserAuth()
@@ -301,18 +281,20 @@ function Lyrics({ id }: { id: string }) {
       .eq("id", id)
       .maybeSingle()
       .then(({ data }) => {
-        if (live) setWords({ id, text: data?.lyrics ?? "" });
+        if (live) setWords(data?.lyrics ?? "");
       });
     return () => {
       live = false;
     };
   }, [id]);
+  // Nothing stands until they are read, so they fade in whole.
+  if (words === null) return null;
   return (
-    <div className="size-full overflow-y-auto">
-      <Text font="lead" className="whitespace-pre-line">
-        {words?.id === id ? words.text : ""}
+    <MediaScroll label="Lyrics">
+      <Text font="title" dir="auto" className="whitespace-pre-line">
+        {words}
       </Text>
-    </div>
+    </MediaScroll>
   );
 }
 
@@ -333,14 +315,17 @@ function useTranscript(work: string | undefined): TranscriptCue[] | null {
   return work && read?.work === work ? read.cues : null;
 }
 
+/** Where a line's top keeps clear of the fades at the stage's head and foot (`.media-scroll`). */
+const HEAD = 0.08;
+const FOOT = 0.1;
 /** How long a hand on the transcript keeps it from following the recording. */
 const HELD_MS = 4000;
 
 /**
  * A recording's transcript, as the app shows it while it plays and as a song's lyrics stand: the
  * line being said in the first ink, the rest held back, the view following the line with its top
- * a third of the way down, or higher where a long line would run past the foot, never above the
- * view's top, so a line is read from its start. A press on a line plays from there. Moving the words by hand stops them following
+ * a third of the way down, or higher where a long line would run into the fade at the foot, never
+ * under the one at the head, so a line is read from its start. A press on a line plays from there. Moving the words by hand stops them following
  * for a few seconds, so a line further on can be found and pressed. Drawn again only as the line
  * changes.
  */
@@ -365,7 +350,9 @@ const Transcript = memo(function Transcript({
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const room = el.clientHeight;
     el.scrollTo({
-      top: line.offsetTop - Math.max(0, Math.min(room * 0.3, room - line.offsetHeight)),
+      top:
+        line.offsetTop -
+        Math.max(room * HEAD, Math.min(room * 0.3, room * (1 - FOOT) - line.offsetHeight)),
       behavior: still || !placed.current ? "auto" : "smooth",
     });
     placed.current = true;
@@ -383,7 +370,7 @@ const Transcript = memo(function Transcript({
     };
   }, []);
   return (
-    <div ref={box} className="relative size-full overflow-y-auto">
+    <MediaScroll ref={box} label="Transcript">
       <VStack spacing="md" alignment="leading">
         {cues.map((c, i) => (
           <button
@@ -395,15 +382,15 @@ const Transcript = memo(function Transcript({
               onSeek(c.start);
             }}
             title={`Plays from ${clock(c.start)}`}
-            className={cn("rounded-control text-start", focusRing)}
+            className={cn("-mx-xs rounded-control px-xs text-start", focusRing)}
           >
-            <Text as="span" font="lead" color={i === current ? "primary" : "tertiary"}>
+            <Text as="span" font="heading" color={i === current ? "primary" : "tertiary"}>
               {c.body}
             </Text>
           </button>
         ))}
       </VStack>
-    </div>
+    </MediaScroll>
   );
 });
 
@@ -427,32 +414,34 @@ function Queue() {
   if (!music) return null;
   const next = music.queue.slice(music.at + 1);
   return (
-    <VStack spacing="sm" className="size-full overflow-y-auto">
-      <Text as="h3" font="heading">
-        Playing next
-      </Text>
-      {next.length ? (
-        <List as="ol" aria-label="Playing next">
-          {next.map((s, i) => (
-            <li key={s.id}>
-              <TrackRow
-                artwork={<Artwork src={s.artwork} seed={s.id} />}
-                title={s.title}
-                subtitle={creditLine(s.artists)}
-                trailing={clock(s.duration)}
-                onPlay={() => music.jump(music.at + 1 + i)}
-              />
-            </li>
-          ))}
-        </List>
-      ) : (
-        <Text color="secondary">
-          {music.repeat === "all"
-            ? "The list starts again after this track."
-            : "Nothing after this track."}
+    <MediaScroll label="Playing next" list>
+      <VStack spacing="sm">
+        <Text as="h3" font="heading">
+          Playing next
         </Text>
-      )}
-    </VStack>
+        {next.length ? (
+          <List as="ol" aria-label="Playing next">
+            {next.map((s, i) => (
+              <li key={s.id}>
+                <TrackRow
+                  artwork={<Artwork src={s.artwork} seed={s.id} />}
+                  title={s.title}
+                  subtitle={creditLine(s.artists)}
+                  trailing={clock(s.duration)}
+                  onPlay={() => music.jump(music.at + 1 + i)}
+                />
+              </li>
+            ))}
+          </List>
+        ) : (
+          <Text color="secondary">
+            {music.repeat === "all"
+              ? "The list starts again after this track."
+              : "Nothing after this track."}
+          </Text>
+        )}
+      </VStack>
+    </MediaScroll>
   );
 }
 

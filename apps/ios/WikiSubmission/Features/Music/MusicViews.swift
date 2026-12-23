@@ -1,8 +1,44 @@
 import SwiftUI
 import WSTokens
 
+/// The picture of a track, an artist or a verse, filling whatever holds it, which cuts it to its
+/// shape: the plain fill while it loads and nothing else, no tone, note or shade, and the picture
+/// fading in over it. The tone with its pixels (`TileField`), and a note where there is one, stand
+/// only where there is no picture or it failed.
+struct PictureFill: View {
+  let url: URL?
+  let tone: Color
+  let seed: String
+  /// The note's font over the stand-in; none where the stand-in is behind words.
+  var note: Font?
+  var moving = true
+  /// Told as the picture shows (`true`) or its stand-in does (`false`), for words that wait on it.
+  var settled: (Bool) -> Void = { _ in }
+
+  var body: some View {
+    RemoteImage(url: url, transaction: Transaction(animation: .easeOut(duration: WSTokens.Motion.settle))) { phase in
+      ZStack {
+        WSTokens.Color.fill
+        if let image = phase.image {
+          image.resizable().scaledToFill()
+            .transition(.opacity)
+            .onAppear { settled(true) }
+        } else if url == nil || phase.error != nil {
+          TileField(tone: tone, seed: seed, moving: moving)
+            .overlay {
+              if let note {
+                Image(systemName: "music.note").font(note).foregroundStyle(WSTokens.Color.accentInk)
+              }
+            }
+            .onAppear { settled(false) }
+        }
+      }
+    }
+  }
+}
+
 /// A track's artwork: its cover, else its first artist's picture, else a note on a tile's tone
-/// over its pixels (`TileField`), still at a row's size, inside its rim (`artworkEdge`).
+/// over its pixels (`PictureFill`), still at a row's size, inside its rim (`artworkEdge`).
 struct Artwork: View {
   let url: URL?
   var size: CGFloat = WSTokens.Space.hit
@@ -11,24 +47,11 @@ struct Artwork: View {
   var body: some View {
     Color.clear
       .frame(width: size, height: size)
-      .background {
-        if url == nil {
-          TileField(tone: ChapterTile.tone(seed: seed), seed: seed, moving: size > WSTokens.Space.hitLg)
-        } else {
-          ChapterTile.tone(seed: seed)
-        }
-      }
       .overlay {
-        RemoteImage(url: url, transaction: Transaction(animation: .easeOut(duration: WSTokens.Motion.settle))) { phase in
-          if let image = phase.image { image.resizable().scaledToFill().transition(.opacity) }
-        }
-      }
-      .overlay {
-        if url == nil {
-          Image(systemName: "music.note")
-            .font(.system(size: size * 0.4, weight: .semibold))
-            .foregroundStyle(WSTokens.Color.accentInk)
-        }
+        PictureFill(
+          url: url, tone: ChapterTile.tone(seed: seed), seed: seed,
+          note: Font.system(size: size * 0.4, weight: .semibold), moving: size > WSTokens.Space.hitLg
+        )
       }
       .artworkEdge(radius: WSTokens.Radius.control)
       .accessibilityHidden(true)
@@ -114,22 +137,11 @@ struct MediaTile: View {
     VStack(alignment: .leading, spacing: WSTokens.Space.xs) {
       Color.clear
         .aspectRatio(WSTokens.Aspect.artwork, contentMode: .fit)
-        .background {
-          if track.artwork == nil {
-            TileField(tone: ChapterTile.tone(seed: track.id), seed: track.id)
-          } else {
-            ChapterTile.tone(seed: track.id)
-          }
-        }
         .overlay {
-          RemoteImage(url: track.artwork, transaction: Transaction(animation: .easeOut(duration: WSTokens.Motion.settle))) { phase in
-            if let image = phase.image { image.resizable().scaledToFill().transition(.opacity) }
-          }
-        }
-        .overlay {
-          if track.artwork == nil {
-            Image(systemName: "music.note").font(.largeTitle.weight(.semibold)).foregroundStyle(WSTokens.Color.accentInk)
-          }
+          PictureFill(
+            url: track.artwork, tone: ChapterTile.tone(seed: track.id), seed: track.id,
+            note: Font.largeTitle.weight(.semibold)
+          )
         }
         .artworkEdge(radius: WSTokens.Radius.card)
       Text(track.title).role(WSTokens.Role.label).foregroundStyle(live ? WSTokens.Color.accent : WSTokens.Color.ink1)

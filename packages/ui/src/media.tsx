@@ -1,6 +1,6 @@
 "use client";
 
-import type { CSSProperties, ReactNode } from "react";
+import type { CSSProperties, ReactNode, Ref } from "react";
 import { cn, focusRing } from "./cn.ts";
 import { UI_COPY } from "./copy.ts";
 import { Slider } from "./fields.tsx";
@@ -15,6 +15,7 @@ import {
   RepeatGlyph,
   VolumeGlyph,
 } from "./icons.tsx";
+import { LaidPicture } from "./laid-picture.tsx";
 import { LinkElement } from "./link.tsx";
 import { LiquidGlass } from "./liquid-glass.tsx";
 import { Seek } from "./seek.tsx";
@@ -63,10 +64,11 @@ export interface ArtworkProps {
 }
 
 /**
- * A track's artwork, square: its picture over a stand-in, a note on a tile tone with the tile's
- * sheen, so a picture that fails to load uncovers the stand-in without a round trip. Without a
- * picture the tone takes the drifting pixels the site's cards have (`TileField`), so a cover not
- * yet made is a cover rather than a swatch. It is always named beside it, so it carries nothing
+ * A track's artwork, square: its picture, the plain fill while that loads (`LaidPicture`), and
+ * where it has none, or it failed, a stand-in, a note on a tile tone with the tile's sheen, so a
+ * tone is only ever a track without a picture. Without a picture the tone takes the drifting
+ * pixels the site's cards have (`TileField`), so a cover not yet made is a cover rather than a
+ * swatch. It is always named beside it, so it carries nothing
  * for a screen reader.
  */
 export function Artwork({
@@ -102,11 +104,8 @@ export function Artwork({
         />
       ) : null}
       {src ? (
-        <img
+        <LaidPicture
           src={src}
-          alt=""
-          loading="lazy"
-          decoding="async"
           className={cn("absolute inset-0 size-full object-cover", portrait && "grayscale")}
         />
       ) : null}
@@ -344,11 +343,13 @@ export function PlayButton({
 /**
  * A setting of the player that is on or off (shuffle, repeat, the lyrics, the queue): a glyph that,
  * while on, stands on the prominent glass of a choice made, as Apple Music fills a setting that
- * is on, and says so to a screen reader.
+ * is on, and says so to a screen reader. One that opens something only some tracks have (their
+ * lyrics) is orange where this one has it (`available`), until it is opened.
  */
 export function PlayerToggle({
   label,
   pressed,
+  available = false,
   onClick,
   disabled,
   children,
@@ -357,6 +358,8 @@ export function PlayerToggle({
   label: string;
   /** On: the prominent glass, and `aria-pressed` for a screen reader. */
   pressed: boolean;
+  /** Off, with something behind it worth knowing of: the glyph in the system's orange. */
+  available?: boolean;
   onClick: () => void;
   disabled?: boolean;
   children: ReactNode;
@@ -372,7 +375,11 @@ export function PlayerToggle({
       onClick={onClick}
       className={cn(
         "relative inline-flex size-hit-sm shrink-0 items-center justify-center rounded-pill disabled:opacity-disabled",
-        pressed ? "glass-prominent text-ink-1" : "text-ink-2 hover:text-ink-1",
+        pressed
+          ? "glass-prominent text-ink-1"
+          : available
+            ? "text-warning hover:opacity-80"
+            : "text-ink-2 hover:text-ink-1",
         focusRing,
         className,
       )}
@@ -407,11 +414,44 @@ export function RepeatButton({
 /**
  * The full player's stage: the room its controls leave, which the artwork fills as the largest
  * square it holds (`Artwork size="stage"`), so the whole player stands in the sheet without a
- * scroll on any screen. The lyrics and the queue take its place and scroll within it. A toast of
+ * scroll on any screen. The lyrics and the queue take its place and scroll within it
+ * (`MediaScroll`). A toast of
  * the player's (`useToast({ inline: true })`) rendered inside stands at its foot.
  */
 export function MediaStage({ children }: { children: ReactNode }) {
   return <div className="media-stage min-h-0 flex-1">{children}</div>;
+}
+
+/**
+ * What takes the artwork's place on the stage and scrolls there: lyrics, a transcript, a sura's
+ * verses, the queue. As the app sets them, with no bar, its edges faded where the words run out
+ * from under the heading and into the controls, so no line is cut, and room at both ends for the
+ * first and last to stand clear of the fades. `label` names it for the keyboard, which scrolls it.
+ * A list under its own heading (`list`, the queue) starts closer to what is over it.
+ */
+export function MediaScroll({
+  label,
+  list = false,
+  ref,
+  children,
+}: {
+  label: string;
+  list?: boolean;
+  ref?: Ref<HTMLDivElement>;
+  children: ReactNode;
+}) {
+  return (
+    <section
+      ref={ref}
+      aria-label={label}
+      data-list={list || undefined}
+      // biome-ignore lint/a11y/noNoninteractiveTabindex: words with nothing to press in them are scrolled by the keyboard only while they hold the focus
+      tabIndex={0}
+      className={cn("media-scroll scroll-quiet", focusRing)}
+    >
+      {children}
+    </section>
+  );
 }
 
 /**

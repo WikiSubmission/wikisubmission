@@ -25,6 +25,14 @@ import {
   shortName,
 } from "../../lib/quran/recitations";
 import { localStore } from "../../lib/storage";
+import {
+  leaveSystem,
+  PLACE_EVENTS,
+  placeInSystem,
+  setSystemControls,
+  speakInSystem,
+  tellSystem,
+} from "../../lib/system-player";
 import { RecordedSheet } from "./recorded-sheet";
 
 /** Where a reader's reciter and repeat are kept between visits: conveniences of this browser alone. */
@@ -307,7 +315,10 @@ export function RecitationProvider({
     const player = audio.current;
     if (!player) return;
     const onTime = () => setProgress(player.duration ? player.currentTime / player.duration : 0);
-    const onPlay = () => setPaused(false);
+    const onPlay = () => {
+      setPaused(false);
+      speakInSystem("recitation");
+    };
     const onPause = () => setPaused(true);
     const onEnded = () => load(at.current ? neighbor(at.current, 1) : null);
     // A recitation in progress lacks some verses: one not recorded yet pauses there and says so,
@@ -327,12 +338,15 @@ export function RecitationProvider({
         { label: UNRECORDED.browse, onClick: () => setBrowsing(true) },
       );
     };
+    const onPlace = () => placeInSystem("recitation", player);
+    for (const e of PLACE_EVENTS) player.addEventListener(e, onPlace);
     player.addEventListener("timeupdate", onTime);
     player.addEventListener("play", onPlay);
     player.addEventListener("pause", onPause);
     player.addEventListener("ended", onEnded);
     player.addEventListener("error", onError);
     return () => {
+      for (const e of PLACE_EVENTS) player.removeEventListener(e, onPlace);
       player.removeEventListener("timeupdate", onTime);
       player.removeEventListener("play", onPlay);
       player.removeEventListener("pause", onPause);
@@ -535,17 +549,13 @@ export function RecitationProvider({
     return true;
   }, []);
 
-  // The system's controls: the lock screen, a headset, the keyboard's media keys.
+  // The system's controls: the lock screen, a headset, the keyboard's media keys. With nothing
+  // recited it says nothing, and what the site's music says there stands.
   useEffect(() => {
-    if (!("mediaSession" in navigator)) return;
-    const session = navigator.mediaSession;
-    if (!current || !reciter) {
-      session.metadata = null;
-      return;
-    }
+    if (!current || !reciter) return leaveSystem("recitation");
     // The sura's cover is every one of its verses' artwork, as an album's is its tracks'.
     const art = cover("sura", current.chapter);
-    session.metadata = new MediaMetadata({
+    tellSystem("recitation", {
       title: `Verse ${current.chapter}:${current.verse}`,
       artist: shortName(reciter),
       album: `Sura ${current.chapter}`,
@@ -553,12 +563,19 @@ export function RecitationProvider({
         ? [{ src: art.src, sizes: `${art.width}x${art.height}`, type: "image/webp" }]
         : [],
     });
-    session.setActionHandler("play", toggle);
-    session.setActionHandler("pause", toggle);
-    session.setActionHandler("previoustrack", () => step(-1));
-    session.setActionHandler("nexttrack", () => step(1));
-    session.setActionHandler("stop", stop);
-  }, [current, reciter, toggle, step, stop]);
+  }, [current, reciter]);
+  useEffect(() => {
+    if (!current) return;
+    setSystemControls("recitation", {
+      play: toggle,
+      pause: toggle,
+      previoustrack: () => step(-1),
+      nexttrack: () => step(1),
+      stop,
+    });
+  }, [current, toggle, step, stop]);
+  // The frame left with a verse still in it: the system's player does not go on naming it.
+  useEffect(() => () => leaveSystem("recitation"), []);
 
   const value = useMemo<RecitationValue>(
     () => ({

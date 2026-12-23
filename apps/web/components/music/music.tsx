@@ -32,6 +32,14 @@ import {
   sendGuestFavorites,
   setAccountFavorite,
 } from "../../lib/music/store";
+import {
+  leaveSystem,
+  PLACE_EVENTS,
+  placeInSystem,
+  setSystemControls,
+  speakInSystem,
+  tellSystem,
+} from "../../lib/system-player";
 
 type ToastTone = "plain" | "danger";
 
@@ -577,6 +585,8 @@ export function MusicProvider({ children }: { children: ReactNode }) {
       };
     const handlers: Array<[string, (e: Event) => void]> = [
       ["timeupdate", from((p) => setTime(p.currentTime))],
+      // A new file has no length yet: the catalog's stands till it does, not the last track's.
+      ["loadstart", from(() => setLength(0))],
       ["durationchange", from((p) => setLength(Number.isFinite(p.duration) ? p.duration : 0))],
       // However it began (here, the system, a video's own controls), the other tabs give way.
       [
@@ -584,6 +594,7 @@ export function MusicProvider({ children }: { children: ReactNode }) {
         from(() => {
           setPaused(false);
           takeAudio("music");
+          speakInSystem("music");
         }),
       ],
       // However the song was paused (here, the system, a headset taken out), a fade ends with it.
@@ -621,6 +632,9 @@ export function MusicProvider({ children }: { children: ReactNode }) {
           if (asked) tell();
         }),
       ],
+      ...PLACE_EVENTS.map(
+        (e) => [e, from((p) => placeInSystem("music", p))] as [string, (e: Event) => void],
+      ),
     ];
     for (const player of players)
       for (const [name, handler] of handlers) player.addEventListener(name, handler);
@@ -688,35 +702,37 @@ export function MusicProvider({ children }: { children: ReactNode }) {
     crossfade(nextAt, left);
   }, [time, canSetVolume, paused, current, repeat, at, queue, crossfade]);
 
-  // The system's controls: the lock screen, a headset, the keyboard's media keys.
+  // The system's controls: the lock screen, a headset, the keyboard's media keys. What plays is
+  // said apart from what the buttons do, which change with the list and its settings: said again
+  // for each, the artwork went and came back.
   useEffect(() => {
-    if (!("mediaSession" in navigator) || !current) return;
-    const session = navigator.mediaSession;
-    session.metadata = new MediaMetadata({
+    if (!current) return leaveSystem("music");
+    tellSystem("music", {
       title: current.title,
       artist: playableLine(current),
       // Without a cover, the site's icon, as the app's lock screen shows its own.
       artwork: current.artwork
         ? [{ src: current.artwork }]
         : [{ src: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
+      ...(current.duration ? { length: current.duration } : {}),
     });
-    const set = (action: MediaSessionAction, handler: MediaSessionActionHandler) => {
-      try {
-        session.setActionHandler(action, handler);
-      } catch {
-        // A browser may offer the session while leaving an action out.
-      }
-    };
-    set("play", toggle);
-    set("pause", toggle);
-    // A recording skips within itself, as the full player's own controls do.
-    set("previoustrack", () => (current.work ? skip(-1) : step(-1)));
-    set("nexttrack", () => (current.work ? skip(1) : step(1)));
-    set("seekbackward", () => skip(-1));
-    set("seekforward", () => skip(1));
-    set("stop", stop);
-    set("seekto", (d) => {
-      if (d.seekTime !== undefined) seek(d.seekTime);
+    // A song faded in is under way already, its length told before it was named.
+    if (audio.current) placeInSystem("music", audio.current);
+  }, [current]);
+  useEffect(() => {
+    if (!current) return;
+    setSystemControls("music", {
+      play: toggle,
+      pause: toggle,
+      // A recording skips within itself, as the full player's own controls do.
+      previoustrack: () => (current.work ? skip(-1) : step(-1)),
+      nexttrack: () => (current.work ? skip(1) : step(1)),
+      seekbackward: () => skip(-1),
+      seekforward: () => skip(1),
+      stop,
+      seekto: (d) => {
+        if (d.seekTime !== undefined) seek(d.seekTime);
+      },
     });
   }, [current, toggle, step, skip, stop, seek]);
 

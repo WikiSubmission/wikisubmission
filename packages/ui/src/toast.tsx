@@ -78,8 +78,11 @@ export function Toast({
           )}
         >
           <LiquidGlass floating kind="surface" />
-          {message.tone === "danger" ? <AlertGlyph color="danger" aria-hidden /> : null}
-          <span>{message.text}</span>
+          {message.tone === "danger" ? (
+            <AlertGlyph color="danger" aria-hidden className="shrink-0" />
+          ) : null}
+          {/* A word longer than the capsule, such as an address, breaks inside it. */}
+          <span className="wrap-anywhere min-w-0 text-pretty">{message.text}</span>
           {message.action ? (
             <button
               type="button"

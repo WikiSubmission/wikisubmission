@@ -175,7 +175,8 @@ a haptic (`Favorites.set`).
 The Media directory links to Music. The catalog and player live on Music.
 
 An artist's page: their picture behind their name (where there is none, the `echo` backdrop, and in the
-apps the drifting pixels a track without a cover takes, `TileField`), Play and Shuffle; Featured; Tracks, each row with the year and whoever else it is by; About, their bio;
+apps the drifting pixels a track without a cover takes, `TileField`), in the apps a square that shows the
+picture whole (`squareFrame`), Play and Shuffle; Featured; Tracks, each row with the year and whoever else it is by; About, their bio;
 and Collaborators, the artists they share tracks with.
 
 A row of artwork (`FeaturedShelf`) is named for the list it holds (Featured, New, Favorites).
@@ -449,6 +450,9 @@ site's search dock; the site map, whose Music link it makes live; the sitemaps a
 
 ## Decisions
 
+- 2026-12-23: The owner saw an artist's picture cut at its head and foot in the app. Pictures of artists are
+  square, and the page set them 3:2; it now shows the whole square, 320 points a side on a wide window. The
+  site sets the picture as a band behind the name, as a community's is, which still crops it.
 - 2026-12-23: At the owner's request, music opens on its artwork, and orange says a track has lyrics. They had
   opened by themselves unless turned off once, a choice kept for every track. Orange over yellow, which has no
   token and fades on a light page. A recording's transcript and a recitation's verses still open by themselves.
@@ -552,8 +556,6 @@ site's search dock; the site map, whose Music link it makes live; the sitemaps a
   title Featured, set as the sections' titles are, on the site and in both apps.
 - 2026-12-17: At the owner's request, the apps' search is a button in the bar whose field stays as
   the page scrolls, in place of the field under the title, which went away with it on iOS.
-- 2026-12-16: An artist's picture in the apps stops growing at 320 points tall on a wide window,
-  as a community's does (`pictureFrame`).
 - 2026-12-16: At the owner's request, the site's Music has a bar, and its search opens the site's
   search panel in place of a field on the page. The apps' own field
   narrows the page where it stands, as a phone's own search does.

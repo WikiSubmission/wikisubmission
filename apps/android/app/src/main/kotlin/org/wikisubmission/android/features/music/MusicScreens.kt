@@ -8,7 +8,7 @@ import org.wikisubmission.android.design.BarSearchField
 import org.wikisubmission.android.features.communities.shareLink
 import org.wikisubmission.android.design.BarSearchGlyph
 import org.wikisubmission.android.design.rememberBarSearch
-import org.wikisubmission.android.design.pictureFrame
+import org.wikisubmission.android.design.squareFrame
 import org.wikisubmission.android.design.rememberHeaderScroll
 import org.wikisubmission.android.design.drawnHead
 import org.wikisubmission.android.design.Drawing
@@ -275,7 +275,7 @@ private fun Spaced(content: @Composable () -> Unit) {
   Box(Modifier.padding(top = WSTokens.Space.xl)) { content() }
 }
 
-/** An artist's picture with their name over its foot, the name coming in with it, Play and Shuffle beneath. */
+/** An artist's picture, whole, with their name over its foot, the name coming in with it, Play and Shuffle beneath. */
 @Composable
 private fun ArtistHead(artist: Artist, list: List<Track>) {
   val shape = RoundedCornerShape(WSTokens.Radius.card)
@@ -283,7 +283,7 @@ private fun ArtistHead(artist: Artist, list: List<Track>) {
   val shown = arrival(picture)
   Column(Modifier.padding(horizontal = WSTokens.Space.pageMargin).padding(top = WSTokens.Space.sm), verticalArrangement = Arrangement.spacedBy(WSTokens.Space.md)) {
     CompositionLocalProvider(LocalDarkAppearance provides true) {
-      Box(Modifier.pictureFrame().clip(shape)) {
+      Box(Modifier.squareFrame().clip(shape)) {
         MediaArt(artist.picture, artist.id, Modifier.matchParentSize(), picture = picture)
         Box(Modifier.matchParentSize().alpha(shown).background(Brush.verticalGradient(0.5f to Color.Transparent, 1f to WSTokens.Color.scrim.color)))
         RoleText(artist.name, WSTokens.Role.title, Modifier.align(Alignment.BottomStart).padding(WSTokens.Space.md).alpha(shown), tone = WSTokens.Color.accentInk)

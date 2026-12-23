@@ -53,11 +53,11 @@ struct ArtistView: View {
     .task { await music.load() }
   }
 
-  /// Their picture, the name over it, Play and Shuffle beneath.
+  /// Their picture whole, the name over it, Play and Shuffle beneath.
   private func head(_ artist: Artist, list: [Track]) -> some View {
     VStack(alignment: .leading, spacing: WSTokens.Space.md) {
       Color.clear
-        .pictureFrame()
+        .squareFrame()
         .overlay {
           // With no picture, the drifting pixels every cover without one takes.
           PictureFill(url: artist.picture, tone: ChapterTile.tone(seed: artist.id), seed: artist.id) { _ in settled = true }

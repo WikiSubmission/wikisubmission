@@ -22,14 +22,24 @@ extension View {
   /// hero's height, then no taller however wide the window, so on an iPad or a Mac it heads the
   /// page rather than filling the screen. A phone held upright never reaches the limit.
   func pictureFrame() -> some View { PictureFrame { self } }
+
+  /// Sizes a square picture shown whole (an artist's), which the 3:2 frame would cut at its head
+  /// and foot: as wide as its column on a phone, and a hero's square at the leading edge where the
+  /// column is wide enough that `pictureFrame` would stop growing.
+  func squareFrame() -> some View { PictureFrame(square: true) { self } }
 }
 
 /// Its height comes from its width alone, whatever height it is offered: a shelf that offered a
 /// shorter one drew a card narrower than its place, centered with a gap on either side.
 private struct PictureFrame: Layout {
+  var square = false
+
   func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
     let width = proposal.replacingUnspecifiedDimensions().width
-    return CGSize(width: width, height: min(width / WSTokens.Aspect.gallery, WSTokens.Figure.hero))
+    let height = min(width / WSTokens.Aspect.gallery, WSTokens.Figure.hero)
+    guard square else { return CGSize(width: width, height: height) }
+    let side = height < WSTokens.Figure.hero ? width : height
+    return CGSize(width: side, height: side)
   }
 
   func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {

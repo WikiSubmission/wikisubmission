@@ -161,3 +161,17 @@ fun Modifier.pictureFrame(): Modifier =
     val placeable = measurable.measure(Constraints.fixed(width, height))
     layout(width, height) { placeable.place(0, 0) }
   }
+
+/**
+ * Sizes a square picture shown whole (an artist's), as the iOS app's `squareFrame`: the 3:2 frame
+ * would cut its head and foot. As wide as its column on a phone, and a hero's square at the leading
+ * edge where the column is wide enough that `pictureFrame` would stop growing.
+ */
+fun Modifier.squareFrame(): Modifier =
+  layout { measurable, constraints ->
+    val hero = WSTokens.Figure.hero.toPx()
+    val width = constraints.maxWidth
+    val side = if (width / WSTokens.Aspect.gallery < hero) width else hero.roundToInt()
+    val placeable = measurable.measure(Constraints.fixed(side, side))
+    layout(side, side) { placeable.place(0, 0) }
+  }

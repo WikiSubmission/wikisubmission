@@ -1,10 +1,12 @@
 import { site } from "@ws/site";
+import { absolute } from "@ws/site/meta";
 import { notFound } from "next/navigation";
 import { OpenTrack } from "../../../../components/music/open-track";
 import { JsonLd } from "../../../../lib/meta/json-ld";
 import { DESCRIPTION, type PageMeta, pageMeta } from "../../../../lib/meta/page-meta";
 import { artistHref, audioType, creditLine, trackHref } from "../../../../lib/music";
 import { track, tracks } from "../../../../lib/music/catalog";
+import { previewHref } from "../../../../lib/music/preview";
 import { MusicHome } from "../../music-home";
 
 export const dynamic = "force-dynamic";
@@ -29,6 +31,7 @@ function meta(slug: string, s: Found | null): PageMeta {
     };
   const by = creditLine(s.artists);
   const lead = s.artists[0];
+  const preview = previewHref(s);
   return {
     kind: "track",
     title: `${s.title} by ${by}`,
@@ -51,7 +54,7 @@ function meta(slug: string, s: Found | null): PageMeta {
       duration: s.duration,
       ...(s.genre ? { genre: s.genre.name } : {}),
       audio: { url: s.src, type: audioType(s.src) },
-      ...(s.preview ? { video: s.preview } : {}),
+      ...(preview ? { video: absolute(preview) } : {}),
       ...(s.artwork ? { picture: s.artwork } : {}),
     },
   };

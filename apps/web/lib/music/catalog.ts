@@ -164,7 +164,7 @@ export async function track(slug: string) {
   const named = () =>
     publicLibrary()
       .from("music_tracks")
-      .select(`${TRACK}, rights, rights_note, preview_path`)
+      .select(`${TRACK}, rights, rights_note`)
       .eq("published", true);
   const now = await named().eq("slug", slug).maybeSingle();
   if (now.error) throw now.error;
@@ -182,7 +182,6 @@ export async function track(slug: string) {
     words: data.lyrics,
     rights: data.rights,
     rightsNote: data.rights_note,
-    preview: data.preview_path ? musicUrl(backend, data.preview_path) : null,
   };
 }
 

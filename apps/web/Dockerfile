@@ -50,6 +50,8 @@ ENV NODE_ENV=production
 ENV PORT=3000
 ENV HOSTNAME=0.0.0.0
 WORKDIR /app
+# Makes the video a track's link plays, when a messenger asks for it (`lib/music/preview-file.ts`).
+RUN apk add --no-cache ffmpeg
 RUN addgroup -S ws && adduser -S ws -G ws
 # The server writes its image and page cache under .next/cache at run time, so the files belong
 # to the user it runs as.

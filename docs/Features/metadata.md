@@ -114,8 +114,8 @@ document, track, artist, apps, page, topic, work, community and vicinity.
   track's cover, else its first artist's picture, else what stands in for a cover in the player, the note
   on the tone its id picks over a still of the drifting pixels (`lib/meta/track-art.ts`). The name is set
   so that its longest word fits beside the square. Music's own card is a wall of its newest tracks'
-  artwork (`trackWall`), those with covers where they are seen best.
-  A track may also send its card as a video with the recording playing (`og:video`, `music.md`).
+  artwork (`trackWall`), those with covers where they are seen best. A track also sends its card as a video with
+  the recording playing (`og:video`, `music.md`). `lib/meta/draw-card.tsx` draws a card for both.
 - Every card is in color and sets its words large, to read in a feed's small preview: the mark
   with the site's name beside it at the leading top, then at the leading foot a small line naming
   the place, the name semibold and tracked tight, and its line under it in the regular weight. No

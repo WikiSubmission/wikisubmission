@@ -1,6 +1,6 @@
 import "server-only";
 
-import { changedParts } from "@ws/db/contract";
+import { changedParts, playedAlike } from "@ws/db/contract";
 import type { GeometryKind, GeometryTone } from "@ws/ui";
 import { supabaseEnv } from "../../../../lib/auth/env";
 import { authClient } from "../../../../lib/auth/server";
@@ -215,6 +215,8 @@ export async function trackRecord(id: string) {
             .sort((a, b) => b.created_at.localeCompare(a.created_at))
             .map((t) => {
               const parts = (t.score as unknown as Score).sections;
+              const changes =
+                score && t.song_id ? changedParts(t.score as unknown as Score, score) : null;
               return {
                 id: t.id,
                 note:
@@ -228,8 +230,15 @@ export async function trackRecord(id: string) {
                 parts: parts.map(({ name, seconds }) => ({ name, seconds })),
                 // The parts to be made again for it to be as the score stands, where the rest may be
                 // kept: ElevenLabs holds a copy, and it is still the same piece.
-                changes:
-                  score && t.song_id ? changedParts(t.score as unknown as Score, score) : null,
+                changes,
+                // Those of them whose music is another, where the rest only sing other words.
+                replayed: (changes ?? []).filter(
+                  (i) =>
+                    !playedAlike(
+                      parts[i] as (typeof parts)[number],
+                      score?.sections[i] as (typeof parts)[number],
+                    ),
+                ),
                 words: wordsOf(t.score as unknown as Score),
                 src: src.get(t.audio_path) ?? null,
               };

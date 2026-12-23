@@ -742,23 +742,27 @@ function Draft({
           <Text as="h2" font="heading">
             Draft
           </Text>
-          <Text font="subhead" color="secondary">
-            {score.idea}
-          </Text>
-          <Text font="subhead" color="tertiary">
-            {[
-              score.key,
-              `${score.tempo} beats a minute`,
-              clock(score.sections.reduce((all, s) => all + s.seconds, 0)),
-            ].join(", ")}
-          </Text>
+          {/* A take changed is a piece already heard: only what becomes of it is news. */}
           {changes ? (
-            <Text font="subhead">
+            <Text font="subhead" color="secondary">
               {changes.length === score.sections.length
                 ? "Every part is recorded again, close to how it was played."
                 : `${changes.length} of ${score.sections.length} parts ${changes.length === 1 ? "is" : "are"} recorded again. The rest stays as you heard it.`}
             </Text>
-          ) : null}
+          ) : (
+            <>
+              <Text font="subhead" color="secondary">
+                {score.idea}
+              </Text>
+              <Text font="subhead" color="tertiary">
+                {[
+                  score.key,
+                  `${score.tempo} beats a minute`,
+                  clock(score.sections.reduce((all, s) => all + s.seconds, 0)),
+                ].join(", ")}
+              </Text>
+            </>
+          )}
         </VStack>
         {editable ? (
           <HStack spacing="sm" wrap>
@@ -771,11 +775,6 @@ function Draft({
             >
               {changes ? "Record changes" : "Record it"}
             </Button>
-            {changes ? (
-              <Chip disabled={busy} onClick={() => void act(request(track.id, { kind: "take" }))}>
-                Record all anew
-              </Chip>
-            ) : null}
             {piece.takes.length ? (
               <Chip disabled={busy} onClick={() => void act(dropDraft(track.id), "Draft let go")}>
                 Let go
@@ -790,7 +789,15 @@ function Draft({
           key={i}
           part={s}
           sung={sung}
-          kept={changes !== null && !changes.includes(i)}
+          stands={
+            !changes
+              ? null
+              : !changes.includes(i)
+                ? "kept"
+                : from?.replayed.includes(i)
+                  ? null
+                  : "music"
+          }
           save={(field) => set(i, field)}
         />
       ))}
@@ -799,19 +806,19 @@ function Draft({
 }
 
 /**
- * One part of a draft, skimmed: its lyrics, and in a line what the music does. Its name opens the
- * whole direction, and lyrics to be written where it has none.
+ * One part of a draft, skimmed: its lyrics, and in a line what the music does where that is new. Its
+ * name opens the whole direction, and lyrics to be written where it has none.
  */
 function DraftPart({
   part,
   sung,
-  kept,
+  stands,
   save,
 }: {
   part: Score["sections"][number];
   sung: boolean;
-  /** It stays as it was recorded, unless something in it is changed. */
-  kept: boolean;
+  /** What stays of the take it changes: all of it, its music under other words, or nothing. */
+  stands: "kept" | "music" | null;
   save: (field: "words" | "sound") => ((typed: string) => Promise<string | null>) | undefined;
 }) {
   const [open, setOpen] = useState(false);
@@ -828,19 +835,31 @@ function DraftPart({
   );
   const direction = directionOf(part.sound);
   return (
-    <Grid as="section" aria-label={part.name} cols={4} spacing="xs" alignment="baseline">
+    <Grid
+      as="section"
+      aria-label={part.name}
+      cols={4}
+      spacing="xs"
+      alignment="baseline"
+      className="gap-x-lg"
+    >
       <button
         type="button"
         aria-expanded={open}
         aria-label={`Direction of ${part.name}`}
         onClick={() => setOpen(!open)}
-        className={cn("hover-wash -mx-xs w-fit rounded-control px-xs text-start", focusRing)}
+        className={cn("hover-wash -mx-xs rounded-control px-xs text-start", focusRing)}
       >
         <HStack as="span" spacing="xs">
-          <Text as="span" font="label-sm" color="secondary">
+          <Text
+            as="span"
+            font="label-sm"
+            color={stands === "kept" ? "tertiary" : "secondary"}
+            className="min-w-0 flex-1"
+          >
             {part.name}
           </Text>
-          <Text as="span" font="subhead" color="tertiary">
+          <Text as="span" font="subhead" color="tertiary" className="tabular-nums">
             {clock(part.seconds)}
           </Text>
           <ChevronGlyph direction={open ? "down" : "right"} color="tertiary" aria-hidden />
@@ -848,9 +867,9 @@ function DraftPart({
       </button>
       <VStack className="min-w-0 @wide:col-span-3">
         {part.words.length ? words : null}
-        <Unfold open={!open}>
+        <Unfold open={!open && stands !== "music"}>
           <Text font="subhead" color="tertiary" className="truncate">
-            {kept ? "As recorded" : direction}
+            {stands ? "As recorded" : direction}
           </Text>
         </Unfold>
         <Unfold open={open}>

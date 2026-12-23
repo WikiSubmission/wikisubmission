@@ -223,8 +223,8 @@ The pages are One flow's (`docs/Features/dashboard.md`), for contributors with t
   Line. It is skimmed first: on the page itself with no card, the lyrics at the size of text, and one clipped
   line of what the music does in each part, whose name opens the whole direction. Record it makes one take, and the track's first
   cover with it. Where the draft is the chosen take with some parts changed, it says how many are recorded
-  again, the others read "As recorded", and Record changes keeps those exactly; Record all anew
-  performs the whole piece again. Every change to a track that needs new writing or new lyrics stops here too, and Let go
+  again and leaves out the idea, key and length already heard; the others read "As recorded", and Record changes
+  keeps those exactly. A part with only other words shows no line of its music, which is as it was. Every change to a track that needs new writing or new lyrics stops here too, and Let go
   puts back the score of the take there was.
 - **A track's page** says the track as a sentence: who it is by, its preset, its verses, whether it
   is sung, its genre and its day. A word is pressed to change it; what it still needs before it can

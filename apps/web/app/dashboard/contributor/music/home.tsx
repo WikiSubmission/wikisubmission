@@ -4,8 +4,9 @@ import {
   Artwork,
   Avatar,
   Button,
+  ButtonLink,
   Card,
-  ChipLink,
+  ComposeGlyph,
   cn,
   GlyphButton,
   HStack,
@@ -13,10 +14,12 @@ import {
   MediaTile,
   PickAdd,
   Pill,
+  PlusGlyph,
   Segmented,
   SegmentedItem,
   SetupText,
   Shelf,
+  SlidersGlyph,
   Text,
   TrashGlyph,
   Unfold,
@@ -287,6 +290,7 @@ function AddRecording() {
           disabled={busy}
           onClick={() => file.current?.click()}
         >
+          <PlusGlyph aria-hidden />
           {busy ? "Adding" : "Add recording"}
         </Button>
       </HStack>
@@ -460,6 +464,7 @@ function MakeLine({
       onChange={type}
       onSend={() => void send()}
       action="Draft it"
+      icon={<ComposeGlyph aria-hidden />}
       finds
       busy={busy}
       fieldRef={field}
@@ -472,7 +477,12 @@ function MakeLine({
         adding === null && (heard || chosen) ? (
           <HStack spacing="sm" wrap className="enter">
             {heard}
-            {chosen ? <ChipLink href={soundPage(chosen.id)}>Manage preset</ChipLink> : null}
+            {chosen ? (
+              <ButtonLink href={soundPage(chosen.id)}>
+                <SlidersGlyph aria-hidden />
+                Manage preset
+              </ButtonLink>
+            ) : null}
           </HStack>
         ) : null
       }

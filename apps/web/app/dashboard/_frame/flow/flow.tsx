@@ -78,6 +78,8 @@ export interface FlowLine {
   about?: { label: string; onClear: () => void } | undefined;
   /** The button's words while nothing is typed, where sending nothing does something. */
   whenEmpty?: string | undefined;
+  /** A glyph before those words. */
+  icon?: ReactNode;
   send: (said: string) => Save;
 }
 
@@ -236,6 +238,7 @@ export function Flow({
             onSend={() => void send()}
             // A question is answered; nothing typed is no answer.
             whenEmpty={asking ? undefined : line?.whenEmpty}
+            icon={asking ? undefined : line?.icon}
             about={asking ? undefined : line?.about}
             onEscape={() => {
               close();

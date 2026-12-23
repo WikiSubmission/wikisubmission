@@ -71,11 +71,16 @@ export function TakeWave({
         {large ? null : <div className="self-center">{children}</div>}
       </div>
       {large && (take.note || standing || Children.toArray(children).length) ? (
-        <HStack spacing="sm" className="min-h-hit-sm">
-          <Text font="subhead" color="tertiary" className="min-w-0 flex-1 text-pretty">
-            {[take.note, standing].filter(Boolean).join(". ")}
-          </Text>
-          {children}
+        <HStack spacing="sm" wrap className="min-h-hit-sm">
+          {take.note || standing ? (
+            <Text font="subhead" color="tertiary" className="min-w-1/2 flex-1 text-pretty">
+              {[take.note, standing].filter(Boolean).join(". ")}
+            </Text>
+          ) : null}
+          {/* On a phone the acts go beneath the words together, never one by one. */}
+          <HStack spacing="sm" wrap className="ms-auto">
+            {children}
+          </HStack>
         </HStack>
       ) : null}
     </VStack>

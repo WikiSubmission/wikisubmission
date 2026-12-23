@@ -104,6 +104,7 @@ export {
   MinusGlyph,
   MoonGlyph,
   MusicGlyph,
+  MuteGlyph,
   OrganizationGlyph,
   PauseGlyph,
   PeopleGlyph,
@@ -132,6 +133,7 @@ export {
   TrashGlyph,
   UpDownGlyph,
   UsageGlyph,
+  VolumeGlyph,
 } from "./icons.tsx";
 export { InPlaceText } from "./in-place-text.tsx";
 export { INPUT_SCRIPT } from "./input.ts";

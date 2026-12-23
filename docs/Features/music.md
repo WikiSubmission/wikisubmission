@@ -232,7 +232,7 @@ The pages are One flow's (`docs/Features/dashboard.md`), for contributors with t
   be live is a word asking. Beneath are its takes, the newest first, the chosen one large with its parts named. Any of
   them plays from a press on it, and Choose makes it the one; neither moves it. A part
   pressed is pointed at, and what is said in the Line is then about that part: it comes back as a draft
-  with only that part changed. Nothing typed makes another take of the same score. Edit take, or the
+  with only that part changed. Nothing typed makes another take of the same score. Download saves the chosen take's recording under the track's name. Edit, or the
   preset, the verses or the voice in the sentence, opens the settings the take was made with and a
   line for anything else to change; what comes of it is a draft, and the take stays. Where only the lyrics changed, line
   for line, the draft is the same score with them and nothing is written again. While something is
@@ -376,6 +376,8 @@ site's search dock; the site map, whose Music link it makes live; the sitemaps a
 
 ## Decisions
 
+- 2026-12-22: At the owner's request a take can be downloaded, letting one go is in the danger ink, and
+  every act has its glyph before its words.
 - 2026-12-22: The draft moved from the track's page to a sheet, at the owner's request: nine parts of
   lyrics over the takes were too much to read past. What the studio could not make is said in a toast.
 - 2026-12-22: Six empty genres from an earlier plan of this section were removed, at the owner's request.

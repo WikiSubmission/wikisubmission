@@ -340,6 +340,7 @@ export function EditTake({
           <HStack spacing="sm" className="justify-end">
             <Button onClick={onDone}>Cancel</Button>
             <Button type="submit" variant="primary" disabled={busy}>
+              <ComposeGlyph aria-hidden />
               Draft new take
             </Button>
           </HStack>

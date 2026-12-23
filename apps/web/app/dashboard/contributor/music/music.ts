@@ -359,6 +359,19 @@ export function failedOf(jobs: readonly Job[]): Job | null {
   return latest?.status === "failed" ? latest : null;
 }
 
+/** The address that saves a recording to the device, named after its track. */
+export function saveHref(src: string, title: string): string {
+  const url = new URL(src);
+  const ending = url.pathname.match(/\.[a-z0-9]+$/iu)?.[0] ?? "";
+  const name =
+    title
+      .replace(/[\\/:*?"<>|]+/gu, " ")
+      .replace(/\s+/gu, " ")
+      .trim() || "Track";
+  url.searchParams.set("download", `${name}${ending}`);
+  return url.href;
+}
+
 /** How long a failure is news to someone who opens the page after it. */
 const NEWS = 10 * 60_000;
 /** Why a job failed, short enough for a toast, or null once it is no longer news. */

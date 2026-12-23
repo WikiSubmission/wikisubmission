@@ -5,24 +5,37 @@ import {
   Artwork,
   Avatar,
   Button,
+  ButtonLink,
   Card,
+  CheckGlyph,
   ChevronGlyph,
-  Chip,
+  ComposeGlyph,
   clock,
   cn,
+  DownloadGlyph,
+  EditGlyph,
+  EyeGlyph,
   focusRing,
   GlyphButton,
   HStack,
   InPlaceText,
   Line,
+  MusicGlyph,
+  MuteGlyph,
+  PhotoGlyph,
   PickAdd,
   PickTile,
   PickTiles,
+  PlusGlyph,
+  RefreshGlyph,
   Sheet,
   StarGlyph,
+  StopGlyph,
   Text,
+  TrashGlyph,
   Unfold,
   useToast,
+  VolumeGlyph,
   VStack,
   Waveform,
 } from "@ws/ui";
@@ -76,6 +89,7 @@ import {
   passageOf,
   renamedIn,
   type Score,
+  saveHref,
   stagesOf,
   sungAlike,
 } from "./music";
@@ -151,6 +165,7 @@ export function TrackPage(props: TrackProps) {
       placeholder: "What should the picture show?",
       about: { label: "The cover", onClear: () => setPointed(null) },
       whenEmpty: track.covers.length ? "Another cover" : "Draw a cover",
+      icon: <PhotoGlyph aria-hidden />,
       send: (note) => request(track.id, { kind: "cover", note }),
     };
   // A take open to be changed, or a draft, is where what to change is said.
@@ -166,6 +181,7 @@ export function TrackPage(props: TrackProps) {
             },
           }
         : {
+            icon: unwritten ? <RefreshGlyph aria-hidden /> : <PlusGlyph aria-hidden />,
             whenEmpty: unwritten ? "Try again" : takes.length ? "Another take" : undefined,
           }),
       send: async (said) => {
@@ -424,6 +440,7 @@ function Head({
   const remove = (
     <RemoveRecord
       label="Remove track"
+      brief="Remove"
       note={
         track.live
           ? "Listeners no longer hear it. This cannot be undone."
@@ -469,6 +486,7 @@ function Head({
                   )
                 }
               >
+                <MuteGlyph aria-hidden />
                 Take down
               </Button>
               {remove}
@@ -505,6 +523,7 @@ function Head({
                   );
                 }}
               >
+                <VolumeGlyph aria-hidden />
                 Make live
               </Button>
               {remove}
@@ -642,9 +661,10 @@ function Takes({
           stages={stages.stages}
           act={
             waits && editable ? (
-              <Chip onClick={() => void run(stopMaking(track.id), "What was waiting is stopped")}>
+              <Button onClick={() => void run(stopMaking(track.id), "What was waiting is stopped")}>
+                <StopGlyph aria-hidden />
                 Stop
-              </Chip>
+              </Button>
             ) : null
           }
         >
@@ -678,6 +698,7 @@ function Takes({
               variant={piece.takes.length ? "bordered" : "primary"}
               onClick={onRead}
             >
+              <EyeGlyph aria-hidden />
               Review draft
             </Button>
           </HStack>
@@ -707,28 +728,35 @@ function Takes({
                     )
                   }
                 >
+                  <CheckGlyph aria-hidden />
                   Use this take
                 </Button>
               ) : null}
               {editable && !making && !editing ? (
-                <Chip onClick={() => onEdit(true)}>Edit take</Chip>
+                <Button onClick={() => onEdit(true)}>
+                  <EditGlyph aria-hidden />
+                  Edit
+                </Button>
               ) : null}
+              <SaveRecording src={t.src} title={track.title} />
               {editable && piece.takes.length > 1 && !heard ? (
-                <Chip
+                <Button
+                  destructive
                   onClick={() => {
                     onChoose(null);
                     void run(letGo(t.id, true), "Take let go", () => letGo(t.id, false));
                   }}
                 >
+                  <TrashGlyph aria-hidden />
                   Let go
-                </Chip>
+                </Button>
               ) : null}
             </TakeWave>
           </Card>
         ) : (
           <TakeWave key={t.id} take={t} title={track.title}>
             {editable ? (
-              <Chip
+              <Button
                 onClick={() => {
                   onChoose(t.id);
                   // A track not yet live goes by the take chosen, and by the next one made; a live
@@ -736,8 +764,9 @@ function Takes({
                   if (!track.live) void run(chooseTake(track.id, t.id)).then(() => onChoose(null));
                 }}
               >
+                <CheckGlyph aria-hidden />
                 Choose
-              </Chip>
+              </Button>
             ) : null}
           </TakeWave>
         ),
@@ -832,13 +861,19 @@ function DraftSheet({
               value={note}
               onChange={setNote}
               whenEmpty={again === null ? undefined : "Try again"}
+              icon={<RefreshGlyph aria-hidden />}
               onSend={() =>
                 void act(request(track.id, { kind: "score", note: note.trim() || (again ?? "") }))
               }
               busy={busy}
             />
             {piece.takes.length ? (
-              <Button disabled={busy} onClick={() => void act(dropDraft(track.id), "Draft let go")}>
+              <Button
+                destructive
+                disabled={busy}
+                onClick={() => void act(dropDraft(track.id), "Draft let go")}
+              >
+                <TrashGlyph aria-hidden />
                 Let go
               </Button>
             ) : null}
@@ -849,6 +884,7 @@ function DraftSheet({
                 void act(request(track.id, { kind: "take", from: changes ? from?.id : undefined }))
               }
             >
+              <MusicGlyph aria-hidden />
               {changes ? "Record changes" : "Record it"}
             </Button>
           </>
@@ -967,9 +1003,19 @@ function DraftPart({
   );
 }
 
+/** A recording kept to this device, under its track's name. */
+function SaveRecording({ src, title }: { src: string | null; title: string }) {
+  return src ? (
+    <ButtonLink as="a" href={saveHref(src, title)} download>
+      <DownloadGlyph aria-hidden />
+      Download
+    </ButtonLink>
+  ) : null;
+}
+
 /** The way to the track as listeners have it, on the recording they hear. */
 function OpenTrack({ track }: { track: TrackRecord }) {
-  return <PublicPage href={trackHref(track.slug)} label="Open in music" />;
+  return <PublicPage href={trackHref(track.slug)} label="Open in music" brief="Open" />;
 }
 
 /** The recording someone brought, heard as listeners do, and the way to replace it. */
@@ -995,9 +1041,10 @@ function OwnRecording({ track }: { track: TrackRecord }) {
   };
   const replace = editable ? (
     <>
-      <Chip disabled={busy} onClick={() => file.current?.click()}>
+      <Button disabled={busy} onClick={() => file.current?.click()}>
+        {track.src ? <RefreshGlyph aria-hidden /> : <PlusGlyph aria-hidden />}
         {track.src ? "Replace recording" : "Add recording"}
-      </Chip>
+      </Button>
       <input
         ref={file}
         type="file"
@@ -1114,7 +1161,7 @@ function Lyrics({
                 ? "This take sings the earlier lyrics."
                 : "This take does not sing these."}
             </Text>
-            <Chip
+            <Button
               disabled={busy}
               onClick={async () => {
                 setBusy(true);
@@ -1122,8 +1169,9 @@ function Lyrics({
                 setBusy(false);
               }}
             >
+              <ComposeGlyph aria-hidden />
               Draft new take
-            </Chip>
+            </Button>
           </HStack>
         ) : null
       }

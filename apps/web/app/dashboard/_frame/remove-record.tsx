@@ -1,8 +1,9 @@
 "use client";
 
-import { Button, type ButtonStyle, FieldDialog } from "@ws/ui";
+import { Button, type ButtonStyle, FieldDialog, TrashGlyph } from "@ws/ui";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
+import { Brief } from "./brief";
 import { useEditAccess } from "./edit-access";
 
 /** The question a removal asks first, in the centered card, since what is removed cannot come back. */
@@ -59,6 +60,7 @@ export function RemoveDialog({
  */
 function RemoveRecordControl({
   label,
+  brief,
   note,
   remove,
   back,
@@ -67,6 +69,8 @@ function RemoveRecordControl({
 }: {
   /** The button's and the dialog's words: "Remove contact". */
   label: string;
+  /** The button's words on a phone, where other acts stand beside it. */
+  brief?: string;
   note: string;
   remove: () => Promise<string | null>;
   /** Where to go once it is gone. */
@@ -81,7 +85,8 @@ function RemoveRecordControl({
     <>
       {/* Its own width in a column too, where a button would otherwise stretch across the page. */}
       <Button destructive size={size} className="w-fit" onClick={() => setOpen(true)}>
-        {label}
+        <TrashGlyph aria-hidden />
+        <Brief label={label} brief={brief} />
       </Button>
       <RemoveDialog
         open={open}

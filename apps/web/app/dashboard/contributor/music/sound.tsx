@@ -8,10 +8,13 @@ import {
   CardTab,
   CardTabAdd,
   CardTabs,
-  Chip,
+  CheckGlyph,
   HStack,
   otherGeometry,
-  Text,
+  PlusGlyph,
+  RefreshGlyph,
+  ShuffleGlyph,
+  TrashGlyph,
   Waveform,
 } from "@ws/ui";
 import { useRef, useState } from "react";
@@ -102,6 +105,7 @@ export function SoundPage({
   const line = {
     label: "What to change in the preset",
     placeholder: "Say what to change",
+    icon: unwritten ? <RefreshGlyph aria-hidden /> : <PlusGlyph aria-hidden />,
     whenEmpty: unwritten
       ? "Try again"
       : !drafted
@@ -149,6 +153,7 @@ export function SoundPage({
             <>
               <EditOnly>
                 <ButtonLink href={trackIn(sound.id)} size="large" variant="primary">
+                  <PlusGlyph aria-hidden />
                   Make a track
                 </ButtonLink>
                 <Shuffle sound={sound} />
@@ -221,6 +226,7 @@ function Shuffle({ sound }: { sound: SoundRecord }) {
         )
       }
     >
+      <ShuffleGlyph aria-hidden />
       Shuffle cover
     </Button>
   );
@@ -331,15 +337,20 @@ function Samples({ sound, month }: SoundProps) {
               large
               standing={`${s.name}. ${kept.length === 1 ? "Every track with this preset follows it" : `Tracks take turns with the ${kept.length} kept`}`}
             >
-              {editable ? <Chip onClick={() => verdict(s.id, "gone")}>Let go</Chip> : null}
+              {editable ? <LetGo onPress={() => verdict(s.id, "gone")} /> : null}
             </TakeWave>
           </Card>
         ) : (
           <TakeWave key={s.id} {...wave}>
             {editable ? (
               <HStack spacing="xs">
-                {s.keeps ? <Chip onClick={() => verdict(s.id, "kept")}>Keep</Chip> : null}
-                <Chip onClick={() => verdict(s.id, "gone")}>Let go</Chip>
+                {s.keeps ? (
+                  <Button onClick={() => verdict(s.id, "kept")}>
+                    <CheckGlyph aria-hidden />
+                    Keep
+                  </Button>
+                ) : null}
+                <LetGo onPress={() => verdict(s.id, "gone")} />
               </HStack>
             ) : null}
           </TakeWave>
@@ -374,9 +385,10 @@ function BringRecording({ sound }: { sound: string }) {
   };
   return (
     <div>
-      <Chip disabled={busy} onClick={() => file.current?.click()}>
+      <Button disabled={busy} onClick={() => file.current?.click()}>
+        <PlusGlyph aria-hidden />
         Add our own recording
-      </Chip>
+      </Button>
       <input
         ref={file}
         type="file"
@@ -391,3 +403,11 @@ function BringRecording({ sound }: { sound: string }) {
     </div>
   );
 }
+
+/** A sample not wanted; Undo in the toast brings it back. */
+const LetGo = ({ onPress }: { onPress: () => void }) => (
+  <Button destructive onClick={onPress}>
+    <TrashGlyph aria-hidden />
+    Let go
+  </Button>
+);

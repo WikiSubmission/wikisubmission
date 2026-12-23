@@ -17,11 +17,11 @@ WikiSubmission's style: the design values of `packages/tokens`, the surfaces and
 Nothing of the old app's look is carried over.
 
 What stands so far: a welcome that says WikiSubmission now runs the app; a passage's words verse
-by verse, as flashcards and as questions with choices; the choice of a sura and its verses; and
-starring a word. Behind them, the study logic, the Quran read from the phone's copy of the
+by verse, as flashcards and as questions with choices; the choice of a sura and its verses;
+starring a word, and the list of every word starred; and the passage's scores. Behind them, the study logic, the Quran read from the phone's copy of the
 offline pack, what a person holds of the app's products, and the reading of what the old app left
-on a phone. Not built yet: the reader, color, scores, the list of starred words, bookmarks,
-search, sound, settings, and any screen that offers the products. There is no Android app.
+on a phone. Not built yet: the reader, color, bookmarks, search, sound, settings, and any screen
+that offers the products. There is no Android app.
 
 ## Where it lives
 
@@ -30,11 +30,11 @@ search, sound, settings, and any screen that offers the products. There is no An
 - `apps/study/QuranStudy/QuranStudyApp.swift`: the app's entry. `AppConfig.swift` holds the
   site's address the build carries. `Study.swift` is what every screen shares: the copy of the
   Quran, the passage and its words, the person's marks and their file, what they hold.
-  `RootView.swift` is the welcome, the wait for a first copy, and the three tabs.
+  `RootView.swift` is the welcome, the wait for a first copy, and the tabs.
 - `apps/study/QuranStudy/Screens`: `Welcome.swift`; `StudyBar.swift`, the bar every tab shares,
   and `PassageSheet.swift`, the suras it opens; `WordsScreen.swift` and `WordGrid.swift`;
   `FlashcardsScreen.swift` and `ChoicesScreen.swift`, with what the two drills share in
-  `DrillParts.swift`.
+  `DrillParts.swift`; `StarredScreen.swift`; `ScoresScreen.swift`.
 - The screens are drawn with the WikiSubmission app's own primitives, compiled here as they are:
   `apps/study/project.yml` lists the files of `apps/ios/WikiSubmission/Design` it takes (glass
   and its buttons, the page's grounds, the empty state, the switch's style, the tracing star,
@@ -59,8 +59,8 @@ search, sound, settings, and any screen that offers the products. There is no An
   WikiSubmission now runs the app and has rebuilt it. Under it, where they apply, a card says
   what came with the person: their marks from the old app by their counts, and their
   subscription or purchase. The Quran is fetched behind it. Continue ends it for good.
-- **The screens** are three tabs over one passage: Words, Flashcards, Choices. The bar of each
-  names the sura over where the passage stands in it, and a tap on that name opens every sura as
+- **The screens** are five tabs: Words, Flashcards, Choices and Scores over one passage, and
+  Starred over the whole Quran. The bar of each of the four names the sura over where the passage stands in it, and a tap on that name opens every sura as
   a list that can be searched, scrolled to the one studied. A tap on a sura takes it whole; the
   verses it is studied from and to stand as two rows under the sura chosen. The passage and the
   way a deck is dealt are kept between launches.
@@ -75,6 +75,13 @@ search, sound, settings, and any screen that offers the products. There is no An
   and share one menu: Shuffle, Starred only, Start over. A star for the word in hand stands in
   the bar. A newer copy of the Quran whose words for the passage are the same leaves a run under
   way as it is.
+- **Starred** lists every word a person starred, anywhere in the Quran, under its sura: its
+  verse, its meaning and transliteration, its Arabic. A swipe removes the star. The words are
+  read by their addresses, so a star on a word the copy no longer has is simply not listed.
+- **Scores** says, for the passage and each drill, how many words were last answered right of
+  those studied, how many wrong, and how many of the passage's roots a known word belongs to.
+  The verses finished on the reader, the grid and color, which the old app counted, are kept
+  from it and not shown, since no screen here marks a verse finished yet.
 - **Until a first copy is held** the tracing star stands in place of the tabs, and a fetch that
   fails says so once with Try again.
 - **Addresses.** A verse is `chapter:verse` and a word `chapter:verse:index`, the index counted
@@ -88,7 +95,7 @@ search, sound, settings, and any screen that offers the products. There is no An
   address off the site is never fetched. Every read is then made on the phone: the suras with
   their verse counts and names; a passage's verses in Arabic, transliteration and English, each
   with the subtitle over it and the footnote under it, the footnote marks left in the text as
-  stored; a sura's words, a passage's, and every word of a root. Until a first pack is held there are no words to read,
+  stored; a sura's words, a passage's, every word of a root, and the words at a set of addresses. Until a first pack is held there are no words to read,
   so a first launch needs a connection, where the old app carried its words inside it.
 - **A deck** is the words of the chosen passage that have both an Arabic form and a meaning, in
   the Quran's order or shuffled, all of them or only the starred.
@@ -161,7 +168,7 @@ store calls and the screens have no tests of their own.
 
 ## Decisions
 
-- 2026-12-23: The first screens are three tabs over one passage, with the sura chosen from the
+- 2026-12-23: The first screens are tabs over one passage, with the sura chosen from the
   bar's title. The welcome about WikiSubmission is shown once to everyone, not only to a person
   who had the old app, so it is seen on any phone; narrowing it is one condition in
   `RootView.swift`.

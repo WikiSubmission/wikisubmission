@@ -47,6 +47,17 @@ extension StudyProgress {
   }
 
   /// A surface's score over the verses given: how many of them the person finished there.
+  /// Of the different roots among the words given, how many a person knows a word of.
+  public func rootScore(_ drill: Drill, among words: some Sequence<StudyWord>) -> Score {
+    var roots: Set<String> = []
+    for word in words where word.isStudied {
+      if let root = word.root?.trimmingCharacters(in: .whitespacesAndNewlines), !root.isEmpty {
+        roots.insert(root)
+      }
+    }
+    return Score(known: self.roots(drill, among: words), total: roots.count)
+  }
+
   public func score(_ surface: Surface, over verses: some Sequence<VerseRef>) -> Score {
     let done = self[surface]
     var score = Score(known: 0, total: 0)

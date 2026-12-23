@@ -160,6 +160,11 @@ final class Study {
     changed()
   }
 
+  /// The words a person starred, anywhere in the Quran, in its order.
+  func starredWords() async -> [StudyWord] {
+    (try? await store.words(at: progress.starred)) ?? []
+  }
+
   /// Writes the marks a moment after the last change, so a run of answers is one write.
   private func changed() {
     edits += 1

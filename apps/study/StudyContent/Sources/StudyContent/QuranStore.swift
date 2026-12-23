@@ -130,6 +130,26 @@ public struct QuranStore: Sendable {
     try await words("where trim(root_word) = ?", [.text(root.trimmingCharacters(in: .whitespacesAndNewlines))])
   }
 
+  /// The words at the addresses given, in the Quran's order, as the words a person starred are
+  /// read. An address the copy has no word at is left out. Asked a few hundred at a time, so no
+  /// one statement outgrows what SQLite binds.
+  public func words(at keys: some Collection<WordKey>) async throws -> [StudyWord] {
+    let ordered = Set(keys).sorted()
+    var found: [StudyWord] = []
+    for start in stride(from: 0, to: ordered.count, by: Self.asked) {
+      let part = ordered[start..<min(start + Self.asked, ordered.count)]
+      let places = Array(repeating: "(?, ?, ?)", count: part.count).joined(separator: ", ")
+      found += try await words(
+        "where (chapter_number, verse_number, word_index) in (values \(places))",
+        part.flatMap { [.integer(Int64($0.chapter)), .integer(Int64($0.verse)), .integer(Int64($0.index))] }
+      )
+    }
+    return found
+  }
+
+  /// How many addresses one statement asks for.
+  static let asked = 300
+
   private func words(_ filter: String, _ arguments: [ContentDatabase.Value]) async throws -> [StudyWord] {
     let rows = try await reader.rows("select \(Self.columns) from quran_words \(filter) \(Self.order)", arguments)
     return rows.compactMap(Self.word)

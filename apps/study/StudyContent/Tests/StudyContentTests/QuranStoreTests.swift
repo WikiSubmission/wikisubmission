@@ -115,6 +115,22 @@ struct QuranStoreTests {
     }
   }
 
+  @Test func wordsAreReadByTheirAddresses() async throws {
+    let site = Site()
+    site.words = opening
+    try await withStore(site) { store in
+      try await store.sync()
+      // In the Quran's order whatever order they were asked in, each once, and an address with no
+      // word left out.
+      let asked = ["2:2:10", "1:1:3", "9:9:9", "1:1:3", "2:0:1"].compactMap(WordKey.init)
+      #expect(try await store.words(at: asked).map(\.key.description) == ["1:1:3", "2:0:1", "2:2:10"])
+      #expect(try await store.words(at: [WordKey]()).isEmpty)
+      // More than one statement's worth still comes back whole and in order.
+      let many = (1...(QuranStore.asked + 5)).map { WordKey(chapter: 3, verse: 1, index: $0) } + asked
+      #expect(try await store.words(at: many).map(\.key.description) == ["1:1:3", "2:0:1", "2:2:10"])
+    }
+  }
+
   @Test func surasAndVersesAreReadFromThePhone() async throws {
     let site = Site()
     site.others["quran_chapters"] = (

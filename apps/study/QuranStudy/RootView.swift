@@ -41,7 +41,8 @@ struct RootView: View {
   }
 }
 
-/// The three ways to study the passage, each its own tab.
+/// The three ways to study the passage, then the words starred and the passage's scores, each its
+/// own tab.
 private struct StudyTabs: View {
   var body: some View {
     TabView {
@@ -51,6 +52,10 @@ private struct StudyTabs: View {
         .tabItem { Label("Flashcards", systemImage: "rectangle.on.rectangle") }
       NavigationStack { ChoicesScreen() }
         .tabItem { Label("Choices", systemImage: "checklist") }
+      NavigationStack { StarredScreen() }
+        .tabItem { Label("Starred", systemImage: "star") }
+      NavigationStack { ScoresScreen() }
+        .tabItem { Label("Scores", systemImage: "chart.bar") }
     }
   }
 }

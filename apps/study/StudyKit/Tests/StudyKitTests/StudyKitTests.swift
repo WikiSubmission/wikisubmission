@@ -284,6 +284,15 @@ struct ScoreTests {
     #expect(progress.roots(.choices, among: words) == 0)
   }
 
+  @Test func aRootScoreCountsTheRootsKnownAmongTheRootsStudied() {
+    var progress = StudyProgress()
+    // Three roots are studied: a word with no meaning is not, so its root is not counted.
+    #expect(progress.rootScore(.flashcards, among: words) == Score(known: 0, total: 3))
+    progress.flashcards = [WordKey("1:1:3")!: .known, WordKey("1:1:4")!: .known, WordKey("1:1:1")!: .known]
+    #expect(progress.rootScore(.flashcards, among: words) == Score(known: 2, total: 3))
+    #expect(progress.rootScore(.choices, among: words) == Score(known: 0, total: 3))
+  }
+
   @Test func aSurfacesScoreCountsTheVersesFinished() {
     var progress = StudyProgress()
     progress.reader = [VerseRef("1:1")!, VerseRef("1:3")!, VerseRef("2:1")!]

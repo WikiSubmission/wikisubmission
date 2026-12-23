@@ -5,8 +5,10 @@ under the old app's bundle id, `com.motoread.Quran`, so it arrives as an update 
 and how it works: `docs/Features/quran-study.md`.
 
 ```bash
-pnpm study open           # generate the project, open it in Xcode
+pnpm study env            # write the build's site address and build number, as pnpm ios env does
+pnpm study open           # env, generate the project, open it in Xcode
 pnpm study unit           # the study logic's tests, on this Mac
+pnpm study unit:content   # the offline pack imported and read back
 pnpm study unit:legacy    # the reading of the old app's file; builds Realm the first time
 ```
 
@@ -22,4 +24,5 @@ until then the app runs in a simulator and not on a phone.
 | --- | --- |
 | `QuranStudy/` | The app: its entry, and the screens when they are built |
 | `StudyKit/` | The study logic, with no screens: addresses, decks, questions, scores, what a person has marked, what they hold of the products |
+| `StudyContent/` | The phone's copy of the Quran's words: the `quran` offline pack kept in SQLite and read; two of its sources are links to the WikiSubmission app's files |
 | `StudyLegacy/` | The one-time read of the old app's Realm file, the only place Realm is linked |

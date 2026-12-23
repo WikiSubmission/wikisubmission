@@ -12,12 +12,20 @@ options:
   indentWidth: 2
   tabWidth: 2
 
+# The build's addresses and its build number are the WikiSubmission app's own file, written from
+# the repository .env by `pnpm study env`, so both apps are built against one site.
+configFiles:
+  Debug: ../ios/Config/App.xcconfig
+  Release: ../ios/Config/App.xcconfig
+
 packages:
   # The design values the WikiSubmission app takes, so this app is drawn from the same ones.
   WSTokens:
     path: ../../packages/tokens/swift
   StudyKit:
     path: StudyKit
+  StudyContent:
+    path: StudyContent
   StudyLegacy:
     path: StudyLegacy
 
@@ -27,9 +35,9 @@ settings:
     SWIFT_STRICT_CONCURRENCY: complete
     DEVELOPMENT_TEAM: JFXD8KFLFK
     CODE_SIGN_STYLE: Automatic
-    # Past the old app's 9.1, so this arrives as its update.
+    # Past the old app's 9.1, so this arrives as its update. The build number,
+    # CURRENT_PROJECT_VERSION, comes from the configFiles above.
     MARKETING_VERSION: "10.0"
-    CURRENT_PROJECT_VERSION: "1"
 
 targets:
   QuranStudy:
@@ -40,7 +48,25 @@ targets:
     dependencies:
       - package: WSTokens
       - package: StudyKit
+      - package: StudyContent
       - package: StudyLegacy
+    preBuildScripts:
+      # A Release build carries production's address or does not build: an empty, local or plain
+      # http address would ship and never fetch the Quran's words.
+      - name: Check the build's address
+        basedOnDependencyAnalysis: false
+        script: |
+          [ "$CONFIGURATION" = "Release" ] || exit 0
+          if [ "$WS_BUILD_ENV" != "production" ]; then
+            echo "error: Release needs production settings. Run pnpm study env --production."
+            exit 1
+          fi
+          case "$WS_SITE_URL" in
+            "") echo "error: WS_SITE_URL is empty. Run pnpm study env --production."; exit 1 ;;
+            *localhost*|*127.0.0.1*) echo "error: WS_SITE_URL is local ($WS_SITE_URL). Run pnpm study env --production."; exit 1 ;;
+            https://*) ;;
+            *) echo "error: WS_SITE_URL is not https ($WS_SITE_URL)."; exit 1 ;;
+          esac
     settings:
       base:
         # The bundle id of the app this replaces, so it arrives as an update and finds what that
@@ -67,3 +93,10 @@ targets:
           - UIInterfaceOrientationPortraitUpsideDown
           - UIInterfaceOrientationLandscapeLeft
           - UIInterfaceOrientationLandscapeRight
+        # The site the Quran's words are fetched from (AppConfig.swift).
+        WSSiteURL: $(WS_SITE_URL)
+        # The local site, on a simulator, answers over plain http.
+        NSAppTransportSecurity:
+          NSExceptionDomains:
+            "127.0.0.1":
+              NSExceptionAllowsInsecureHTTPLoads: true

@@ -5,9 +5,11 @@
   "license": "AGPL-3.0-only",
   "type": "module",
   "scripts": {
-    "generate": "xcodegen generate --quiet",
-    "open": "xcodegen generate --quiet && open QuranStudy.xcodeproj",
+    "env": "node ../ios/scripts/env.mjs",
+    "generate": "node ../ios/scripts/env.mjs && xcodegen generate --quiet",
+    "open": "node ../ios/scripts/env.mjs && xcodegen generate --quiet && open QuranStudy.xcodeproj",
     "unit": "cd StudyKit && xcrun swift test",
+    "unit:content": "cd StudyContent && xcrun swift test",
     "unit:legacy": "cd StudyLegacy && xcrun swift test"
   }
 }

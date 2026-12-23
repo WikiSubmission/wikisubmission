@@ -91,10 +91,9 @@ struct TrackRow: View {
         }
         Text(line).role(WSTokens.Role.subhead).foregroundStyle(WSTokens.Color.ink3).lineLimit(1)
       }
-      // The words take the row's room before the spacer does, which would otherwise split what is
-      // left with them and cut a title short beside NEW while room stands empty.
-      .layoutPriority(1)
-      Spacer(minLength: WSTokens.Space.sm)
+      // The words fill the row up to the length. A spacer here would cost them its own width and a
+      // second gap, cutting a title short while room stands empty.
+      .frame(maxWidth: .infinity, alignment: .leading)
       HStack(spacing: WSTokens.Space.xs) {
         if let duration = track.duration {
           Text(NowPlaying.clock(duration))
@@ -106,8 +105,7 @@ struct TrackRow: View {
         // its own and not the row's.
         if menu { Color.clear.frame(width: WSTokens.Space.hitSm, height: 1) }
       }
-      // Its own width always: with the words taking the row's room first, the length was
-      // squeezed onto a figure a line.
+      // Its own width always, so a long title never squeezes the length onto a figure a line.
       .fixedSize()
     }
     .padding(.vertical, WSTokens.Space.xs)

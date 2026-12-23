@@ -59,6 +59,8 @@ Quran's front page. `<Section backdrop="meridians">` makes the section a positio
 clipped host and renders the backdrop behind the shell. Anywhere else, add `BACKDROP_HOST` to
 the container and render `<Backdrop kind="..." />` as its first child.
 
+On the web, the globe and the drawings hold still behind a sheet so the browser can reuse the blurred background. Motion resumes where it stopped when the sheet closes. A drawing in the sheet itself keeps moving.
+
 The drawings are computed once at module load, so server and client markup match. The globe's SVG crops to its host and the lattice tiles it as a pattern; strokes use `non-scaling-stroke` so they stay one hairline wide at any size.
 
 ## What it stores

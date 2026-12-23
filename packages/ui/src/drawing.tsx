@@ -605,7 +605,8 @@ export function Drawing({ of }: { of: DrawingKind }) {
     let base = tokenLinear("--color-accent");
     let amber = tokenLinear("--color-tile-amber");
     const scene = DRAWINGS.indexOf(of);
-    const mirror = getComputedStyle(container).direction === "rtl" ? 1 : 0;
+    const style = getComputedStyle(container);
+    const mirror = style.direction === "rtl" ? 1 : 0;
     let light = document.documentElement.dataset.theme !== "dark";
 
     const render = () => {
@@ -689,6 +690,12 @@ export function Drawing({ of }: { of: DrawingKind }) {
       frame = requestAnimationFrame(loop);
       if (!visible || document.hidden || now - last < interval) return;
       last = now;
+      // Finish the fade even on a direct link that opens with a sheet already up.
+      if (
+        before - born >= introDuration * 1000 &&
+        style.getPropertyValue("--backdrop-motion").trim() === "paused"
+      )
+        return;
       const dt = Math.min(0.05, (now - before) / 1000);
       before = now;
       state.clock += dt * LOOK.speed;

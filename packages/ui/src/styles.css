@@ -180,11 +180,18 @@
     animation: ws-veil-form var(--duration-form) var(--ease-settle) both;
     will-change: opacity, transform;
   }
+  /* Keep the picture under a sheet's blur still. Modal dialogs make the rest of the
+     document inert without adding the attribute that page sheets use. */
+  [inert] .backdrop,
+  :root:has(dialog.sheet[open]) .backdrop:not(dialog.sheet[open] *) {
+    --backdrop-motion: paused;
+  }
   .veil-layer {
     position: absolute;
     inset-block: 0;
     inset-inline: -6%;
     animation: ws-veil-drift var(--duration-drift) ease-in-out infinite alternate;
+    animation-play-state: var(--backdrop-motion, running);
   }
   .veil-layer > svg {
     display: block;

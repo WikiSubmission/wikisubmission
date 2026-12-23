@@ -43,6 +43,11 @@ struct ArtistView: View {
     .pageBackground()
     .navigationTitle(music.artist(slug)?.name ?? "")
     .navigationBarTitleDisplayMode(.inline)
+    .toolbar {
+      ToolbarItem(placement: .topBarTrailing) {
+        if let artist = music.artist(slug) { ShareLink(item: artist.siteURL, subject: Text(verbatim: artist.name)) }
+      }
+    }
     .task { await music.load() }
   }
 
@@ -51,7 +56,14 @@ struct ArtistView: View {
     VStack(alignment: .leading, spacing: WSTokens.Space.md) {
       Color.clear
         .pictureFrame()
-        .background(ChapterTile.tone(seed: artist.id))
+        .background {
+          // With no picture, the drifting pixels every cover without one takes.
+          if artist.picture == nil {
+            TileField(tone: ChapterTile.tone(seed: artist.id), seed: artist.id)
+          } else {
+            ChapterTile.tone(seed: artist.id)
+          }
+        }
         .overlay {
           RemoteImage(url: artist.picture, transaction: Transaction(animation: .easeOut(duration: WSTokens.Motion.settle))) { phase in
             if let image = phase.image { image.resizable().scaledToFill().transition(.opacity) }
@@ -75,8 +87,7 @@ struct ArtistView: View {
 }
 
 /// One genre, laid out as all of Music is, as the site's genre page: its featured tracks as cards
-/// with Shuffle beneath (`MusicHead`); Tracks, the newest first, as compact rows (`TrackShelf`);
-/// and Artists.
+/// with Shuffle beneath (`MusicHead`); Artists; and Tracks, the newest first, as a list.
 struct GenreView: View {
   let slug: String
   private let music = Music.shared
@@ -88,11 +99,11 @@ struct GenreView: View {
         ScrollView {
           VStack(alignment: .leading, spacing: WSTokens.Space.xl) {
             MusicHead(featured: list.filter(\.featured), tracks: list, favorites: false)
-            MusicSection("Tracks") { TrackShelf(tracks: list) }
             let artists = music.artists(in: list)
             if !artists.isEmpty {
               MusicSection("Artists") { ArtistShelf(artists: artists) }
             }
+            MusicSection("Tracks") { TrackList(tracks: list) }
           }
           .padding(.vertical, WSTokens.Space.md)
         }
@@ -104,6 +115,11 @@ struct GenreView: View {
     .pageBackground()
     .navigationTitle(genre?.name ?? "")
     .navigationBarTitleDisplayMode(.inline)
+    .toolbar {
+      ToolbarItem(placement: .topBarTrailing) {
+        if let genre { ShareLink(item: genre.siteURL, subject: Text(verbatim: genre.name)) }
+      }
+    }
     .task { await music.load() }
   }
 
@@ -152,8 +168,8 @@ struct FavoritesView: View {
 
 #Preview { NavigationStack { FavoritesView() }.previewEnvironment() }
 
-/// Every track, the newest first, as a list with Play and Shuffle: where the Tracks heading on
-/// Music leads, as the site's `/music/tracks`.
+/// Every track, the newest first, as a list with Play and Shuffle: where a link to the site's
+/// `/music/tracks` opens.
 struct TracksView: View {
   private let music = Music.shared
 

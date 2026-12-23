@@ -304,17 +304,28 @@ final class Player {
   /// `shuffle` sets shuffle for the list (a recitation never shuffles); nil keeps it as it is.
   func play(_ items: [Item], from start: Int = 0, shuffle: Bool? = nil, then next: (@MainActor () -> [Item]?)? = nil) {
     guard items.indices.contains(start) else { return }
+    // The song already loaded, chosen again, goes back to its start in the file it has, with the
+    // list it was chosen from now after it.
+    let again = next == nil && self.next == nil && items[start].start == nil
+      && current?.id == items[start].id && engine.currentItem?.status == .readyToPlay
     base = items
     self.next = next
     if let shuffle { self.shuffle = shuffle }
     if next != nil { self.shuffle = false }
     if self.shuffle {
       queue = Self.shuffled(items, first: items[start])
-      load(0)
+      again ? restart(at: 0) : load(0)
     } else {
       queue = items
-      load(start)
+      again ? restart(at: start) : load(start)
     }
+  }
+
+  /// The song playing, from its start, at its place in a new list.
+  private func restart(at i: Int) {
+    index = i
+    restart()
+    keep()
   }
 
   /// A list in a new order of chance, the item playing first.

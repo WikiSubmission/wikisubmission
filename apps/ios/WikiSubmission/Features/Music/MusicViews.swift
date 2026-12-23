@@ -44,15 +44,12 @@ struct TrackRow: View {
   var artist: Artist? = nil
   /// Whether it keeps room at its end for the list's menu.
   var menu = false
-  /// In a shelf's column, as a sura's row stands: the title on one line and no length at the end,
-  /// so every row is its artwork's height and the columns' rows stand level with each other.
-  var compact = false
   @Environment(Player.self) private var player
 
   private var live: Bool { player.current?.id == track.id }
 
   var body: some View {
-    HStack(spacing: compact ? WSTokens.Space.sm : WSTokens.Space.md) {
+    HStack(spacing: WSTokens.Space.md) {
       Artwork(url: track.artwork, seed: track.id)
       VStack(alignment: .leading, spacing: 2) {
         HStack(spacing: WSTokens.Space.xs) {
@@ -74,23 +71,21 @@ struct TrackRow: View {
       // The words take the row's room before the spacer does, which would otherwise split what is
       // left with them and cut a title short beside NEW while room stands empty.
       .layoutPriority(1)
-      Spacer(minLength: compact ? 0 : WSTokens.Space.sm)
-      if !compact {
-        HStack(spacing: WSTokens.Space.xs) {
-          if let duration = track.duration {
-            Text(NowPlaying.clock(duration))
-              .role(WSTokens.Role.subhead)
-              .monospacedDigit()
-              .foregroundStyle(live ? WSTokens.Color.accent : WSTokens.Color.ink3)
-          }
-          // Room for the list's menu, which lies over the row rather than in it so its press is
-          // its own and not the row's.
-          if menu { Color.clear.frame(width: WSTokens.Space.hitSm, height: 1) }
+      Spacer(minLength: WSTokens.Space.sm)
+      HStack(spacing: WSTokens.Space.xs) {
+        if let duration = track.duration {
+          Text(NowPlaying.clock(duration))
+            .role(WSTokens.Role.subhead)
+            .monospacedDigit()
+            .foregroundStyle(live ? WSTokens.Color.accent : WSTokens.Color.ink3)
         }
-        // Its own width always: with the words taking the row's room first, the length was
-        // squeezed onto a figure a line.
-        .fixedSize()
+        // Room for the list's menu, which lies over the row rather than in it so its press is
+        // its own and not the row's.
+        if menu { Color.clear.frame(width: WSTokens.Space.hitSm, height: 1) }
       }
+      // Its own width always: with the words taking the row's room first, the length was
+      // squeezed onto a figure a line.
+      .fixedSize()
     }
     .padding(.vertical, WSTokens.Space.xs)
     .padding(.horizontal, WSTokens.Space.sm)
@@ -148,31 +143,30 @@ struct MediaTile: View {
   }
 }
 
-/// An artist on a shelf: their picture round, else their initial on their tone (the one their
-/// page's head takes), their name beneath, the way to their page.
+/// An artist on a shelf: their picture round, else the monogram the site draws for them
+/// (`AvatarArt`), their name beneath, the way to their page.
 struct ArtistTile: View {
   let artist: Artist
   private var size: CGFloat { WSTokens.Figure.card }
 
   var body: some View {
     VStack(spacing: WSTokens.Space.xs) {
-      Circle()
-        .fill(ChapterTile.tone(seed: artist.id))
-        .frame(width: size, height: size)
-        .overlay {
-          RemoteImage(url: artist.picture, transaction: Transaction(animation: .easeOut(duration: WSTokens.Motion.settle))) { phase in
-            if let image = phase.image { image.resizable().scaledToFill().transition(.opacity) }
-          }
-        }
-        .overlay {
-          if artist.picture == nil {
-            Text(String(artist.name.prefix(1)))
-              .font(.system(size: size * 0.42, weight: .semibold))
-              .foregroundStyle(WSTokens.Color.accentInk)
-          }
-        }
-        .clipShape(Circle())
-      Text(artist.name).role(WSTokens.Role.subhead).foregroundStyle(WSTokens.Color.ink1).lineLimit(2).multilineTextAlignment(.center)
+      AvatarFace(
+        url: artist.picture,
+        style: AvatarStyle(tone: .picked(by: artist.name), letters: .one),
+        letters: String(artist.name.prefix(1)).uppercased(),
+        size: size
+      )
+      .clipShape(Circle())
+      // A name of one word keeps to one line and reaches into the gap on either side: held to the
+      // picture's width, a long one broke in the middle of the word.
+      Text(artist.name)
+        .role(WSTokens.Role.subhead)
+        .foregroundStyle(WSTokens.Color.ink1)
+        .lineLimit(artist.name.contains(" ") ? 2 : 1)
+        .minimumScaleFactor(0.8)
+        .multilineTextAlignment(.center)
+        .padding(.horizontal, -WSTokens.Space.xs)
     }
     .frame(width: size)
     .contentShape(Rectangle())
@@ -292,17 +286,18 @@ struct ArtistShelf: View {
   }
 }
 
-/// Tracks as a list, each a press that plays it and the list on from it.
+/// Tracks as a list, each a press that plays it from its start and the list on from it, the one
+/// playing too, as Apple Music's rows do; the mini player pauses. Lazy, since all of Music is one.
 struct TrackList: View {
   let tracks: [Track]
   var artist: Artist? = nil
   @Environment(Player.self) private var player
 
   var body: some View {
-    VStack(spacing: 0) {
+    LazyVStack(spacing: 0) {
       ForEach(tracks) { track in
         Button {
-          if player.current?.id == track.id { player.toggle() } else { Music.play(track, in: tracks, on: player) }
+          Music.play(track, in: tracks, on: player)
         } label: {
           TrackRow(track: track, artist: artist, menu: true)
         }

@@ -3,8 +3,8 @@ import WSTokens
 
 /// Music, set as the Quran tab is (docs/Features/music.md), opening on the backdrop in the rose:
 /// the featured tracks as cards that swipe, Favorites and Shuffle in glass beneath them; then
-/// Tracks, the newest first, and Genres, as compact rows four to a column that scroll sideways;
-/// and Artists as a row of pictures under a heading that is the way to all of them. The
+/// Genres as a row of glass and Artists as a row of pictures under a heading that is the way to all
+/// of them; and last, since it is as long as the room, every track as a list, the newest first. The
 /// search in its bar, its field standing under the title while it is open, finds tracks and
 /// artists across the catalog by name, each word typed somewhere in them. One player serves the whole app, so a track plays on from room to
 /// room. A link to a track opens here (`Router.pendingMusic`): the track in the player from every
@@ -49,24 +49,24 @@ struct MusicHome: View {
 
   /// The page's sections, as the Quran tab's are, alternating between the page and the band: the
   /// head (`MusicHead`), the featured tracks as cards with Favorites and Shuffle beneath; then
-  /// Tracks, the newest first, as compact rows four to a column (`TrackShelf`); Genres the same
-  /// way (`GenreRows`); and Artists as a row of pictures, its heading the way to all of them.
+  /// Genres (`GenreRow`) and Artists, a row each, Artists' heading the way to all of them; and
+  /// every track, the newest first, as a list (`TrackList`).
   @ViewBuilder
   private func sections(_ all: [Track]) -> some View {
     let genres = music.genres(in: all)
     let artists = music.artists(in: all)
     MusicHead(featured: all.filter(\.featured), tracks: all)
       .pageSection(band: false)
-    MusicSection("Tracks", more: { router.show(.tracks) }) { TrackShelf(tracks: all) }
-      .pageSection(band: true)
     if !genres.isEmpty {
-      MusicSection("Genres") { GenreRows(genres: genres) }
-        .pageSection(band: false)
+      MusicSection("Genres") { GenreRow(genres: genres) }
+        .pageSection(band: true)
     }
     if !artists.isEmpty {
       MusicSection("Artists", more: { router.show(.artists) }) { ArtistShelf(artists: artists) }
-        .pageSection(band: !genres.isEmpty)
+        .pageSection(band: genres.isEmpty)
     }
+    MusicSection("Tracks") { TrackList(tracks: all) }
+      .pageSection(band: genres.isEmpty == artists.isEmpty)
   }
 
   /// A link to a track, once the catalog is read. A track already in the player, as one kept from

@@ -6,10 +6,12 @@ import Supabase
 /// more, filed under at most one genre, with its recording and its cover in the public `music`
 /// bucket.
 struct Track: Decodable, Identifiable, Hashable {
-  struct Genre: Decodable, Hashable {
+  struct Genre: Decodable, Identifiable, Hashable {
     let id: String
     let slug: String
     let name: String
+
+    var siteURL: URL { AppConfig.siteURL.appending(path: "music/\(slug)") }
   }
 
   struct Credit: Decodable, Hashable {
@@ -81,13 +83,6 @@ struct Track: Decodable, Identifiable, Hashable {
 
   /// Whether an address names it, its own or one from before it was renamed.
   func answers(to address: String) -> Bool { slug == address || formerSlugs?.contains(address) == true }
-}
-
-/// A genre as Music's page offers it: with how many tracks it holds.
-struct GenreCount: Identifiable, Hashable {
-  let genre: Track.Genre
-  let tracks: Int
-  var id: String { genre.id }
 }
 
 /// An artist, with a picture and a bio and a page of their own.
@@ -181,12 +176,10 @@ final class Music {
     return artists.filter { slugs.contains($0.slug) }
   }
 
-  /// The genres of a list of tracks, in the contributors' order, each with how many it holds.
-  func genres(in list: [Track]) -> [GenreCount] {
-    genres.compactMap { genre in
-      let count = list.filter { $0.genre?.id == genre.id }.count
-      return count > 0 ? GenreCount(genre: genre, tracks: count) : nil
-    }
+  /// The genres of a list of tracks, in the contributors' order.
+  func genres(in list: [Track]) -> [Track.Genre] {
+    let held = Set(list.compactMap { $0.genre?.id })
+    return genres.filter { held.contains($0.id) }
   }
 
   /// A track as the player holds it.

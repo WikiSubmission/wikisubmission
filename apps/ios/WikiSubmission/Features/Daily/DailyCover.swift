@@ -23,10 +23,7 @@ struct DailyArt: View {
     WSTokens.Color.fill
       .overlay {
         if let image {
-          Image(uiImage: image)
-            .resizable()
-            .scaledToFill()
-            .transition(.opacity)
+          painting(image).transition(.opacity)
         } else if chapter == nil, let seed {
           TileBackdrop(tone: ChapterTile.tone(seed: seed), flip: true)
         }
@@ -44,8 +41,44 @@ struct DailyArt: View {
       .accessibilityHidden(true)
   }
 
-  /// The shade toward the foot, under words set white over a picture: the day's card, and
-  /// Music's featured cards over a track's artwork (`FeaturedCard`).
+  /// The painting, and under words at its foot its colors held back and that foot out of focus,
+  /// since it is as bright and as busy there as anywhere, as the site's day card (`day-cover.css`).
+  @ViewBuilder
+  private func painting(_ image: UIImage) -> some View {
+    if shade == .foot {
+      filled(image)
+        .overlay {
+          filled(image)
+            .blur(radius: WSTokens.Space.md, opaque: true)
+            .mask { LinearGradient(stops: [.init(color: .clear, location: 0.25), .init(color: .black, location: 0.7)], startPoint: .top, endPoint: .bottom) }
+        }
+        .saturation(0.8)
+    } else {
+      filled(image)
+    }
+  }
+
+  /// The painting covering what it is given and no larger, so a mask falls where the card does.
+  private func filled(_ image: UIImage) -> some View {
+    Color.clear
+      .overlay { Image(uiImage: image).resizable().scaledToFill() }
+      .clipped()
+  }
+
+  /// The shade over a painting out of focus at its foot: a little everywhere, then steadily more.
+  private static let settled = LinearGradient(
+    stops: [
+      .init(color: .black.opacity(0.12), location: 0),
+      .init(color: .black.opacity(0.18), location: 0.25),
+      .init(color: .black.opacity(0.42), location: 0.5),
+      .init(color: .black.opacity(0.68), location: 0.75),
+      .init(color: .black.opacity(0.82), location: 1),
+    ],
+    startPoint: .top, endPoint: .bottom
+  )
+
+  /// The shade toward the foot, under words set white over a track's artwork: Music's featured
+  /// cards (`FeaturedCard`).
   static let foot = LinearGradient(
     stops: [
       .init(color: .clear, location: 0.3),
@@ -59,7 +92,7 @@ struct DailyArt: View {
   private var gradient: some View {
     switch shade {
     case .foot:
-      Self.foot
+      Self.settled
     case .both:
       // As a poster is shaded (`Poster`): its head for the title, its foot for what leads.
       LinearGradient(

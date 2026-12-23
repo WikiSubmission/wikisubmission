@@ -68,7 +68,7 @@ struct MusicHead: View {
 /// unshaded, with a note at its top trailing corner. The title and who it is by, under a clear
 /// capsule reading Playing while it plays; otherwise none, since every card here is featured.
 /// The card itself is the press, with no Play of its own: it plays the featured tracks on from
-/// it, or plays and pauses the one already playing, as the site's card does; held, it offers the
+/// it, the one already playing from its start again, as the site's card does; held, it offers the
 /// track's menu (`TrackMenu`).
 struct FeaturedCard: View {
   let track: Track
@@ -118,12 +118,12 @@ struct FeaturedCard: View {
     .contentShape(RoundedRectangle(cornerRadius: WSTokens.Radius.card, style: .continuous))
     .onTapGesture {
       Haptics.play(.press)
-      if live { player.toggle() } else { Music.play(track, in: list, on: player) }
+      Music.play(track, in: list, on: player)
     }
     .contextMenu { TrackMenu(track: track) }
     .accessibilityElement(children: .combine)
     .accessibilityAddTraits(.isButton)
-    .accessibilityHint(playing ? "Pauses" : "Plays")
+    .accessibilityHint("Plays")
   }
 
   /// The artwork filling the card over its tone, shaded toward its foot for the words; where it
@@ -146,57 +146,18 @@ struct FeaturedCard: View {
   }
 }
 
-/// Tracks as the Quran tab sets its suras (`ChapterGrid`): compact rows, six to a column,
-/// filled a column at a time and scrolling a column at a time, the columns wide enough for a
-/// title on one line, so every row is one height and the columns' rows stand level; each its
-/// artwork, its title and who it is by; a press plays it and the list on from it, a press on the
-/// one playing plays or pauses it, and a row held offers its menu (`TrackMenu`). The site's
-/// `TrackShelf` is the same.
-struct TrackShelf: View {
-  let tracks: [Track]
-  @Environment(Player.self) private var player
-
-  var body: some View {
-    RowShelf(items: tracks, rows: 6, size: .cards) { track in
-      Button {
-        if player.current?.id == track.id { player.toggle() } else { Music.play(track, in: tracks, on: player) }
-      } label: {
-        TrackRow(track: track, compact: true)
-      }
-      .buttonStyle(.plain)
-      .contextMenu { TrackMenu(track: track) }
-    }
-  }
-}
-
-/// Genres as the tracks above them are set, in columns as wide: compact rows, four to a column,
-/// each a small tile on its tone inside its rim (`artworkEdge`), its name and how many tracks it
-/// holds, the way to its page.
-struct GenreRows: View {
-  let genres: [GenreCount]
+/// Genres as one row of glass, each the way to its page, as Favorites and Shuffle stand above them,
+/// so the tracks beneath are never far down.
+struct GenreRow: View {
+  let genres: [Track.Genre]
   @Environment(Router.self) private var router
 
   var body: some View {
-    RowShelf(items: genres, size: .cards) { item in
-      Button { router.show(.genre(item.genre.slug)) } label: {
-        HStack(spacing: WSTokens.Space.sm) {
-          TileField(tone: ChapterTile.tone(seed: item.genre.id), seed: item.genre.id)
-            .frame(width: WSTokens.Space.hit, height: WSTokens.Space.hit)
-            .artworkEdge(radius: WSTokens.Radius.control)
-            .accessibilityHidden(true)
-          VStack(alignment: .leading, spacing: 2) {
-            Text(item.genre.name).role(WSTokens.Role.label).foregroundStyle(WSTokens.Color.ink1)
-            Text(item.tracks == 1 ? "1 track" : "\(item.tracks) tracks")
-              .role(WSTokens.Role.subhead).foregroundStyle(WSTokens.Color.ink3)
-          }
-          .lineLimit(1)
-          Spacer(minLength: 0)
-        }
-        // A row's own height, as a track's row keeps its own (`RowShelf` adds none).
-        .padding(.vertical, WSTokens.Space.xs)
-        .contentShape(Rectangle())
+    BookRow(history: false) {
+      ForEach(genres) { genre in
+        Button { router.show(.genre(genre.slug)) } label: { Text(verbatim: genre.name) }
+          .glassAction(size: .small)
       }
-      .buttonStyle(.plain)
     }
   }
 }

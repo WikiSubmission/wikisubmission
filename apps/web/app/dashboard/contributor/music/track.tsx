@@ -731,12 +731,12 @@ function Takes({
               mark={
                 heard ? (
                   <ButtonLink href={trackHref(track.slug)} target="_blank" rel="noreferrer">
-                    <CheckGlyph aria-hidden filled />
+                    <CheckGlyph aria-hidden filled color="success" />
                     Selected version
                   </ButtonLink>
                 ) : !track.live && piece.takes.length > 1 && t.id === piece.take ? (
                   <Pill>
-                    <CheckGlyph aria-hidden filled />
+                    <CheckGlyph aria-hidden filled color="success" />
                     Selected version
                   </Pill>
                 ) : null

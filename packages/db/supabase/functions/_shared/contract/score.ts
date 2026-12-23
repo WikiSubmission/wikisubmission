@@ -1,0 +1,47 @@
+// What two scores of one track have in common: which parts would be heard as they are, and which
+// are to be made again. The dashboard says it before anything is recorded, and the studio records by
+// it, so both ask here.
+
+interface Part {
+  seconds: number;
+  sound: readonly string[];
+  words: readonly string[];
+}
+interface Scored {
+  key: string;
+  tempo: number;
+  sections: readonly Part[];
+}
+
+const heard = (texts: readonly string[]) =>
+  texts
+    // Some directions are labeled as what is new in the part, which their place already says.
+    .map((t) => t.replace(/^\s*new:/iu, ""))
+    .join("\n")
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim();
+
+/** Whether a part is played alike in both; a comma or a capital put right is not a change. */
+export const playedAlike = (a: Part, b: Part) => heard(a.sound) === heard(b.sound);
+
+/**
+ * The parts, by their place, that would be heard differently, or null where it is another piece
+ * altogether: in another key, at another pace, in more or fewer parts or with none of its music kept,
+ * nothing recorded would join it.
+ */
+export function changedParts(before: Scored, after: Scored): number[] | null {
+  if (
+    before.key !== after.key ||
+    before.tempo !== after.tempo ||
+    before.sections.length !== after.sections.length
+  )
+    return null;
+  const was = (i: number) => before.sections[i] as Part;
+  if (!after.sections.some((s, i) => playedAlike(was(i), s))) return null;
+  return after.sections.flatMap((s, i) =>
+    was(i).seconds === s.seconds && playedAlike(was(i), s) && heard(was(i).words) === heard(s.words)
+      ? []
+      : [i],
+  );
+}

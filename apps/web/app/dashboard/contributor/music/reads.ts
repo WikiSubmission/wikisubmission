@@ -1,10 +1,12 @@
 import "server-only";
 
+import { changedParts } from "@ws/db/contract";
 import type { GeometryKind, GeometryTone } from "@ws/ui";
 import { supabaseEnv } from "../../../../lib/auth/env";
 import { authClient } from "../../../../lib/auth/server";
 import { musicUrl } from "../../../../lib/music";
 import {
+  changedIn,
   isLive,
   isStalled,
   type Job,
@@ -138,7 +140,7 @@ export async function trackRecord(id: string) {
   const { data, error } = await db
     .from("music_tracks")
     .select(
-      `*, ${CREDITS}, genre:music_genres(id, name), piece:music_pieces(*, sound:music_sounds(id, artist, work, pattern, tone), takes:music_takes!music_takes_track_id_fkey(*)), covers:music_covers(id, note, path, created_at), jobs:music_jobs(id, kind, status, note, takes, section, detail, created_at, started_at, finished_at)`,
+      `*, ${CREDITS}, genre:music_genres(id, name), piece:music_pieces(*, sound:music_sounds(id, artist, work, pattern, tone), takes:music_takes!music_takes_track_id_fkey(*)), covers:music_covers(id, note, path, created_at), jobs:music_jobs(id, kind, status, note, takes, take_id, detail, created_at, started_at, finished_at)`,
     )
     .eq("id", id)
     .order("created_at", { referencedTable: "music_covers", ascending: false })
@@ -153,7 +155,7 @@ export async function trackRecord(id: string) {
   const artists = inOrder(data.credits);
   const { piece } = data;
   const jobs = data.jobs as Array<
-    Job & { id: string; note: string; takes: number; detail: string }
+    Job & { id: string; note: string; takes: number; take_id: string | null; detail: string }
   >;
   const score = (piece?.score ?? null) as unknown as Score | null;
   return {
@@ -216,14 +218,18 @@ export async function trackRecord(id: string) {
               return {
                 id: t.id,
                 note:
-                  t.section !== null && parts[t.section]
-                    ? [parts[t.section]?.name, t.note].filter(Boolean).join(": ")
-                    : t.note,
+                  t.note ||
+                  changedIn(
+                    piece.takes.find((k) => k.id === t.from_take)?.score as unknown as Score,
+                    t.score as unknown as Score,
+                  ),
                 seconds: Number(t.seconds),
                 peaks: t.peaks,
                 parts: parts.map(({ name, seconds }) => ({ name, seconds })),
-                // Without its own copy ElevenLabs cannot make one part again.
-                mends: t.song_id !== null,
+                // The parts to be made again for it to be as the score stands, where the rest may be
+                // kept: ElevenLabs holds a copy, and it is still the same piece.
+                changes:
+                  score && t.song_id ? changedParts(t.score as unknown as Score, score) : null,
                 words: wordsOf(t.score as unknown as Score),
                 src: src.get(t.audio_path) ?? null,
               };

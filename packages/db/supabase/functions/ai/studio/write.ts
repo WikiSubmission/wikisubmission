@@ -1,5 +1,5 @@
 // Claude's part of the music studio: a typed line read into a track, a score written from its sound
-// and its subject, one section written again with a note, and a sound drafted from whose work it
+// and its subject, and a sound drafted from whose work it
 // follows. The instructions are the `music-read`, `music-score` and `music-sound` prompts, edited
 // on the dashboard; the checks here and in score.ts decide what is kept.
 
@@ -10,12 +10,9 @@ import {
   FREESTYLE,
   type Named,
   namesIn,
-  problemsIn,
   readScore,
-  readSection,
   readSound,
   type Score,
-  type Section,
   type Sound,
   type SoundDraft,
 } from "./score.ts";
@@ -64,11 +61,6 @@ const SECTION = {
     words: strings,
     verses: strings,
   },
-};
-const SUNG_SECTION = {
-  ...SECTION,
-  required: ["sung", ...SECTION.required],
-  properties: { sung: { type: "boolean" }, ...SECTION.properties },
 };
 const SCORE = {
   type: "object",
@@ -191,6 +183,11 @@ export function scorePrompt(instructions: string, a: Asked): string {
     parts.push(`The score as it stands, to be written again\n${JSON.stringify(a.before)}`);
   }
   if (a.note) parts.push(`This time, also: ${a.note}`);
+  if (a.before && (a.note || a.words)) {
+    parts.push(
+      "It is the same piece, changed, and what is the same is kept as it was recorded. Where what is asked for touches only part of it, keep the key, the tempo and the number of sections, and give every other section back exactly as it stands, word for word and as long as it was. Where only the words to be sung differ from those in the score, change nothing but words: put them into the sections that sing, as their verses fall, and leave every section's sound and seconds as they stand. Change the whole only where the whole is asked for, as with another preset, another length or a voice where there was none.",
+    );
+  }
   // What is asked for this time may be the voice itself, or its silence.
   const stands = a.sung ? "The piece is sung." : "The piece is not sung.";
   parts.push(
@@ -252,51 +249,6 @@ export async function writeScore(
     problems = read.problems;
   }
   throw new Error(`The score did not hold: ${problems.join(" ")}`);
-}
-
-/** One section written again for the note, as long as it was, the rest of the piece left as it is. */
-export async function mendSection(
-  instructions: string,
-  {
-    score,
-    sound,
-    at,
-    note,
-  }: {
-    score: Score;
-    sound: Sound;
-    at: number;
-    note: string;
-  },
-  tally: Tally,
-  claude: AskClaude = ask,
-): Promise<Section> {
-  const old = score.sections[at] as Section;
-  const prompt = [
-    instructions,
-    sound === FREESTYLE ? "" : soundText(sound, old.words.length > 0).trim(),
-    `The score\n${JSON.stringify(score)}`,
-    `One section is recorded again, "${old.name}" (section ${
-      at + 1
-    }), and must join what comes before and after it. Rewrite only that section for this note: ${note}`,
-    `The reply is that section as JSON, with its name, seconds, sound, words and verses. It stays ${old.seconds} seconds. sung: ${
-      old.words.length > 0
-    } as it stands, true where the note asks for a voice, words or a chant, false where it asks for none. Its words are empty unless it is sung.`,
-  ]
-    .filter(Boolean)
-    .join("\n\n");
-  const answer = await claude(request(prompt, SUNG_SECTION), tally);
-  const reply = readJson(answer.text);
-  const section = { ...readSection(reply), seconds: old.seconds };
-  const sung = sungIn(reply, old.words.length > 0);
-  const problems = problemsIn(section, sung);
-  if (sung && !section.words.length) {
-    problems.push("it is sung, and has no words.");
-  }
-  if (problems.length) {
-    throw new Error(`The section did not hold: ${problems.join(" ")}`);
-  }
-  return section;
 }
 
 const SOUND_DRAFT = {

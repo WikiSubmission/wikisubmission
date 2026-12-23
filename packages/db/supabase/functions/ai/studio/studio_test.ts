@@ -2,7 +2,7 @@
 // the plan made of it, what a job counts when it fails, how a cover is asked for, and what
 // ElevenLabs' refusals read as.
 import { assert, assertEquals, assertRejects } from "@std/assert";
-import { type AiPromptId, loudnessOf } from "../../_shared/contract/index.ts";
+import { type AiPromptId, changedParts, loudnessOf } from "../../_shared/contract/index.ts";
 import { compose, hear, paint, Refused, refusalIn } from "../elevenlabs.ts";
 import type { Tally } from "../write/common.ts";
 import { learnedOf, type MusicJob, runJob, type Studio, workStudio } from "./runner.ts";
@@ -11,11 +11,12 @@ import {
   FREESTYLE,
   ledAnew,
   letsIn,
-  mendPlan,
   namesIn,
+  type Plan,
   planOf,
   readScore,
   referenceIn,
+  revisePlan,
   type Score,
   type Sound,
   sampleOf,
@@ -134,14 +135,37 @@ Deno.test("a section is held to a sound's first traits and gets what it asks for
   assert(prompt.includes("take out: strings beneath; a long crescendo"));
 });
 
-Deno.test("a mend keeps every other section as it was recorded, within the recording", () => {
-  const { chunks } = mendPlan(score, sound, 0, "song", 89_900);
-  assert("text" in (chunks[0] as object));
-  assertEquals(chunks[1], {
-    song_id: "song",
-    range: { start_ms: 40_000, end_ms: 89_900 },
+Deno.test("a take is changed only where its score is, and the rest kept as it was recorded", () => {
+  const [well, egypt] = score.sections as [Score["sections"][0], Score["sections"][0]];
+  const long = { ...score, sections: [well, egypt, { ...well, name: "Home" }] };
+  const after = (at: number, change: Partial<Score["sections"][0]>) => ({
+    ...long,
+    sections: long.sections.map((s, i) => (i === at ? { ...s, ...change } : s)),
   });
-  assertEquals(mendPlan(score, sound, 0, "song", 20_000).chunks.length, 1);
+  const words = { words: ["He was gone"] };
+  assertEquals(changedParts(long, after(1, words)), [1]);
+  assertEquals(changedParts(long, after(1, { words: ["he was there."] })), []);
+  assertEquals(changedParts(long, after(1, { sound: ["New: frame drums enter"] })), []);
+  assertEquals(changedParts(long, { ...long, tempo: 80 }), null);
+  assertEquals(changedParts(long, score), null);
+
+  // Other words are sung over the music as it was played, and no reference runs past thirty seconds.
+  const sung = revisePlan(long, after(1, words), sound, "song", 129_900).chunks;
+  assertEquals(sung[0], { song_id: "song", range: { start_ms: 0, end_ms: 40_000 } });
+  assertEquals(sung[2], { song_id: "song", range: { start_ms: 90_000, end_ms: 129_900 } });
+  const again = sung[1] as { conditioning_ref?: unknown; condition_strength?: string };
+  assertEquals(again.condition_strength, "high");
+  assertEquals(again.conditioning_ref, {
+    song_id: "song",
+    range: { start_ms: 40_000, end_ms: 70_000 },
+  });
+  // Other music is not held to what was played; what stands beside itself is one stretch.
+  const played = revisePlan(long, after(2, { sound: ["choir"] }), sound, "song", 129_900).chunks;
+  assertEquals(played.length, 2);
+  assertEquals(played[0], { song_id: "song", range: { start_ms: 0, end_ms: 90_000 } });
+  assert(!("conditioning_ref" in (played[1] as object)));
+  // A recording that ended too soon is not asked for past its end.
+  assertEquals(revisePlan(long, after(0, words), sound, "song", 40_000).chunks.length, 1);
 });
 
 Deno.test("the prompt carries what came of earlier takes and asks for no words where none are sung", () => {
@@ -285,12 +309,6 @@ Deno.test("words asked for are sung, over how the piece stood, in a preset too",
     claude: says(score, score),
   });
   assertEquals(same.status, "failed");
-  const mend = job("mend", { take_id: "t", section: 1, note: "Chant it" });
-  const part = await runJob(studio, mend, {
-    claude: says({ ...score.sections[1], sung: true }),
-    play,
-  });
-  assertEquals((part.made as Made).score.sections[1]?.words, ["He was there"]);
   const within = studioOf([], over(sound)).studio;
   const inPreset = await runJob(within, asks, { claude: says({ ...score, sung: true }) });
   assertEquals([inPreset.status, inPreset.made], ["done", score]);
@@ -329,7 +347,7 @@ Deno.test("words a person gives are sung as they are, and the length they set is
   assert(never.detail.includes("GOD alone"), never.detail);
 });
 
-type Made = { score: Score };
+type Made = { score: Score; plan: Plan };
 
 /** The studio in memory, holding one track. */
 function studioOf(jobs: MusicJob[], over: Partial<Studio> = {}) {
@@ -405,7 +423,6 @@ const job = (kind: MusicJob["kind"], more: Partial<MusicJob> = {}): MusicJob => 
   kind,
   note: "",
   take_id: null,
-  section: null,
   audio_path: null,
   ...more,
 });
@@ -442,22 +459,22 @@ Deno.test("a refused take counts nothing, and one that broke off counts its leng
   assertEquals([broke.status, broke.seconds], ["failed", 90]);
 });
 
-Deno.test("a mend with a note rewrites its section and keeps the length", async () => {
-  const { studio } = studioOf([]);
-  const quieter = {
-    ...score.sections[0],
-    seconds: 10,
-    sound: ["solo ney, softer"],
+Deno.test("a take asked for from another keeps it, and is made whole where it is another piece", async () => {
+  const planned = async (from: Partial<Score>, over: Partial<MusicJob> = { take_id: "t" }) => {
+    const { studio } = studioOf([], {
+      take: () => Promise.resolve({ score: { ...score, ...from }, song_id: "s", seconds: 90 }),
+    });
+    const end = await runJob(studio, job("take", over), { play });
+    assertEquals((end.made as Made).score, score);
+    return (end.made as Made).plan.chunks.map((c) => "song_id" in c);
   };
-  const end = await runJob(studio, job("mend", { take_id: "t", section: 0, note: "Softer" }), {
-    claude: says(quieter),
-    play,
-  });
-  assertEquals((end.made as Made).score.sections[0], {
-    ...quieter,
-    seconds: 40,
-  } as Score["sections"][0]);
-  assertEquals((end.made as Made).score.sections[1], score.sections[1]);
+  const [well, egypt] = score.sections as [Score["sections"][0], Score["sections"][0]];
+  const sections = [well, { ...egypt, words: ["He was gone"] }];
+  assertEquals(await planned({ sections }), [true, false]);
+  assertEquals(await planned({ sections }, {}), [false, false]);
+  assertEquals(await planned({ tempo: 80, sections }), [false, false]);
+  // The same again is another performance, not a copy.
+  assertEquals(await planned({}), [false, false]);
 });
 
 Deno.test("a take whose job had already ended leaves no file", async () => {

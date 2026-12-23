@@ -1,6 +1,7 @@
 // What Music's pages share with the browser and its tests: what a typed line plainly says, where a
 // track stands in a word, its words among its score's parts, and the values said in the Line.
 
+import { changedParts } from "@ws/db/contract";
 import { formatRef, inSura, isRange, parseVerseKey } from "@ws/quran";
 
 /** Where takes and samples are kept, private to the team. */
@@ -261,7 +262,7 @@ export function makingOf(jobs: readonly Job[], month: Month): string | null {
   const live = jobs.filter((j) => isLive(j) && j.kind !== "cover");
   const first = live.find((j) => j.status === "running") ?? live.at(-1);
   if (!first) return null;
-  const played = ["take", "mend", "sample", "hear"].includes(first.kind);
+  const played = ["take", "sample", "hear"].includes(first.kind);
   // Writing past the month's limit is kept, not refused, and starts with the next month.
   if (first.status === "queued" && !played && month.used.dollars >= month.dollars)
     return "Waits for next month";
@@ -274,7 +275,6 @@ const USUAL: Record<string, number> = {
   read: 8,
   score: 25,
   take: 25,
-  mend: 35,
   hear: 40,
   sound: 15,
   sample: 15,
@@ -322,23 +322,19 @@ export function stagesOf(jobs: readonly Job[]): {
   };
   const has = (kind: string) => chain.some((j) => j.kind === kind);
   const ofSound = ["hear", "sound", "sample"].includes(first.kind);
-  const stages =
-    first.kind === "mend"
-      ? [step("mend", "Part")]
-      : ofSound
-        ? [
-            ...(has("hear") ? [step("hear", "Listening")] : []),
-            ...(has("hear") || has("sound") ? [step("sound", "Preset")] : []),
-            step("sample", "Samples"),
-          ]
-        : [
-            ...(has("read") ? [step("read", "Idea")] : []),
-            ...(has("read") || has("score") ? [step("score", "Draft")] : [step("take", "Takes")]),
-          ];
+  const stages = ofSound
+    ? [
+        ...(has("hear") ? [step("hear", "Listening")] : []),
+        ...(has("hear") || has("sound") ? [step("sound", "Preset")] : []),
+        step("sample", "Samples"),
+      ]
+    : [
+        ...(has("read") ? [step("read", "Idea")] : []),
+        ...(has("read") || has("score") ? [step("score", "Draft")] : [step("take", "Takes")]),
+      ];
   const titles: Record<string, string> = {
     read: "Reading your idea",
     score: "Writing the draft",
-    mend: "Making that part again",
     hear: "Listening to your recording",
     sound: "Writing the preset",
     sample: beside.length > 1 ? `Making ${beside.length} samples` : "Making a sample",
@@ -420,11 +416,13 @@ export const wordsOf = (score: Score | null) =>
     : "";
 
 /**
- * A score singing the words a person changed, or null where they no longer fall into its parts and
- * only the lyrics listeners read can take them.
+ * A score singing the words a person changed, verse for verse, or line for line where only the breaks
+ * between verses moved; null where they no longer fall into its parts and only the lyrics listeners
+ * read can take them.
  */
 export function singing(score: Score, words: string): Score | null {
-  const blocks = words
+  const parts = sungParts(score);
+  let blocks = words
     .trim()
     .split(/\n\s*\n/u)
     .map((b) =>
@@ -434,8 +432,20 @@ export function singing(score: Score, words: string): Score | null {
         .filter(Boolean),
     )
     .filter((b) => b.length);
+  const lines = blocks.flat();
   if (
-    blocks.length !== sungParts(score).length ||
+    blocks.length !== parts.length &&
+    lines.length === parts.reduce((all, s) => all + s.words.length, 0)
+  ) {
+    let from = 0;
+    blocks = parts.map((s) => {
+      const start = from;
+      from += s.words.length;
+      return lines.slice(start, from);
+    });
+  }
+  if (
+    blocks.length !== parts.length ||
     blocks.some((b) => b.length > 29 || b.some((l) => l.length > 200))
   )
     return null;
@@ -448,19 +458,16 @@ export function singing(score: Score, words: string): Score | null {
   };
 }
 
-/**
- * Whether two scores ask for the same music: a comma or a capital put right is not a change
- * anyone would hear.
- */
-export const sameMusic = (a: Score, b: Score) => {
-  const heard = (s: Score) =>
-    JSON.stringify([
-      s.key,
-      s.tempo,
-      s.sections.map((p) => [p.name, p.seconds, p.sound.map(plain), plain(p.words.join("\n"))]),
-    ]);
-  return heard(a) === heard(b);
-};
+/** Whether two scores ask for the same music, so that one recorded is the other recorded. */
+export const sameMusic = (a: Score, b: Score) => changedParts(a, b)?.length === 0;
+
+/** What a take changed of the one it was made from, by its parts' names, or empty for a take made whole. */
+export function changedIn(before: Score | undefined, after: Score): string {
+  const parts = before ? changedParts(before, after) : null;
+  if (!parts?.length) return "";
+  const names = [...new Set(parts.map((i) => after.sections[i]?.name))];
+  return parts.length > 3 ? `${parts.length} parts changed` : `Changed: ${names.join(", ")}`;
+}
 
 /** A part of a score with its lyrics or its direction written by a person, or what is wrong with it. */
 export function partSet(

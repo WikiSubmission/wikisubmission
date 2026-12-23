@@ -4,7 +4,12 @@
 // (claim_music_job): it holds the month's dollars of writing and how many takes run at once, so
 // several instances may ask.
 
-import { type AiPromptId, loudnessOf, promptBodies } from "../../_shared/contract/index.ts";
+import {
+  type AiPromptId,
+  changedParts,
+  loudnessOf,
+  promptBodies,
+} from "../../_shared/contract/index.ts";
 import type { Db, Row } from "../../_shared/db.ts";
 import { json } from "../../_shared/db.ts";
 import { warn } from "../../_shared/log.ts";
@@ -22,12 +27,12 @@ import { Tally } from "../write/common.ts";
 import {
   FREESTYLE,
   ledAnew,
-  mendPlan,
   namesInPlan,
   type Plan,
   planOf,
   type Reference,
   referenceIn,
+  revisePlan,
   type Score,
   type Sound,
   sampleOf,
@@ -38,7 +43,6 @@ import {
   type Asked,
   draftSound,
   type Line,
-  mendSection,
   readLine,
   SCORE_DOLLARS,
   writeScore,
@@ -58,10 +62,9 @@ export interface MusicJob {
   /** The track it is for; a sound's job names its sound instead. */
   track_id: string | null;
   sound_id: string | null;
-  kind: "read" | "score" | "take" | "mend" | "cover" | "sound" | "sample" | "hear";
+  kind: "read" | "score" | "take" | "cover" | "sound" | "sample" | "hear";
   note: string;
   take_id: string | null;
-  section: number | null;
   /** The recording to listen to, for `hear`. */
   audio_path: string | null;
 }
@@ -263,47 +266,22 @@ export async function runJob(
       );
     }
 
-    let playing: Score;
-    let plan: Plan;
-    if (job.kind === "mend") {
-      const from = await studio.take(job.take_id ?? "");
-      const at = job.section ?? 0;
-      if (!from.song_id) {
-        throw new Error("ElevenLabs kept no copy of this take.");
-      }
-      playing = from.score;
-      if (job.note) {
-        const section = await mendSection(
-          prompts["music-score"],
-          {
-            score: from.score,
-            sound: asked.sound,
-            at,
-            note: job.note,
-          },
-          tally,
-          claude,
-        );
-        playing = {
-          ...from.score,
-          sections: from.score.sections.map((s, i) => (i === at ? section : s)),
-        };
-      }
-      plan = mendPlan(playing, asked.sound, at, from.song_id, Math.floor(from.seconds * 1000));
-    } else {
-      if (!score) throw new Error("The track has no score.");
-      playing = score;
-      plan = planOf(score, asked.sound, held);
-    }
+    if (!score) throw new Error("The track has no score.");
+    const from = job.take_id ? await studio.take(job.take_id) : null;
+    // Asked for from a take it no longer resembles, or resembles whole, it is another performance.
+    const plan =
+      from?.song_id && changedParts(from.score, score)?.length
+        ? revisePlan(from.score, score, asked.sound, from.song_id, Math.floor(from.seconds * 1000))
+        : planOf(score, asked.sound, held);
 
     const { made, more } = await record(
       plan,
       asked.sound,
       track,
-      secondsOf(playing),
-      "ElevenLabs gave no id for this take, so its parts cannot be made again.",
+      secondsOf(score),
+      "ElevenLabs gave no id for this take, so its parts cannot be changed.",
     );
-    return done({ ...made, score: playing }, more);
+    return done({ ...made, score }, more);
   } catch (error) {
     return {
       status: "failed",

@@ -186,9 +186,9 @@ begin
   execute 'set local role authenticated';
   perform set_config('request.jwt.claims', json_build_object('sub', granted, 'role', 'authenticated')::text, true);
   refused := false;
-  begin perform public.request_music_job(track, 'mend', 'Softer', 1, take, 0);
+  begin perform public.request_music_job(track, 'take', '', 1, take);
   exception when raise_exception then refused := true; end;
-  if not refused then raise exception 'a part was made again of a take ElevenLabs did not keep'; end if;
+  if not refused then raise exception 'a take was changed that ElevenLabs did not keep'; end if;
   perform public.let_go_music_take(take, true);
   if (select take_id from public.music_pieces where track_id = track) is not null then raise exception 'a take let go stayed chosen'; end if;
   perform public.let_go_music_take(take, false);

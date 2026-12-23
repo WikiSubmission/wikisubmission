@@ -387,9 +387,10 @@ export async function removeTrack(id: string): Promise<Why> {
 /* How the studio makes a track */
 
 type Request =
-  | { kind: "score"; note: string }
-  | { kind: "take"; count?: number }
-  | { kind: "mend"; take: string; section: number; note: string }
+  /** Written again, `from` a take where that is what is heard and changed. */
+  | { kind: "score"; note: string; from?: string | undefined }
+  /** Recorded: whole, or `from` a take, of which only what differs is made again. */
+  | { kind: "take"; count?: number; from?: string | undefined }
   | { kind: "cover"; note: string };
 
 /** What is asked for in the Line on a track's page. */
@@ -398,12 +399,26 @@ export async function request(track: string, asked: Request): Promise<Why> {
   if (!isUuid(track)) return NOT_SAVED_SHORT;
   const note = "note" in asked ? words(asked.note, 2000, null) : "";
   if (typeof note !== "string") return note.error;
-  const { error } = await (await authClient()).rpc("request_music_job", {
+  const from = "from" in asked ? asked.from : undefined;
+  if (from !== undefined && !isUuid(from)) return NOT_SAVED_SHORT;
+  const db = await authClient();
+  if (asked.kind === "score" && from) {
+    const { data: take } = await db
+      .from("music_takes")
+      .select("score")
+      .eq("id", from)
+      .eq("track_id", track)
+      .maybeSingle();
+    if (!take) return "Gone since the page was drawn.";
+    const failed = await savePiece(track, { score: take.score as unknown as Score });
+    if (failed) return failed;
+  }
+  const { error } = await db.rpc("request_music_job", {
     p_track: track,
     p_kind: asked.kind,
     p_note: note,
     ...("count" in asked && asked.count ? { p_count: asked.count } : {}),
-    ...(asked.kind === "mend" ? { p_take: asked.take, p_section: asked.section } : {}),
+    ...(asked.kind === "take" && from ? { p_take: from } : {}),
   });
   return ended(error);
 }
@@ -465,7 +480,15 @@ export async function remake(
     ...(kept || score ? { score: kept ?? score } : {}),
   });
   if (failed) return failed;
-  if (!kept) return request(track, { kind: "score", note });
+  if (!kept)
+    return request(track, {
+      kind: "score",
+      // Told only of a note, it would keep the music it has.
+      note:
+        score && asked.sound !== piece.sound_id
+          ? ["In another preset, so its music is new.", note].filter(Boolean).join(" ")
+          : note,
+    });
   return score && sameMusic(kept, score) ? request(track, { kind: "take" }) : null;
 }
 

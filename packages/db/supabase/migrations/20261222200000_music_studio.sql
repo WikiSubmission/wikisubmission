@@ -141,7 +141,6 @@ create table public.music_takes (
   id uuid primary key default public.uuid7(),
   track_id uuid not null references public.music_pieces (track_id) on delete cascade,
   from_take uuid references public.music_takes (id) on delete set null,
-  section integer check (section between 0 and 29),
   note text not null default '' check (char_length(note) <= 2000),
   plan jsonb not null,
   score jsonb not null,
@@ -159,7 +158,7 @@ alter table public.music_pieces add constraint music_pieces_take_fkey
   foreign key (take_id) references public.music_takes (id) on delete set null;
 comment on table public.music_takes is 'A recording made from a track''s score, the file at music-takes/<audio_path>, with exactly what was asked of ElevenLabs. Runtime.';
 comment on column public.music_takes.note is 'What a person said should change, which later scores in the same sound read.';
-comment on column public.music_takes.section is 'The one part made again, where the rest was kept from from_take.';
+comment on column public.music_takes.from_take is 'The take it changes: only the parts that differ were made again, and the rest is that recording.';
 comment on column public.music_takes.peaks is 'How loud it is from start to end, 0 to 100 in even steps, for its drawing.';
 
 create table public.music_covers (
@@ -179,11 +178,10 @@ create table public.music_jobs (
   -- What was made of a track since removed was still paid for, so its jobs stay in the month's count.
   track_id uuid references public.music_tracks (id) on delete set null,
   sound_id uuid references public.music_sounds (id) on delete set null,
-  kind text not null check (kind in ('read', 'score', 'take', 'mend', 'cover', 'sound', 'sample', 'hear')),
+  kind text not null check (kind in ('read', 'score', 'take', 'cover', 'sound', 'sample', 'hear')),
   note text not null default '' check (char_length(note) <= 2000),
   takes integer not null default 0 check (takes between 0 and 4),
   take_id uuid references public.music_takes (id) on delete set null,
-  section integer check (section between 0 and 29),
   audio_path text,
   status text not null default 'queued' check (status in ('queued', 'running', 'done', 'failed', 'cancelled')),
   requested_by uuid references auth.users (id) on delete set null,
@@ -194,10 +192,9 @@ create table public.music_jobs (
   started_at timestamptz,
   finished_at timestamptz,
   check (case when kind in ('sound', 'sample', 'hear') then track_id is null else sound_id is null end),
-  check (kind <> 'mend' or section is not null),
   check (kind <> 'hear' or audio_path is not null)
 );
-comment on table public.music_jobs is 'What the music studio is asked to make: a line read into a track, a score written, a take recorded, one part of a take made again, a cover drawn, a sound drafted from whose work it follows, a sample of it made, or a recording brought to it listened to. Claimed by the ai service. Runtime.';
+comment on table public.music_jobs is 'What the music studio is asked to make: a line read into a track, a score written, a take recorded, a cover drawn, a sound drafted from whose work it follows, a sample of it made, or a recording brought to it listened to. Claimed by the ai service. Runtime.';
 comment on column public.music_jobs.takes is 'For a sound, how many samples to ask for once it is written.';
 comment on column public.music_jobs.audio_path is 'The recording brought to a sound, in the music-takes bucket, waiting to be listened to.';
 comment on column public.music_jobs.seconds is 'Music counted against the month: held when a take or a sample is claimed, settled when it ends.';
@@ -418,16 +415,16 @@ begin
 end $$;
 
 /**
- * Something asked for on a track: its score written again for a note, to be read; one
- * to four takes of the score as it is, and the track's first cover with them; one part of a take made again; or a cover. A score already
- * waiting takes the new note as well as its own.
+ * Something asked for on a track: its score written again for a note, to be read; one to four takes of
+ * the score as it is, and the track's first cover with them, each made whole or, from the take
+ * `p_take`, only where the score differs from it; or a cover. A score already waiting takes the new
+ * note as well as its own.
  */
 create function public.request_music_job(p_track uuid, p_kind text, p_note text default '', p_count integer default 1,
-  p_take uuid default null, p_section integer default null) returns void
+  p_take uuid default null) returns void
 language plpgsql security definer set search_path = '' as $$
 declare
   piece public.music_pieces;
-  take public.music_takes;
   note constant text := btrim(coalesce(p_note, ''));
 begin
   perform public.music_patch_check('{}', array[]::text[]);
@@ -453,9 +450,13 @@ begin
       do update set note = left(btrim(music_jobs.note || E'\n' || excluded.note, E' \n'), 2000), requested_by = excluded.requested_by;
   elsif p_kind = 'take' then
     if piece.score is null then raise exception 'the score comes first'; end if;
+    if p_take is not null and not exists (select 1 from public.music_takes
+      where id = p_take and track_id = p_track and song_id is not null) then
+      raise exception 'elevenlabs kept no copy of this take';
+    end if;
     -- A take says what was asked to change since the one before it.
-    insert into public.music_jobs (track_id, kind, note, requested_by)
-      select p_track, 'take', coalesce((select j.note from public.music_jobs j
+    insert into public.music_jobs (track_id, kind, take_id, note, requested_by)
+      select p_track, 'take', p_take, coalesce((select j.note from public.music_jobs j
           where j.track_id = p_track and j.kind = 'score' and j.status = 'done'
             and not exists (select 1 from public.music_takes t where t.track_id = p_track and t.created_at > j.finished_at)
           order by j.finished_at desc limit 1), ''), auth.uid()
@@ -465,15 +466,6 @@ begin
       and not exists (select 1 from public.music_jobs where track_id = p_track and kind = 'cover' and status in ('queued', 'running')) then
       insert into public.music_jobs (track_id, kind, requested_by) values (p_track, 'cover', auth.uid());
     end if;
-  elsif p_kind = 'mend' then
-    select * into take from public.music_takes where id = p_take and track_id = p_track;
-    if take.id is null then raise exception 'no such take'; end if;
-    if take.song_id is null then raise exception 'elevenlabs kept no copy of this take'; end if;
-    if p_section is null or p_section not between 0 and jsonb_array_length(take.score->'sections') - 1 then
-      raise exception 'no such part';
-    end if;
-    insert into public.music_jobs (track_id, kind, note, take_id, section, requested_by)
-      values (p_track, 'mend', note, take.id, p_section, auth.uid());
   else
     raise exception 'no such job';
   end if;
@@ -649,21 +641,21 @@ begin
   select j.* into job from public.music_jobs j
     where j.status = 'queued' and coalesce(j.track_id, j.sound_id) is not null
       and (j.kind in ('take', 'sample', 'hear') or (state->>'dollars')::numeric + p_dollars <= (state->>'monthly_dollars')::numeric)
-      and (j.kind not in ('score', 'take', 'mend') or not exists (select 1 from public.music_jobs r
+      and (j.kind not in ('score', 'take') or not exists (select 1 from public.music_jobs r
         where r.track_id = j.track_id and r.status = 'running' and r.kind in ('read', 'score')))
       and (j.kind not in ('sound', 'sample') or not exists (select 1 from public.music_jobs r
         where r.sound_id = j.sound_id and r.status = 'running' and r.kind in ('sound', 'hear')))
-      and (j.kind not in ('take', 'mend', 'sample')
-        or (select count(*) from public.music_jobs r where r.status = 'running' and r.kind in ('take', 'mend', 'sample')) < p_width)
+      and (j.kind not in ('take', 'sample')
+        or (select count(*) from public.music_jobs r where r.status = 'running' and r.kind in ('take', 'sample')) < p_width)
     order by j.created_at, j.id for update of j skip locked limit 1;
   if job.id is null then return null; end if;
   update public.music_jobs set status = 'running', started_at = now(), detail = '',
       cost_usd = case when kind in ('take', 'sample', 'hear') then 0 else p_dollars end,
       -- As long as the studio's sampleOf makes one.
-      seconds = case when kind = 'sample' then 30 when kind in ('take', 'mend') then (select public.music_score_seconds(coalesce(t.score, p.score))
-        from public.music_pieces p left join public.music_takes t on t.id = job.take_id where p.track_id = job.track_id) else 0 end
+      seconds = case when kind = 'sample' then 30 when kind = 'take' then (select public.music_score_seconds(p.score)
+        from public.music_pieces p where p.track_id = job.track_id) else 0 end
     where id = job.id returning * into job;
-  if job.kind in ('score', 'take', 'mend') then perform public.vary_music_piece(job.track_id); end if;
+  if job.kind in ('score', 'take') then perform public.vary_music_piece(job.track_id); end if;
   return job;
 end $$;
 
@@ -731,8 +723,8 @@ begin
       values (job.track_id, job.note, p_made->>'subject', p_made->>'model', p_made->>'path');
     if not live then update public.music_tracks set cover_path = p_made->>'path' where id = job.track_id; end if;
   else
-    insert into public.music_takes (id, track_id, from_take, section, note, plan, score, model, song_id, audio_path, seconds, peaks)
-      values ((p_made->>'id')::uuid, job.track_id, job.take_id, job.section, job.note, p_made->'plan', p_made->'score',
+    insert into public.music_takes (id, track_id, from_take, note, plan, score, model, song_id, audio_path, seconds, peaks)
+      values ((p_made->>'id')::uuid, job.track_id, job.take_id, job.note, p_made->'plan', p_made->'score',
         p_made->>'model', p_made->>'song_id', p_made->>'audio_path', (p_made->>'seconds')::numeric,
         array(select x::smallint from jsonb_array_elements_text(coalesce(p_made->'peaks', '[]')) x));
     if not live then update public.music_pieces set take_id = (p_made->>'id')::uuid,
@@ -748,7 +740,7 @@ begin
   foreach f in array array['music_score_ok(jsonb)', 'music_score_sung(jsonb)', 'music_score_seconds(jsonb)',
     'save_music_sound(uuid, jsonb)', 'remove_music_sound(uuid)',
     'start_music_track(text, text, text, uuid, uuid, text, text, boolean, boolean, text, integer)', 'save_music_piece(uuid, jsonb)',
-    'request_music_job(uuid, text, text, integer, uuid, integer)', 'request_music_sound(uuid, text)', 'request_music_sample(uuid, integer)', 'add_music_sample(uuid, text)',
+    'request_music_job(uuid, text, text, integer, uuid)', 'request_music_sound(uuid, text)', 'request_music_sample(uuid, integer)', 'add_music_sample(uuid, text)',
     'judge_music_sample(uuid, text)', 'cancel_music_jobs(uuid)',
     'let_go_music_take(uuid, boolean)', 'make_music_live(uuid, uuid, text, text)',
     'music_studio_state()', 'save_music_studio(numeric)',

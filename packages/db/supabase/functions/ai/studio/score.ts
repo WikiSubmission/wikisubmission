@@ -2,6 +2,7 @@
 // it. The score is ours and says nothing of the provider, so another model could play the same
 // piece; the plan is made here alone. Everything a take was asked is in its plan.
 
+import { changedParts, playedAlike } from "../../_shared/contract/index.ts";
 import type { Row } from "../../_shared/db.ts";
 
 /** One part of a piece: how long, what is heard, what is sung, and the verses it came from. */
@@ -149,7 +150,7 @@ export function readScore(
   return { score, problems };
 }
 
-export function readSection(raw: unknown): Section {
+function readSection(raw: unknown): Section {
   const s = (raw ?? {}) as Record<string, unknown>;
   return {
     // The provider reads a section's name between brackets.
@@ -190,7 +191,7 @@ interface Made {
   negative_styles: string[];
   context_adherence: "high";
   conditioning_ref?: Span;
-  condition_strength?: "low";
+  condition_strength?: "low" | "high";
 }
 /** ElevenLabs' composition plan for its second music models: parts made, and parts kept as they are. */
 export interface Plan {
@@ -353,22 +354,44 @@ export function planOf(
 const KEPT_MS = 50;
 
 /**
- * A take with one section made again and every other kept as it was recorded. What the recording
- * ended too soon to hold is left out rather than asked for past its end.
+ * A take changed only where its score is: what is the same is kept as it was recorded, in stretches as
+ * long as they run, and a section with other words and the same music is held closely to how it was
+ * played. What the recording ended too soon to hold is left out rather than asked for past its end.
  */
-export function mendPlan(score: Score, sound: Sound, at: number, song: string, ms: number): Plan {
+export function revisePlan(
+  before: Score,
+  after: Score,
+  sound: Sound,
+  song: string,
+  ms: number,
+): Plan {
+  const changed = changedParts(before, after) ?? after.sections.map((_, i) => i);
+  const chunks: Plan["chunks"] = [];
   let from = 0;
-  return {
-    chunks: score.sections.flatMap((s, i): Plan["chunks"] => {
-      const start = from;
-      from += s.seconds * 1000;
-      if (i === at) return [made(score, s, sound)];
-      const end = Math.min(from, ms);
-      return end - start < KEPT_MS
-        ? []
-        : [{ song_id: song, range: { start_ms: start, end_ms: end } }];
-    }),
-  };
+  after.sections.forEach((s, i) => {
+    const was = before.sections[i];
+    const start = from;
+    from += (was?.seconds ?? 0) * 1000;
+    const end = Math.min(from, ms);
+    const recorded = end - start >= KEPT_MS;
+    if (changed.includes(i)) {
+      const again = made(after, s, sound);
+      if (recorded && was && playedAlike(was, s)) {
+        again.conditioning_ref = {
+          song_id: song,
+          range: { start_ms: start, end_ms: Math.min(end, start + REFERENCE_MS) },
+        };
+        again.condition_strength = "high";
+      }
+      chunks.push(again);
+      return;
+    }
+    if (!recorded) return;
+    const last = chunks.at(-1);
+    if (last && "song_id" in last && last.range.end_ms === start) last.range.end_ms = end;
+    else chunks.push({ song_id: song, range: { start_ms: start, end_ms: end } });
+  });
+  return { chunks };
 }
 
 /** What a drafted sound replaces of a sound's row. */

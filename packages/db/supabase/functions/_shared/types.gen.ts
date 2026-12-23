@@ -1123,14 +1123,14 @@ isOneToOne: false
                   ]
                 },"music_jobs": {
                   Row: {
-                    "audio_path": string | null,"cost_usd": number,"created_at": string,"detail": string,"finished_at": string | null,"id": string,"kind": string,"note": string,"requested_by": string | null,"seconds": number,"section": number | null,"sound_id": string | null,"started_at": string | null,"status": string,"take_id": string | null,"takes": number,"track_id": string | null
+                    "audio_path": string | null,"cost_usd": number,"created_at": string,"detail": string,"finished_at": string | null,"id": string,"kind": string,"note": string,"requested_by": string | null,"seconds": number,"sound_id": string | null,"started_at": string | null,"status": string,"take_id": string | null,"takes": number,"track_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "audio_path"?: string | null,"cost_usd"?: number,"created_at"?: string,"detail"?: string,"finished_at"?: string | null,"id"?: string,"kind": string,"note"?: string,"requested_by"?: string | null,"seconds"?: number,"section"?: number | null,"sound_id"?: string | null,"started_at"?: string | null,"status"?: string,"take_id"?: string | null,"takes"?: number,"track_id"?: string | null
+                    "audio_path"?: string | null,"cost_usd"?: number,"created_at"?: string,"detail"?: string,"finished_at"?: string | null,"id"?: string,"kind": string,"note"?: string,"requested_by"?: string | null,"seconds"?: number,"sound_id"?: string | null,"started_at"?: string | null,"status"?: string,"take_id"?: string | null,"takes"?: number,"track_id"?: string | null
                   }
                   Update: {
-                    "audio_path"?: string | null,"cost_usd"?: number,"created_at"?: string,"detail"?: string,"finished_at"?: string | null,"id"?: string,"kind"?: string,"note"?: string,"requested_by"?: string | null,"seconds"?: number,"section"?: number | null,"sound_id"?: string | null,"started_at"?: string | null,"status"?: string,"take_id"?: string | null,"takes"?: number,"track_id"?: string | null
+                    "audio_path"?: string | null,"cost_usd"?: number,"created_at"?: string,"detail"?: string,"finished_at"?: string | null,"id"?: string,"kind"?: string,"note"?: string,"requested_by"?: string | null,"seconds"?: number,"sound_id"?: string | null,"started_at"?: string | null,"status"?: string,"take_id"?: string | null,"takes"?: number,"track_id"?: string | null
                   }
                   Relationships: [
                     {
@@ -1253,14 +1253,14 @@ isOneToOne: false
                   ]
                 },"music_takes": {
                   Row: {
-                    "audio_path": string,"created_at": string,"from_take": string | null,"id": string,"let_go": boolean,"model": string,"note": string,"peaks": (number)[],"plan": NonNullable<Json>,"score": NonNullable<Json>,"seconds": number,"section": number | null,"song_id": string | null,"track_id": string
+                    "audio_path": string,"created_at": string,"from_take": string | null,"id": string,"let_go": boolean,"model": string,"note": string,"peaks": (number)[],"plan": NonNullable<Json>,"score": NonNullable<Json>,"seconds": number,"song_id": string | null,"track_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "audio_path": string,"created_at"?: string,"from_take"?: string | null,"id"?: string,"let_go"?: boolean,"model": string,"note"?: string,"peaks"?: (number)[],"plan": NonNullable<Json>,"score": NonNullable<Json>,"seconds": number,"section"?: number | null,"song_id"?: string | null,"track_id": string
+                    "audio_path": string,"created_at"?: string,"from_take"?: string | null,"id"?: string,"let_go"?: boolean,"model": string,"note"?: string,"peaks"?: (number)[],"plan": NonNullable<Json>,"score": NonNullable<Json>,"seconds": number,"song_id"?: string | null,"track_id": string
                   }
                   Update: {
-                    "audio_path"?: string,"created_at"?: string,"from_take"?: string | null,"id"?: string,"let_go"?: boolean,"model"?: string,"note"?: string,"peaks"?: (number)[],"plan"?: NonNullable<Json>,"score"?: NonNullable<Json>,"seconds"?: number,"section"?: number | null,"song_id"?: string | null,"track_id"?: string
+                    "audio_path"?: string,"created_at"?: string,"from_take"?: string | null,"id"?: string,"let_go"?: boolean,"model"?: string,"note"?: string,"peaks"?: (number)[],"plan"?: NonNullable<Json>,"score"?: NonNullable<Json>,"seconds"?: number,"song_id"?: string | null,"track_id"?: string
                   }
                   Relationships: [
                     {
@@ -2265,7 +2265,6 @@ isOneToOne: false
 "note": string,
 "requested_by": string | null,
 "seconds": number,
-"section": number | null,
 "sound_id": string | null,
 "started_at": string | null,
 "status": string,
@@ -2843,7 +2842,7 @@ isOneToOne: false
 { Args: { "p_revision": number,"p_work": string }; Returns: undefined
                            },
 "request_music_job":
-{ Args: { "p_count"?: number,"p_kind": string,"p_note"?: string,"p_section"?: number,"p_take"?: string,"p_track": string }; Returns: undefined
+{ Args: { "p_count"?: number,"p_kind": string,"p_note"?: string,"p_take"?: string,"p_track": string }; Returns: undefined
                            },
 "request_music_sample":
 { Args: { "p_count"?: number,"p_sound": string }; Returns: undefined

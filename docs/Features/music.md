@@ -222,20 +222,23 @@ The pages are One flow's (`docs/Features/dashboard.md`), for contributors with t
   each part with its lyrics and its direction, changed where they stand or, for the whole of it, in the
   Line. It is skimmed first: on the page itself with no card, the lyrics at the size of text, and one clipped
   line of what the music does in each part, whose name opens the whole direction. Record it makes one take, and the track's first
-  cover with it. Every change to a track that needs new writing or new lyrics stops here too, and Let go
+  cover with it. Where the draft is the chosen take with some parts changed, it says how many are recorded
+  again, the others read "As recorded", and Record changes keeps those exactly; Record all anew
+  performs the whole piece again. Every change to a track that needs new writing or new lyrics stops here too, and Let go
   puts back the score of the take there was.
 - **A track's page** says the track as a sentence: who it is by, its preset, its verses, whether it
   is sung, its genre and its day. A word is pressed to change it; what it still needs before it can
   be live is a word asking. Beneath are its takes, the newest first, the chosen one large with its parts named. Any of
   them plays from a press on it, and Choose makes it the one; neither moves it. A part
-  pressed is pointed at, and what is said in the Line is then about that part, which alone is made
-  again. Nothing typed makes another take of the same score. Edit take, or the
+  pressed is pointed at, and what is said in the Line is then about that part: it comes back as a draft
+  with only that part changed. Nothing typed makes another take of the same score. Edit take, or the
   preset, the verses or the voice in the sentence, opens the settings the take was made with and a
   line for anything else to change; what comes of it is a draft, and the take stays. Where only the lyrics changed, line
   for line, the draft is the same score with them and nothing is written again. While something is
   made the page says which step it is at, for how long, and with what. The cover opens the covers drawn, a plain one, Add
   picture and, in the Line, another. Lyrics follow, to be read against
-  the take and changed where they stand. Where the take sings others, or none of them, the page says so over
+  the take and changed where they stand. On a track not yet live, lyrics that still fall into its parts,
+  verse for verse or line for line, open the draft at once with only the parts they touch to be sung again. Where the take sings others, or none of them, the page says so over
   them, and Draft new take there, or Another take in the Line, drafts one that sings them as they now are. Open in music
   stands on the recording listeners hear.
 - **Make live** copies the chosen take to the public bucket. A live track has Take down, Remove track and a star
@@ -276,7 +279,7 @@ The page says preset; the code and the tables say sound (`music_sounds`).
 The `ai` service runs the queue (`music_jobs`) wherever `ELEVENLABS_API_KEY` is
 set; without the key a track says it waits, and after two minutes that the studio may not be running. The jobs: `read` fills in what the line left open,
 `score` writes a plan of sections and asks for nothing after it, since a person reads it first, `take` records it with ElevenLabs and measures how loud it is,
-`mend` records one part again, `cover` paints one, `sound` drafts a sound's traits and asks for two
+`cover` paints one, `sound` drafts a sound's traits and asks for two
 samples, `sample` makes one, and `hear` has ElevenLabs listen to a recording brought to a sound and
 asks for the draft. Two recordings at most are made at once. Music and covers have no limit of ours: ElevenLabs' plan is the
 ceiling, and its refusal is what the track's page says. What Claude writes for them is held to a
@@ -295,6 +298,14 @@ A section is sent with its own directions, the preset's first two traits (`CORE`
 the preset refuses. The preset's other traits are a palette the score brings in and takes out, and something
 refused that a section names, by Claude or by a person in the draft, is let in there. Each section says first
 what is new in it, and a sung piece has sections for the instruments alone.
+
+A take may be recorded from another (`music_jobs.take_id`, kept as `music_takes.from_take`): `changedParts`,
+which the page and the service share, compares the two scores part by part, and `revisePlan` in
+`score.ts` keeps every part that is the same from ElevenLabs' stored copy, unchanged. A part with other
+words over the same direction is made again held closely to how it was played (`condition_strength` high, thirty
+seconds of it at most), so its music stays close and is not identical; a part with another
+direction is made from that direction alone. Another key, tempo or number of parts is another piece and
+is recorded whole. The month's seconds count the whole length either way.
 
 A sample is half a minute of the sound in a piece of its own (`sampleOf` in `score.ts`): its melody,
 opening, home note, tempo and the trait said first are drawn at random, since samples asked for in the
@@ -362,6 +373,9 @@ site's search dock; the site map, whose Music link it makes live; the sitemaps a
 
 ## Decisions
 
+- 2026-12-22: The owner liked a take's instrumentals and wanted other lyrics. Any change had recorded the
+  whole piece again, and one part could be made again only unread, from under the waveform. A change is now
+  always a draft, and records only the parts it touches.
 - 2026-12-22: The owner heard a good take as flat, with no variance or new beats. Every section had been sent
   all of the preset's traits, a long crescendo among them, and refused drums throughout, so its parts were
   asked for alike. Two traits now run through a track and the rest move.

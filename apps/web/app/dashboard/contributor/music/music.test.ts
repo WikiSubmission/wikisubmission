@@ -228,6 +228,9 @@ test("changed words go back to the parts that sing them, where they still fit", 
     next?.sections.map((s) => s.words),
     [[], ["First", "Second"], ["Third"]],
   );
+  // A verse parted in two, or two run together, still falls into them by its lines.
+  assert.deepEqual(singing(score, "First\n\nSecond\n\nThird")?.sections, next?.sections);
+  assert.deepEqual(singing(score, "First\nSecond\nThird")?.sections, next?.sections);
   assert.equal(singing(score, "All one block"), null);
 });
 

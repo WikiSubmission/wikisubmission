@@ -192,6 +192,7 @@ export function MakeSettings({
       <Unfold open={title && !many}>
         <SetupText
           label="Title"
+          settled
           value={value.title}
           onChange={(v) => onChange({ title: v })}
           placeholder="Named from the prompt"
@@ -210,9 +211,10 @@ export function MakeSettings({
         <SetupText
           label="Words"
           lines
+          settled
           value={value.words}
           onChange={(v) => onChange({ words: v })}
-          placeholder="Written for you, or type exactly what to sing"
+          placeholder="Written from the prompt"
         />
       </Unfold>
       <SetupChoice<number | "auto">

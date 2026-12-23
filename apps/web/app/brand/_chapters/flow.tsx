@@ -53,8 +53,8 @@ export function FlowChapter() {
         <Specimens>
           <Specimen
             name="Setup, SetupChoice and SetupText"
-            usage="<Setup label><SetupText label value onChange placeholder><SetupChoice label value options onChange>"
-            note="What a thing is made with, seen before it is made and opened again to make another from it. Every answer is in sight, and what is left empty says what happens."
+            usage="<Setup label><SetupText label value onChange placeholder settled><SetupChoice label value options onChange>"
+            note="What a thing is made with, seen before it is made and opened again to make another from it. Every answer is in sight, and what is left empty says what happens, with a check where that is an answer."
           >
             <SetupDemo />
           </Specimen>

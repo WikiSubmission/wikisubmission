@@ -448,7 +448,9 @@ The dashboard's frame for it is `apps/web/app/dashboard/_frame/flow/`
   Escape lets go. A page shows one Line; words that must be exact stand in its Setup.
 - **Setup** is what a thing will be made with, seen and settled before it is made: rows that are a
   **SetupChoice** (a few answers, all in sight, the standing one chosen) or a
-  **SetupText** (words typed where they stand, its placeholder saying what happens if it is left empty), or a control
+  **SetupText** (words typed where they stand, its placeholder saying what happens if it is left empty;
+  `settled` where that is answer enough, which then stands in full ink with a check, a pencil in its
+  place under the pointer), or a control
   of their own in a **SetupRow**, its chips in a **SetupNames**. It opens in the Line at a section's head once there is something
   to make, and in a card where a made thing is made again, filled with what that one had. Five rows
   or so. What the service would otherwise guess at the cost of a wrong result belongs here.

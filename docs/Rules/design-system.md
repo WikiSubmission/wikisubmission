@@ -419,6 +419,8 @@ same change.
   small pencil after its last word, on the corner of a picture. Look at the wash in dark, where the
   hover's tint disappears against the page. A word that leads somewhere
   carries a chevron instead (`InPlaceText`, `Statement`, `FlowPicture`).
+- What is answered for the person reads as answered: full ink and a check, not a gray invitation with a
+  pencil. It can still be typed over (`SetupText`'s `settled`).
 - The way back is a trail, Music and then the name (`BarTrail`), never a chevron alone.
 - What scrolls sideways beside a sidebar stops at its own column, never over the sidebar.
 - On a phone the trail over a record stands close under the bar; its row already brings room.

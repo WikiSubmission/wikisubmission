@@ -2,8 +2,9 @@
 
 import type { ReactNode } from "react";
 import { Chip } from "./chip.tsx";
+import { cn } from "./cn.ts";
 import { GrowingText } from "./growing-text.tsx";
-import { EditGlyph } from "./icons.tsx";
+import { CheckGlyph, EditGlyph } from "./icons.tsx";
 import { Segmented, SegmentedItem } from "./segmented.tsx";
 
 /**
@@ -75,13 +76,18 @@ export function SetupNames({ label, children }: { label: string; children: React
   );
 }
 
-/** A row answered in words, typed where they stand; `lines` lets Enter begin another, a handful in sight. */
+/**
+ * A row answered in words, typed where they stand; `lines` lets Enter begin another, a handful in
+ * sight. `settled` is for one that needs no answer: left empty it reads as an answer already given,
+ * checked, and gives way to the pencil under the pointer.
+ */
 export function SetupText({
   label,
   value,
   onChange,
   placeholder,
   lines = false,
+  settled = false,
 }: {
   label: string;
   value: string;
@@ -89,7 +95,9 @@ export function SetupText({
   /** What happens while it is left empty: "Named for you". */
   placeholder: string;
   lines?: boolean;
+  settled?: boolean;
 }) {
+  const answered = settled && !value;
   return (
     <SetupRow label={label}>
       <GrowingText
@@ -99,13 +107,18 @@ export function SetupText({
         onChange={(v) => onChange(lines ? v : v.replace(/\n/gu, " "))}
         placeholder={placeholder}
         rows={lines ? "few" : "all"}
-        mark={<EditGlyph className="edit-mark" />}
+        mark={
+          <>
+            {answered ? <CheckGlyph className="edit-mark" /> : null}
+            <EditGlyph className="edit-mark" />
+          </>
+        }
         onKeyDown={(e) => {
           if (e.key !== "Enter" || lines || e.nativeEvent.isComposing) return;
           e.preventDefault();
           e.currentTarget.form?.requestSubmit();
         }}
-        className="in-place-text text-body text-ink-1"
+        className={cn("in-place-text text-body text-ink-1", answered && "in-place-settled")}
       />
     </SetupRow>
   );

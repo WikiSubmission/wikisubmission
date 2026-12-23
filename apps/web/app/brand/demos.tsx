@@ -684,7 +684,13 @@ export function SetupDemo() {
   const [words, setWords] = useState("God alone");
   return (
     <Setup label="How it is made">
-      <SetupText label="Title" value={title} onChange={setTitle} placeholder="Named for you" />
+      <SetupText
+        label="Title"
+        value={title}
+        onChange={setTitle}
+        placeholder="Named for you"
+        settled
+      />
       <SetupChoice
         label="Voice"
         value={voice}
@@ -698,9 +704,10 @@ export function SetupDemo() {
         <SetupText
           label="Words"
           lines
+          settled
           value={words}
           onChange={setWords}
-          placeholder="Written for you, or type exactly what to sing"
+          placeholder="Written for you"
         />
       </Unfold>
     </Setup>

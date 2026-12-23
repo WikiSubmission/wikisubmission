@@ -208,7 +208,8 @@ The pages are One flow's (`docs/Features/dashboard.md`), for contributors with t
   and Add preset asks whose music it should follow, one film or album after a colon, and opens it. Once
   there is a line or a tile is pressed, how it is made opens beneath: Title, Minutes and Takes, and in
   Freestyle Voice (Vocals or Instrumental) and Words. The prompt leads: it says what the track is, and a
-  title only names it. A title left empty is written from the prompt, and so are words; words typed are
+  title only names it. A title left empty is written from the prompt, and so are words, and
+  each says so with a check, as settled; words typed are
   sung exactly. It starts instrumental, at Auto and one take, and at vocals where the line asks for
   them. Words alone are enough to make a track; a title alone is not. What is typed also finds a live
   track by name. Beneath: In the making, where a bin on a cover removes that track once it is

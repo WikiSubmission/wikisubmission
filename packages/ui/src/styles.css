@@ -1137,14 +1137,22 @@
     min-height: calc(var(--spacing-hit-sm) + 2 * var(--setup-room));
     padding-block: var(--setup-room);
   }
-  /* Words among the choices: their size, and a wash that starts where the choices' does. */
+  /* Words among the choices: their size, and a wash that starts where the choices' does. The wash is
+     the field's own room and not an outline round it, or text that scrolls is cut at its last word
+     with the wash still going. */
   .setup-text {
-    margin-inline-start: var(--spacing-xs);
+    outline: 0;
+    border-radius: calc(var(--radius-control) + var(--spacing-xs));
+  }
+  .setup-text > *,
+  .setup-text::after {
+    padding: var(--spacing-xs) var(--spacing-sm);
   }
   /* As wide as its hint at the least, so the first letter typed does not draw the wash in. */
   .setup-text::after {
     grid-area: 1 / 1;
     height: 0;
+    padding-block: 0;
     overflow: hidden;
     content: attr(data-hint);
     visibility: hidden;
@@ -1152,22 +1160,33 @@
   /* Lines of their own keep one width whatever is typed, and open once, as they are typed in, to the
      depth they then hold; past eight lines they scroll. */
   .setup-text-lines {
+    --room: var(--spacing-xs);
     width: auto;
     max-width: 60ch;
-    min-height: 1lh;
-    max-height: 8lh;
-    margin-inline-end: var(--spacing-xs);
-    transition-property: background-color, outline-color, min-height;
-  }
-  .setup-text-lines > textarea {
-    max-height: 8lh;
+    min-height: calc(1lh + 2 * var(--room));
+    max-height: calc(8lh + 2 * var(--room));
+    transition-property: background-color, min-height;
   }
   .setup-text-lines:is(:focus-within, [data-filled]) {
-    min-height: 4lh;
+    --room: var(--spacing-sm);
+    min-height: calc(4lh + 2 * var(--room));
+  }
+  .setup-text-lines > * {
+    padding-block: var(--room);
+  }
+  /* A line half scrolled past fades into the room at either end and is never sliced. */
+  .setup-text-lines > textarea {
+    max-height: calc(8lh + 2 * var(--room));
+    mask-image: linear-gradient(
+      transparent,
+      black var(--room),
+      black calc(100% - var(--room)),
+      transparent
+    );
   }
   @media (prefers-reduced-motion: reduce) {
     .setup-text-lines {
-      transition-property: background-color, outline-color;
+      transition-property: background-color;
     }
   }
   /* What opens in place (unfold.tsx): its height, the gap above it and its ink together. The inset

@@ -22,12 +22,17 @@ import {
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useFlow, useRecording } from "../../_frame/flow";
 import { remake } from "./actions";
-import { FREESTYLE, lengthsWith, passageOf, type Settings, voiceAt } from "./music";
+import { FREESTYLE, lengthsWith, passageOf, type Settings, variantName } from "./music";
 import type { Piece, SoundLine, Take, TrackRecord } from "./reads";
 
+/** The sounds of one artist, itself among them. */
+const variantsOf = (sounds: readonly SoundLine[], sound: SoundLine | undefined) =>
+  sound ? sounds.filter((s) => s.artist === sound.artist) : [];
+
 /**
- * Freestyle, which is the line alone and stands until a sound is chosen, then the sounds by their
- * drawings, each heard as it is picked; `children` is the way to add one.
+ * Freestyle, which is the line alone and stands until a sound is chosen, then a tile an artist, heard
+ * as it is picked. One with several works shows the one chosen, else the first there is something to
+ * hear of; the works stand in the settings beneath. `children` is the way to add an artist.
  */
 export function SoundPicks({
   sounds,
@@ -42,8 +47,14 @@ export function SoundPicks({
   children?: ReactNode;
 }) {
   const { stop } = useRecording(null);
+  const artists = sounds
+    .filter((s, i) => sounds.findIndex((o) => o.artist === s.artist) === i)
+    .map((first) => {
+      const theirs = variantsOf(sounds, first);
+      return theirs.find((s) => s.id === value) ?? theirs.find((s) => s.preview) ?? first;
+    });
   return (
-    <PickTiles label="Sound">
+    <PickTiles label="Preset">
       <PickTile
         label={FREESTYLE}
         picture={
@@ -58,8 +69,13 @@ export function SoundPicks({
           onChange(null);
         }}
       />
-      {sounds.map((s) => (
-        <SoundPick key={s.id} sound={s} selected={s.id === value} onChange={() => onChange(s.id)} />
+      {artists.map((s) => (
+        <SoundPick
+          key={s.artist}
+          sound={s}
+          selected={s.id === value}
+          onChange={() => onChange(s.id)}
+        />
       ))}
       {children}
     </PickTiles>
@@ -79,7 +95,7 @@ function SoundPick({
   const { on, toggle, stop } = useRecording(sound.preview);
   return (
     <PickTile
-      label={sound.name}
+      label={sound.artist}
       picture={<SoundPicture sound={sound} />}
       selected={selected}
       plays={sound.preview ? (on ? "playing" : "paused") : undefined}
@@ -93,7 +109,7 @@ function SoundPick({
   );
 }
 
-export const SoundPicture = ({ sound }: { sound: Pick<SoundLine, "id" | "drawing"> }) => (
+const SoundPicture = ({ sound }: { sound: Pick<SoundLine, "id" | "drawing"> }) => (
   <Geometry intensity="fill" seed={sound.id} kind={sound.drawing.kind} tone={sound.drawing.tone} />
 );
 
@@ -103,80 +119,28 @@ const VOCALS = [
 ] as const;
 const TAKES = [1, 2, 3, 4].map((n) => ({ value: n, label: String(n) }));
 
-interface Heard {
-  value: string;
-  label: string;
-  plays: { id: string; src: string } | null;
-}
-
-/** The sound's voices to choose from, with the one a track has where the sound words it no longer. */
-const singersOf = (sound: SoundLine, standing: string): Heard[] => [
-  ...sound.voices.map((v) => ({ value: v.voice, label: v.name, plays: v.plays })),
-  ...(standing && !sound.voices.some((v) => v.voice === standing)
-    ? [{ value: standing, label: voiceAt(standing, sound.voices.length), plays: null }]
-    : []),
-];
-
-/** Which of a sound's several, each heard as it is picked where there is something to hear. */
-function HeardChoice({
-  label,
-  value,
-  options,
-  onChange,
-}: {
-  label: string;
-  /** None leaves it to turns. */
-  value: string | null;
-  options: Heard[];
-  onChange: (value: string | null) => void;
-}) {
-  const { stop } = useRecording(null);
-  return (
-    <SetupRow label={label}>
-      <SetupNames label={label}>
-        <Chip
-          selected={value === null}
-          onClick={() => {
-            stop();
-            onChange(null);
-          }}
-        >
-          Varies
-        </Chip>
-        {options.map((o) => (
-          <HeardChip
-            key={o.value}
-            option={o}
-            selected={o.value === value}
-            onChange={() => onChange(o.value)}
-          />
-        ))}
-      </SetupNames>
-    </SetupRow>
-  );
-}
-
-function HeardChip({
-  option: { label, plays },
+/** One work of the artist chosen, heard as it is picked where there is something to hear. */
+function VariantChip({
+  sound,
   selected,
   onChange,
 }: {
-  option: Heard;
+  sound: SoundLine;
   selected: boolean;
   onChange: () => void;
 }) {
-  const { on, toggle, stop } = useRecording(plays);
+  const { on, toggle, stop } = useRecording(sound.preview);
   return (
     <Chip
       selected={selected}
-      icon={plays ? on ? <PauseGlyph /> : <PlayGlyph /> : undefined}
+      icon={sound.preview ? on ? <PauseGlyph /> : <PlayGlyph /> : undefined}
       onClick={() => {
-        if (!plays) stop();
+        if (!sound.preview) stop();
         else if (selected || !on) toggle();
         if (!selected) onChange();
       }}
     >
-      {label}
+      {variantName(sound)}
     </Chip>
   );
 }
@@ -184,28 +148,46 @@ function HeardChip({
 /** What a track is made with, the same rows for a new one and for another take of one there is. */
 export function MakeSettings({
   sound,
+  sounds,
+  onSound,
   value,
   onChange,
   title = true,
-  mayBeSung = true,
   many = false,
   children,
 }: {
   /** The sound it is played in; none is Freestyle. */
   sound: SoundLine | undefined;
+  /** Every sound, for the others of its artist. */
+  sounds: SoundLine[];
+  onSound: (id: string) => void;
   value: Settings;
   onChange: (change: Partial<Settings>) => void;
   /** Whether it is still to be named. */
   title?: boolean;
-  /** Its genre may have words. */
-  mayBeSung?: boolean;
   /** Several tracks at once, which share neither a title nor their words. */
   many?: boolean;
   /** Rows of its own, before the rest. */
   children?: ReactNode;
 }) {
+  const variants = variantsOf(sounds, sound);
   return (
     <Setup label="How it is made">
+      {/* One work, or an artist overall, leaves nothing to choose. */}
+      <Unfold open={variants.length > 1}>
+        <SetupRow label="Variant">
+          <SetupNames label="Variant">
+            {variants.map((v) => (
+              <VariantChip
+                key={v.id}
+                sound={v}
+                selected={v.id === sound?.id}
+                onChange={() => onSound(v.id)}
+              />
+            ))}
+          </SetupNames>
+        </SetupRow>
+      </Unfold>
       {children}
       <Unfold open={title && !many}>
         <SetupText
@@ -215,36 +197,16 @@ export function MakeSettings({
           placeholder="Named from the prompt"
         />
       </Unfold>
-      {mayBeSung ? (
+      {/* Only the line alone may be sung. */}
+      <Unfold open={!sound}>
         <SetupChoice
           label="Voice"
           value={value.sung ? "sung" : "plain"}
           options={VOCALS}
           onChange={(v) => onChange({ sung: v === "sung" })}
         />
-      ) : null}
-      {/* One voice, or one sample, leaves nothing to choose. */}
-      <Unfold open={mayBeSung && value.sung && (sound?.voices.length ?? 0) > 1}>
-        {sound ? (
-          <HeardChoice
-            label="Singer"
-            value={value.voice || null}
-            options={singersOf(sound, value.voice)}
-            onChange={(voice) => onChange({ voice: voice ?? "" })}
-          />
-        ) : null}
       </Unfold>
-      <Unfold open={(sound?.kept.length ?? 0) > 1}>
-        {sound ? (
-          <HeardChoice
-            label="Sample"
-            value={value.sample}
-            options={sound.kept.map((k) => ({ value: k.id, label: k.name, plays: k.plays }))}
-            onChange={(sample) => onChange({ sample })}
-          />
-        ) : null}
-      </Unfold>
-      <Unfold open={mayBeSung && value.sung && !many}>
+      <Unfold open={!sound && value.sung && !many}>
         <SetupText
           label="Words"
           lines
@@ -297,18 +259,8 @@ export function EditTake({
   const [sound, setSound] = useState(piece.sound?.id ?? null);
   const [verses, setVerses] = useState(piece.from ? passageOf(piece.from, piece.to) : "");
   const [note, setNote] = useState("");
-  /** The track's own voice and sample stand while its sound does. */
-  const standing = (id: string | null) => {
-    const kept = sounds.find((s) => s.id === id)?.kept ?? [];
-    const own = id !== null && id === piece.sound?.id;
-    return {
-      voice: own ? piece.voice : "",
-      sample: own && kept.some((k) => k.id === piece.sample) ? piece.sample : null,
-    };
-  };
   const [settings, setSettings] = useState<Settings>({
     title: "",
-    ...standing(piece.sound?.id ?? null),
     sung: take ? take.words !== "" : piece.sung === true,
     words: take?.words || piece.given,
     // One left to the piece stays so; a length someone set is the take's own.
@@ -334,18 +286,12 @@ export function EditTake({
         }}
       >
         <VStack spacing="md">
-          <SoundPicks
-            sounds={sounds}
-            value={sound}
-            onChange={(id) => {
-              setSound(id);
-              if (id !== sound) setSettings((s) => ({ ...s, ...standing(id) }));
-            }}
-          />
+          <SoundPicks sounds={sounds} value={sound} onChange={setSound} />
           <MakeSettings
             sound={sounds.find((s) => s.id === sound)}
+            sounds={sounds}
+            onSound={setSound}
             title={false}
-            mayBeSung={piece.mayBeSung}
             value={settings}
             onChange={(change) => setSettings((s) => ({ ...s, ...change }))}
           >

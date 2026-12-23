@@ -11,11 +11,8 @@ export const MOST_LINES = 20;
 export interface Settings {
   /** Empty, it is named for them. */
   title: string;
+  /** Only without a sound, since a sound is never sung. */
   sung: boolean;
-  /** Which of its sound's voices sings it; empty, the one used least. */
-  voice: string;
-  /** Which of its sound's kept samples it follows; null, the one used least. */
-  sample: string | null;
   /** What is sung, word for word; empty, the words are written for them. */
   words: string;
   /** How long it runs; null leaves it to the piece itself. */
@@ -25,18 +22,27 @@ export interface Settings {
 /** Where a new track starts: as long as it needs, and one take, since every take is paid for. */
 export const FRESH: Settings = {
   title: "",
-  sung: true,
-  voice: "",
-  sample: null,
+  sung: false,
   words: "",
   seconds: null,
   takes: 1,
 };
 
-/** What a voice is called: "Low baritone" of "Low baritone: weathered, close"; null where it has no name. */
-export const voiceName = (voice: string) => /^([^:]{1,30}):/u.exec(voice)?.[1]?.trim() || null;
-/** The same among its sound's others, where one without a name goes by its place. */
-export const voiceAt = (voice: string, index: number) => voiceName(voice) ?? `Voice ${index + 1}`;
+/** Whose work a sound follows, and which of it; none is all of it. */
+export interface Follows {
+  artist: string;
+  work: string;
+}
+/** What a sound is called: whose work it follows, the one work first where it is one. */
+export const soundName = ({ artist, work }: Follows) => (work ? `${work} by ${artist}` : artist);
+/** What a sound is called among the others of its artist. */
+export const variantName = ({ work }: Follows) => work || "Overall";
+
+/** An artist as they are typed, with one work after a colon or a spaced dash where there is one. */
+export function followsIn(typed: string): Follows {
+  const [artist = "", ...work] = typed.trim().split(/\s*:\s+|\s+[-\u2013\u2014]\s+/u);
+  return { artist: artist.trim(), work: work.join(": ").trim() };
+}
 
 /** Samples, the newest first, each with a name that stays its own whatever is let go. */
 export function namedSamples<T extends { added: boolean }>(
@@ -135,8 +141,8 @@ function titleIn(line: string, passage: Passage | null): string {
 
 /**
  * The lines typed, a track each: the verses, and whether it is sung where the words say so. What
- * cannot be read is said by its line. A sound is only ever pressed, so a line that happens to hold
- * the name of one stays the line it is.
+ * cannot be read is said by its line. A sound is only ever pressed, so a line that happens to name
+ * whose work one follows stays the line it is.
  */
 export function saidIn(text: string): { lines: Said[]; error: string | null } {
   const typed = text
@@ -222,7 +228,7 @@ export function makingOf(jobs: readonly Job[], month: Month): string | null {
   const live = jobs.filter((j) => isLive(j) && j.kind !== "cover");
   const first = live.find((j) => j.status === "running") ?? live.at(-1);
   if (!first) return null;
-  const played = ["take", "mend", "sample", "voice", "hear"].includes(first.kind);
+  const played = ["take", "mend", "sample", "hear"].includes(first.kind);
   // Writing past the month's limit is kept, not refused, and starts with the next month.
   if (first.status === "queued" && !played && month.used.dollars >= month.dollars)
     return "Waits for next month";
@@ -289,7 +295,7 @@ export function stagesOf(jobs: readonly Job[]): {
       : ofSound
         ? [
             ...(has("hear") ? [step("hear", "Listening")] : []),
-            ...(has("hear") || has("sound") ? [step("sound", "Sound")] : []),
+            ...(has("hear") || has("sound") ? [step("sound", "Preset")] : []),
             step("sample", "Samples"),
           ]
         : [
@@ -302,7 +308,7 @@ export function stagesOf(jobs: readonly Job[]): {
     score: "Writing the music",
     mend: "Making that part again",
     hear: "Listening to your recording",
-    sound: "Writing the sound",
+    sound: "Writing the preset",
     sample: beside.length > 1 ? `Making ${beside.length} samples` : "Making a sample",
     take: beside.length > 1 ? `Making ${beside.length} takes` : "Making the take",
   };
@@ -434,22 +440,6 @@ export function tempoIn(typed: string): { low: number; high: number } | null {
   const low = Number(m[1]);
   const high = Number(m[2] ?? m[1]);
   return low >= 30 && high <= 220 && low <= high ? { low, high } : null;
-}
-
-/** A length said as "3:30", "210" seconds or "4 minutes", from 10 seconds to 10 minutes. */
-export function secondsIn(typed: string): number | null {
-  const v = typed.trim().toLowerCase();
-  const clock = /^(\d{1,2}):([0-5]\d)$/u.exec(v);
-  const minutes = /^(\d{1,2}(?:\.\d+)?)\s*(?:m|min|minutes?)$/u.exec(v);
-  const plain = /^(\d{1,3})\s*(?:s|sec|seconds?)?$/u.exec(v);
-  const total = clock
-    ? Number(clock[1]) * 60 + Number(clock[2])
-    : minutes
-      ? Math.round(Number(minutes[1]) * 60)
-      : plain
-        ? Number(plain[1])
-        : 0;
-  return total >= 10 && total <= 600 ? total : null;
 }
 
 /** A day said as a person writes it, "May 1, 2024" or "2024-05-01", as the date stored. */

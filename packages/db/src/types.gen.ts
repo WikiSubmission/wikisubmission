@@ -1107,26 +1107,6 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
-                },"music_genre_notes": {
-                  Row: {
-                    "created_at": string,"genre_id": string,"instructions": string,"passage": string,"seconds": number,"updated_at": string,"words": string
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "created_at"?: string,"genre_id": string,"instructions"?: string,"passage"?: string,"seconds"?: number,"updated_at"?: string,"words"?: string
-                  }
-                  Update: {
-                    "created_at"?: string,"genre_id"?: string,"instructions"?: string,"passage"?: string,"seconds"?: number,"updated_at"?: string,"words"?: string
-                  }
-                  Relationships: [
-                    {
-      foreignKeyName: "music_genre_notes_genre_id_fkey"
-      columns: ["genre_id"]
-isOneToOne: true
-      referencedRelation: "music_genres"
-      referencedColumns: ["id"]
-    }
-                  ]
                 },"music_genres": {
                   Row: {
                     "created_at": string,"id": string,"name": string,"position": number,"slug": string,"updated_at": string
@@ -1175,14 +1155,14 @@ isOneToOne: false
                   ]
                 },"music_pieces": {
                   Row: {
-                    "brief": string,"created_at": string,"created_by": string | null,"passage_from": string | null,"passage_to": string | null,"said": string,"sample_id": string | null,"score": Json | null,"seconds": number | null,"sound_id": string | null,"sung": boolean | null,"take_id": string | null,"titled": string | null,"track_id": string,"updated_at": string,"voice": string,"words": string
+                    "brief": string,"created_at": string,"created_by": string | null,"passage_from": string | null,"passage_to": string | null,"said": string,"sample_id": string | null,"score": Json | null,"seconds": number | null,"sound_id": string | null,"sung": boolean | null,"take_id": string | null,"titled": string | null,"track_id": string,"updated_at": string,"words": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "brief"?: string,"created_at"?: string,"created_by"?: string | null,"passage_from"?: string | null,"passage_to"?: string | null,"said": string,"sample_id"?: string | null,"score"?: Json | null,"seconds"?: number | null,"sound_id"?: string | null,"sung"?: boolean | null,"take_id"?: string | null,"titled"?: string | null,"track_id": string,"updated_at"?: string,"voice"?: string,"words"?: string
+                    "brief"?: string,"created_at"?: string,"created_by"?: string | null,"passage_from"?: string | null,"passage_to"?: string | null,"said": string,"sample_id"?: string | null,"score"?: Json | null,"seconds"?: number | null,"sound_id"?: string | null,"sung"?: boolean | null,"take_id"?: string | null,"titled"?: string | null,"track_id": string,"updated_at"?: string,"words"?: string
                   }
                   Update: {
-                    "brief"?: string,"created_at"?: string,"created_by"?: string | null,"passage_from"?: string | null,"passage_to"?: string | null,"said"?: string,"sample_id"?: string | null,"score"?: Json | null,"seconds"?: number | null,"sound_id"?: string | null,"sung"?: boolean | null,"take_id"?: string | null,"titled"?: string | null,"track_id"?: string,"updated_at"?: string,"voice"?: string,"words"?: string
+                    "brief"?: string,"created_at"?: string,"created_by"?: string | null,"passage_from"?: string | null,"passage_to"?: string | null,"said"?: string,"sample_id"?: string | null,"score"?: Json | null,"seconds"?: number | null,"sound_id"?: string | null,"sung"?: boolean | null,"take_id"?: string | null,"titled"?: string | null,"track_id"?: string,"updated_at"?: string,"words"?: string
                   }
                   Relationships: [
                     {
@@ -1225,14 +1205,14 @@ isOneToOne: true
                   ]
                 },"music_samples": {
                   Row: {
-                    "added": boolean,"audio_path": string,"created_at": string,"id": string,"kept": boolean,"let_go": boolean,"model": string,"note": string,"peaks": (number)[],"plan": Json | null,"seconds": number,"song_id": string | null,"sound_id": string,"styles": (string)[],"voice": string
+                    "added": boolean,"audio_path": string,"created_at": string,"id": string,"kept": boolean,"let_go": boolean,"model": string,"note": string,"peaks": (number)[],"plan": Json | null,"seconds": number,"song_id": string | null,"sound_id": string,"styles": (string)[]
                   }
                   ComputedFields: never
                   Insert: {
-                    "added"?: boolean,"audio_path": string,"created_at"?: string,"id"?: string,"kept"?: boolean,"let_go"?: boolean,"model": string,"note"?: string,"peaks"?: (number)[],"plan"?: Json | null,"seconds": number,"song_id"?: string | null,"sound_id": string,"styles"?: (string)[],"voice"?: string
+                    "added"?: boolean,"audio_path": string,"created_at"?: string,"id"?: string,"kept"?: boolean,"let_go"?: boolean,"model": string,"note"?: string,"peaks"?: (number)[],"plan"?: Json | null,"seconds": number,"song_id"?: string | null,"sound_id": string,"styles"?: (string)[]
                   }
                   Update: {
-                    "added"?: boolean,"audio_path"?: string,"created_at"?: string,"id"?: string,"kept"?: boolean,"let_go"?: boolean,"model"?: string,"note"?: string,"peaks"?: (number)[],"plan"?: Json | null,"seconds"?: number,"song_id"?: string | null,"sound_id"?: string,"styles"?: (string)[],"voice"?: string
+                    "added"?: boolean,"audio_path"?: string,"created_at"?: string,"id"?: string,"kept"?: boolean,"let_go"?: boolean,"model"?: string,"note"?: string,"peaks"?: (number)[],"plan"?: Json | null,"seconds"?: number,"song_id"?: string | null,"sound_id"?: string,"styles"?: (string)[]
                   }
                   Relationships: [
                     {
@@ -1245,14 +1225,14 @@ isOneToOne: false
                   ]
                 },"music_sounds": {
                   Row: {
-                    "created_at": string,"description": string,"id": string,"inspiration": string,"look": string,"name": string,"pattern": string,"refused": (string)[],"tempo_high": number,"tempo_low": number,"tone": string,"updated_at": string,"voices": (string)[],"wanted": (string)[]
+                    "artist": string,"created_at": string,"description": string,"id": string,"look": string,"pattern": string,"refused": (string)[],"tempo_high": number,"tempo_low": number,"tone": string,"updated_at": string,"wanted": (string)[],"work": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"description"?: string,"id"?: string,"inspiration"?: string,"look"?: string,"name": string,"pattern"?: string,"refused"?: (string)[],"tempo_high"?: number,"tempo_low"?: number,"tone"?: string,"updated_at"?: string,"voices"?: (string)[],"wanted"?: (string)[]
+                    "artist": string,"created_at"?: string,"description"?: string,"id"?: string,"look"?: string,"pattern"?: string,"refused"?: (string)[],"tempo_high"?: number,"tempo_low"?: number,"tone"?: string,"updated_at"?: string,"wanted"?: (string)[],"work"?: string
                   }
                   Update: {
-                    "created_at"?: string,"description"?: string,"id"?: string,"inspiration"?: string,"look"?: string,"name"?: string,"pattern"?: string,"refused"?: (string)[],"tempo_high"?: number,"tempo_low"?: number,"tone"?: string,"updated_at"?: string,"voices"?: (string)[],"wanted"?: (string)[]
+                    "artist"?: string,"created_at"?: string,"description"?: string,"id"?: string,"look"?: string,"pattern"?: string,"refused"?: (string)[],"tempo_high"?: number,"tempo_low"?: number,"tone"?: string,"updated_at"?: string,"wanted"?: (string)[],"work"?: string
                   }
                   Relationships: [
 
@@ -2871,9 +2851,6 @@ isOneToOne: false
 "request_music_sound":
 { Args: { "p_note"?: string,"p_sound": string }; Returns: undefined
                            },
-"request_music_voice":
-{ Args: { "p_sound": string,"p_voice": string }; Returns: undefined
-                           },
 "request_writer_job":
 { Args: { "p_note"?: string,"p_target": string,"p_writer": string }; Returns: string
                            },
@@ -2945,9 +2922,6 @@ isOneToOne: false
                            },
 "save_music_genre":
 { Args: { "p_id": string,"p_patch": Json }; Returns: string
-                           },
-"save_music_genre_notes":
-{ Args: { "p_genre": string,"p_patch": Json }; Returns: undefined
                            },
 "save_music_piece":
 { Args: { "p_patch": Json,"p_track": string }; Returns: undefined
@@ -3136,7 +3110,7 @@ isOneToOne: false
 { Args: { "p_document": string,"p_mark": string,"p_signed_on": string,"p_version": string }; Returns: string
                            },
 "start_music_track":
-{ Args: { "p_artist": string,"p_from"?: string,"p_named"?: boolean,"p_said": string,"p_sample"?: string,"p_seconds"?: number,"p_slug": string,"p_sound"?: string,"p_sung"?: boolean,"p_takes"?: number,"p_title": string,"p_to"?: string,"p_voice"?: string,"p_words"?: string }; Returns: string
+{ Args: { "p_artist": string,"p_from"?: string,"p_named"?: boolean,"p_said": string,"p_seconds"?: number,"p_slug": string,"p_sound"?: string,"p_sung"?: boolean,"p_takes"?: number,"p_title": string,"p_to"?: string,"p_words"?: string }; Returns: string
                            },
 "submit_suggestion":
 { Args: { "p_body": string,"p_kind": string,"p_subject": string }; Returns: string

@@ -22,33 +22,65 @@ export interface Score {
 
 export type Sound = Pick<
   Row<"music_sounds">,
-  | "name"
-  | "inspiration"
-  | "description"
-  | "wanted"
-  | "refused"
-  | "tempo_low"
-  | "tempo_high"
-  | "voices"
-  | "look"
-> & {
-  /** The one of its voices this piece is sung in; empty where none is given. */
-  voice: string;
-};
+  "artist" | "work" | "description" | "wanted" | "refused" | "tempo_low" | "tempo_high" | "look"
+>;
 
 /** No sound chosen: nothing is wanted, refused or held to beyond what the team's own line says. */
 export const FREESTYLE: Sound = {
-  name: "",
-  inspiration: "",
+  artist: "",
+  work: "",
   description: "",
   wanted: [],
   refused: [],
   tempo_low: 30,
   tempo_high: 220,
-  voices: [],
-  voice: "",
   look: "",
 };
+
+/** Whose work a sound follows, which only the team and Claude are told. */
+export type Named = Pick<Sound, "artist" | "work">;
+
+const letters = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "");
+
+/**
+ * The names of who a sound follows that a text gives away. A name of several words is found however
+ * it is written, and so is each word of a person's written as a name; a name of one word, which may
+ * be a plain word too, only where it is written as a name.
+ */
+export function namesIn(text: string, { artist, work }: Named): string[] {
+  const plain = letters(text);
+  const holds = (name: string, any: boolean) =>
+    new RegExp(
+      `(?<![\\p{L}\\p{N}])${letters(name).replace(/[\\^$.*+?()[\]{}|]/gu, "\\$&")}(?![\\p{L}\\p{N}])`,
+      any ? "iu" : "u",
+    ).test(plain);
+  const whole = [artist, work].map((n) => n.trim()).filter(Boolean);
+  const parts = artist.split(/\s+/u).filter((w) => w.length > 3 && /^\p{Lu}/u.test(w));
+  return [
+    ...new Set([
+      ...whole.filter((n) => holds(n, /\s/u.test(n))),
+      ...parts.filter((n) => holds(n, false)),
+    ]),
+  ];
+}
+
+const unnamed = (texts: readonly string[], follows: Named) =>
+  namesIn(texts.join("\n"), follows).map((n) => `It names "${n}"; say what is heard instead.`);
+
+/** Everything a score says that may be sent on or read by others. */
+const saidIn = (score: Score) => [
+  score.idea,
+  ...score.sections.flatMap((s) => [s.name, ...s.sound, ...s.words]),
+];
+
+/** What a plan about to be sent says of who its sound follows; nothing where it is as it should be. */
+export const namesInPlan = (plan: Plan, follows: Named) =>
+  namesIn(
+    plan.chunks
+      .flatMap((c) => ("text" in c ? [c.text, ...c.positive_styles, ...c.negative_styles] : []))
+      .join("\n"),
+    follows,
+  );
 
 /** The stretch of a recording ElevenLabs keeps that a new piece is held to. */
 export interface Reference {
@@ -77,7 +109,7 @@ export function readScore(
   want: {
     seconds: number | null;
     sung: boolean;
-    sound: Pick<Sound, "tempo_low" | "tempo_high">;
+    sound: Pick<Sound, "tempo_low" | "tempo_high"> & Named;
   },
 ): { score: Score; problems: string[] } {
   const v = (value ?? {}) as Record<string, unknown>;
@@ -105,6 +137,7 @@ export function readScore(
   if (want.sung && !sections.some((s) => s.words.length)) {
     problems.push("No section has words.");
   }
+  problems.push(...unnamed(saidIn(score), want.sound));
   const total = secondsOf(score);
   if (want.seconds === null) {
     if (total < 30 || total > 600) {
@@ -173,7 +206,7 @@ function made(score: Score, section: Section, sound: Sound): Made {
     `${score.tempo} BPM`,
     ...(score.key ? [score.key] : []),
     ...sound.wanted,
-    ...(sung ? [singing(sound.voice) || "clear lead vocal"] : ["instrumental only"]),
+    ...(sung ? ["clear lead vocal"] : ["instrumental only"]),
   ];
   return {
     text: [`[${section.name}]`, ...section.words].join("\n"),
@@ -183,9 +216,6 @@ function made(score: Score, section: Section, sound: Sound): Made {
     context_adherence: "high",
   };
 }
-
-/** A voice as it is asked for, its short name the start of the phrase: "Low baritone: weathered, close". */
-const singing = (voice: string) => voice.replace(/^([^:]{1,30}):\s*/u, "$1, ");
 
 /** The half minute of a recording where it is fullest, which says most about its sound. */
 export function referenceIn(song: string, seconds: number, peaks: number[]): Reference {
@@ -269,35 +299,6 @@ export function ledAnew(sound: Sound, random: () => number = Math.random): Sound
   return { ...sound, wanted: [...sound.wanted.slice(at), ...sound.wanted.slice(0, at)] };
 }
 
-/** What every voice sings, so that only the voice differs from one to the next. */
-const VOICED = ["You kept the night, and You keep me still", "Morning comes softly over the hill"];
-
-/**
- * What one of a sound's voices sings to be heard: the same two lines for each, at the middle of the
- * sound's tempo, close and at once, with the sound beneath. No key is asked for, so each sings where it
- * sits. Its length is what claim_music_job holds for one.
- */
-export function voicing(sound: Sound): Score {
-  return {
-    idea: "",
-    key: "",
-    tempo: Math.round((sound.tempo_low + sound.tempo_high) / 2),
-    sections: [
-      {
-        name: "Verse",
-        seconds: 20,
-        sound: [
-          singing(sound.voice),
-          "the voice close and clear, singing from the first beat",
-          "the instruments low beneath it",
-        ],
-        words: VOICED,
-        verses: [],
-      },
-    ],
-  };
-}
-
 /** The whole piece, its first section conditioned on the sound's kept sample, which carries through. */
 export function planOf(score: Score, sound: Sound, held: Reference | null = null): Plan {
   const chunks = score.sections.map((s) => made(score, s, sound));
@@ -338,30 +339,32 @@ export function mendPlan(score: Score, sound: Sound, at: number, song: string, m
 /** What a drafted sound replaces of a sound's row. */
 export type SoundDraft = Pick<
   Sound,
-  "name" | "description" | "wanted" | "refused" | "tempo_low" | "tempo_high" | "voices" | "look"
+  "description" | "wanted" | "refused" | "tempo_low" | "tempo_high" | "look"
 >;
 
-/** A sound read from what Claude answered, and what is wrong with it. */
-export function readSound(value: unknown): { sound: SoundDraft; problems: string[] } {
+/** A sound read from what Claude answered, and what is wrong with it; `follows` is whose it is. */
+export function readSound(
+  value: unknown,
+  follows: Named,
+): { sound: SoundDraft; problems: string[] } {
   const v = (value ?? {}) as Record<string, unknown>;
   const tempo = (n: unknown) => Math.min(220, Math.max(30, Math.round(Number(n)) || 90));
   const ends = [tempo(v.tempo_low), tempo(v.tempo_high)];
   const sound = {
-    name: text(v.name, 60),
     description: text(v.description, 2000),
     wanted: texts(v.wanted, 12),
     refused: texts(v.refused, 12),
     tempo_low: Math.min(...ends),
     tempo_high: Math.max(...ends),
-    voices: texts(v.voices, 6),
     look: text(v.look, 1000),
   };
   const problems: string[] = [];
-  if (!sound.name) problems.push("There is no name.");
   if (!sound.description) problems.push("There is no description.");
   if (sound.wanted.length < 3) {
     problems.push("There are fewer than three styles.");
   }
-  if (sound.voices.length < 2) problems.push("There are fewer than two voices.");
+  problems.push(
+    ...unnamed([sound.description, ...sound.wanted, ...sound.refused, sound.look], follows),
+  );
   return { sound, problems };
 }

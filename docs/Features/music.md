@@ -36,7 +36,7 @@ sign in.
 - /music/artist/<slug>: the artist's page. /music/track/<slug>: a track's address, all of Music
   opened on it. /music/favorites: the listener's favorites. /music/sitemap.xml lists the public
   pages.
-- /dashboard/contributor/music: one page for all of it, and a page for each track, sound, artist and
+- /dashboard/contributor/music: one page for all of it, and a page for each track, preset, artist and
   genre (In the dashboard, below).
 
 | Path | Holds |
@@ -202,23 +202,24 @@ The pages are One flow's (`docs/Features/dashboard.md`), for contributors with t
   opens its page. Beneath it the Line, named Prompt and marked Experimental. A verse, a moment or a feeling typed there becomes a track;
   a line each makes several, at most twenty. Verses are read from the words and said back
   beneath as they are typed. It is made in Freestyle, which is the line and nothing beside it, unless a
-  sound is pressed; a sound named in the line is only words. A sound plays its sample as it is pressed,
-  and pauses when pressed again. Train sound opens the one pressed, and Add
-  sound asks what it should remind the team of and opens it. Once there is a line or a tile is pressed, how it is made opens
-  beneath: Title, Voice (Vocals or Instrumental), Words, Minutes and Takes. The prompt
-  leads: it says what the track is, and a title only names it. A title left empty is written from
-  the prompt, and so are words; words typed are sung exactly. It starts at vocals, Auto and one
-  take, and at instrumental where the line says so or is verses. Words alone are enough
-  to make a track; a title alone is not. What is
-  typed also finds a live track by name. Beneath: In the making, where a bin on a
-  cover removes that track once it is confirmed, and Live.
-- **A track's page** says the track as a sentence: who it is by, its sound, its verses, whether it
-  is sung, its genre and its day. A word is pressed to change it; what it still needs before it can
+  preset is pressed. A preset is a tile for each artist whose work a track may follow, and an artist
+  with several works to follow shows them as Variant beneath. Each plays its sample as it is pressed
+  and pauses when pressed again; a name in the line is only words. Train preset opens the one pressed,
+  and Add preset asks whose music it should follow, one film or album after a colon, and opens it. Once
+  there is a line or a tile is pressed, how it is made opens beneath: Title, Minutes and Takes, and in
+  Freestyle Voice (Vocals or Instrumental) and Words. The prompt leads: it says what the track is, and a
+  title only names it. A title left empty is written from the prompt, and so are words; words typed are
+  sung exactly. It starts instrumental, at Auto and one take, and at vocals where the line asks for
+  them. Words alone are enough to make a track; a title alone is not. What is typed also finds a live
+  track by name. Beneath: In the making, where a bin on a cover removes that track once it is
+  confirmed, and Live.
+- **A track's page** says the track as a sentence: who it is by, its preset, its verses, whether it
+  is sung (in Freestyle), its genre and its day. A word is pressed to change it; what it still needs before it can
   be live is a word asking. Beneath are its takes, the newest first, the chosen one large with its parts named. Any of
   them plays from a press on it, and Choose makes it the one; neither moves it. A part
   pressed is pointed at, and what is said in the Line is then about that part, which alone is made
   again. Nothing typed makes another take. Edit take, or the
-  sound, the verses or the voice in the sentence, opens the settings the take was made with and a
+  preset, the verses or the voice in the sentence, opens the settings the take was made with and a
   line for anything else to change; it makes new takes beside it. Where only the words changed, line
   for line, the same score is recorded with them and nothing is written again. While something is
   made the page says which step it is at, for how long, and with what. The cover opens the covers drawn, a plain one, Add
@@ -226,24 +227,23 @@ The pages are One flow's (`docs/Features/dashboard.md`), for contributors with t
 - **Make live** copies the chosen take to the public bucket. A live track has Take down, Remove track and a star
   for Featured; Undo puts back both. A take made after a track is live changes nothing listeners
   hear until Use this take.
-- **A sound's page** trains it by ear. Its samples, half a minute each, stand first, the newest at the
-  top, with those kept beneath: Keep makes one something the sound's tracks follow, beside any kept
-  before, and Let go passes one over; both can be undone. Keeping several that differ is what keeps its
-  tracks from sounding alike. Something said in the Line writes the sound again and records two more
-  samples; nothing said records two more of it as it is. Add our own recording gives it a recording of
-  ours, at most ten minutes, which is kept, and the sound is written from what is heard in it. It must
-  be music we own. Its cover is a drawing, and pressing it draws another at random. Beneath are its traits in words, which can be set by hand: how it sounds, what is
-  always and never heard, and how its covers look. Who sings it is a row a voice ("Low baritone:
-  weathered, close"), each worded where it stands, removed from its menu or added with Add voice. Hear
-  it has the model sing two lines in it, the same for every voice; no one's own voice is used. Its
-  picture then plays it, and Sing again asks for another. A voice worded anew is heard anew.
-- **An artist's** and **a genre's page** hold their name, their place among the others, their words
-  and their tracks. A genre says how its music is written, and whether it is sung or from verses.
+- **A preset's page** trains it by ear. It is named by the work it follows, or by the artist where it
+  follows all of theirs, and Variants goes to the artist's others and adds one. Its samples, half a
+  minute each, stand next, the newest at the top, with those kept beneath: Keep makes one something its
+  tracks follow, beside any kept before, and Let go passes one over; both can be undone. Keeping several
+  that differ is what keeps its tracks from sounding alike. Something said in the Line writes the preset
+  again and records two more samples; nothing said records two more of it as it is. Add our own recording
+  gives it a recording of ours, at most ten minutes, which is kept, and the preset is written from what
+  is heard in it. It must be music we own. Its cover is a drawing, and pressing it draws another at
+  random. Beneath are its traits in words, which can be set by hand: how it sounds, and what is always
+  and never heard.
+- **An artist's** and **a genre's page** hold their name, their place among the others, an artist's
+  words, and their tracks. A genre is only how listeners browse; it says nothing of how a track is made.
 
 A voice or words asked for in the Line are followed however the track stood, and the track is then
 sung. Words typed in Words are held to: a score that leaves out or changes a line is written again,
-and never recorded (`music_pieces.words`). A genre that is never sung (Scripture alone, so that nothing
-is taken for recitation) refuses and says so on the page.
+and never recorded (`music_pieces.words`). A preset is always instrumental: a
+change that asks one for a voice is refused, and the page says to choose Freestyle.
 
 Removing a track asks first, and takes a live one down with it. Recordings and covers listeners were given stay in the bucket;
 nothing sweeps the music bucket yet. Takes never made live go with the track. An artist is removed once no track credits
@@ -252,45 +252,46 @@ through a rename.
 
 ### How a track is made
 
+The page says preset; the code and the tables say sound (`music_sounds`).
+
 The `ai` service runs the queue (`music_jobs`) wherever `ELEVENLABS_API_KEY` is
 set; without the key a track says it waits, and after two minutes that the studio may not be running. The jobs: `read` fills in what the line left open,
 `score` writes a plan of sections, `take` records it with ElevenLabs and measures how loud it is,
 `mend` records one part again, `cover` paints one, `sound` drafts a sound's traits and asks for two
-samples, `sample` makes one, `voice` sings one of a sound's voices, and `hear` has ElevenLabs listen to a recording brought to a sound and
+samples, `sample` makes one, and `hear` has ElevenLabs listen to a recording brought to a sound and
 asks for the draft. Two recordings at most are made at once. Music and covers have no limit of ours: ElevenLabs' plan is the
 ceiling, and its refusal is what the track's page says. What Claude writes for them is held to a
 month's dollars (`music_studio`, $20 unless an admin changes it), held as a job is claimed.
 
 Minutes at Auto sets no length (`music_pieces.seconds` is null): the score settles it, 30 to 600
-seconds, by the length the line asks for, else by its words, its verses and what the genre usually
-runs. Written again, it stays near the length it has unless the change asks otherwise. A length someone
+seconds, by the length the line asks for, else by its words, its verses and three minutes
+as the usual. Written again, it stays near the length it has unless the change asks otherwise. A length someone
 picks is held to within a tenth.
 
 A piece with no sound is Freestyle (`FREESTYLE` in `score.ts`): its score is written from the line word
-for word, over the genre's habits where they differ, with nothing wanted, refused or held to a model
+for word, with nothing wanted, refused or held to a model
 track, and what came of earlier takes is its own track's alone. Reading a line never picks a sound.
 
 A sample is half a minute of the sound in a piece of its own (`sampleOf` in `score.ts`): its melody,
 opening, home note, tempo and the trait said first are drawn at random, since samples asked for in the
 same words come out alike. It is instrumental, and is conditioned on no other. Those kept are the
-sound's variants. As a track's music is claimed, `vary_music_piece` gives it the kept sample and the
-voice the sound's other tracks have used least; a person may pick either in the settings, once there
-are two. The track is conditioned on its sample at low strength, from its fullest half minute, and its
+sound's variants. As a track's music is claimed, `vary_music_piece` gives it the kept sample the
+sound's other tracks have used least. The track is conditioned on its sample at low strength, from its fullest half minute, and its
 score is told what the sound's other tracks are, so it takes another key, pace, lead and way in. It
-keeps its voice and sample when it is made again, unless they are changed or the sample is let go.
-
-A voice is heard in 20 seconds (`voicing` in `score.ts`): the same words for each, at the middle of the
-sound's tempo, over the sound's own styles, held to no sample and asked for in no key, so that only the
-voice differs. It is a row of `music_samples` that names its voice, is never kept, and no track or draft
-reads it. A singer picked in the settings plays it.
+keeps its sample when it is made again, unless the sample is let go or the preset is changed.
 
 A draft reads what was kept, let go, brought and asked to change (`learnedOf` in `runner.ts`). A sound
 with nothing kept holds its tracks by its words alone, and its tile plays its latest sample. This is
 not ElevenLabs' own training of a model (its Finetunes), which this does not use. A cover is drawn
 beside that of the sound's first live track.
 
-A sound's inspiration is for the team and is never sent to ElevenLabs, which refuses the names of
-artists and works; the traits written from it are. A score's checks decide what is kept.
+Whose work a sound follows (`music_sounds.artist` and `work`) is for the team and for Claude, which
+writes from it what is heard and never who is heard. No name goes further: a draft, a score, a title
+or a brief that holds one is asked for once more and then refused, and `runner.ts` looks through every
+plan for the names before it is sent (`namesIn` in `score.ts`), so traits set by hand are held to it
+too. A name of several words is found in any case; one that is also a plain word, only where it is
+written as a name. ElevenLabs refuses such names as well. The presets the studio starts with are kept
+with the operations files. A score's checks decide what is kept.
 The prompts (`music-read`, `music-score`, `music-sound`, `artwork-subject`, `artwork-look`) are edited on the
 dashboard. A cover's look is `docs/Rules/artwork.md`, Track covers.
 
@@ -308,7 +309,7 @@ The studio is the site's dashboard alone; the apps have no dashboard.
 - The studio, runtime data behind the tracks and never copied down: `music_pieces` (a track's line,
   sound, verses, words given, length, score and chosen take), `music_takes`, `music_samples` (what a
   sound is trained on), `music_covers` and `music_jobs`. Its
-  settings are content, logged in `content_changes`: `music_sounds`, `music_genre_notes` and `music_studio` (the month's
+  settings are content, logged in `content_changes`: `music_sounds` and `music_studio` (the month's
   limit on writing). Contributors read them; the site writes through functions that check the role and the
   grant, and only the service claims and finishes a job. Takes wait in the private `music-takes`
   bucket, and samples stay in it, so a sound is trained in the database it is used in. `packages/db/scripts/sql/check-music-studio.sql` proves it.
@@ -339,17 +340,18 @@ site's search dock; the site map, whose Music link it makes live; the sitemaps a
 - 2026-12-22: The owner made Add recording the default way to a new track and the prompt an
   experiment, since most of ElevenLabs' credits are for other work. A prompt now makes one take
   unless more are asked for; before, two.
-- 2026-12-22: A sound keeps several samples and has several voices, and its tracks take turns with
-  them, at the owner's request: tracks under one sound came out near identical. Samples are each asked
-  for in other words, a new score is told what the sound's other tracks are, and a track follows its
-  sample lightly, for the same reason. A voice can be heard on its own before a track is sung in it.
-- 2026-12-22: At the owner's request, the sounds were cut from ten to four and each is trained by ear
-  on samples that also preview it. Before, a sound was words alone, never heard, and held to
-  nothing until a track in it was live.
+- 2026-12-22: At the owner's request, a preset is an artist whose work a track follows, with a variant
+  for one work where the artist is too broad to follow whole. It is always instrumental, a genre no
+  longer says how music is written, and who is followed is never sent or shown to listeners. It
+  replaced presets named for a mood, with voices of their own.
+- 2026-12-22: A preset keeps several samples and its tracks take turns with them, at the owner's
+  request: tracks under one came out near identical. Samples are each asked for in other words, a new
+  score is told what the preset's other tracks are, and a track follows its sample lightly, for the
+  same reason. It is trained by ear on samples that also preview it.
 - 2026-12-22: At the owner's request, a track is as long as it needs unless someone picks its
   minutes. Before, every one was asked for at three.
-- 2026-12-22: At the owner's request, a track is made in Freestyle unless a sound is pressed. Before,
-  one was chosen for it, and a line that held a sound's name took that sound.
+- 2026-12-22: At the owner's request, a track is made in Freestyle unless a preset is pressed. Before,
+  one was chosen for it, and a line that held its name took it.
 - 2026-12-22: At the owner's request, what can be changed on a page of the dashboard says so at
   rest, with a wash and a pencil, and the section's header folds away as a record opens.
 - 2026-12-22: The owner found the first music studio, six tools of tables and forms, too

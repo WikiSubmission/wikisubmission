@@ -10,7 +10,7 @@ import {
   FREESTYLE,
   ledAnew,
   mendPlan,
-  type Plan,
+  namesIn,
   planOf,
   readScore,
   referenceIn,
@@ -21,15 +21,13 @@ import {
 import { type AskClaude, scorePrompt, unsungIn } from "./write.ts";
 
 const sound: Sound = {
-  name: "Desert",
-  inspiration: "A famous film score",
+  artist: "Ana Lindqvist",
+  work: "Still",
   description: "Wide and dry",
   wanted: ["low frame drums"],
   refused: ["bright synths"],
   tempo_low: 60,
   tempo_high: 90,
-  voices: ["Low alto: a low woman's voice", "Young tenor: bright, light"],
-  voice: "Low alto: a low woman's voice",
   look: "Ochre and dusk",
 };
 const score: Score = {
@@ -72,7 +70,7 @@ Deno.test("a score is tidied where a slip is harmless and refused where it is no
   assert(said(null).includes("no idea"));
 });
 
-Deno.test("a plan holds the sound in every section and never says what inspired it", () => {
+Deno.test("a plan holds the sound in every section and never says whose work it follows", () => {
   const { chunks } = planOf(score, sound, {
     song: "ref",
     start: 5000,
@@ -90,17 +88,12 @@ Deno.test("a plan holds the sound in every section and never says what inspired 
   ]);
   assert((first as { negative_styles: string[] }).negative_styles.includes("vocals"));
   assertEquals(second?.negative_styles, ["bright synths"]);
-  assert(
-    (second as { positive_styles: string[] }).positive_styles.includes(
-      "Low alto, a low woman's voice",
-    ),
-  );
   assertEquals(first?.conditioning_ref, {
     song_id: "ref",
     range: { start_ms: 5000, end_ms: 35000 },
   });
   assertEquals(second?.conditioning_ref, undefined);
-  assert(!JSON.stringify(chunks).includes("film"));
+  assert(!/Lindqvist|Still/u.test(JSON.stringify(chunks)));
 });
 
 Deno.test("a mend keeps every other section as it was recorded, within the recording", () => {
@@ -115,12 +108,6 @@ Deno.test("a mend keeps every other section as it was recorded, within the recor
 
 Deno.test("the prompt carries what came of earlier takes and asks for no words where none are sung", () => {
   const prompt = scorePrompt("House rules.", {
-    genre: {
-      name: "Scripture",
-      instructions: "Follow the passage.",
-      words: "none",
-      seconds: 180,
-    },
     sound,
     title: "Joseph",
     brief: "",
@@ -136,7 +123,7 @@ Deno.test("the prompt carries what came of earlier takes and asks for no words w
   });
   for (const part of [
     "House rules.",
-    "Follow the passage.",
+    "Ana Lindqvist, and of theirs Still",
     "12:4 Recall",
     "Asked to change: Too busy",
     'Already made in this sound\n- "The caravan", D minor',
@@ -155,7 +142,6 @@ Deno.test("without a sound, the team's own line says how it sounds and nothing i
   const styles = JSON.stringify(planOf(any, FREESTYLE));
   assert(!styles.includes("low frame drums") && !styles.includes("bright synths"));
   const prompt = scorePrompt("House rules.", {
-    genre: { name: "Songs", instructions: "", words: "optional", seconds: 200 },
     sound: FREESTYLE,
     title: "Older than the flame",
     brief: "",
@@ -175,9 +161,8 @@ Deno.test("without a sound, the team's own line says how it sounds and nothing i
   assert(!prompt.includes("The sound,") && !prompt.includes("in this sound"));
 });
 
-Deno.test("a length no one set is the score's to settle, near what it is or its genre is", () => {
+Deno.test("a length no one set is the score's to settle, near what it is or what a piece usually is", () => {
   const asked = {
-    genre: { name: "Songs", instructions: "", words: "optional", seconds: 200 },
     sound,
     title: "",
     brief: "",
@@ -191,7 +176,7 @@ Deno.test("a length no one set is the score's to settle, near what it is or its 
     learned: [],
     others: [],
   };
-  assert(scorePrompt("", asked).includes("usually runs near 200"));
+  assert(scorePrompt("", asked).includes("usually runs near 180"));
   assert(scorePrompt("", { ...asked, before: score }).includes("near the length it has"));
   assert(scorePrompt("", { ...asked, seconds: 60 }).includes("come to 60 in all"));
   assertEquals(readScore(score, { ...want, seconds: null }).problems, []);
@@ -203,13 +188,12 @@ Deno.test("a length no one set is the score's to settle, near what it is or its 
   );
 });
 
-Deno.test("words asked for are sung, over how the piece stood, or refused by name", async () => {
+Deno.test("words asked for are sung, over how the piece stood, or refused in a preset", async () => {
   const plain = score.sections.map((s) => ({ ...s, words: [] as string[] }));
-  const over = (words: string): Partial<Studio> => ({
+  const over = (sound: Sound): Partial<Studio> => ({
     piece: async () => {
       const piece = await studioOf([]).studio.piece("");
-      const genre = { name: "Rhythms", instructions: "", words, seconds: 60 };
-      return { ...piece, asked: { ...piece.asked, genre, sung: false } };
+      return { ...piece, asked: { ...piece.asked, sound, sung: false } };
     },
     take: () =>
       Promise.resolve({
@@ -219,7 +203,7 @@ Deno.test("words asked for are sung, over how the piece stood, or refused by nam
       }),
   });
   const asks = job("score", { note: 'with lyrics: "GOD ALONE"' });
-  const { studio } = studioOf([], over("optional"));
+  const { studio } = studioOf([], over(FREESTYLE));
   const sung = await runJob(studio, asks, {
     claude: says({ ...score, sung: true }),
   });
@@ -241,14 +225,14 @@ Deno.test("words asked for are sung, over how the piece stood, or refused by nam
     play,
   });
   assertEquals((part.made as Made).score.sections[1]?.words, ["He was there"]);
-  const never = studioOf([], over("none")).studio;
+  const never = studioOf([], over(sound)).studio;
   for (const [asked, answer] of [
     [asks, { ...score, sung: true }],
     [mend, { ...score.sections[1], sung: true }],
   ] as const) {
     const end = await runJob(never, asked, { claude: says(answer), play });
     assertEquals([end.status, end.seconds], ["failed", 0]);
-    assert(end.detail.startsWith("Rhythms is never sung"), end.detail);
+    assert(end.detail.startsWith("A preset is never sung"), end.detail);
   }
 });
 
@@ -269,7 +253,7 @@ Deno.test("words a person gives are sung as they are, and the length they set is
     },
     line: async () => {
       const line = await studioOf([]).studio.line("");
-      return { ...line, given: { ...line.given, sung: true, words: given } };
+      return { ...line, sung: true, words: given };
     },
   });
   // Left out, they are asked for again, and a score without them is never recorded.
@@ -303,33 +287,12 @@ function studioOf(jobs: MusicJob[], over: Partial<Studio> = {}) {
       ),
     line: () =>
       Promise.resolve({
-        given: {
-          said: "Joseph in the well",
-          genre: null,
-          sound: null,
-          from: null,
-          to: null,
-          sung: null,
-          words: "",
-        },
-        choices: {
-          genres: [
-            {
-              id: "g1",
-              name: "Scripture",
-              instructions: "",
-              words: "none",
-              passage: "required",
-            },
-            {
-              id: "g2",
-              name: "Songs",
-              instructions: "",
-              words: "required",
-              passage: "none",
-            },
-          ],
-        },
+        said: "Joseph in the well",
+        follows: sound,
+        from: null,
+        to: null,
+        sung: null,
+        words: "",
       }),
     holds: (from) => Promise.resolve(from !== "12:500"),
     cover: () =>
@@ -350,7 +313,6 @@ function studioOf(jobs: MusicJob[], over: Partial<Studio> = {}) {
         score,
         held: null,
         asked: {
-          genre: { name: "Songs", instructions: "", words: "optional", seconds: 200 },
           sound,
           title: "",
           brief: "",
@@ -473,7 +435,7 @@ Deno.test("ElevenLabs is asked by model name, a busy answer waits, and a refusal
   assertEquals(refusalIn(502, "<html>"), "ElevenLabs refused: status 502");
 });
 
-Deno.test("a sound is drafted from its inspiration, and a thin draft is refused", async () => {
+Deno.test("a sound is drafted from whose work it follows, and one thin or naming them is refused", async () => {
   const { studio } = studioOf([]);
   const asked = job("sound", { track_id: null, sound_id: "s" });
   const draft = {
@@ -482,8 +444,6 @@ Deno.test("a sound is drafted from its inspiration, and a thin draft is refused"
     refused: ["bright synths"],
     tempo_low: 90,
     tempo_high: 60,
-    voices: ["Low alto: close", "Old man: cracked, slow"],
-    name: "Dry wind",
     look: "Ochre.",
   };
   const prompts: string[] = [];
@@ -496,13 +456,14 @@ Deno.test("a sound is drafted from its inspiration, and a thin draft is refused"
   assert(prompts[0]?.includes("Let go: brass"));
   assertEquals(end.made, { ...draft, tempo_low: 60, tempo_high: 90 });
   const thin = await runJob(studio, asked, {
-    claude: says({ ...draft, wanted: [] }),
+    claude: says({ ...draft, wanted: [] }, { ...draft, wanted: [] }),
   });
   assertEquals([thin.status, thin.made], ["failed", undefined]);
-  const one = await runJob(studio, asked, {
-    claude: says({ ...draft, voices: ["Low alto: close"] }),
-  });
-  assert(one.detail.includes("fewer than two voices"));
+  const naming = { ...draft, wanted: [...draft.wanted, "strings like Lindqvist"] };
+  const again = await runJob(studio, asked, { claude: says(naming, draft) });
+  assertEquals(again.made, end.made);
+  const named = await runJob(studio, asked, { claude: says(naming, naming) });
+  assert(named.detail.includes('names "Lindqvist"'), named.detail);
 });
 
 Deno.test("a sample plays the sound for half a minute, in a tune of its own", async () => {
@@ -534,26 +495,28 @@ Deno.test("a sample plays the sound for half a minute, in a tune of its own", as
   assert(drawn(0).sections[1]?.sound[1] !== drawn(0.999).sections[1]?.sound[1]);
 });
 
-Deno.test("each voice of a sound is heard singing the same lines", async () => {
-  const { studio, files } = studioOf([]);
-  const plans: Plan[] = [];
-  for (const note of ["Low baritone: weathered, close", "Bright soprano: clear"]) {
-    const end = await runJob(studio, job("voice", { track_id: null, sound_id: "s", note }), {
-      play: (plan) => {
-        plans.push(plan);
-        return Promise.resolve({ audio: new Uint8Array(1), song: null, seconds: 20 });
-      },
-    });
-    assertEquals([end.status, end.detail, end.seconds, end.cost], ["done", "", 20, 0]);
-  }
-  const [low, high] = plans.map((p) => p.chunks[0] as unknown as Record<string, string[]>);
-  assertEquals(low?.text, high?.text);
-  assertEquals(low?.positive_styles?.[0], "Low baritone, weathered, close");
-  assertEquals(high?.positive_styles?.[0], "Bright soprano, clear");
-  assertEquals(low?.positive_styles?.slice(1), high?.positive_styles?.slice(1));
-  assert(!low?.negative_styles?.includes("vocals"));
-  assertEquals(low?.conditioning_ref, undefined);
-  assert([...files].every((f) => f.startsWith("s/")));
+Deno.test("a name is found however it is written, and a plain word is left alone", () => {
+  const found = (text: string, artist: string, work = "") => namesIn(text, { artist, work });
+  assertEquals(found("in the manner of BJORN SODERBERG", "Bj\u00f6rn S\u00f6derberg"), [
+    "Bj\u00f6rn S\u00f6derberg",
+  ]);
+  assertEquals(found("S\u00f6derberg's organ", "Bj\u00f6rn S\u00f6derberg"), ["S\u00f6derberg"]);
+  assertEquals(found("still water, velvet strings", "Velvet", "Still"), []);
+  assertEquals(found("strings from Velvet", "Velvet", "Still"), ["Velvet"]);
+  assertEquals(found("the long road home", "Velvet", "The Long Road"), ["The Long Road"]);
+  assertEquals(found("anything", ""), []);
+});
+
+Deno.test("nothing that names who a sound follows is ever sent to be played", async () => {
+  const { studio, files } = studioOf([], {
+    sound: () =>
+      Promise.resolve({ sound: { ...sound, wanted: ["Lindqvist strings"] }, learned: [] }),
+  });
+  const end = await runJob(studio, job("sample", { track_id: null, sound_id: "s" }), {
+    play: () => Promise.reject(new Error("it was sent")),
+  });
+  assertEquals([end.status, end.seconds, files.size], ["failed", 0, 0]);
+  assert(end.detail.includes("never sent"), end.detail);
 });
 
 Deno.test("a recording brought is listened to, and goes when it is refused", async () => {
@@ -617,15 +580,8 @@ Deno.test("a sound learns from what was kept, let go and asked, each change once
   );
 });
 
-Deno.test("a line is read within its genre's rules, and what was chosen is not read again", async () => {
-  const read = {
-    title: "The Well",
-    genre: "Scripture",
-    from: "12:15",
-    to: "",
-    sung: true,
-    brief: "Down in the dark.",
-  };
+Deno.test("a line is read with what was chosen kept, and never names who its sound follows", async () => {
+  const read = { title: "The Well", from: "12:15", to: "", sung: true, brief: "Down in the dark." };
   const { studio } = studioOf([]);
   const end = await runJob(studio, job("read"), {
     claude: says({ ...read, from: "12:500" }, read),
@@ -633,31 +589,20 @@ Deno.test("a line is read within its genre's rules, and what was chosen is not r
   assertEquals(end.made, {
     title: "The Well",
     slug: "the-well",
-    genre_id: "g1",
     from: "12:15",
     to: "12:15",
-    sung: false,
+    sung: true,
     brief: read.brief,
   });
-  const sung = studioOf([], {
-    line: async () => {
-      const line = await studio.line("");
-      return { ...line, given: { ...line.given, sung: true } };
-    },
+  const chosen = studioOf([], {
+    line: async () => ({ ...(await studio.line("")), sung: false, from: "12:4", to: "12:6" }),
   });
-  const song = await runJob(sung.studio, job("read"), {
-    claude: says({ ...read, genre: "Songs" }),
-  });
-  const made = song.made as {
-    genre_id: string;
-    from: string | null;
-    sung: boolean;
-  };
-  assertEquals([made.genre_id, made.from, made.sung], ["g2", null, true]);
-  const none = await runJob(studio, job("read"), {
-    claude: says({ ...read, from: "" }, { ...read, from: "" }),
-  });
-  assert(none.detail.includes("begins from verses"));
+  const kept = await runJob(chosen.studio, job("read"), { claude: says(read) });
+  const { from, to, sung } = kept.made as { from: string; to: string; sung: boolean };
+  assertEquals([from, to, sung], ["12:4", "12:6", false]);
+  const named = { ...read, brief: "Dark, as Lindqvist has it." };
+  const again = await runJob(studio, job("read"), { claude: says(named, read) });
+  assertEquals((again.made as { brief: string }).brief, read.brief);
 });
 
 Deno.test("a cover is its scene in the house look, beside the sound's own, and kept as it came", async () => {

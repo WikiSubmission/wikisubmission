@@ -15,11 +15,11 @@ import { MUSIC_BUCKET, RIGHTS } from "../../../../lib/music";
 import {
   amountIn,
   dayIn,
+  type Follows,
   passageIn,
   type Score,
   type Settings,
   saidIn,
-  secondsIn,
   singing,
   stylesIn,
   TAKES_BUCKET,
@@ -41,19 +41,16 @@ const REFUSALS: ReadonlyArray<Refusal> = [
   ["credited once", "That artist is credited already."],
   ["featured once it is published", "Make it live first."],
   ["unpublished before it is removed", "Take it down first."],
-  ["music_sounds_name", "There is a sound by that name."],
+  ["music_sounds_name", "There is a preset for that already."],
   ["a sound with tracks stays", "It has tracks, so it stays."],
   ["no copy of this sample", "ElevenLabs has no copy of this sample, so it cannot be kept."],
-  ["one of its sound's", "That voice is no longer in the sound."],
-  ["follows a kept sample", "That sample is no longer kept. Pick another."],
   ["says what is heard in it first", "Say what to change, so it is written first."],
   ["passage_from_fkey", "There is no such verse."],
   ["passage_to_fkey", "There is no such verse."],
   ["the line is being read", "It is still being read. Try again in a moment."],
   ["the score comes first", "It is still being written."],
   ["kept no copy", "One part of this take cannot be made again. Say it of the whole track."],
-  ["drafted from its inspiration", "Say what it should remind you of first."],
-  ["never sung", "Tracks in its genre are never sung."],
+  ["never sung", "A preset is never sung. Choose Freestyle for a voice."],
   ["words_check", "The words to sing are at most 4,000 characters."],
   ["the take listeners hear stays", "Listeners hear this take, so it stays."],
   ["only an admin", "Only an admin sets the limits."],
@@ -131,25 +128,21 @@ async function ourselves(): Promise<Made<{ id: string }>> {
   return data ?? save("save_music_artist", null, OURS);
 }
 
-/** Settings as the page sent them, or what is wrong with them. */
-function settingsIn(asked: Settings): Settings | { error: string } {
+/** Settings as the page sent them, or what is wrong with them; in a sound nothing is sung. */
+function settingsIn(asked: Settings, sound: unknown): Settings | { error: string } {
   const title = words(asked?.title, 200, null);
   if (typeof title !== "string") return title;
   const sung = words(asked.words, 4000, null);
   if (typeof sung !== "string") return sung;
-  const voice = words(asked.voice, 300, null);
-  if (typeof voice !== "string") return voice;
-  if (asked.sample !== null && !isUuid(asked.sample)) return { error: NOT_SAVED_SHORT };
+  const sings = asked.sung === true && !sound;
   const { seconds, takes } = asked;
   if (seconds !== null && (!Number.isInteger(seconds) || seconds < 30 || seconds > 600))
     return { error: "From 30 seconds to 10 minutes." };
   if (!Number.isInteger(takes) || takes < 1 || takes > 4) return { error: "One to four takes." };
   return {
     title,
-    sung: asked.sung === true,
-    voice: asked.sung === true ? voice : "",
-    sample: asked.sample,
-    words: asked.sung === true ? sung : "",
+    sung: sings,
+    words: sings ? sung : "",
     seconds,
     takes,
   };
@@ -169,7 +162,7 @@ export async function startTracks(
   if (typeof typed !== "string" || (sound !== null && !isUuid(sound)))
     return { error: NOT_SAVED_SHORT };
   const db = await authClient();
-  const set = settingsIn(asked);
+  const set = settingsIn(asked, sound);
   if ("error" in set) return set;
   const alone = set.words.split("\n")[0] ?? "";
   const { lines, error } = saidIn(typed.trim() ? typed : alone);
@@ -187,13 +180,7 @@ export async function startTracks(
       p_slug: slug(title) || "track",
       p_named: one && set.title !== "",
       p_artist: by.id,
-      ...(sound
-        ? {
-            p_sound: sound as string,
-            p_voice: set.voice,
-            ...(set.sample ? { p_sample: set.sample } : {}),
-          }
-        : {}),
+      ...(sound ? { p_sound: sound as string } : {}),
       ...(line.passage ? { p_from: line.passage.from, p_to: line.passage.to } : {}),
       p_sung: set.sung,
       p_words: one ? set.words : "",
@@ -439,7 +426,7 @@ export async function remake(
   await gate();
   if (!isUuid(track) || (from !== null && !isUuid(from)) || (asked?.sound && !isUuid(asked.sound)))
     return NOT_SAVED_SHORT;
-  const set = settingsIn(asked);
+  const set = settingsIn(asked, asked?.sound);
   if ("error" in set) return set.error;
   const note = words(asked.note, 2000, null);
   if (typeof note !== "string") return note.error;
@@ -475,7 +462,6 @@ export async function remake(
         : null;
   const failed = await savePiece(track, {
     sound_id: asked.sound,
-    ...(asked.sound ? { sample_id: set.sample, voice: set.voice } : {}),
     ...(verses ? { passage_from: verses.from, passage_to: verses.to } : {}),
     sung: set.sung,
     // The score's own words left as they are were not given by anyone to be held to.
@@ -519,51 +505,34 @@ export async function letGo(take: string, gone: boolean): Promise<Why> {
 /* Sounds */
 
 /**
- * A sound begun from what it should remind the team of: a working name, a drawing of its own, and
- * the rest drafted by SubmissionAI, with two samples to hear.
+ * A sound begun from an artist, or one work of theirs: a drawing of its own, and the rest drafted by
+ * SubmissionAI, with two samples to hear.
  */
-export async function addSound(typed: string): Promise<Made<{ id: string }>> {
+export async function addSound(follows: Follows): Promise<Made<{ id: string }>> {
   await gate();
-  const inspiration = words(typed, 1000, "Say what it should remind you of.");
-  if (typeof inspiration !== "string") return inspiration;
-  const { kind, tone } = geometryFor(inspiration);
-  const made = await save("save_music_sound", null, {
-    name: (inspiration.split(/[,.;\n]/u)[0] ?? inspiration).trim().slice(0, 60) || "New sound",
-    inspiration,
-    pattern: kind,
-    tone,
-  });
+  const artist = words(follows?.artist, 80, "Say whose music it should follow.");
+  if (typeof artist !== "string") return artist;
+  const work = words(follows.work, 80, null);
+  if (typeof work !== "string") return work;
+  const { kind, tone } = geometryFor(`${artist} ${work}`);
+  const made = await save("save_music_sound", null, { artist, work, pattern: kind, tone });
   if ("error" in made) return made;
   const failed = await draftSound(made.id, "");
   return failed ? { error: failed } : made;
 }
 
 const SOUND_FACTS: Record<string, (value: string) => Patch | string> = {
-  name: (v) => {
-    const n = words(v, 60, "A sound needs a name.");
-    return typeof n === "string" ? { name: n } : n.error;
+  artist: (v) => {
+    const n = words(v, 80, "A preset follows someone.");
+    return typeof n === "string" ? { artist: n } : n.error;
   },
-  inspiration: (v) => {
-    const t = words(v, 1000, "Say what it should remind you of.");
-    return typeof t === "string" ? { inspiration: t } : t.error;
+  work: (v) => {
+    const n = words(v, 80, "Say which work.");
+    return typeof n === "string" ? { work: n } : n.error;
   },
   description: (v) => {
     const t = words(v, 2000, null);
     return typeof t === "string" ? { description: t } : t.error;
-  },
-  look: (v) => {
-    const t = words(v, 1000, null);
-    return typeof t === "string" ? { look: t } : t.error;
-  },
-  // A voice is a sentence, so only a new line begins another.
-  voices: (v) => {
-    const list = v
-      .split("\n")
-      .map((l) => l.trim())
-      .filter(Boolean);
-    if (list.length > 12) return "At most 12 voices.";
-    if (list.some((l) => l.length > 300)) return "Each is at most 300 characters.";
-    return { voices: [...new Set(list)] };
   },
   wanted: (v) => styles("wanted", v),
   refused: (v) => styles("refused", v),
@@ -581,13 +550,23 @@ function styles(key: string, value: string): Patch | string {
   return { [key]: list };
 }
 
-/** One fact of a sound. */
+/** One fact of a sound; an artist named otherwise is so in every one of their sounds. */
 export async function setSound(id: string, fact: string, value: string): Promise<Why> {
   await gate();
   if (!isUuid(id) || typeof value !== "string" || !Object.hasOwn(SOUND_FACTS, fact))
     return NOT_SAVED_SHORT;
   const patch = SOUND_FACTS[fact]?.(value) ?? NOT_SAVED_SHORT;
-  return typeof patch === "string" ? patch : saved("save_music_sound", id, patch);
+  if (typeof patch === "string") return patch;
+  if (fact !== "artist") return saved("save_music_sound", id, patch);
+  const db = await authClient();
+  const { data: sound } = await db.from("music_sounds").select("artist").eq("id", id).maybeSingle();
+  if (!sound) return "Gone since the page was drawn.";
+  const { data: theirs } = await db.from("music_sounds").select("id").eq("artist", sound.artist);
+  for (const one of theirs ?? []) {
+    const failed = await saved("save_music_sound", one.id, patch);
+    if (failed) return failed;
+  }
+  return null;
 }
 
 /** The drawing a sound is known by. */
@@ -598,7 +577,7 @@ export async function setSoundDrawing(id: string, { kind, tone }: Drawing): Prom
   return saved("save_music_sound", id, { pattern: kind, tone });
 }
 
-/** A sound drafted again from its inspiration and its samples, for a note, and two samples of it. */
+/** A sound drafted again from whose work it follows and its samples, for a note, and two samples of it. */
 export async function draftSound(id: string, note: string): Promise<Why> {
   await gate();
   const n = words(note, 2000, null);
@@ -615,17 +594,6 @@ export async function moreSamples(id: string): Promise<Why> {
   await gate();
   if (!isUuid(id)) return NOT_SAVED_SHORT;
   const { error } = await (await authClient()).rpc("request_music_sample", { p_sound: id });
-  return ended(error);
-}
-
-/** One of a sound's voices sung in it by the model, to be heard before a track is made with it. */
-export async function hearVoice(id: string, voice: string): Promise<Why> {
-  await gate();
-  if (!isUuid(id) || typeof voice !== "string") return NOT_SAVED_SHORT;
-  const { error } = await (await authClient()).rpc("request_music_voice", {
-    p_sound: id,
-    p_voice: voice,
-  });
   return ended(error);
 }
 
@@ -722,35 +690,12 @@ export async function removeArtist(id: string): Promise<Why> {
   return failed;
 }
 
-const GENRE_NOTES: Record<string, (value: string) => Patch | string> = {
-  instructions: (v) => {
-    const t = words(v, 4000, null);
-    return typeof t === "string" ? { instructions: t } : t.error;
-  },
-  words: (v) => ({ words: v }),
-  passage: (v) => ({ passage: v }),
-  seconds: (v) => {
-    const seconds = secondsIn(v);
-    return seconds ? { seconds } : "From 10 seconds to 10 minutes, such as 3:30.";
-  },
-};
-
-/** A genre's name, or how the studio writes in it. */
-export async function setGenre(id: string, fact: string, value: string): Promise<Why> {
+/** A genre's name. */
+export async function setGenre(id: string, value: string): Promise<Why> {
   await gate();
-  if (!isUuid(id) || typeof value !== "string") return NOT_SAVED_SHORT;
-  if (fact === "name") {
-    const n = words(value, 60, "A genre needs a name.");
-    return typeof n === "string" ? saved("save_music_genre", id, { name: n }) : n.error;
-  }
-  if (!Object.hasOwn(GENRE_NOTES, fact)) return NOT_SAVED_SHORT;
-  const patch = GENRE_NOTES[fact]?.(value) ?? NOT_SAVED_SHORT;
-  if (typeof patch === "string") return patch;
-  const { error } = await (await authClient()).rpc("save_music_genre_notes", {
-    p_genre: id,
-    p_patch: patch as never,
-  });
-  return ended(error);
+  const n = words(value, 60, "A genre needs a name.");
+  if (!isUuid(id)) return NOT_SAVED_SHORT;
+  return typeof n === "string" ? saved("save_music_genre", id, { name: n }) : n.error;
 }
 
 /** A genre removed; its tracks keep on with none. */

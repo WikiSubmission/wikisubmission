@@ -1,12 +1,14 @@
-// Claude's part of the music studio: a typed line read into a track, a score written from its genre,
-// its sound and its subject, one section written again with a note, and a sound drafted from what
-// inspired it. The instructions are the `music-read`, `music-score` and `music-sound` prompts, edited
+// Claude's part of the music studio: a typed line read into a track, a score written from its sound
+// and its subject, one section written again with a note, and a sound drafted from whose work it
+// follows. The instructions are the `music-read`, `music-score` and `music-sound` prompts, edited
 // on the dashboard; the checks here and in score.ts decide what is kept.
 
 import { slug } from "../../_shared/contract/index.ts";
 import { ask, readJson, type Tally, WRITER } from "../write/common.ts";
 import {
   FREESTYLE,
+  type Named,
+  namesIn,
   problemsIn,
   readScore,
   readSection,
@@ -21,17 +23,10 @@ import {
 export const SCORE_DOLLARS = 0.5;
 const MAX_TOKENS = 8000;
 
-/** A genre as a score is written in it; `words` is whether its music is sung. */
-export interface GenreAsked {
-  name: string;
-  instructions: string;
-  words: string;
-  /** How long its music usually runs. */
-  seconds: number;
-}
+/** How long a piece usually runs, for one whose length nothing settles. */
+const USUAL_SECONDS = 180;
 
 export interface Asked {
-  genre: GenreAsked;
   sound: Sound;
   title: string;
   brief: string;
@@ -90,36 +85,30 @@ const SCORE = {
 const line = (name: string, value: string) => (value.trim() ? `${name}: ${value.trim()}\n` : "");
 
 const soundText = (s: Sound) =>
-  `The sound, "${s.name}"\n${line(
-    "What the team has in mind (never name it in the score)",
-    s.inspiration,
-  )}${line("What it is", s.description)}${line(
+  `The sound\nWhose work it follows (never write either name): ${
+    s.work ? `${s.artist}, and of theirs ${s.work}` : s.artist
+  }\n${line("What it is", s.description)}${line(
     "In every section already, so do not repeat it",
     s.wanted.join("; "),
   )}${line(
     "Refused",
     s.refused.join("; "),
-  )}Tempo: ${s.tempo_low} to ${s.tempo_high} BPM, one tempo for the piece\n${line(
-    s.voice ? "The voice, where it is sung" : "The voices a piece may be sung in, one each",
-    s.voice || s.voices.join("; "),
-  )}`;
+  )}Tempo: ${s.tempo_low} to ${s.tempo_high} BPM, one tempo for the piece\nIt is instrumental: no voice of any kind.\n`;
 
-/** Freestyle: the team's own words stand where a sound would, and lead the genre's habits. */
+/** Freestyle: the team's own words stand where a sound would. */
 const freeText = (said: string) =>
-  `No sound is chosen: how it sounds is for the team's own line to say, word for word:\n${said.trim()}\nFollow every instrument, rhythm, pace, voice and mood it names, over the genre's usual way where they differ, and settle yourself only what it leaves open.\nTempo: ${FREESTYLE.tempo_low} to ${FREESTYLE.tempo_high} BPM, one tempo for the piece\n`;
+  `No sound is chosen: how it sounds is for the team's own line to say, word for word:\n${said.trim()}\nFollow every instrument, rhythm, pace, voice and mood it names, and settle yourself only what it leaves open.\nTempo: ${FREESTYLE.tempo_low} to ${FREESTYLE.tempo_high} BPM, one tempo for the piece\n`;
 
 /**
  * Whether what was written is sung. What the person asks for this time decides it, over how the
- * piece stood; a genre that is never or always sung refuses in words the person reads, since a
- * request quietly dropped looks like one that was never heard.
+ * piece stood; a sound, which is never sung, refuses in words the person reads, since a request
+ * quietly dropped looks like one that was never heard.
  */
-function sungIn(reply: unknown, genre: GenreAsked, stood: boolean): boolean {
+function sungIn(reply: unknown, sound: Sound, stood: boolean): boolean {
   const said = (reply as { sung?: unknown } | null)?.sung;
   const sung = typeof said === "boolean" ? said : stood;
-  if (sung && genre.words === "none") {
-    throw new Error(
-      `${genre.name} is never sung, so nothing was made. File it under another genre.`,
-    );
+  if (sung && sound !== FREESTYLE) {
+    throw new Error("A preset is never sung, so nothing was made. Choose Freestyle for a voice.");
   }
   return sung;
 }
@@ -146,14 +135,13 @@ const lengthText = (a: Asked) =>
     : `How long it runs is yours to settle, 30 to 600 seconds in all: any length the team asks for, and otherwise what its words, its verses and its shape need, neither stretched nor cut short. ${
         a.before
           ? "Written again, it stays near the length it has unless what is asked for changes that."
-          : `This genre usually runs near ${a.genre.seconds}.`
+          : `A piece usually runs near ${USUAL_SECONDS}.`
       }`;
 
 /** The whole of what Claude is asked for a score. */
 export function scorePrompt(instructions: string, a: Asked): string {
   const parts = [
     instructions,
-    `The genre, "${a.genre.name}"\n${a.genre.instructions}`,
     a.sound === FREESTYLE ? freeText(a.said) : soundText(a.sound),
     `The piece\nTitle: ${a.title}\n${line("Brief", a.brief)}${
       a.passage ? `The verses it begins from:\n${a.passage}\n` : ""
@@ -225,7 +213,7 @@ export async function writeScore(
       continue;
     }
     const reply = readJson(answer.text);
-    const sung = asked.note ? sungIn(reply, asked.genre, asked.sung) : asked.sung;
+    const sung = asked.note ? sungIn(reply, asked.sound, asked.sung) : asked.sung;
     const read = readScore(reply, { ...asked, sung });
     // What is asked for this time may be other words, so only without a note are these held to.
     const unsung =
@@ -249,13 +237,11 @@ export async function mendSection(
     sound,
     at,
     note,
-    genre,
   }: {
     score: Score;
     sound: Sound;
     at: number;
     note: string;
-    genre: GenreAsked;
   },
   tally: Tally,
   claude: AskClaude = ask,
@@ -277,7 +263,7 @@ export async function mendSection(
   const answer = await claude(request(prompt, SUNG_SECTION), tally);
   const reply = readJson(answer.text);
   const section = { ...readSection(reply), seconds: old.seconds };
-  const sung = sungIn(reply, genre, old.words.length > 0);
+  const sung = sungIn(reply, sound, old.words.length > 0);
   const problems = problemsIn(section, sung);
   if (sung && !section.words.length) {
     problems.push("it is sung, and has no words.");
@@ -291,29 +277,18 @@ export async function mendSection(
 const SOUND_DRAFT = {
   type: "object",
   additionalProperties: false,
-  required: [
-    "name",
-    "description",
-    "wanted",
-    "refused",
-    "tempo_low",
-    "tempo_high",
-    "voices",
-    "look",
-  ],
+  required: ["description", "wanted", "refused", "tempo_low", "tempo_high", "look"],
   properties: {
-    name: { type: "string" },
     description: { type: "string" },
     wanted: strings,
     refused: strings,
     tempo_low: { type: "integer" },
     tempo_high: { type: "integer" },
-    voices: strings,
     look: { type: "string" },
   },
 };
 
-/** A sound drafted from its inspiration, as traits a music model can follow without the name. */
+/** A sound drafted from whose work it follows, as traits a music model can follow without the name. */
 export async function draftSound(
   instructions: string,
   { sound, note, learned }: { sound: Sound; note: string; learned: string[] },
@@ -327,35 +302,28 @@ export async function draftSound(
       ? `What came of its samples, the newest first\n${learned.map((l) => `- ${l}`).join("\n")}`
       : "",
     note ? `What to change this time: ${note}` : "",
-    `The reply is the sound as JSON. name: one to three plain words for what is heard, never the name of what inspired it. description: two or three sentences for the team. wanted: 5 to 10 short phrases in English heard in every section of every piece. refused: 3 to 8 short phrases. tempo_low and tempo_high: whole numbers from 30 to 220. voices: 3 or 4 a piece may be sung in, each plainly unlike the others in range, age or delivery and all of them right for the sound, written as "Low baritone: weathered, close, long phrases": one to three plain words that name it, never a singer, then how it sings. Keep those that stand unless told to change them, and add to them where there are fewer than three. look: a sentence or two on its covers' palette, light and materials.`,
+    `The reply is the sound as JSON. description: two or three sentences for the team. wanted: 5 to 10 short phrases in English heard in every section of every piece. refused: 3 to 8 short phrases. tempo_low and tempo_high: whole numbers from 30 to 220. look: a sentence or two on its covers' palette, light and materials.`,
   ]
     .filter(Boolean)
     .join("\n\n");
-  const answer = await claude(request(prompt, SOUND_DRAFT), tally);
-  const read = readSound(readJson(answer.text));
-  if (read.problems.length) {
-    throw new Error(`The sound did not hold: ${read.problems.join(" ")}`);
+  let problems: string[] = [];
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const again = problems.length
+      ? `\n\nA first reply did not hold, so mind this: ${problems.join(" ")}`
+      : "";
+    const answer = await claude(request(prompt + again, SOUND_DRAFT), tally);
+    const read = readSound(readJson(answer.text), sound);
+    if (!read.problems.length) return read.sound;
+    problems = read.problems;
   }
-  return read.sound;
-}
-
-/** What a line may be read into: the genres the studio writes in. */
-export interface Choices {
-  genres: Array<{
-    id: string;
-    name: string;
-    instructions: string;
-    words: string;
-    passage: string;
-  }>;
+  throw new Error(`The preset did not hold: ${problems.join(" ")}`);
 }
 
 /** A line someone typed, and what is settled already. */
 export interface Line {
   said: string;
-  genre: string | null;
-  /** The name of the sound chosen; none is never filled in, since that is a choice too. */
-  sound: string | null;
+  /** Whose work its sound follows, which what is read of it never names; empty where it has none. */
+  follows: Named;
   from: string | null;
   to: string | null;
   sung: boolean | null;
@@ -367,7 +335,6 @@ export interface Line {
 export interface LineRead {
   title: string;
   slug: string;
-  genre_id: string;
   from: string | null;
   to: string | null;
   sung: boolean;
@@ -380,21 +347,11 @@ const VERSE = /^\d{1,3}:\d{1,3}$/u;
 export async function readLine(
   instructions: string,
   given: Line,
-  { genres: every }: Choices,
   holds: (from: string, to: string) => Promise<boolean>,
   tally: Tally,
   claude: AskClaude = ask,
 ): Promise<LineRead> {
-  // Asked to be sung, or not to be, it belongs to a genre that may.
-  const against = given.sung === null ? null : given.sung ? "none" : "required";
-  const genres = every.filter((g) => g.words !== against);
-  if (!genres.length) {
-    throw new Error("No genre says how the studio writes in it yet.");
-  }
-  const genre = every.find((g) => g.id === given.genre);
   const settled = [
-    genre && `The genre is ${genre.name}.`,
-    given.sound && `The sound is ${given.sound}.`,
     given.from &&
       `It is from ${given.from === given.to ? given.from : `${given.from} to ${given.to}`}.`,
     given.sung !== null && (given.sung ? "It is sung." : "It is not sung."),
@@ -402,33 +359,18 @@ export async function readLine(
   ].filter(Boolean);
   const prompt = [
     instructions,
-    `The genres\n${genres
-      .map(
-        (g) =>
-          `- ${g.name}: ${g.instructions} ${
-            g.words === "none" ? "Never sung." : g.words === "required" ? "Always sung." : ""
-          } ${
-            g.passage === "required"
-              ? "Always from verses."
-              : g.passage === "none"
-                ? "Never from verses."
-                : ""
-          }`,
-      )
-      .join("\n")}`,
     `The line\n${given.said}`,
     settled.length ? `Settled already\n${settled.join(" ")}` : "",
-    'The reply is the track as JSON. genre: one of the names above. from and to: verse keys such as "12:15", both empty where it begins from no verses.',
+    'The reply is the track as JSON. from and to: verse keys such as "12:15", both empty where it begins from no verses.',
   ]
     .filter(Boolean)
     .join("\n\n");
   const schema = {
     type: "object",
     additionalProperties: false,
-    required: ["title", "genre", "from", "to", "sung", "brief"],
+    required: ["title", "from", "to", "sung", "brief"],
     properties: {
       title: { type: "string" },
-      genre: { type: "string", enum: genres.map((g) => g.name) },
       from: { type: "string" },
       to: { type: "string" },
       sung: { type: "boolean" },
@@ -443,28 +385,26 @@ export async function readLine(
     const answer = await claude(request(prompt + again, schema), tally);
     const v = readJson(answer.text) as Record<string, unknown>;
     const said = (key: string) => String(v[key] ?? "").trim();
-    const picked = genre ?? genres.find((g) => g.name === said("genre"));
     const from = given.from ?? (VERSE.test(said("from")) ? said("from") : null);
     const to = given.from ? given.to : from && VERSE.test(said("to")) ? said("to") : from;
     problems = [];
     if (!said("title")) problems.push("There is no title.");
     if (!said("brief")) problems.push("There is no brief.");
-    if (!picked) problems.push("The genre is not one of those above.");
-    if (picked?.passage === "required" && !from) {
-      problems.push(`${picked.name} begins from verses, and none are given.`);
+    // Listeners read the title, and a cover is drawn from the brief.
+    for (const name of namesIn(`${said("title")}\n${said("brief")}`, given.follows)) {
+      problems.push(`It names "${name}"; leave the name out.`);
     }
     if (from && to && !(await holds(from, to))) {
       problems.push(`${from} to ${to} is not a passage of the Quran, first verse to last.`);
     }
-    if (problems.length || !picked) continue;
+    if (problems.length) continue;
     const title = said("title").slice(0, 120);
     return {
       title,
       slug: slug(title, 80) || "track",
-      genre_id: picked.id,
-      from: picked.passage === "none" && !given.from ? null : from,
-      to: picked.passage === "none" && !given.from ? null : to,
-      sung: picked.words === "none" ? false : picked.words === "required" || v.sung === true,
+      from,
+      to,
+      sung: given.sung ?? v.sung === true,
       brief: said("brief").slice(0, 2000),
     };
   }

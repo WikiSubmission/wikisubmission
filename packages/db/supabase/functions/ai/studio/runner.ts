@@ -23,6 +23,7 @@ import {
   FREESTYLE,
   ledAnew,
   mendPlan,
+  namesInPlan,
   type Plan,
   planOf,
   type Reference,
@@ -31,12 +32,10 @@ import {
   type Sound,
   sampleOf,
   secondsOf,
-  voicing,
 } from "./score.ts";
 import {
   type AskClaude,
   type Asked,
-  type Choices,
   draftSound,
   type Line,
   mendSection,
@@ -59,7 +58,7 @@ export interface MusicJob {
   /** The track it is for; a sound's job names its sound instead. */
   track_id: string | null;
   sound_id: string | null;
-  kind: "read" | "score" | "take" | "mend" | "cover" | "sound" | "sample" | "voice" | "hear";
+  kind: "read" | "score" | "take" | "mend" | "cover" | "sound" | "sample" | "hear";
   note: string;
   take_id: string | null;
   section: number | null;
@@ -112,7 +111,7 @@ export interface Studio {
   /** The prompts, as the dashboard has them now. */
   prompts(): Promise<Record<AiPromptId, string>>;
   sound(id: string): Promise<Trained>;
-  line(track: string): Promise<{ given: Line; choices: Choices }>;
+  line(track: string): Promise<Line>;
   /** Whether two verse keys are a passage, first to last. */
   holds(from: string, to: string): Promise<boolean>;
   piece(track: string): Promise<Piece>;
@@ -154,7 +153,18 @@ export async function runJob(
     ...more,
   });
   /** A plan recorded and its file kept in `folder`, with what every recording's row says of it. */
-  const record = async (plan: Plan, folder: string, length: number, unkept: string) => {
+  const record = async (
+    plan: Plan,
+    sound: Sound,
+    folder: string,
+    length: number,
+    unkept: string,
+  ) => {
+    // Written by hand or by Claude, a name goes no further than here.
+    const [named] = namesInPlan(plan, sound);
+    if (named) {
+      throw new Error(`It names "${named}", which is never sent. Say what is heard instead.`);
+    }
     // Counted before it is asked for: a request that breaks off may have been made and billed.
     seconds = length;
     const recording = await play(plan).catch((error) => {
@@ -203,22 +213,12 @@ export async function runJob(
       const { made, more } = await record(
         // Held to no other sample, since it is there to be another way the sound can go.
         planOf(score, ledAnew(sound)),
+        sound,
         job.sound_id ?? "",
         secondsOf(score),
         "ElevenLabs gave no id for this sample, so it cannot be kept.",
       );
       return done({ ...made, styles: sound.wanted }, more);
-    }
-    if (job.kind === "voice") {
-      const sound = { ...(await studio.sound(job.sound_id ?? "")).sound, voice: job.note };
-      const score = voicing(sound);
-      const { made, more } = await record(
-        planOf(score, sound),
-        job.sound_id ?? "",
-        secondsOf(score),
-        "",
-      );
-      return done({ ...made, styles: [] }, more);
     }
     const prompts = await studio.prompts();
     if (job.kind === "sound") {
@@ -229,10 +229,8 @@ export async function runJob(
     }
     const track = job.track_id ?? "";
     if (job.kind === "read") {
-      const { given, choices } = await studio.line(track);
-      return done(
-        await readLine(prompts["music-read"], given, choices, studio.holds, tally, claude),
-      );
+      const given = await studio.line(track);
+      return done(await readLine(prompts["music-read"], given, studio.holds, tally, claude));
     }
     if (job.kind === "cover") {
       const { about, look, drawn, beside } = await studio.cover(track);
@@ -281,7 +279,6 @@ export async function runJob(
             sound: asked.sound,
             at,
             note: job.note,
-            genre: asked.genre,
           },
           tally,
           claude,
@@ -300,6 +297,7 @@ export async function runJob(
 
     const { made, more } = await record(
       plan,
+      asked.sound,
       track,
       secondsOf(playing),
       "ElevenLabs gave no id for this take, so its parts cannot be made again.",
@@ -408,8 +406,7 @@ export function learnedOf(
   return [...new Set(lines)].slice(0, 12);
 }
 
-const SOUND =
-  "name, inspiration, description, wanted, refused, tempo_low, tempo_high, voices, look";
+const SOUND = "artist, work, description, wanted, refused, tempo_low, tempo_high, look";
 
 /** The studio through the service role. */
 export function studioIn(db: Db): Studio {
@@ -513,47 +510,30 @@ export function studioIn(db: Db): Studio {
           .from("music_samples")
           .select("added, kept, let_go, note, styles")
           .eq("sound_id", id)
-          // A voice heard alone says nothing of what the sound should be.
-          .eq("voice", "")
           .order("created_at", { ascending: false })
           .limit(20),
       ]);
       return {
-        sound: { ...must("the sound", sound), voice: "" },
+        sound: must("the sound", sound),
         learned: learnedOf(must("its samples", samples)),
       };
     },
     async line(track) {
-      const [piece, genres] = await Promise.all([
-        db
+      const p = must(
+        "the line",
+        await db
           .from("music_pieces")
-          .select(
-            "said, passage_from, passage_to, sung, words, sound:music_sounds(name), track:music_tracks(genre_id)",
-          )
+          .select("said, passage_from, passage_to, sung, words, sound:music_sounds(artist, work)")
           .eq("track_id", track)
           .single(),
-        db
-          .from("music_genre_notes")
-          .select("instructions, words, passage, genre:music_genres(id, name)")
-          .neq("instructions", ""),
-      ]);
-      const p = must("the line", piece);
+      );
       return {
-        given: {
-          said: p.said,
-          genre: p.track.genre_id,
-          sound: p.sound?.name ?? null,
-          from: p.passage_from,
-          to: p.passage_to,
-          sung: p.sung,
-          words: p.words,
-        },
-        choices: {
-          genres: must("the genres", genres).map(({ genre, ...rest }) => ({
-            ...rest,
-            ...genre,
-          })),
-        },
+        said: p.said,
+        follows: p.sound ?? FREESTYLE,
+        from: p.passage_from,
+        to: p.passage_to,
+        sung: p.sung,
+        words: p.words,
       };
     },
     async holds(from, to) {
@@ -571,7 +551,7 @@ export function studioIn(db: Db): Studio {
         await db
           .from("music_pieces")
           .select(
-            `said, brief, passage_from, passage_to, sung, words, seconds, score, sound_id, sample_id, voice, sound:music_sounds(${SOUND}), track:music_tracks(title, genre:music_genres(name, notes:music_genre_notes(instructions, words, seconds)))`,
+            `said, brief, passage_from, passage_to, sung, words, seconds, score, sound_id, sample_id, sound:music_sounds(${SOUND}), track:music_tracks(title)`,
           )
           .eq("track_id", track)
           .single(),
@@ -602,24 +582,17 @@ export function studioIn(db: Db): Studio {
         heldTo(p.sample_id),
       ]);
       const score = p.score as unknown as Score | null;
-      const notes = p.track.genre?.notes;
       return {
         score,
         held,
         asked: {
-          genre: {
-            name: p.track.genre?.name ?? "Music",
-            instructions: notes?.instructions ?? "",
-            words: notes?.words ?? "optional",
-            seconds: notes?.seconds ?? 180,
-          },
-          sound: p.sound ? { ...p.sound, voice: p.voice } : FREESTYLE,
+          sound: p.sound ?? FREESTYLE,
           title: p.track.title,
           brief: p.brief,
           said: p.said,
           passage:
             p.passage_from && p.passage_to ? await passage(p.passage_from, p.passage_to) : "",
-          sung: p.sung === true && notes?.words !== "none",
+          sung: p.sung === true && !p.sound,
           words: p.words,
           seconds: p.seconds,
           before: score,
@@ -658,7 +631,7 @@ export function studioIn(db: Db): Studio {
         db
           .from("music_tracks")
           .select(
-            "title, genre:music_genres(name), piece:music_pieces(brief, score, passage_from, passage_to, sound:music_sounds(id, look))",
+            "title, piece:music_pieces(brief, score, passage_from, passage_to, sound:music_sounds(id, look))",
           )
           .eq("id", track)
           .single(),
@@ -677,7 +650,6 @@ export function studioIn(db: Db): Studio {
       return {
         about: [
           `The cover of a track of music, "${t.title}"`,
-          t.genre && `Genre: ${t.genre.name}`,
           p?.brief && `Brief: ${p.brief}`,
           idea && `Its idea: ${idea}`,
           verses && `The verses it begins from:\n${verses.slice(0, 6000)}`,

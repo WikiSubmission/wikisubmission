@@ -4,6 +4,7 @@ import {
   amountIn,
   dayIn,
   failedOf,
+  followsIn,
   gapOf,
   heardAs,
   isStalled,
@@ -16,14 +17,13 @@ import {
   renamedIn,
   type Score,
   saidIn,
-  secondsIn,
   singing,
+  soundName,
   stagesOf,
   standingOf,
   stylesIn,
   tempoIn,
-  voiceAt,
-  voiceName,
+  variantName,
   wordsOf,
 } from "./music.ts";
 
@@ -191,13 +191,6 @@ test("values are read as people say them", () => {
   assert.deepEqual(tempoIn("60 to 80"), { low: 60, high: 80 });
   assert.deepEqual(tempoIn("Slow"), { low: 50, high: 72 });
   assert.equal(tempoIn("80 to 60"), null);
-  assert.deepEqual(["3:30", "4 minutes", "90", "0:05", "x"].map(secondsIn), [
-    210,
-    240,
-    90,
-    null,
-    null,
-  ]);
   assert.deepEqual(["2024-05-01", "May 1, 2024", "2024-02-31", "May 1", "soon"].map(dayIn), [
     "2024-05-01",
     "2024-05-01",
@@ -218,12 +211,12 @@ test("a sound's training says its steps, and what is asked of it is read a line 
   assert.equal(steps?.title, "Making 2 samples");
   assert.deepEqual(
     steps?.stages.map((s) => `${s.label} ${s.state}`),
-    ["Sound done", "Samples now"],
+    ["Preset done", "Samples now"],
   );
   const heard = stagesOf([{ ...sample, kind: "hear" }]);
   assert.deepEqual(
     heard?.stages.map((s) => s.label),
-    ["Listening", "Sound", "Samples"],
+    ["Listening", "Preset", "Samples"],
   );
   assert.deepEqual(stylesIn("lyre, bright and dry\nframe drums"), [
     "lyre, bright and dry",
@@ -232,14 +225,30 @@ test("a sound's training says its steps, and what is asked of it is read a line 
   assert.deepEqual(stylesIn("oud, ney and hand drums"), ["oud", "ney and hand drums"]);
 });
 
-test("a sample keeps its name when another is let go, and a voice is called by its own", () => {
+test("a sample keeps its name when another is let go", () => {
   const sample = (added = false, let_go = false) => ({ added, let_go });
   const all = namedSamples([sample(), sample(true), sample(false, true), sample()]);
   assert.deepEqual(
     all.map((s) => s.name),
     ["Sample 3", "Our recording", "Sample 2", "Sample 1"],
   );
-  assert.equal(voiceName("Low baritone: weathered, close"), "Low baritone");
-  assert.equal(voiceName("a warm voice, close"), null);
-  assert.equal(voiceAt("a warm voice, close", 1), "Voice 2");
+});
+
+test("a preset is an artist, with one of their works where it is named", () => {
+  assert.deepEqual(followsIn(" Ana Lindqvist: Still "), { artist: "Ana Lindqvist", work: "Still" });
+  assert.deepEqual(followsIn("Ana Lindqvist - Still: Part 2"), {
+    artist: "Ana Lindqvist",
+    work: "Still: Part 2",
+  });
+  assert.deepEqual(followsIn("Anne-Marie Holt"), { artist: "Anne-Marie Holt", work: "" });
+  assert.deepEqual(
+    [
+      { artist: "Ana Lindqvist", work: "Still" },
+      { artist: "Velvet", work: "" },
+    ].map((f) => [soundName(f), variantName(f)]),
+    [
+      ["Still by Ana Lindqvist", "Still"],
+      ["Velvet", "Overall"],
+    ],
+  );
 });

@@ -5,21 +5,15 @@ import {
   ButtonLink,
   Card,
   Chip,
-  EllipsisGlyph,
-  GlyphButton,
+  ChipLink,
   HStack,
-  InPlaceText,
-  Menu,
-  Option,
-  OptionList,
   otherGeometry,
   ShuffleGlyph,
   Text,
-  ThinkingStar,
   Waveform,
 } from "@ws/ui";
+import { useRouter } from "next/navigation";
 import { useOptimistic, useRef, useState, useTransition } from "react";
-import { tried } from "../../../../lib/dashboard/refusals";
 import { EditOnly } from "../../_frame/edit-access";
 import {
   Flow,
@@ -28,9 +22,7 @@ import {
   FlowName,
   FlowPart,
   FlowPicture,
-  FlowPlay,
   FlowProgress,
-  FlowRows,
   FlowText,
   type FlowWord,
   Making,
@@ -38,17 +30,26 @@ import {
 } from "../../_frame/flow";
 import { RemoveRecord } from "../../_frame/remove-record";
 import {
+  addSound,
   bringSample,
   draftSound,
-  hearVoice,
   judgeSample,
   moreSamples,
   removeSound,
   setSound,
   setSoundDrawing,
 } from "./actions";
-import { musicHome, trackIn } from "./links";
-import { failedOf, isLive, isRunning, type Month, makingOf, stagesOf, TAKES_BUCKET } from "./music";
+import { musicHome, soundPage, trackIn } from "./links";
+import {
+  failedOf,
+  isLive,
+  isRunning,
+  type Month,
+  makingOf,
+  stagesOf,
+  TAKES_BUCKET,
+  variantName,
+} from "./music";
 import type { Drawing, SoundRecord, TrackLine } from "./reads";
 import { TrackRows } from "./rows";
 import { accepting, RECORDINGS, recordingLength, refusal, sendFile } from "./upload";
@@ -61,10 +62,10 @@ interface SoundProps {
 }
 
 /**
- * One sound, trained by ear: half-minute samples of it are heard, those that are right are kept, and
- * something said in the Line writes it again and records two more. Its tracks take turns with the
- * kept ones and with its voices, so they are of one family and not one track. Beneath stand its
- * traits in words, which a person may set for themself.
+ * One sound, after an artist or one work of theirs, trained by ear: half-minute samples of it are
+ * heard, those that are right are kept, and something said in the Line writes it again and records two
+ * more. Its tracks take turns with the kept ones, so they are of one family and not one track. Beneath
+ * stand its traits in words, which a person may set for themself.
  */
 export function SoundPage({ sound, tracks, month }: SoundProps) {
   const set = (fact: string) => (v: string) => setSound(sound.id, fact, v);
@@ -76,10 +77,9 @@ export function SoundPage({ sound, tracks, month }: SoundProps) {
     ask: { prompt, value },
     save: set(key),
   });
-  // What a person wrote may close with a full stop, which the sentence brings itself.
-  const plain = (v: string) => v.replace(/[.\s]+$/u, "");
+  const artist = asks("artist", sound.artist, "Whose music should it follow?");
   const line = {
-    label: "What to change in the sound",
+    label: "What to change in the preset",
     placeholder: "Say what to change",
     whenEmpty: !drafted ? undefined : sound.samples.length ? "More samples" : "Make samples",
     send: (note: string) => (note || !drafted ? draftSound(sound.id, note) : moreSamples(sound.id)),
@@ -89,16 +89,15 @@ export function SoundPage({ sound, tracks, month }: SoundProps) {
       <FlowBody>
         <FlowHead
           picture={<Cover sound={sound} />}
-          name={<FlowName label="Name" value={sound.name} save={set("name")} />}
+          name={
+            sound.work ? (
+              <FlowName label="Work" value={sound.work} save={set("work")} />
+            ) : (
+              <FlowName label="Artist" value={sound.artist} save={set("artist")} />
+            )
+          }
           parts={[
-            "Inspired by ",
-            asks(
-              "inspiration",
-              plain(sound.inspiration) || "what",
-              "What should it remind you of?",
-              sound.inspiration,
-            ),
-            ".",
+            ...(sound.work ? ["After ", artist, "."] : ["Follows their work overall."]),
             ...(drafted
               ? [
                   " ",
@@ -122,7 +121,7 @@ export function SoundPage({ sound, tracks, month }: SoundProps) {
               </EditOnly>
               {tracks.length ? null : (
                 <RemoveRecord
-                  label="Remove sound"
+                  label={sound.variants.length > 1 ? "Remove variant" : "Remove preset"}
                   note="Its samples go with it. This cannot be undone."
                   remove={() => removeSound(sound.id)}
                   back={musicHome}
@@ -132,6 +131,7 @@ export function SoundPage({ sound, tracks, month }: SoundProps) {
             </>
           }
         />
+        <Variants sound={sound} />
         <Samples sound={sound} month={month} />
         <FlowText
           title="How it sounds"
@@ -151,14 +151,7 @@ export function SoundPage({ sound, tracks, month }: SoundProps) {
           save={set("refused")}
           placeholder="What would spoil it, a line each"
         />
-        <Voices sound={sound} />
-        <FlowText
-          title="How its covers look"
-          value={sound.look}
-          save={set("look")}
-          placeholder="Their colors, light and materials"
-        />
-        <TrackRows title="Made in it" tracks={tracks} />
+        <TrackRows title="Made with it" tracks={tracks} />
       </FlowBody>
     </Flow>
   );
@@ -189,13 +182,48 @@ function Cover({ sound }: { sound: SoundRecord }) {
   );
 }
 
+/** The works of its artist a track may follow, a sound each, and the way to another. */
+function Variants({ sound }: { sound: SoundRecord }) {
+  const { editable, ask } = useFlow();
+  const router = useRouter();
+  const several = sound.variants.length > 1;
+  if (!editable && !several) return null;
+  const add = () =>
+    ask({
+      key: "variant",
+      text: "Add variant",
+      ask: { prompt: "Which work of theirs? A film, an album or a song" },
+      save: async (work) => {
+        const made = await addSound({ artist: sound.artist, work });
+        if ("error" in made) return made.error;
+        router.push(soundPage(made.id));
+        return null;
+      },
+    });
+  return (
+    <FlowPart
+      title="Variants"
+      action={editable ? <Chip onClick={add}>Add variant</Chip> : undefined}
+    >
+      {several ? (
+        <HStack spacing="sm" wrap>
+          {sound.variants.map((v) => (
+            <ChipLink key={v.id} href={soundPage(v.id)} selected={v.id === sound.id}>
+              {variantName(v)}
+            </ChipLink>
+          ))}
+        </HStack>
+      ) : null}
+    </FlowPart>
+  );
+}
+
 /** What it is trained on: what is being recorded, then the samples to judge, then those kept. */
 function Samples({ sound, month }: Omit<SoundProps, "tracks">) {
   const { editable, run } = useFlow();
   const kept = sound.samples.filter((s) => s.kept);
   const samples = [...sound.samples.filter((s) => !s.kept), ...kept];
-  // A voice says how it goes beside its own name.
-  const jobs = sound.jobs.filter((j) => j.kind !== "voice");
+  const { jobs } = sound;
   const making = makingOf(jobs, month);
   const stages = stagesOf(jobs);
   const failed = making ? null : (failedOf(jobs) as SoundRecord["jobs"][number] | null);
@@ -249,7 +277,7 @@ function Samples({ sound, month }: Omit<SoundProps, "tracks">) {
             <TakeWave
               {...wave}
               large
-              standing={`${s.name}. ${kept.length === 1 ? "Every track in this sound follows it" : `Tracks take turns with the ${kept.length} kept`}`}
+              standing={`${s.name}. ${kept.length === 1 ? "Every track with this preset follows it" : `Tracks take turns with the ${kept.length} kept`}`}
             >
               {editable ? <Chip onClick={() => verdict(s.id, "gone")}>Let go</Chip> : null}
             </TakeWave>
@@ -266,128 +294,6 @@ function Samples({ sound, month }: Omit<SoundProps, "tracks">) {
         );
       })}
     </FlowPart>
-  );
-}
-
-/**
- * Who sings it: a voice a row, worded where it stands, heard by its picture once the model has sung
- * a few words in it, and taken off or added on its own. Its tracks take turns with them.
- */
-function Voices({ sound }: { sound: SoundRecord }) {
-  const { editable, ask } = useFlow();
-  if (!editable && !sound.sung.length) return null;
-  const add = () =>
-    ask({
-      key: "voice",
-      text: "Add voice",
-      ask: { prompt: "What voice? Low baritone: weathered, close" },
-      save: (said) => setSound(sound.id, "voices", [...sound.voices, said].join("\n")),
-    });
-  return (
-    <FlowPart title="Who sings it" action={editable ? <Chip onClick={add}>Add voice</Chip> : null}>
-      {sound.sung.length ? (
-        <FlowRows>
-          {sound.sung.map((v) => (
-            <Voice key={v.voice} sound={sound} voice={v} />
-          ))}
-        </FlowRows>
-      ) : null}
-    </FlowPart>
-  );
-}
-
-function Voice({ sound, voice }: { sound: SoundRecord; voice: SoundRecord["sung"][number] }) {
-  const { editable, run, say } = useFlow();
-  const anchor = useRef<HTMLSpanElement>(null);
-  const [open, setOpen] = useState(false);
-  const jobs = sound.jobs.filter((j) => j.kind === "voice" && j.note === voice.voice);
-  const live = jobs.find(isLive);
-  const failed = failedOf(jobs);
-  const trouble = failed
-    ? failed.detail || "It was not made."
-    : live && sound.stalled
-      ? "The studio may not be running."
-      : null;
-  const keep = (voices: readonly string[]) => setSound(sound.id, "voices", voices.join("\n"));
-  const hear = () => void run(hearVoice(sound.id, voice.voice));
-  // A sound not written yet has nothing for a voice to sing over.
-  const sings = sound.wanted.length > 0 && !live;
-  const choose = (act: () => void) => () => {
-    setOpen(false);
-    act();
-  };
-  return (
-    <li className="flex min-w-0 items-center gap-sm py-xs">
-      <FlowPlay title={voice.name} recording={voice.plays}>
-        <Artwork seed={voice.voice} />
-      </FlowPlay>
-      <div className="min-w-0 flex-1">
-        <InPlaceText
-          label={voice.name}
-          value={voice.voice}
-          font="body"
-          onSave={
-            editable
-              ? async (next) => {
-                  const why = await tried(
-                    keep(sound.voices.map((v) => (v === voice.voice ? next : v))),
-                  );
-                  if (why) say(why, "danger");
-                  return why;
-                }
-              : undefined
-          }
-        />
-        {trouble ? (
-          <Text font="subhead" color={failed ? "danger" : "tertiary"} className="mt-xs">
-            {trouble}
-          </Text>
-        ) : null}
-      </div>
-      {/* The wait stands where it was asked for, so the row keeps its height. */}
-      {live && !sound.stalled ? <ThinkingStar label={`Singing ${voice.name}`} /> : null}
-      {editable && sings && !voice.plays ? (
-        <Chip onClick={hear}>{failed ? "Try again" : "Hear it"}</Chip>
-      ) : null}
-      {editable ? (
-        <>
-          <span ref={anchor} className="inline-flex shrink-0">
-            <GlyphButton
-              aria-label={`More for ${voice.name}`}
-              title="More"
-              aria-haspopup="menu"
-              aria-expanded={open}
-              onClick={() => setOpen(!open)}
-            >
-              <EllipsisGlyph />
-            </GlyphButton>
-          </span>
-          <Menu
-            anchor={anchor}
-            open={open}
-            onClose={() => setOpen(false)}
-            trailing
-            aria-label={voice.name}
-          >
-            <OptionList>
-              {sings && voice.plays ? <Option title="Sing again" onClick={choose(hear)} /> : null}
-              <Option
-                title="Remove voice"
-                destructive
-                onClick={choose(
-                  () =>
-                    void run(
-                      keep(sound.voices.filter((v) => v !== voice.voice)),
-                      `${voice.name} is removed`,
-                      () => keep(sound.voices),
-                    ),
-                )}
-              />
-            </OptionList>
-          </Menu>
-        </>
-      ) : null}
-    </li>
   );
 }
 

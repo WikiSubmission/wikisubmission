@@ -11,9 +11,9 @@ type Params = { params: Promise<{ id: string }> };
 export async function generateMetadata({ params }: Params) {
   return pageMeta({
     kind: "page",
-    title: "Sound",
+    title: "Preset",
     description:
-      "One sound: the samples it is trained on, what inspired it, what is heard in it and what never is, and the tracks made in it.",
+      "One preset: whose work it follows, the samples it is trained on, what is heard in it and what never is, and the tracks made in it.",
     path: soundPage((await params).id),
     index: false,
   });

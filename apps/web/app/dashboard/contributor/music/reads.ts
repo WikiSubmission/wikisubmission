@@ -12,9 +12,9 @@ import {
   monthOf,
   namedSamples,
   type Score,
+  soundName,
   standingOf,
   TAKES_BUCKET,
-  voiceAt,
   wordsOf,
 } from "./music";
 
@@ -64,7 +64,7 @@ async function stalled(db: Awaited<ReturnType<typeof authClient>>, jobs: Job[]) 
 
 const CREDITS = "credits:music_track_artists(position, artist:music_artists(id, name, image_path))";
 const LINE =
-  `id, slug, title, duration, published, audio_path, cover_path, rights, rights_note, created_at, released, genre:music_genres(id, name), ${CREDITS}, piece:music_pieces(track_id, sound:music_sounds(id, name, pattern, tone), takes:music_takes!music_takes_track_id_fkey(let_go)), jobs:music_jobs(kind, status, created_at)` as const;
+  `id, slug, title, duration, published, audio_path, cover_path, rights, rights_note, created_at, released, genre:music_genres(id, name), ${CREDITS}, piece:music_pieces(track_id, sound:music_sounds(id, artist, work, pattern, tone), takes:music_takes!music_takes_track_id_fkey(let_go)), jobs:music_jobs(kind, status, created_at)` as const;
 
 export async function studioMonth() {
   const { data, error } = await (await authClient()).rpc("music_studio_state");
@@ -108,7 +108,7 @@ export async function trackLines(only: { artist?: string; genre?: string; sound?
       artwork: address(t.cover_path ?? artists[0]?.image_path),
       drawing: drawingOf(t.piece?.sound),
       by: artists.map((a) => a.name),
-      under: t.piece?.sound?.name ?? t.genre?.name ?? null,
+      under: t.piece?.sound ? soundName(t.piece.sound) : (t.genre?.name ?? null),
       src: address(t.audio_path),
       duration: t.duration,
       making: jobs.some((j) => isRunning(j) && j.kind !== "cover"),
@@ -135,7 +135,7 @@ export async function trackRecord(id: string) {
   const { data, error } = await db
     .from("music_tracks")
     .select(
-      `*, ${CREDITS}, genre:music_genres(id, name, notes:music_genre_notes(words)), piece:music_pieces(*, sound:music_sounds(id, name, pattern, tone), takes:music_takes!music_takes_track_id_fkey(*)), covers:music_covers(id, note, path, created_at), jobs:music_jobs(id, kind, status, note, takes, section, detail, created_at, started_at, finished_at)`,
+      `*, ${CREDITS}, genre:music_genres(id, name), piece:music_pieces(*, sound:music_sounds(id, artist, work, pattern, tone), takes:music_takes!music_takes_track_id_fkey(*)), covers:music_covers(id, note, path, created_at), jobs:music_jobs(id, kind, status, note, takes, section, detail, created_at, started_at, finished_at)`,
     )
     .eq("id", id)
     .order("created_at", { referencedTable: "music_covers", ascending: false })
@@ -168,7 +168,7 @@ export async function trackRecord(id: string) {
     cover: data.cover_path,
     artwork: address(data.cover_path ?? artists[0]?.image_path),
     artists,
-    genre: data.genre ? { id: data.genre.id, name: data.genre.name } : null,
+    genre: data.genre,
     covers: data.covers.map((c) => ({
       id: c.id,
       note: c.note,
@@ -183,17 +183,13 @@ export async function trackRecord(id: string) {
           sound: piece.sound
             ? {
                 id: piece.sound.id,
-                name: piece.sound.name,
+                name: soundName(piece.sound),
                 drawing: drawingOf(piece.sound) as Drawing,
               }
             : null,
           from: piece.passage_from,
           to: piece.passage_to,
           sung: piece.sung,
-          voice: piece.voice,
-          sample: piece.sample_id,
-          // A genre that is never sung leaves nothing to choose.
-          mayBeSung: data.genre?.notes?.words !== "none",
           words: wordsOf(score),
           // What a person gave to be sung, and how long they asked for.
           given: piece.words,
@@ -243,13 +239,11 @@ export async function artistLines() {
 }
 export type ArtistLine = Awaited<ReturnType<typeof artistLines>>[number];
 
-/** The genres in their order, each with how many tracks it holds and how the studio writes in it. */
+/** The genres in their order, each with how many tracks it holds. */
 export async function genreLines() {
   const { data, error } = await (await authClient())
     .from("music_genres")
-    .select(
-      "id, slug, name, music_tracks(count), notes:music_genre_notes(instructions, words, passage, seconds)",
-    )
+    .select("id, slug, name, music_tracks(count)")
     .order("position")
     .order("name");
   if (error) throw error;
@@ -257,63 +251,39 @@ export async function genreLines() {
 }
 export type GenreLine = Awaited<ReturnType<typeof genreLines>>[number];
 
-/** A sound's samples, by name, without its voices heard alone. */
-const samplesOf = <T extends { added: boolean; voice: string }>(all: readonly T[]) =>
-  namedSamples(all.filter((s) => !s.voice));
-/** The latest each voice was heard singing, all of them the newest first; one worded anew is not heard yet. */
-const sungOf = <T extends { voice: string }>(voices: readonly string[], all: readonly T[]) =>
-  voices.map((v) => all.find((s) => s.voice === v));
-/** What plays of a recording kept, null where there is none or it has no address. */
-const heardAt = (
-  src: Map<string | null, string>,
-  of: { id: string; audio_path: string } | undefined,
-) => {
-  const from = of && src.get(of.audio_path);
-  return { plays: from ? { id: of.id, src: from } : null };
-};
-
 /**
- * The sounds by name, for a track to be played in, with the voices and the kept samples its tracks
- * take turns with; each sound is heard by the newest it kept, or its latest, and each voice by the latest it
- * was heard singing.
+ * The sounds by artist and then by work, for a track to be played in, each heard by the newest sample
+ * it kept, or its latest.
  */
 export async function soundLines() {
   const db = await authClient();
   const { data, error } = await db
     .from("music_sounds")
     .select(
-      "id, name, pattern, tone, voices, jobs:music_jobs(status), samples:music_samples(id, added, audio_path, kept, let_go, voice)",
+      "id, artist, work, pattern, tone, jobs:music_jobs(status), samples:music_samples(id, audio_path, kept, let_go)",
     )
-    .order("name")
+    .order("artist")
+    .order("work")
     .order("created_at", { referencedTable: "music_samples", ascending: false });
   if (error) throw error;
-  const samples = data.map((s) => samplesOf(s.samples).filter((k) => !k.let_go));
-  const sung = data.map((s) => sungOf(s.voices, s.samples));
-  const heard = samples.map((all) => all.find((k) => k.kept) ?? all[0]);
-  const src = await played(db, [
-    ...new Set(
-      [...heard, ...samples.flat().filter((k) => k.kept), ...sung.flat()].flatMap(
-        (k) => k?.audio_path ?? [],
-      ),
-    ),
-  ]);
+  const heard = data.map(({ samples }) => {
+    const standing = samples.filter((k) => !k.let_go);
+    return standing.find((k) => k.kept) ?? standing[0];
+  });
+  const src = await played(
+    db,
+    heard.flatMap((k) => k?.audio_path ?? []),
+  );
   return data.map((s, i) => {
     const sample = heard[i];
     const from = sample && src.get(sample.audio_path);
     return {
       id: s.id,
-      name: s.name,
+      artist: s.artist,
+      work: s.work,
       drawing: drawingOf(s) as Drawing,
       drafting: s.jobs.some(isLive),
       preview: from ? { id: sample.id, src: from } : null,
-      voices: s.voices.map((voice, at) => ({
-        voice,
-        name: voiceAt(voice, at),
-        ...heardAt(src, sung[i]?.[at]),
-      })),
-      kept: (samples[i] ?? [])
-        .filter((k) => k.kept)
-        .map((k) => ({ id: k.id, name: k.name, ...heardAt(src, k) })),
     };
   });
 }
@@ -324,7 +294,7 @@ export async function soundRecord(id: string) {
   const { data, error } = await db
     .from("music_sounds")
     .select(
-      "*, jobs:music_jobs(kind, status, note, detail, created_at, started_at, finished_at), samples:music_samples(id, added, note, audio_path, song_id, seconds, peaks, kept, let_go, voice)",
+      "*, jobs:music_jobs(kind, status, note, detail, created_at, started_at, finished_at), samples:music_samples(id, added, note, audio_path, song_id, seconds, peaks, kept, let_go)",
     )
     .eq("id", id)
     .order("created_at", { referencedTable: "music_samples", ascending: false })
@@ -332,23 +302,24 @@ export async function soundRecord(id: string) {
   if (error) throw error;
   if (!data) return null;
   const { samples: all, ...sound } = data;
-  const samples = samplesOf(all).filter((s) => !s.let_go);
-  const sung = sungOf(sound.voices, all);
+  const samples = namedSamples(all).filter((s) => !s.let_go);
   const jobs = data.jobs as Array<Job & { note: string }>;
-  const src = await played(
-    db,
-    [...samples, ...sung].flatMap((s) => s?.audio_path ?? []),
-  );
+  const [src, waits, variants] = await Promise.all([
+    played(
+      db,
+      samples.map((s) => s.audio_path),
+    ),
+    stalled(db, jobs),
+    db.from("music_sounds").select("id, artist, work").eq("artist", sound.artist).order("work"),
+  ]);
+  if (variants.error) throw variants.error;
   return {
     ...sound,
     jobs,
-    stalled: await stalled(db, jobs),
+    stalled: waits,
     drawing: drawingOf(sound) as Drawing,
-    sung: sound.voices.map((voice, at) => ({
-      voice,
-      name: voiceAt(voice, at),
-      ...heardAt(src, sung[at]),
-    })),
+    /** Every sound of its artist, itself among them. */
+    variants: variants.data,
     samples: samples.map((s) => ({
       id: s.id,
       name: s.name,

@@ -64,7 +64,6 @@ import {
   passageOf,
   renamedIn,
   stagesOf,
-  voiceName,
 } from "./music";
 import type { ArtistLine, GenreLine, Piece, SoundLine, Take, TrackRecord } from "./reads";
 import { EditTake } from "./settings";
@@ -266,18 +265,15 @@ function wordsFor({
     const sound = made("sound", piece.sound?.name ?? FREESTYLE);
     const passage = piece.from ? passageOf(piece.from, piece.to) : null;
     const verses = made("verses", `Sura ${passage}`);
-    const voice = voiceName(piece.voice)?.toLowerCase();
-    const sung = made(
-      "sung",
-      piece.sung ? (voice ? `with ${voice} vocals` : "with vocals") : "instrumental",
-    );
+    const sung = made("sung", piece.sung ? "with vocals" : "instrumental");
     return [
       "By ",
       by,
-      ", in ",
+      piece.sound ? ", after " : ", in ",
       sound,
       ...(passage ? [", from ", verses] : []),
-      ...(piece.sung === null ? [] : [", ", piece.mayBeSung ? sung : "instrumental"]),
+      // A preset is never sung, so there is nothing to change.
+      ...(piece.sung === null || piece.sound ? [] : [", ", sung]),
       ".",
       ...(track.genre ? [" Filed under ", genre, "."] : []),
       ...out,
@@ -540,7 +536,7 @@ function Covers({ track }: { track: TrackRecord }) {
 /** What it is being made with, before there is an idea to tell. */
 const withWhat = (piece: Piece) =>
   [
-    piece.sound?.name ?? FREESTYLE,
+    piece.sound ? `After ${piece.sound.name}` : FREESTYLE,
     piece.sung === null ? null : piece.sung ? "with vocals" : "instrumental",
     piece.given ? `singing \u201c${piece.given.split("\n")[0]}\u201d` : null,
   ]

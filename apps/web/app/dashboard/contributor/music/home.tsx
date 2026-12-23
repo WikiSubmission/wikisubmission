@@ -42,7 +42,7 @@ import {
   startTracks,
 } from "./actions";
 import { artistPage, genrePage, soundPage, trackPage } from "./links";
-import { FRESH, heardAs, type Month, type Settings, saidIn } from "./music";
+import { FRESH, followsIn, heardAs, type Month, type Settings, saidIn } from "./music";
 import type { ArtistLine, GenreLine, SoundLine, TrackLine } from "./reads";
 import { TrackRows } from "./rows";
 import { MakeSettings, SoundPicks } from "./settings";
@@ -301,7 +301,7 @@ function AddRecording() {
   );
 }
 
-/** The Line that has the AI make a track, a line each, in a sound chosen by its drawing. */
+/** The Line that has the AI make a track, a line each, after an artist or as the line alone says. */
 function MakeLine({
   draft,
   setDraft,
@@ -321,12 +321,9 @@ function MakeLine({
   const [adding, setAdding] = useState(false);
   const [settings, setSettings] = useState<Partial<Settings>>({});
   const { lines: said } = saidIn(draft);
-  // What the line plainly says stands until it is set: verses alone are never sung.
-  const set: Settings = {
-    ...FRESH,
-    sung: said[0]?.sung ?? !said[0]?.passage,
-    ...settings,
-  };
+  // What the line plainly says stands until it is set.
+  const set: Settings = { ...FRESH, sung: said[0]?.sung === true, ...settings };
+  const words = sound ? "" : set.words.trim();
   const [busy, setBusy] = useState(false);
   const field = useRef<HTMLTextAreaElement>(null);
   // Sent here from a sound's page to say what the track should be.
@@ -335,10 +332,11 @@ function MakeLine({
   }, [first]);
 
   const send = async () => {
-    if (!draft.trim() && !set.words.trim()) return say("Say what it should be.");
+    if (!draft.trim() && !words)
+      return say(adding ? "Say whose music it should follow." : "Say what it should be.");
     setBusy(true);
     if (adding) {
-      const made = await tried(addSound(draft));
+      const made = await tried(addSound(followsIn(draft)));
       setBusy(false);
       if (typeof made === "string" || "error" in made)
         return say(typeof made === "string" ? made : made.error, "danger");
@@ -369,17 +367,17 @@ function MakeLine({
   const heard = draft.trim() ? heardAs(draft) : "";
   return (
     <Line
-      label={adding ? "What the new sound should remind you of" : "What the track should be"}
+      label={adding ? "Whose music the new preset follows" : "What the track should be"}
       name={
         <>
-          {adding ? "New sound" : "Prompt"}
+          {adding ? "New preset" : "Prompt"}
           <Pill size="small">Experimental</Pill>
         </>
       }
       leads={false}
       placeholder={
         adding
-          ? "What should the new sound remind you of?"
+          ? "Whose music? For one film or album, add it after a colon"
           : sound
             ? "What is it about? A verse, a moment, a feeling"
             : "What is it about, and how should it sound?"
@@ -396,12 +394,12 @@ function MakeLine({
         setSetting(false);
         setSound(null);
       }}
-      whenEmpty={!adding && set.words.trim() ? "Make it" : undefined}
+      whenEmpty={!adding && words ? "Make it" : undefined}
       note={
         !adding && (heard || chosen) ? (
           <HStack spacing="sm" wrap className="enter">
             {heard}
-            {chosen ? <ChipLink href={soundPage(chosen.id)}>Train sound</ChipLink> : null}
+            {chosen ? <ChipLink href={soundPage(chosen.id)}>Train preset</ChipLink> : null}
           </HStack>
         ) : null
       }
@@ -414,12 +412,10 @@ function MakeLine({
           setSetting(adding || id !== sound || !setting);
           setAdding(false);
           setSound(id);
-          // The voices and samples are the sound's own.
-          if (id !== sound) setSettings((s) => ({ ...s, voice: "", sample: null }));
         }}
       >
         <PickAdd
-          label="Add sound"
+          label="Add preset"
           selected={adding}
           onSelect={() => {
             setSound(null);
@@ -431,6 +427,8 @@ function MakeLine({
       <Unfold spacing="md" open={!adding && (setting || draft.trim() !== "")}>
         <MakeSettings
           sound={chosen}
+          sounds={sounds}
+          onSound={setSound}
           value={set}
           onChange={(change) => setSettings((s) => ({ ...s, ...change }))}
           many={said.length > 1}

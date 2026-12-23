@@ -18,6 +18,7 @@ import {
   newsOf,
   partSet,
   passageIn,
+  putBack,
   renamedIn,
   type Score,
   saidIn,
@@ -26,6 +27,7 @@ import {
   soundName,
   stagesOf,
   standingOf,
+  stretchOf,
   stylesIn,
   sungAlike,
   sungBy,
@@ -368,4 +370,49 @@ test("who sings is read from a prompt only where it plainly says", () => {
   assert.equal("sung" in said && said.sung, true);
   assert.equal(sungBy("female"), "a female voice");
   assert.equal(sungBy(null), "vocals");
+});
+
+test("a part of a draft goes back to how it was recorded, and what else changed stays", () => {
+  const part = (name: string, sound: string, words: string[], seconds = 20) => ({
+    name,
+    seconds,
+    sound: [sound],
+    words,
+    verses: [],
+  });
+  const of = (...sections: Score["sections"]): Score => ({
+    idea: "",
+    key: "D minor",
+    tempo: 72,
+    sections,
+  });
+  const take = of(
+    part("Verse", "low voice", ["Old"]),
+    part("Break", "drums", []),
+    part("End", "one chord", ["Last"]),
+  );
+  const draft = of(
+    part("Verse", "bright voice", ["New"], 26),
+    part("Break", "toms", []),
+    part("End", "one chord", ["Later"]),
+  );
+  const one = putBack(draft, take, "sound", 0);
+  assert.deepEqual(one?.sections[0], part("Verse", "low voice", ["New"]));
+  assert.deepEqual(one?.sections[1], draft.sections[1]);
+  const all = putBack(draft, take, "sound", null);
+  assert.deepEqual(
+    all?.sections.map((s) => [s.sound, s.seconds, s.words]),
+    take.sections.map((s, i) => [s.sound, s.seconds, draft.sections[i]?.words]),
+  );
+  assert.deepEqual(putBack(draft, take, "words", 2)?.sections[2], take.sections[2]);
+  assert.ok(all && sameMusic(take, putBack(all, take, "words", null) as Score));
+  assert.equal(putBack(draft, take, "sound", 3), null);
+  // In another key it is another piece, with no part to go back to.
+  assert.equal(putBack({ ...draft, key: "E minor" }, take, "sound", 0), null);
+});
+
+test("a part stands at its share of the recording, which runs near what was asked", () => {
+  const parts = [{ seconds: 10 }, { seconds: 30 }, { seconds: 20 }];
+  assert.deepEqual(stretchOf(parts, 1, 120), { from: 20, to: 80 });
+  assert.deepEqual(stretchOf(parts, 2, 60), { from: 40, to: 60 });
 });

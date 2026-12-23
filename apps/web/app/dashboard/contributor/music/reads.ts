@@ -226,13 +226,19 @@ export async function trackRecord(id: string) {
                 id: t.id,
                 seconds: Number(t.seconds),
                 peaks: t.peaks,
-                parts: parts.map(({ name, seconds }) => ({ name, seconds })),
+                parts: parts.map(({ name, seconds, sound, words }) => ({
+                  name,
+                  seconds,
+                  sound,
+                  words,
+                })),
                 // The parts to be made again for it to be as the score stands, where the rest may be
                 // kept: ElevenLabs holds a copy, and it is still the same piece.
                 changes,
-                // Those of them whose music is another, where the rest only sing other words.
+                // Those of them whose music or length is another, where the rest only sing other words.
                 replayed: (changes ?? []).filter(
                   (i) =>
+                    parts[i]?.seconds !== score?.sections[i]?.seconds ||
                     !playedAlike(
                       parts[i] as (typeof parts)[number],
                       score?.sections[i] as (typeof parts)[number],

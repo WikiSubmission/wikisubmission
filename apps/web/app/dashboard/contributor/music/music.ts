@@ -1,7 +1,7 @@
 // What Music's pages share with the browser and its tests: what a typed line plainly says, where a
 // track stands in a word, its words among its score's parts, and the values said in the Line.
 
-import { changedParts, type Voice } from "@ws/db/contract";
+import { changedParts, playedAlike, type Voice } from "@ws/db/contract";
 import { formatRef, inSura, isRange, parseVerseKey } from "@ws/quran";
 
 /** Where takes and samples are kept, private to the team. */
@@ -529,6 +529,43 @@ export function partSet(
     sections: score.sections.map((s, i) => (i === at ? { ...s, [field]: lines } : s)),
   };
 }
+/**
+ * A draft with the lyrics or the music of one part, or of every one, as the take has them; what else
+ * was changed stays. Null where the two no longer share their parts. A part's length goes with its
+ * music, and with its lyrics where its music is the take's already.
+ */
+export function putBack(
+  draft: Score,
+  take: Score,
+  field: "words" | "sound",
+  at: number | null,
+): Score | null {
+  if (!changedParts(take, draft) || (at !== null && !(Number.isInteger(at) && draft.sections[at])))
+    return null;
+  return {
+    ...draft,
+    sections: draft.sections.map((s, i) => {
+      const was = take.sections[i];
+      if (!was || (at !== null && i !== at)) return s;
+      if (field === "sound") return { ...s, sound: was.sound, seconds: was.seconds };
+      return playedAlike(was, s) ? { ...was } : { ...s, words: was.words };
+    }),
+  };
+}
+/**
+ * Where a part stands in a recording. The parts are asked for in seconds and recorded near them, so a
+ * part's place is its share.
+ */
+export function stretchOf(
+  parts: ReadonlyArray<{ seconds: number }>,
+  at: number,
+  length: number,
+): { from: number; to: number } {
+  const sum = (some: ReadonlyArray<{ seconds: number }>) => some.reduce((s, p) => s + p.seconds, 0);
+  const share = length / (sum(parts) || 1);
+  return { from: sum(parts.slice(0, at)) * share, to: sum(parts.slice(0, at + 1)) * share };
+}
+
 /** What is heard in a part, as it is read and typed: a sentence for each thing. */
 export const directionOf = (sound: readonly string[]) =>
   sound

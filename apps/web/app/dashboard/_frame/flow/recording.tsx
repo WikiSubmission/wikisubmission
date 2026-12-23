@@ -22,11 +22,15 @@ interface Playing {
   id: string | null;
   on: boolean;
   at: number;
+  /** Where the stretch being heard alone ends, or null where it plays on. */
+  until: number | null;
 }
 
 interface Player extends Playing {
   toggle: (recording: Recording) => void;
   seek: (recording: Recording, seconds: number) => void;
+  /** Hears one stretch of it alone, or stops hearing it. */
+  stretch: (recording: Recording, from: number, to: number) => void;
   stop: () => void;
 }
 
@@ -47,7 +51,7 @@ export function RecordingProvider({
 }) {
   const audio = useRef<HTMLAudioElement>(null);
   const loaded = useRef<string | null>(null);
-  const [now, setNow] = useState<Playing>({ id: null, on: false, at: 0 });
+  const [now, setNow] = useState<Playing>({ id: null, on: false, at: 0, until: null });
 
   useEffect(() => {
     const pause = () => audio.current?.pause();
@@ -58,7 +62,7 @@ export function RecordingProvider({
     if (loaded.current === id) return;
     loaded.current = id;
     el.src = src;
-    setNow({ id, on: false, at: 0 });
+    setNow({ id, on: false, at: 0, until: null });
   }, []);
   const start = useCallback(
     (el: HTMLAudioElement) => {
@@ -78,6 +82,7 @@ export function RecordingProvider({
       if (!el) return;
       const same = loaded.current === recording.id;
       load(el, recording);
+      setNow((n) => ({ ...n, until: null }));
       if (same && !el.paused) el.pause();
       else start(el);
     },
@@ -92,15 +97,32 @@ export function RecordingProvider({
       const other = loaded.current !== recording.id;
       load(el, recording);
       el.currentTime = seconds;
-      setNow((n) => ({ ...n, at: seconds }));
+      setNow((n) => ({ ...n, at: seconds, until: null }));
       if (other) start(el);
     },
     [load, start],
   );
 
+  const stretch = useCallback(
+    (recording: Recording, from: number, to: number) => {
+      const el = audio.current;
+      if (!el) return;
+      const hearing =
+        loaded.current === recording.id && !el.paused && now.until === to && el.currentTime >= from;
+      if (hearing) return el.pause();
+      load(el, recording);
+      el.currentTime = from;
+      setNow((n) => ({ ...n, at: from, until: to }));
+      start(el);
+    },
+    [load, start, now.until],
+  );
   const stop = useCallback(() => audio.current?.pause(), []);
 
-  const value = useMemo(() => ({ ...now, toggle, seek, stop }), [now, toggle, seek, stop]);
+  const value = useMemo(
+    () => ({ ...now, toggle, seek, stretch, stop }),
+    [now, toggle, seek, stretch, stop],
+  );
   return (
     <PlayerContext.Provider value={value}>
       {children}
@@ -111,9 +133,10 @@ export function RecordingProvider({
         hidden
         onPlay={() => setNow((n) => ({ ...n, on: true }))}
         onPause={() => setNow((n) => ({ ...n, on: false }))}
-        onEnded={() => setNow((n) => ({ ...n, on: false, at: 0 }))}
+        onEnded={() => setNow((n) => ({ ...n, on: false, at: 0, until: null }))}
         onTimeUpdate={(e) => {
           const at = e.currentTarget.currentTime;
+          if (now.until !== null && at >= now.until) e.currentTarget.pause();
           setNow((n) => ({ ...n, at }));
         }}
       />
@@ -129,8 +152,10 @@ export function useRecording(recording: Recording | null) {
   return {
     on: mine && player.on,
     at: mine ? player.at : 0,
+    until: mine ? player.until : null,
     toggle: () => recording && player.toggle(recording),
     seek: (seconds: number) => recording && player.seek(recording, seconds),
+    stretch: (from: number, to: number) => recording && player.stretch(recording, from, to),
     /** Quiets whatever the page plays, this or another. */
     stop: player.stop,
   };

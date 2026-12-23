@@ -230,14 +230,18 @@ The pages are One flow's (`docs/Features/dashboard.md`), for contributors with t
   or the whole of it by saying what to change at the sheet's foot. That records nothing: the sheet stays
   open while the draft is written again, then shows the new one. Record it makes one take, and the track's
   first cover with it. Where the draft is the chosen take with some parts changed, it says how many are
-  recorded again, and each tab shows only the parts that differ. Record changes keeps the rest exactly. Every change to a track
+  recorded again, and each tab shows only the parts that differ. Record changes keeps the rest exactly. Each part shown plays as it was
+  recorded, and Keep original puts its lyrics or its music back, so it is not recorded again; Keep all original does
+  so for the music of every part, and what is sung stays. Music left empty goes back too. With nothing left to
+  record the sheet closes. Every change to a track
   that needs new writing or new lyrics stops here too, and Let go puts back the score of the take there was.
 - **A track's page** says the track as a sentence: who it is by, its preset, its verses, who
   sings it, its genre and its day. Without a genre it says Choose a genre, which a track may go live without. A word is pressed to change it; what it still needs before it can
   be live is a word asking. Beneath are its takes, the newest first, the chosen one large with its parts named. Any of
   them plays from a press on it, and Choose makes it the one; neither moves it. A part
-  pressed is pointed at, and what is said in the Line is then about that part: it comes back as a draft
-  with only that part changed. Nothing typed makes another take of the same score. Download saves the chosen take's recording under the track's name. Edit, or the
+  pressed on the timeline is pointed at and plays alone, and opens beneath with its place in the recording, its
+  lyrics and what it was told to play. Either is changed there and opens the draft with that part alone
+  different; what is said in the Line is about that part too, and leaves every other as it was. Nothing typed makes another take of the same score. Download saves the chosen take's recording under the track's name. Edit, or the
   preset, the verses or the voice in the sentence, opens the settings the take was made with and a
   line for anything else to change; what comes of it is a draft, and the take stays. Where only the lyrics changed, line
   for line, the draft is the same score with them and nothing is written again. While something is
@@ -389,6 +393,10 @@ site's search dock; the site map, whose Music link it makes live; the sitemaps a
 
 ## Decisions
 
+- 2026-12-22: A draft changed the music of seven parts when the owner wanted other things changed, and only
+  the whole of it could be let go. A part, or all the music, now goes back to how it was recorded, and
+  where only lyrics or one part were asked about the studio itself holds the rest to the take. At the
+  owner's request a part on the timeline plays alone and shows its lyrics and directions, to change there.
 - 2026-12-22: Lyrics the owner edited came back mixed with the old ones. A note sent beside them lifted the
   check on what is sung while the old score stood in the request, and lyrics from an earlier draft stayed
   what the next was held to. Edited lyrics are now the only ones a draft may sing.

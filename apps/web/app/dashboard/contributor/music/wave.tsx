@@ -3,6 +3,7 @@
 import { clock, cn, HStack, PlayButton, Text, VStack, Waveform } from "@ws/ui";
 import { Children, type ReactNode } from "react";
 import { useRecording } from "../../_frame/flow";
+import { stretchOf } from "./music";
 import type { Take } from "./reads";
 
 /** A recording drawn as it sounds, heard from any place in it, with what was asked for in it. */
@@ -16,7 +17,10 @@ export function TakeWave({
   mark,
   children,
 }: {
-  take: Pick<Take, "id" | "src" | "seconds" | "peaks" | "parts"> & { note?: string };
+  take: Pick<Take, "id" | "src" | "seconds" | "peaks"> & {
+    note?: string;
+    parts: ReadonlyArray<{ name: string; seconds: number }>;
+  };
   title: string;
   large?: boolean;
   part?: number | null;
@@ -27,11 +31,9 @@ export function TakeWave({
   mark?: ReactNode;
   children?: ReactNode;
 }) {
-  const { on, at, toggle, seek } = useRecording(take.src ? { id: take.id, src: take.src } : null);
-  // The parts are asked for in seconds and recorded near them, so a part's place is its share.
-  const sum = (parts: Take["parts"]) => parts.reduce((all, p) => all + p.seconds, 0);
-  const starts = (index: number) =>
-    (sum(take.parts.slice(0, index)) / (sum(take.parts) || 1)) * take.seconds;
+  const { on, at, toggle, seek, stretch } = useRecording(
+    take.src ? { id: take.id, src: take.src } : null,
+  );
   return (
     <VStack spacing="xs" className={cn(!large && "px-md")}>
       <div className="flex min-w-0 items-start gap-md">
@@ -56,8 +58,10 @@ export function TakeWave({
             onPart
               ? (i) => {
                   onPart(i === part ? null : i);
-                  // Hearing it from there says which part the name is.
-                  if (i !== part) seek(starts(i));
+                  // Hearing it alone says which part the name is.
+                  if (i === part) return;
+                  const { from, to } = stretchOf(take.parts, i, take.seconds);
+                  stretch(from, to);
                 }
               : undefined
           }

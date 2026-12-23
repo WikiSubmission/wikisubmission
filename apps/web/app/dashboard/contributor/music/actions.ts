@@ -4,7 +4,7 @@
 // the limits. Each answers null once it is kept, or the reason a person reads.
 
 import { isUuid } from "@ws/db";
-import { isVoice, slug } from "@ws/db/contract";
+import { changedParts, isVoice, slug } from "@ws/db/contract";
 import { GEOMETRY_KINDS, GEOMETRY_TONES, geometryFor } from "@ws/ui";
 import { revalidatePath } from "next/cache";
 import { NOT_SAVED_SHORT } from "../../../../content/errors";
@@ -18,12 +18,14 @@ import {
   type Follows,
   partSet,
   passageIn,
+  putBack,
   type Score,
   type Settings,
   saidIn,
   sameMusic,
   singing,
   stylesIn,
+  sungAlike,
   TAKES_BUCKET,
   tempoIn,
   wordsOf,
@@ -564,6 +566,64 @@ export async function setPart(
   if (!draft?.piece.score) return "Gone since the page was drawn.";
   const score = partSet(draft.piece.score as unknown as Score, at, field, text);
   return "error" in score ? score.error : putScore(track, score, draft);
+}
+
+/**
+ * The lyrics or the direction of one part of a take, changed beside its recording. What comes of it is
+ * a draft of that take with every other part as it was, or the draft there is with this in it. Music
+ * left empty goes back to the take's.
+ */
+export async function setTakePart(
+  track: string,
+  take: string,
+  at: number,
+  field: "words" | "sound",
+  typed: string,
+): Promise<Why> {
+  await gate();
+  const text = words(typed, 8000, null);
+  if (!isUuid(track) || !isUuid(take) || (field !== "words" && field !== "sound"))
+    return NOT_SAVED_SHORT;
+  if (typeof text !== "string") return text.error;
+  const draft = await draftOf(track);
+  const from = draft?.piece.takes.find((t) => t.id === take)?.score as unknown as Score | undefined;
+  if (!draft || !from) return "Gone since the page was drawn.";
+  const stands = draft.piece.score as unknown as Score | null;
+  const drafted =
+    stands && !draft.piece.takes.some((t) => sameMusic(t.score as unknown as Score, stands));
+  if (drafted && !changedParts(from, stands)) return "Change it in the draft, or let the draft go.";
+  if (!drafted && !draft.published && draft.lyrics && !sungAlike(draft.lyrics, wordsOf(from)))
+    return "The lyrics were changed. Draft a new take with them first.";
+  const base = drafted ? stands : from;
+  const score =
+    field === "sound" && !text ? putBack(base, from, field, at) : partSet(base, at, field, text);
+  if (!score) return "Gone since the page was drawn.";
+  return "error" in score ? score.error : putScore(track, score, draft);
+}
+
+/**
+ * The lyrics or the music of one part of a draft, or of every part, put back as the take has them, so
+ * that they are not recorded again.
+ */
+export async function keepRecorded(
+  track: string,
+  take: string,
+  field: "words" | "sound",
+  at: number | null,
+): Promise<Why> {
+  await gate();
+  if (!isUuid(track) || !isUuid(take) || (field !== "words" && field !== "sound"))
+    return NOT_SAVED_SHORT;
+  const draft = await draftOf(track);
+  const from = draft?.piece.takes.find((t) => t.id === take);
+  if (!draft?.piece.score || !from) return "Gone since the page was drawn.";
+  const score = putBack(
+    draft.piece.score as unknown as Score,
+    from.score as unknown as Score,
+    field,
+    at,
+  );
+  return score ? putScore(track, score, draft) : "Gone since the page was drawn.";
 }
 
 /**

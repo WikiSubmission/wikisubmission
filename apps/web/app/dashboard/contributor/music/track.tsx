@@ -33,11 +33,12 @@ import {
   Text,
   ThinkingStar,
   TrashGlyph,
+  Unfold,
   useToast,
   VStack,
   Waveform,
 } from "@ws/ui";
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { tried } from "../../../../lib/dashboard/refusals";
 import { longDay } from "../../../../lib/format";
 import { needsNote, RIGHTS, saveHref, trackHref } from "../../../../lib/music";
@@ -59,6 +60,7 @@ import { RemoveRecord } from "../../_frame/remove-record";
 import {
   chooseTake,
   dropDraft,
+  keepRecorded,
   letGo,
   makeLive,
   remake,
@@ -94,6 +96,7 @@ import {
   sungBy,
   wordsOf,
 } from "./music";
+import { PlayPart, TakePart } from "./part";
 import type { ArtistLine, GenreLine, Piece, SoundLine, Take, TrackRecord } from "./reads";
 import { EditTake, lyricsOf, settingsOf } from "./settings";
 import { accepting, PICTURES, RECORDINGS, recordingLength, refusal, sendFile } from "./upload";
@@ -660,6 +663,8 @@ function Takes({
   const recording = track.jobs.some((j) => isRunning(j) && j.kind === "take");
   const asked = track.jobs.find((j) => isLive(j) && j.kind !== "cover")?.note;
   const heard = track.live && chosen?.id === piece.take;
+  // A draft in other parts than the take's has none of them to point at.
+  const pointable = editable && !making && (!piece.draft || !!chosen?.changes);
   return (
     <VStack as="section" spacing="md" aria-label="Takes">
       {making && stages ? (
@@ -726,8 +731,7 @@ function Takes({
               title={track.title}
               large
               part={part}
-              // A draft's parts are changed in the draft.
-              onPart={editable && !making && !piece.draft ? onPart : undefined}
+              onPart={pointable ? onPart : undefined}
               mark={
                 heard ? (
                   <ButtonLink href={trackHref(track.slug)} target="_blank" rel="noreferrer">
@@ -775,6 +779,9 @@ function Takes({
                 </Button>
               ) : null}
             </TakeWave>
+            <Unfold open={pointable && part !== null}>
+              {part === null ? null : <TakePart track={track} piece={piece} take={t} at={part} />}
+            </Unfold>
           </Card>
         ) : (
           <TakeWave key={t.id} take={t} title={track.title}>
@@ -899,6 +906,21 @@ function DraftSheet({
     if (refused) return show(refused, "danger");
     setNote("");
   };
+  // Another voice sings its parts by their directions, so those of the voice before do not come back.
+  const sameVoice = (score.voice ?? null) === (from?.voice ?? null);
+  const keepable = (field: "words" | "sound") =>
+    changeable && changes && from && (field === "words" || sameVoice) ? from.id : null;
+  /** Puts back a part, or every part's music; with nothing left to record, the sheet closes. */
+  const keep = async (take: string, field: "words" | "sound", at: number | null) => {
+    const others = field === "words" ? replayed : reworded;
+    const own = field === "words" ? reworded : replayed;
+    if (!others.length && sameVoice && (at === null || own.every((i) => i === at)))
+      return act(keepRecorded(track.id, take, field, at), "Nothing is left to record");
+    setBusy(true);
+    const refused = await tried(keepRecorded(track.id, take, field, at));
+    setBusy(false);
+    if (refused) show(refused, "danger");
+  };
   const saves = (save: (typed: string) => Promise<string | null>) =>
     changeable
       ? async (typed: string) => {
@@ -910,16 +932,26 @@ function DraftSheet({
   const parts = (at: readonly number[], field: "words" | "sound") =>
     at.map((i) => {
       const part = score.sections[i];
+      const take = keepable(field);
       return part ? (
         <DraftPart
           key={`${field}${i}`}
           part={part}
           field={field}
-          save={saves((typed) => setPart(track.id, i, field, typed))}
+          save={saves((typed) =>
+            // Its music taken out is its change taken back; its lyrics may be meant to go.
+            !typed && field === "sound" && take
+              ? keepRecorded(track.id, take, field, i)
+              : setPart(track.id, i, field, typed),
+          )}
+          play={changes && from ? <PlayPart take={from} at={i} /> : null}
+          onKeep={take ? () => void keep(take, field, i) : undefined}
+          busy={busy}
         />
       ) : null;
     });
 
+  const keepsAll = view === "music" && replayed.length > 1 ? keepable("sound") : null;
   return (
     <Sheet
       open={open}
@@ -977,19 +1009,32 @@ function DraftSheet({
       }
     >
       <VStack spacing="lg">
-        {views.length > 1 ? (
-          <Segmented aria-label="Draft" className="self-start">
-            {views.map((v) => (
-              <SegmentedItem
-                key={v.value}
-                as="button"
-                selected={v.value === view}
-                onClick={() => setPicked(v.value)}
+        {views.length > 1 || keepsAll ? (
+          <HStack spacing="sm" wrap>
+            {views.length > 1 ? (
+              <Segmented aria-label="Draft">
+                {views.map((v) => (
+                  <SegmentedItem
+                    key={v.value}
+                    as="button"
+                    selected={v.value === view}
+                    onClick={() => setPicked(v.value)}
+                  >
+                    {v.label}
+                  </SegmentedItem>
+                ))}
+              </Segmented>
+            ) : null}
+            {keepsAll ? (
+              <Button
+                className="ms-auto"
+                disabled={busy}
+                onClick={() => void keep(keepsAll, "sound", null)}
               >
-                {v.label}
-              </SegmentedItem>
-            ))}
-          </Segmented>
+                Keep all original
+              </Button>
+            ) : null}
+          </HStack>
         ) : null}
         {view === "lyrics" ? (
           whole ? (
@@ -1023,21 +1068,40 @@ function DraftPart({
   part,
   field,
   save,
+  play,
+  onKeep,
+  busy,
 }: {
   part: Score["sections"][number];
   field: "words" | "sound";
   save: ((typed: string) => Promise<string | null>) | undefined;
+  /** Hears the part as it was recorded, where it changes a take. */
+  play: ReactNode;
+  /** Leaves this part's lyrics or music as they were recorded, where it changes a take. */
+  onKeep: (() => void) | undefined;
+  busy: boolean;
 }) {
   const words = field === "words";
   return (
     <VStack as="section" aria-label={part.name} spacing="xs">
       <HStack spacing="sm">
+        {play}
         <Text as="h3" font="label-sm" className="min-w-0 flex-1">
           {part.name}
         </Text>
         <Text as="span" font="subhead" color="tertiary" className="tabular-nums">
           {clock(part.seconds)}
         </Text>
+        {onKeep ? (
+          <Button
+            size="small"
+            disabled={busy}
+            aria-label={`Keep the original ${words ? "lyrics" : "music"} of ${part.name}`}
+            onClick={onKeep}
+          >
+            Keep original
+          </Button>
+        ) : null}
       </HStack>
       <InPlaceText
         label={words ? `Lyrics of ${part.name}` : `What is heard in ${part.name}`}

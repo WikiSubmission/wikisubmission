@@ -21,7 +21,6 @@ import {
   HStack,
   InPlaceText,
   Line,
-  MusicGlyph,
   PhotoGlyph,
   PickAdd,
   PickTile,
@@ -876,7 +875,6 @@ function DraftSheet({
               value={note}
               onChange={setNote}
               whenEmpty={again === null ? undefined : "Try again"}
-              icon={<RefreshGlyph aria-hidden />}
               onSend={() =>
                 void act(request(track.id, { kind: "score", note: note.trim() || (again ?? "") }))
               }
@@ -888,7 +886,6 @@ function DraftSheet({
                 disabled={busy}
                 onClick={() => void act(dropDraft(track.id), "Draft let go")}
               >
-                <TrashGlyph aria-hidden />
                 Let go
               </Button>
             ) : null}
@@ -899,7 +896,6 @@ function DraftSheet({
                 void act(request(track.id, { kind: "take", from: changes ? from?.id : undefined }))
               }
             >
-              <MusicGlyph aria-hidden />
               {changes ? "Record changes" : "Record it"}
             </Button>
           </>

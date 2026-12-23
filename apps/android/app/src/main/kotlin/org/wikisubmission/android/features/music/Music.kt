@@ -75,6 +75,14 @@ data class Track(
 
   fun siteUrl(site: String): String = "${site.trimEnd('/')}/music/track/$slug"
 
+  /** The name its recording is saved under: the track's, as the site's `saveHref`. */
+  val fileName: String
+    get() {
+      val name = title.replace(Regex("[\\\\/:*?\"<>|\\s]+"), " ").trim().ifEmpty { "Track" }
+      val ending = audio?.substringAfterLast('/')?.substringAfterLast('.', "").orEmpty()
+      return if (ending.isEmpty()) name else "$name.$ending"
+    }
+
   /** The track as the player holds it; null where it has no recording. */
   val item: PlayItem? get() = audio?.let { PlayItem(id, title, credit, it, artwork = artwork) }
 

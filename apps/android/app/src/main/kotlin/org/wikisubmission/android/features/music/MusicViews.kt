@@ -58,6 +58,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.wikisubmission.android.R
+import org.wikisubmission.android.backend.download
 import org.wikisubmission.android.design.TileField
 import org.wikisubmission.android.design.GlassAction
 import org.wikisubmission.android.design.MenuRow
@@ -202,7 +203,7 @@ private fun line(track: Track, artist: Artist?): String {
 
 /**
  * What a track held, or its row's menu, offers, as the iOS app's `TrackMenu`: Play Next, Favorite
- * or Remove, each artist's page, and Share with its address on the site.
+ * or Remove, each artist's page, Download, and Share with its address on the site.
  */
 @Composable
 fun TrackMenu(track: Track, open: Boolean, onClose: () -> Unit, trailing: Boolean = false) {
@@ -231,6 +232,12 @@ fun TrackMenu(track: Track, open: Boolean, onClose: () -> Unit, trailing: Boolea
       MenuRow(stringResource(R.string.go_to_artist, artist.name), R.drawable.person, onClick = {
         onClose()
         music.onArtist(artist.slug)
+      })
+    }
+    track.audio?.let { audio ->
+      MenuRow(stringResource(R.string.download), R.drawable.download_glyph, onClick = {
+        onClose()
+        context.download(audio, track.title, track.fileName)
       })
     }
     MenuRow(stringResource(R.string.share), R.drawable.share, onClick = {

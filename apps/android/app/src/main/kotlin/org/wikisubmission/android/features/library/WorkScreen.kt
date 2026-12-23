@@ -2,11 +2,9 @@ package org.wikisubmission.android.features.library
 
 import org.wikisubmission.android.features.quran.LocalBookmarkAdded
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import android.app.DownloadManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import android.os.Environment
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
@@ -63,6 +61,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import org.wikisubmission.android.R
+import org.wikisubmission.android.backend.download
 import org.wikisubmission.android.app.Route
 import org.wikisubmission.android.backend.Load
 import org.wikisubmission.android.design.BarGlyph
@@ -669,7 +668,7 @@ private fun ordinal(parts: List<WorkTextPart>, index: Int): Int {
 /** What Download says when a work keeps more than one file (`libraryDownload`). */
 @Composable
 private fun downloadLabel(file: WorkResource, kept: List<WorkResource>): String {
-  if (kept.size == 1) return stringResource(R.string.lib_download)
+  if (kept.size == 1) return stringResource(R.string.download)
   val twin = kept.any { it.id != file.id && it.kind == file.kind }
   if (twin && file.label.isNotEmpty()) return stringResource(R.string.lib_download_named, file.label)
   return stringResource(
@@ -679,7 +678,7 @@ private fun downloadLabel(file: WorkResource, kept: List<WorkResource>): String 
       "audio" -> R.string.lib_download_recording
       "transcript" -> R.string.lib_download_transcript
       "text" -> R.string.lib_download_text
-      else -> R.string.lib_download
+      else -> R.string.download
     },
   )
 }
@@ -697,16 +696,6 @@ private fun cited(url: String, kind: String, at: Int?): String {
 
 private fun Context.view(url: String) {
   runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
-}
-
-/** A kept file saved to Downloads by the system, which shows its progress in the notification shade. */
-private fun Context.download(url: String, title: String) {
-  val name = Uri.parse(url).lastPathSegment ?: title
-  val request = DownloadManager.Request(Uri.parse(url))
-    .setTitle(title)
-    .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
-    .setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, name)
-  runCatching { (getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager).enqueue(request) }
 }
 
 /** The PDF itself handed on, from the cache through the app's file provider. */

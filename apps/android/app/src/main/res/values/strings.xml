@@ -33,6 +33,7 @@
   <string name="copy">Copy</string>
   <string name="copied">Copied</string>
   <string name="share">Share</string>
+  <string name="download">Download</string>
 
   <string name="bookmarks">Bookmarks</string>
   <string name="bookmark_add">Bookmark</string>
@@ -580,7 +581,6 @@
   <string name="lib_in_issue">In this issue</string>
   <string name="lib_page">Page %1$d</string>
   <string name="lib_read_reader">Read in the Quran reader</string>
-  <string name="lib_download">Download</string>
   <string name="lib_download_named">Download %1$s</string>
   <string name="lib_download_pdf">Download the PDF</string>
   <string name="lib_download_video">Download the video</string>

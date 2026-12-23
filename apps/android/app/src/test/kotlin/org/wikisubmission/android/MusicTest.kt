@@ -24,4 +24,10 @@ class MusicTest {
     assertFalse(track("2026-12-12").isNew(today))
     assertFalse(track(null).isNew(today))
   }
+
+  @Test fun `a recording is saved under its track's name`() {
+    val at = "https://api.example.org/storage/v1/object/public/music/tracks/a/00.mp3"
+    assertEquals("Who What God.mp3", track(null).copy(title = "Who/What: \"God\"?", audio = at).fileName)
+    assertEquals("Track.mp3", track(null).copy(title = "?", audio = at).fileName)
+  }
 }

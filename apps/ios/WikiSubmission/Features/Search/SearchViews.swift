@@ -738,6 +738,9 @@ struct OverviewSection: View {
   let overview: Overview
   /// Headed "AI overview", as a search's; a topic's account stands under its part's name alone.
   var labeled = true
+  /// Draws a verse the text cites on a line of its own as its card, as a chat's answer does: a
+  /// topic's account, which is built along its verses.
+  var cards = false
   let open: (VerseKey) -> Void
   let openDocument: (Route) -> Void
   /// The way on to the chat opened on this overview as its first answer, as the site's Ask a
@@ -756,7 +759,7 @@ struct OverviewSection: View {
           .accessibilityAddTraits(.isHeader)
         }
         // As blocks, so an account's sections stand under their headings as the site's do.
-        AiBlocks(blocks: AiBlockText.set(overview.text ?? "", sources: overview.sources ?? []))
+        AiBlocks(blocks: AiBlockText.set(overview.text ?? "", sources: overview.sources ?? [], cards: cards ? .whole : nil), openVerse: open)
           .textSelection(.enabled)
           .modifier(CitationLinks(openVerse: open, openDocument: openDocument))
         AiSourceRows(sources: overview.sources ?? [], bleed: margin, openVerse: open, openDocument: openDocument)

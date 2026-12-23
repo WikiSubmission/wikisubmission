@@ -3,9 +3,10 @@ import WSTokens
 
 /// A topic's page, as the site's (`/topics/<slug>`) sets it, one page for a Library topic, a
 /// theme and a figure, its title large, as the system sets a page's: its parts as chips pinned under the bar (`RowChips`), a
-/// switch opening the part at its top, each only where it holds something, each with its glyph and how much it holds ("Library 332"). Overview: a theme's or a figure's account,
-/// as kept, and what the Library teaches where an admin approved an entry, then its passages,
-/// each verse on the reader's card, a tap opening its sheet. Library: the
+/// switch opening the part at its top, each only where it holds something, each with its glyph and how much it holds ("Library 332"). Overview: the topic's account,
+/// as kept, a verse it cites on a line of its own standing there as its card (a tap opening its
+/// sheet), or what the Library teaches where an admin approved an entry, then the way into
+/// SubmissionAI. Library: the
 /// statements its works make on it, a card a work under its title, pinned as it scrolls (the way to it), each
 /// statement the line that matters with its quotes numbered as notes beneath, each note the way to
 /// its place in the work. Works: every work filed under it. Library and Works narrow by kind of
@@ -14,14 +15,13 @@ import WSTokens
 struct TopicView: View {
   let slug: String
   @Environment(Router.self) private var router
-  @Environment(Player.self) private var player
   @Environment(\.pageMargin) private var margin
+  @Environment(\.colorScheme) private var scheme
   @State private var topic: Loadable<TopicAPI.Topic> = .idle
   @State private var part: TopicAPI.Part = .library
   @State private var kind: String?
   @State private var about: VerseKey?
   @State private var browsing = false
-  private let catalog = Catalog.shared
 
   var body: some View {
     LoadState(state: topic, retry: load) { topic in
@@ -29,7 +29,7 @@ struct TopicView: View {
         switch part {
         case .overview:
           overview(topic)
-          verses(topic)
+          ask
         case .library: library(topic)
         case .works: works(topic)
         }
@@ -38,8 +38,8 @@ struct TopicView: View {
       .environment(\.defaultMinListRowHeight, 0)
       // A new list for each part and kind of work, so a switch opens it at its top.
       .id(Shown(part: part, kind: kind))
-      // Every part stands on the page, each group under a header that stays pinned while its card
-      // scrolls: a verse under its key, a work's statements under the work.
+      // Every part stands on the page, a work's statements under a header that stays pinned
+      // while its card scrolls.
       list.listStyle(.plain).pageBackground()
       .pinnedBar {
         let parts = topic.parts
@@ -95,7 +95,7 @@ struct TopicView: View {
   @ViewBuilder
   private func overview(_ topic: TopicAPI.Topic) -> some View {
     if let account = topic.account {
-      OverviewSection(overview: account, labeled: false, open: { about = $0 }, openDocument: { router.show($0) })
+      OverviewSection(overview: account, labeled: false, cards: true, open: { about = $0 }, openDocument: { router.show($0) })
     }
     // The entry only where the topic has no account yet: the account is read from the whole
     // library, the entry from its reviewed statements alone.
@@ -111,31 +111,25 @@ struct TopicView: View {
     }
   }
 
-  /// Each passage as search sets one, after the account and the entry: the sura and the range,
-  /// then its verses on their cards.
-  @ViewBuilder
-  private func verses(_ topic: TopicAPI.Topic) -> some View {
-    ForEach(topic.passages, id: \.ref) { passage in
-      Section {
-        ForEach(passage.verses) { verse in
-          VerseRow(
-            verse: verse, footnotes: [], live: player.current?.id == verse.key.description,
-            picked: about == verse.key,
-            about: { about = verse.key },
-            tap: { about = verse.key }
-          )
-          .listRowInsets(EdgeInsets(top: WSTokens.Space.xs, leading: margin, bottom: WSTokens.Space.xs, trailing: margin))
-          .listRowBackground(WSTokens.Color.page)
-          .listRowSeparator(.hidden)
+  /// The way into SubmissionAI at the overview's end, as Explore and Search have it, where the
+  /// topic's passages once stood: the verses are read in the account now.
+  private var ask: some View {
+    Section {
+      Button { router.show(.chat()) } label: {
+        WayCard(symbol: "sparkles", title: String(localized: "Ask SubmissionAI")) {
+          Backdrop(prominence: scheme == .light ? 3 : 2.5, fade: false)
         }
-      } header: {
-        SectionTitle(text: "\(catalog.chapter(passage.ref.chapter)?.title ?? "Sura \(passage.ref.chapter)") \(passage.ref.label)")
       }
+      .cardLink()
+      .accessibilityLabel("Ask SubmissionAI")
+      .listRowInsets(EdgeInsets(top: WSTokens.Space.xs, leading: margin, bottom: WSTokens.Space.xs, trailing: margin))
+      .listRowSeparator(.hidden)
+      .listRowBackground(Color.clear)
     }
   }
 
-  /// A group a work: the work named in the header, which stays pinned while its card scrolls, as a
-  /// verse's key does in the overview, and is the way to it, with a book's author beneath; then
+  /// A group a work: the work named in the header, which stays pinned while its card scrolls
+  /// and is the way to it, with a book's author beneath; then
   /// its statements on one card, set apart by hairlines, the card every content surface takes
   /// (`glassSurface`), as the prayer times stand on. A work with no statement to show is left out.
   @ViewBuilder
@@ -226,7 +220,8 @@ struct TopicView: View {
   private func load() async {
     topic = .loading
     do {
-      await catalog.load()
+      // The suras, which a verse's sheet steps through when a card opens it.
+      await Catalog.shared.load()
       guard let found = try await TopicAPI.topic(slug: slug) else {
         topic = .failed(String(localized: "There is no such topic."))
         return
@@ -240,11 +235,10 @@ struct TopicView: View {
 }
 
 /// A topic's page as the server holds it: the topic, its kind, its kept account and approved
-/// entry, its passages, its approved statements with their quotes, and the works filed under it,
+/// entry, its approved statements with their quotes, and the works filed under it,
 /// read as the site reads them (`apps/web/lib/topics.ts`).
 enum TopicAPI {
-  /// The parts of a topic's page, in the order they stand. The passages are the overview's, after
-  /// its account and its entry.
+  /// The parts of a topic's page, in the order they stand.
   enum Part: Hashable {
     case overview, library, works
     var title: String {
@@ -340,11 +334,6 @@ enum TopicAPI {
     let format: String
   }
 
-  struct Passage: Hashable {
-    let ref: SearchQuery.Reference
-    let verses: [Verse]
-  }
-
   struct Kind: Hashable {
     let format: String
     let count: Int
@@ -356,16 +345,14 @@ enum TopicAPI {
     let title: String
     let account: Overview?
     let entry: Entry?
-    let passages: [Passage]
     /// The works the statements come from, his own first, as the site orders them.
     let works: [Work]
     let filed: [Filed]
     var statements: Int { works.reduce(0) { $0 + $1.positions.count } }
-    var verseCount: Int { passages.reduce(0) { $0 + $1.verses.count } }
     /// The parts that hold something, in their order.
     var parts: [Part] {
       [
-        account != nil || entry != nil || verseCount > 0 ? Part.overview : nil,
+        account != nil || entry != nil ? Part.overview : nil,
         statements > 0 ? .library : nil,
         filed.isEmpty ? nil : .works,
       ].compactMap { $0 }
@@ -445,7 +432,6 @@ enum TopicAPI {
     let title: String
     let entry: Entry?
     let account: Overview?
-    let passages: [String]
     let statements: [StatementRow]
     let works: [WorkRow]
   }
@@ -484,23 +470,10 @@ enum TopicAPI {
       id: read.id, slug: read.slug, title: read.title,
       account: account?.text?.isEmpty == false ? account : nil,
       entry: read.entry,
-      passages: await passagesOf(read.passages),
       works: ordered,
       filed: read.works.map {
         Filed(id: $0.id, slug: $0.slug, title: $0.title, author: $0.author ?? "", format: $0.format ?? "")
       }
     )
-  }
-
-  /// A theme's or a figure's passages, in order, each with its verses in the reader's language.
-  private static func passagesOf(_ refs: [String]) async -> [Passage] {
-    guard !refs.isEmpty, let parsed = SearchQuery.passages(refs.joined(separator: ", ")) else { return [] }
-    let language = await ReaderSettings.shared.primary
-    var found: [Passage] = []
-    for ref in parsed {
-      let verses = (try? await SearchService.passage(ref, in: language)) ?? []
-      if !verses.isEmpty { found.append(Passage(ref: ref, verses: verses)) }
-    }
-    return found
   }
 }

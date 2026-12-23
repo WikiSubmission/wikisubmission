@@ -305,7 +305,9 @@ in its own room.
   A fetch stopped and begun again at once keeps the new one: while its request is signed, the
   stopped task's end is not taken for it.
 - A work's Ask opens the chat with answers drawn from that work alone (`Route.chat` with `work`).
-- A topic's page is one read, the site's (`library_topic`).
+- A topic's page is one read, the site's (`library_topic`). Its account draws a verse cited on a
+  line of its own as its card (`OverviewSection` with `cards`), and the Overview ends on the
+  way into SubmissionAI where the topic's passages once stood.
 
 ### Communities
 

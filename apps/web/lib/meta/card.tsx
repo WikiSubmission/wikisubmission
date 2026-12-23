@@ -6,6 +6,7 @@ import sharp from "sharp";
 import { RENDERS, type Sizes, suite } from "../devices";
 import { CARD_SIZE } from "./card-spec";
 import { publicBytes } from "./public-fetch";
+import { NOTE_PATH, standInArtwork } from "./track-art";
 
 /*
  * The link preview's picture, every card in color so it stands out in a feed, light or dark: the
@@ -17,6 +18,8 @@ import { publicBytes } from "./public-fetch";
  *   takes the painting's own light as its ground, the painting melted out of focus and dimmed, with
  *   the painting itself on the trailing side, cut cleanly at a poster's rounded edge, its number at
  *   the foot.
+ * - A track or an artist is set the same way, its artwork square on the trailing side: its cover, or
+ *   the note on its tone that stands in for one where it plays. Music itself is a wall of them.
  * - Any other page is plain: the page's deepest tone with the meridians across it, and its words
  *   alone, the area named above the title where the title does not say it.
  * - The site's own card is a wall of the book's paintings leaning off the trailing edge, its
@@ -159,8 +162,11 @@ const castLight = (webp: Buffer) =>
     .jpeg({ quality: 80 })
     .toBuffer();
 
-/** A page's cover as the card draws it: the poster, and the light it casts across the card. */
-export type Cover = { src: string; light: string };
+/**
+ * A page's cover as the card draws it: the poster, and the light it casts across the card. A
+ * track's is square, as artwork is.
+ */
+export type Cover = { src: string; light: string; square?: boolean };
 const pictures = new Map<string, Promise<Cover | undefined>>();
 /**
  * A page's cover (`cover-<visual>-1200x1600.webp`, as `@ws/ui/covers` maps them) as JPEGs the card
@@ -187,6 +193,55 @@ export function coverPicture(visual: string): Promise<Cover | undefined> {
   return kept;
 }
 
+/** How long a cover may take to come from Storage before what stands in for it is drawn. */
+const ARTWORK_MS = 6_000;
+const artworks = new Map<string, Promise<Buffer>>();
+/**
+ * A track's or an artist's artwork, as large as a card draws it: the picture at its address in the
+ * site's own bucket, else what stands in for one, picked by the seed (`standInArtwork`). Kept per
+ * address, whose name is new each time a file is replaced; one that could not be had is asked for
+ * again next time.
+ */
+function artwork({ picture, seed }: Artwork): Promise<Buffer> {
+  const key = picture ?? seed;
+  const kept = artworks.get(key);
+  if (kept) return kept;
+  const side = TILE.height * 2;
+  const standIn = () => standInArtwork(seed, side);
+  const drawn = picture
+    ? fetch(picture, { signal: AbortSignal.timeout(ARTWORK_MS) })
+        .then(async (answer) => {
+          if (!answer.ok) throw new Error(`the artwork answered ${answer.status}`);
+          return sharp(Buffer.from(await answer.arrayBuffer()))
+            .resize(side, side, { fit: "cover" })
+            .jpeg({ quality: 88 })
+            .toBuffer();
+        })
+        .catch(() => {
+          artworks.delete(key);
+          return standIn();
+        })
+    : standIn();
+  artworks.set(key, drawn);
+  return drawn;
+}
+
+/** What a card shows of a track or an artist: its picture, where it has one, and its id. */
+export interface Artwork {
+  picture: string | null;
+  seed: string;
+}
+
+/** A track's or an artist's artwork as a page's cover: the square, and the light it casts. */
+export async function artworkPicture(of: Artwork): Promise<Cover> {
+  const file = await artwork(of);
+  const [square, light] = await Promise.all([
+    sharp(file).jpeg({ quality: 86 }).toBuffer(),
+    castLight(file),
+  ]);
+  return { src: jpegUri(square), light: jpegUri(light), square: true };
+}
+
 /*
  * The site's own card's wall: twelve of the book's paintings in four columns, every other column
  * set lower, the whole leaning and running off the trailing edge. Its ground is the light of its
@@ -203,8 +258,14 @@ const WALL = {
   top: -150,
   lean: -8,
 } as const;
-/** The wall's paintings, in order, and the light behind them. */
-export type Wall = { tiles: string[]; light: string };
+/** Music's wall: the newest tracks' artwork, square, set as the paintings are. */
+const TRACK_WALL = { ...WALL, tile: { width: 212, height: 212, radius: 22 }, top: -110 } as const;
+/** The wall's places, those in clear view first: the leading ones fade and the outer ones are cut. */
+const SEEN = [5, 6, 9, 10, 1, 2, 13, 14, 4, 8, 7, 11, 3, 0, 12, 15] as const;
+/** How many tracks fill it. */
+export const TRACK_WALL_COUNT = SEEN.length;
+/** A wall's pictures, in order, the light behind them, and how they are set. */
+export type Wall = { tiles: string[]; light: string; set: typeof WALL | typeof TRACK_WALL };
 let wall: Promise<Wall | undefined> | null = null;
 /** The wall's paintings as JPEGs the card can draw. Read once per process. */
 export function wallPictures(): Promise<Wall | undefined> {
@@ -219,12 +280,31 @@ export function wallPictures(): Promise<Wall | undefined> {
           .toBuffer(),
       ),
     ]);
-    return { tiles: tiles.map(jpegUri), light: jpegUri(light) };
+    return { tiles: tiles.map(jpegUri), light: jpegUri(light), set: WALL };
   })().catch(() => {
     wall = null;
     return undefined;
   });
   return wall;
+}
+
+/** The wall of tracks' artwork on Music's own card, the first of them where they are seen best. */
+export async function trackWall(tracks: readonly Artwork[]): Promise<Wall | undefined> {
+  if (tracks.length < TRACK_WALL_COUNT) return undefined;
+  const files = await Promise.all(tracks.slice(0, TRACK_WALL_COUNT).map(artwork));
+  const { width, height } = TRACK_WALL.tile;
+  const [light, ...tiles] = await Promise.all([
+    castLight(files[0] as Buffer),
+    ...files.map((file) =>
+      sharp(file)
+        .resize(width * 2, height * 2)
+        .jpeg({ quality: 82 })
+        .toBuffer(),
+    ),
+  ]);
+  const placed: string[] = [];
+  for (const [i, place] of SEEN.entries()) placed[place] = jpegUri(tiles[i] as Buffer);
+  return { tiles: placed, light: jpegUri(light), set: TRACK_WALL };
 }
 
 /**
@@ -421,9 +501,25 @@ const titleSize = (title: string, quote: boolean) => {
   return title.length > 40 ? 64 : title.length > 22 ? 76 : 88;
 };
 
+/** The words' room beside a square: narrower than beside a poster. */
+const BESIDE_SQUARE = CARD_SIZE.width - EDGE * 3 - TILE.height;
+/** A letter's width in the title's face, as a share of its size, on the wide side. */
+const LETTER = 0.56;
+/**
+ * A title beside a square, a step smaller, and never so large that its longest word is wider than
+ * the room: a word does not break, so it would run under the artwork.
+ */
+const titleBesideSquare = (title: string) => {
+  const longest = Math.max(...title.split(/\s+/).map((word) => word.length));
+  const size = title.length > 36 ? 52 : title.length > 22 ? 64 : 80;
+  return Math.min(size, Math.floor(BESIDE_SQUARE / (longest * LETTER)));
+};
+
 /** The line under a title, and the kicker over it, at the size a feed's preview still reads. */
 const LINE = 32;
 const KICKER = 28;
+/** The line beside a square, where a track's artist, year and genre keep to one. */
+const LINE_BESIDE_SQUARE = 28;
 
 /** The mark with the site's name beside it, at the leading top of every card. */
 function Brand({ mark, ink }: { mark: string; ink: string }) {
@@ -454,7 +550,7 @@ function Note({ ink }: { ink: string }) {
       // Level with the mark, at the card's own trailing edge: the words stop short of it.
       style={{ position: "absolute", top: EDGE, right: EDGE }}
     >
-      <path d="m9 9 10.5-3m0 6.553v3.75a2.25 2.25 0 0 1-1.632 2.163l-1.32.377a1.803 1.803 0 1 1-.99-3.467l2.31-.66a2.25 2.25 0 0 0 1.632-2.163Zm0 0V2.25L9 5.25v10.303m0 0v3.75a2.25 2.25 0 0 1-1.632 2.163l-1.32.377a1.803 1.803 0 0 1-.99-3.467l2.31-.66A2.25 2.25 0 0 0 9 15.553Z" />
+      <path d={NOTE_PATH} />
     </svg>
   );
 }
@@ -489,6 +585,7 @@ const SOFT = { line: 0.88, kicker: 0.8 } as const;
  */
 function Words({ content, onColor }: { content: CardContent; onColor: boolean }) {
   const { kicker, title, line: text, quote = false } = content;
+  const besideSquare = content.picture?.square;
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
       {kicker ? (
@@ -506,7 +603,7 @@ function Words({ content, onColor }: { content: CardContent; onColor: boolean })
       <div
         style={{
           display: "block",
-          fontSize: titleSize(title, quote),
+          fontSize: besideSquare ? titleBesideSquare(title) : titleSize(title, quote),
           fontWeight: quote ? 400 : 600,
           letterSpacing: quote ? "0" : TIGHT,
           lineHeight: quote ? 1.4 : 1.05,
@@ -519,7 +616,7 @@ function Words({ content, onColor }: { content: CardContent; onColor: boolean })
         <div
           style={{
             display: "block",
-            fontSize: LINE,
+            fontSize: besideSquare ? LINE_BESIDE_SQUARE : LINE,
             fontWeight: 400,
             lineHeight: 1.35,
             lineClamp: 3,
@@ -598,8 +695,16 @@ function Ground({ src }: { src: string }) {
  * painting stops at its rounded edge, as the site's posters do, with no rim about it; its number,
  * where it has one, large in white at the trailing foot over a short shade.
  */
-function Painting({ src, figure = "" }: { src: string; figure?: string | undefined }) {
-  const size = TILE;
+function Painting({
+  src,
+  square = false,
+  figure = "",
+}: {
+  src: string;
+  square?: boolean | undefined;
+  figure?: string | undefined;
+}) {
+  const size = square ? { ...TILE, width: TILE.height } : TILE;
   const shade = designTokens.color["sheet-scrim"].dark;
   return (
     <div
@@ -671,13 +776,13 @@ function PaintedCard({
       <Ground src={picture.light} />
       <Shade ramp="linear-gradient(to right, black, transparent 80%)" strength={0.42} />
       <Column content={content} mark={mark} onColor />
-      <Painting src={picture.src} figure={content.figure} />
+      <Painting src={picture.src} square={picture.square} figure={content.figure} />
     </div>
   );
 }
 
-/** How wide the site's own card's tagline runs, before its wall. */
-const BESIDE_WALL = 620;
+/** How wide the site's own card's tagline runs before its wall, and a page's words before theirs. */
+const BESIDE_WALL = { tagline: 620, words: 440 } as const;
 
 /**
  * The site's own card: the wall of the book's paintings leaning off the trailing edge, fading
@@ -685,7 +790,7 @@ const BESIDE_WALL = 620;
  * tagline large at the foot. No domain: the name is the site's.
  */
 function SiteCard({ content, mark }: { content: CardContent; mark: string }) {
-  const { tile, gap, columns, drop } = WALL;
+  const { tile, gap, columns, drop, left, top, lean } = content.wall?.set ?? WALL;
   const tiles = content.wall?.tiles ?? [];
   const rows = Math.ceil(tiles.length / columns);
   return (
@@ -695,11 +800,11 @@ function SiteCard({ content, mark }: { content: CardContent; mark: string }) {
         style={{
           display: "flex",
           position: "absolute",
-          left: WALL.left,
-          top: WALL.top,
+          left,
+          top,
           width: columns * (tile.width + gap),
           height: rows * (tile.height + gap) + drop,
-          transform: `rotate(${WALL.lean}deg)`,
+          transform: `rotate(${lean}deg)`,
         }}
       >
         {tiles.map((src, i) => {
@@ -707,7 +812,8 @@ function SiteCard({ content, mark }: { content: CardContent; mark: string }) {
           return (
             // biome-ignore lint/performance/noImgElement: Satori draws a plain img, not next/image
             <img
-              key={WALL.suras[i]}
+              // biome-ignore lint/suspicious/noArrayIndexKey: drawn once, in this order
+              key={i}
               src={src}
               width={tile.width}
               height={tile.height}
@@ -733,13 +839,17 @@ function SiteCard({ content, mark }: { content: CardContent; mark: string }) {
           display: "flex",
           flexDirection: "column",
           justifyContent: "space-between",
-          width: BESIDE_WALL,
+          width: content.site ? BESIDE_WALL.tagline : BESIDE_WALL.words,
         }}
       >
         <Brand mark={mark} ink={color("ink-1")} />
-        <div style={{ fontSize: 80, fontWeight: 600, letterSpacing: TIGHT, lineHeight: 1.05 }}>
-          {content.title}
-        </div>
+        {content.site ? (
+          <div style={{ fontSize: 80, fontWeight: 600, letterSpacing: TIGHT, lineHeight: 1.05 }}>
+            {content.title}
+          </div>
+        ) : (
+          <Words content={content} onColor />
+        )}
       </div>
     </div>
   );
@@ -775,7 +885,7 @@ function DevicesCard({ content, mark, src }: { content: CardContent; mark: strin
 
 export function Card({ content, mark }: { content: CardContent; mark: string }) {
   if (content.photo) return <PhotoCard content={content} mark={mark} photo={content.photo} />;
-  if (content.site) return <SiteCard content={content} mark={mark} />;
+  if (content.site || content.wall) return <SiteCard content={content} mark={mark} />;
   if (content.devices) return <DevicesCard content={content} mark={mark} src={content.devices} />;
   if (content.picture)
     return <PaintedCard content={content} mark={mark} picture={content.picture} />;

@@ -109,7 +109,12 @@ document, track, artist, apps, page, topic, work, community and vicinity.
 - A topic, a Library work, a track and a community have cards of their own: what it is above
   (Theme, Library, Music), the name, then its facts (a topic's passages, statements and works; a
   work's credit, kind and year; a track's artists, year and genre, or its length where it has no
-  genre; a community's region and country). Music's cards carry a note at the top trailing corner.
+  genre; a community's region and country).
+- A track and an artist take the painted card's layout with their artwork square on the trailing side: the
+  track's cover, else its first artist's picture, else what stands in for a cover in the player, the note
+  on the tone its id picks over a still of the drifting pixels (`lib/meta/track-art.ts`). The name is set
+  so that its longest word fits beside the square. Music's own card is a wall of its newest tracks'
+  artwork (`trackWall`), those with covers where they are seen best.
   A track may also send its card as a video with the recording playing (`og:video`, `music.md`).
 - Every card is in color and sets its words large, to read in a feed's small preview: the mark
   with the site's name beside it at the leading top, then at the leading foot a small line naming
@@ -121,7 +126,7 @@ document, track, artist, apps, page, topic, work, community and vicinity.
   (`coverPicture`, JPEGs made from the WebP once per process, since Satori draws no WebP).
 - Any other page's card is plain: the page's deepest tone with the meridians across it, as the
   Apps card stands on, and its words alone (`PlainCard`), the area named above the title where
-  the title does not say it. A topic, a work, a track, an artist, a community or a vicinity with
+  the title does not say it. A topic, a work, a community or a vicinity with
   no picture of its own, and a shared chat, take it too. A shared chat's card never quotes its
   words: a preview a messenger or a cache keeps would show the question after its owner stopped
   sharing it.
@@ -173,6 +178,10 @@ its own, and pages that call `pageMeta` with the new kind.
 
 ## Decisions
 
+- 2026-12-23: The owner asked for better cards for Music. A track's cover was never on its card, and every card
+  was the same words on black. Each now shows its artwork as a sura's shows its painting, so the note
+  leaves the corner for the artwork. This takes back December 14 below for Music alone: a tone there is
+  the track's own artwork, not its area's color. The design version is 19.
 - 2026-12-22: As Sarim asked, Music's cards carry a note at the top trailing corner, and a track's
   card names its genre in place of its length.
 - 2026-12-14: At the owner's request, the cards that were an area's tile (its tone and a large

@@ -14,6 +14,7 @@ import { vicinityMembers, vicinityWhere } from "../../lib/communities/vicinities
 import { publicLibrary } from "../../lib/library";
 import { libraryFormat } from "../../lib/library/labels";
 import {
+  artworkPicture,
   Card,
   type CardContent,
   cardAssets,
@@ -21,12 +22,14 @@ import {
   coverPicture,
   devicesPicture,
   photoPicture,
+  TRACK_WALL_COUNT,
+  trackWall,
   wallPictures,
 } from "../../lib/meta/card";
 import { CARD_AREAS, CARD_PAGES, type CardArea } from "../../lib/meta/card-pages";
 import { CARD_SIZE, CARD_TYPE, type CardSpec, cardPath, parseCard } from "../../lib/meta/card-spec";
 import { creditLine } from "../../lib/music";
-import { artist, track } from "../../lib/music/catalog";
+import { artist, track, tracks } from "../../lib/music/catalog";
 import { getAppendices, getReading } from "../../lib/quran";
 import { suraFacts } from "../../lib/quran/sura-facts";
 import { getTopic } from "../../lib/quran/topics";
@@ -74,6 +77,14 @@ export async function GET(request: Request) {
 
 const count = (n: number, one: string, many: string) =>
   `${n.toLocaleString("en-US")} ${n === 1 ? one : many}`;
+/** The newest tracks' artwork, those with a cover of their own first. */
+async function musicWall() {
+  const list = await tracks().catch(() => []);
+  const covered = [...list].sort((a, b) => Number(!a.artwork) - Number(!b.artwork));
+  return trackWall(
+    covered.slice(0, TRACK_WALL_COUNT).map((s) => ({ picture: s.artwork, seed: s.id })),
+  );
+}
 /** The topic's kinds, as its card names it over its title. */
 const TOPIC_LABELS = { topic: "Topic", theme: "Theme", figure: "Figure" } as const;
 
@@ -95,7 +106,7 @@ async function contentOf(spec: CardSpec): Promise<CardContent | null> {
         // The area over the page's name, where the name does not say it already ("The Library").
         ...(page.title.includes(area) ? {} : { kicker: area }),
         title: page.title,
-        ...(page.area === "music" ? { note: true } : {}),
+        ...(page.area === "music" ? { note: true, wall: await musicWall() } : {}),
         ...(page.line ? { line: page.line } : {}),
         // The Quran's own card shows the book's first painting, the introduction's.
         ...(spec.p === "quran" ? { picture: await coverPicture("introduction") } : {}),
@@ -188,9 +199,9 @@ async function contentOf(spec: CardSpec): Promise<CardContent | null> {
       const s = await track(spec.slug).catch(() => null);
       if (!s) return null;
       return {
-        note: true,
         kicker: CARD_AREAS.music,
         title: s.title,
+        picture: await artworkPicture({ picture: s.artwork, seed: s.id }),
         line: [creditLine(s.artists), s.released?.slice(0, 4), s.genre?.name ?? clock(s.duration)]
           .filter(Boolean)
           .join(" · "),
@@ -200,9 +211,9 @@ async function contentOf(spec: CardSpec): Promise<CardContent | null> {
       const a = await artist(spec.slug).catch(() => null);
       if (!a) return null;
       return {
-        note: true,
         kicker: CARD_AREAS.music,
         title: a.name,
+        picture: await artworkPicture({ picture: a.picture, seed: a.id }),
         ...(a.bio ? { line: describe(a.bio, 140) } : {}),
       };
     }

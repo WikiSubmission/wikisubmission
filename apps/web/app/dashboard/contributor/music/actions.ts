@@ -615,7 +615,13 @@ async function changeTake(
     return "The lyrics were changed. Draft a new take with them first.";
   const score = change(drafted ? stands : from, from);
   if (!score) return "Gone since the page was drawn.";
-  return "error" in score ? score.error : putScore(track, score, draft);
+  if ("error" in score) return score.error;
+  // It would leave no draft, and so look as if nothing had been saved.
+  if (!drafted && draft.piece.takes.some((t) => sameMusic(t.score as unknown as Score, score)))
+    return sameMusic(from, score)
+      ? "It is already written that way. Re-record makes it again."
+      : "Another take is already written that way.";
+  return putScore(track, score, draft);
 }
 
 /**

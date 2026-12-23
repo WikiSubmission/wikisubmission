@@ -583,6 +583,73 @@ export function putBack(
     }),
   };
 }
+
+/** One change among a part's lines: what stands there now, from `at`, and what stood there before. */
+export interface LineChange {
+  at: number;
+  is: string[];
+  was: string[];
+}
+
+/** A line as it is compared: without the marks, capitals and labels that change nothing heard. */
+const bare = (line: string) =>
+  line
+    .replace(/^\s*new:/iu, "")
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim();
+
+/**
+ * The changes in a part's lyrics or directions that can be taken back one at a time. None where there
+ * is one alone, or nothing left of what was there: putting the whole of it back does the same.
+ */
+export function linesChanged(was: readonly string[], is: readonly string[]): LineChange[] {
+  const [a, b] = [was.map(bare), is.map(bare)];
+  // How many lines the ends of the two still share, from each pair of places.
+  const shared = Array.from({ length: a.length + 1 }, () =>
+    new Array<number>(b.length + 1).fill(0),
+  );
+  const left = (i: number, j: number) => shared[i]?.[j] ?? 0;
+  for (let i = a.length - 1; i >= 0; i--)
+    for (let j = b.length - 1; j >= 0; j--)
+      (shared[i] as number[])[j] =
+        a[i] === b[j] ? left(i + 1, j + 1) + 1 : Math.max(left(i + 1, j), left(i, j + 1));
+  if (!left(0, 0)) return [];
+  const changes: LineChange[] = [];
+  let [i, j] = [0, 0];
+  while (i < a.length || j < b.length) {
+    if (i < a.length && j < b.length && a[i] === b[j]) {
+      i++;
+      j++;
+      continue;
+    }
+    const [from, at] = [i, j];
+    while ((i < a.length || j < b.length) && !(i < a.length && j < b.length && a[i] === b[j]))
+      if (j >= b.length || (i < a.length && left(i + 1, j) >= left(i, j + 1))) i++;
+      else j++;
+    const [old, now] = [was.slice(from, i), is.slice(at, j)];
+    // As many lines as there were are each the one before, changed.
+    if (old.length === now.length)
+      changes.push(...now.map((l, n) => ({ at: at + n, is: [l], was: [old[n] as string] })));
+    else changes.push({ at, is: now, was: old });
+  }
+  return changes.length > 1 ? changes : [];
+}
+
+/** A part's lines with one change taken back. */
+export const lineBack = (is: readonly string[], { at, is: now, was }: LineChange) => [
+  ...is.slice(0, at),
+  ...was,
+  ...is.slice(at + now.length),
+];
+
+/** What a change replaced, put in or took out. */
+export const lineSaid = ({ is, was }: LineChange) => {
+  const quoted = (lines: string[]) => `\u201c${lines.map((l) => l.trim()).join(" / ")}\u201d`;
+  if (!was.length) return `Added ${quoted(is)}`;
+  return `${is.length ? "Was" : "Taken out"} ${quoted(was)}`;
+};
+
 /**
  * Where a part stands in a recording. The parts are asked for in seconds and recorded near them, so a
  * part's place is its share.

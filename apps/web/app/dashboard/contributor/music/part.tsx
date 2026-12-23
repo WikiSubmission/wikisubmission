@@ -1,5 +1,6 @@
 "use client";
 
+import { isResung, playedAlike, singsAlike } from "@ws/db/contract";
 import {
   Button,
   clock,
@@ -13,7 +14,7 @@ import {
 } from "@ws/ui";
 import { tried } from "../../../../lib/dashboard/refusals";
 import { useFlow, useRecording } from "../../_frame/flow";
-import { recordAgain, setTakePart } from "./actions";
+import { keepRecorded, recordAgain, setTakePart } from "./actions";
 import { directionOf, stretchOf } from "./music";
 import type { Piece, Take, TrackRecord } from "./reads";
 
@@ -44,11 +45,14 @@ export function TakePart({
   piece,
   take,
   at,
+  onDrafted,
 }: {
   track: TrackRecord;
   piece: Piece;
   take: Take;
   at: number;
+  /** Opens the draft, as each change made here does, whether or not there was one before it. */
+  onDrafted: () => void;
 }) {
   const { run, say } = useFlow();
   // A draft of this take is what is being changed, so what it says of the part is what is shown.
@@ -58,8 +62,34 @@ export function TakePart({
   const save = (field: "words" | "sound") => async (typed: string) => {
     const refused = await tried(setTakePart(track.id, take.id, at, field, typed));
     if (refused) say(refused, "danger");
+    else onDrafted();
     return refused;
   };
+  const taken = take.parts[at];
+  // Changed there and changed back there: the draft says the rest.
+  const changed = (field: "words" | "sound") => {
+    const { draft } = piece;
+    if (!draft || !take.changes || !taken) return false;
+    return field === "words"
+      ? !singsAlike(taken, part)
+      : !playedAlike(taken, part) && !isResung(take, draft);
+  };
+  const heading = (field: "words" | "sound", name: string) => (
+    <HStack spacing="sm" className="min-h-hit-sm">
+      <Text as="h4" font="label-sm" color="secondary" className="min-w-0 flex-1">
+        {name}
+      </Text>
+      {changed(field) ? (
+        <Button
+          size="small"
+          aria-label={`Keep the original ${name.toLowerCase()} of ${part.name}`}
+          onClick={() => void run(keepRecorded(track.id, take.id, field, at), "As it was recorded")}
+        >
+          Keep original
+        </Button>
+      ) : null}
+    </HStack>
+  );
   const waits = piece.draft && take.changes?.includes(at);
   const sings = part.words.length > 0 || take.words !== "";
   return (
@@ -72,16 +102,18 @@ export function TakePart({
         <Text as="span" font="subhead" color="tertiary" className="tabular-nums">
           {clock(from)} to {clock(to)}
         </Text>
-        {take.keeps && !waits ? (
+        {waits ? (
+          <Button size="small" onClick={onDrafted}>
+            Review draft
+          </Button>
+        ) : take.keeps ? (
           <Button
             size="small"
             aria-label={`Re-record ${part.name}`}
             onClick={() =>
-              // A draft opens as it is made; one already there only gains a part.
-              void run(
-                recordAgain(track.id, take.id, at),
-                piece.draft ? "Added to the draft" : undefined,
-              )
+              void run(recordAgain(track.id, take.id, at)).then((kept) => {
+                if (kept) onDrafted();
+              })
             }
           >
             Re-record
@@ -90,9 +122,7 @@ export function TakePart({
       </HStack>
       {sings ? (
         <VStack spacing="xs">
-          <Text as="h4" font="label-sm" color="secondary">
-            Lyrics
-          </Text>
+          {heading("words", "Lyrics")}
           <InPlaceText
             key={`words${at}`}
             label={`Lyrics of ${part.name}`}
@@ -106,9 +136,7 @@ export function TakePart({
         </VStack>
       ) : null}
       <VStack spacing="xs">
-        <Text as="h4" font="label-sm" color="secondary">
-          Music
-        </Text>
+        {heading("sound", "Music")}
         <InPlaceText
           key={`sound${at}`}
           label={`What is heard in ${part.name}`}

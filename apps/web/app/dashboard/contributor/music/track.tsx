@@ -1,6 +1,6 @@
 "use client";
 
-import { loudnessOf } from "@ws/db/contract";
+import { isResung as isOtherVoice, loudnessOf } from "@ws/db/contract";
 import {
   ArrowGlyph,
   Artwork,
@@ -85,6 +85,10 @@ import {
   gapOf,
   isLive,
   isRunning,
+  type LineChange,
+  lineBack,
+  lineSaid,
+  linesChanged,
   type Month,
   makingOf,
   newsOf,
@@ -789,7 +793,7 @@ function Takes({
               ) : null}
             </TakeWave>
             <Unfold open={pointable && part !== null}>
-              <TakePart track={track} piece={piece} take={t} at={last.current} />
+              <TakePart track={track} piece={piece} take={t} at={last.current} onDrafted={onRead} />
             </Unfold>
           </Card>
         ) : (
@@ -923,7 +927,7 @@ function DraftSheet({
     setNote("");
   };
   // Another voice sings its parts by their directions, so those of the voice before do not come back.
-  const sameVoice = (score.voice ?? null) === (from?.voice ?? null);
+  const sameVoice = !from || !isOtherVoice(from, score);
   const keepable = (field: "words" | "sound") =>
     changeable && changes && from && (field === "words" || sameVoice) ? from.id : null;
   /** Puts back a part, or every part's music; with nothing left to record, the sheet closes. */
@@ -951,6 +955,14 @@ function DraftSheet({
     at.map((i) => {
       const part = score.sections[i];
       const take = keepable(field);
+      const lines = part?.[field] ?? [];
+      const undo = async (change: LineChange) => {
+        setBusy(true);
+        const back = lineBack(lines, change).join("\n");
+        const refused = await tried(setPart(track.id, i, field, back));
+        setBusy(false);
+        if (refused) show(refused, "danger");
+      };
       return part ? (
         <DraftPart
           key={`${field}${i}`}
@@ -964,6 +976,8 @@ function DraftSheet({
           )}
           play={changes && from ? <PlayPart take={from} at={i} /> : null}
           onKeep={take ? () => void keep(take, field, i) : undefined}
+          changes={take ? linesChanged(from?.parts[i]?.[field] ?? [], lines) : []}
+          onUndo={(change) => void undo(change)}
           busy={busy}
         />
       ) : null;
@@ -1088,6 +1102,8 @@ function DraftPart({
   save,
   play,
   onKeep,
+  changes,
+  onUndo,
   busy,
 }: {
   part: Score["sections"][number];
@@ -1097,6 +1113,9 @@ function DraftPart({
   play: ReactNode;
   /** Leaves this part's lyrics or music as they were recorded, where it changes a take. */
   onKeep: (() => void) | undefined;
+  /** What differs in it line by line, where each may be taken back and the rest kept. */
+  changes: LineChange[];
+  onUndo: (change: LineChange) => void;
   busy: boolean;
 }) {
   const words = field === "words";
@@ -1131,6 +1150,21 @@ function DraftPart({
         placeholder={words ? "Add lyrics" : "Say what is heard"}
         onSave={save}
       />
+      {changes.map((c) => (
+        <HStack key={`${c.at} ${c.was.join()}`} spacing="sm">
+          <Text as="span" font="subhead" color="tertiary" className="min-w-0 flex-1">
+            {lineSaid(c)}
+          </Text>
+          <Button
+            size="small"
+            disabled={busy}
+            aria-label={`Undo in ${part.name}: ${lineSaid(c)}`}
+            onClick={() => onUndo(c)}
+          >
+            Undo
+          </Button>
+        </HStack>
+      ))}
     </VStack>
   );
 }

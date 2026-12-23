@@ -13,7 +13,7 @@ export interface InPlaceTextProps {
   /** Saves what was typed and answers what went wrong, or null; without it the text is only read. */
   onSave?: ((value: string) => Promise<string | null>) | undefined;
   font: Font;
-  /** Lines of its own, as words or notes have: Enter starts one. Otherwise Enter saves. */
+  /** Lines of its own, as words or notes have: Enter starts one, and with Command or Control saves. Otherwise Enter saves. */
   multiline?: boolean;
   /** Shown to someone who may write it while it is empty. A name is never empty: it goes back. */
   placeholder?: string;
@@ -26,7 +26,7 @@ export interface InPlaceTextProps {
 
 /**
  * A name or a run of words changed where it stands, with no field and no Save: a wash and a pencil
- * after its last word say it can be, and a press starts typing. It saves as it is left (or on Enter, where it is one line) and Escape puts it back. A
+ * after its last word say it can be, and a press starts typing. It saves as it is left (or on Enter, with Command or Control where it has lines) and Escape puts it back. A
  * refusal puts back what stood before; its owner says why.
  */
 export function InPlaceText({
@@ -86,7 +86,11 @@ export function InPlaceText({
           leaving.current = true;
           e.currentTarget.blur();
         }
-        if (e.key === "Enter" && !multiline && !e.nativeEvent.isComposing) {
+        if (
+          e.key === "Enter" &&
+          (!multiline || e.metaKey || e.ctrlKey) &&
+          !e.nativeEvent.isComposing
+        ) {
           e.preventDefault();
           e.currentTarget.blur();
         }

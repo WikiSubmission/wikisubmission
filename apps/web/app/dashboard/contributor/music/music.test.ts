@@ -12,6 +12,9 @@ import {
   isStalled,
   type Job,
   lengthsWith,
+  lineBack,
+  lineSaid,
+  linesChanged,
   lyricsIn,
   type Month,
   makingOf,
@@ -427,6 +430,31 @@ test("a part of a draft goes back to how it was recorded, and what else changed 
   assert.equal(partAgain(take, 3, 7), null);
   // In another key it is another piece, with no part to go back to.
   assert.equal(putBack({ ...draft, key: "E minor" }, take, "sound", 0), null);
+});
+
+test("one change among a part's lines is taken back and the others stay", () => {
+  const was = ["In Your Kingdom", "Nothing pending", "Nothing owed", "You"];
+  const is = ["In Your Kingdom,", "Nothing's pending", "Nothing owed", "Only You", "Amen"];
+  const changes = linesChanged(was, is);
+  assert.deepEqual(changes.map(lineSaid), [
+    "Was \u201cNothing pending\u201d",
+    "Was \u201cYou\u201d",
+  ]);
+  const [pending] = changes;
+  assert.ok(pending);
+  assert.deepEqual(lineBack(is, pending), ["In Your Kingdom,", "Nothing pending", ...is.slice(2)]);
+  const [out, put] = linesChanged(["a", "b", "c"], ["b", "x", "c"]);
+  assert.ok(out && put);
+  assert.deepEqual(
+    [lineSaid(out), lineSaid(put)],
+    ["Taken out \u201ca\u201d", "Added \u201cx\u201d"],
+  );
+  assert.deepEqual(lineBack(["b", "x", "c"], out), ["a", "b", "x", "c"]);
+  assert.deepEqual(lineBack(["b", "x", "c"], put), ["b", "c"]);
+  // One change alone, or a part written anew, goes back whole.
+  assert.deepEqual(linesChanged(["a", "b"], ["a", "c"]), []);
+  assert.deepEqual(linesChanged(["a", "b"], ["c", "d"]), []);
+  assert.deepEqual(linesChanged(["a", "b"], ["A.", "b"]), []);
 });
 
 test("a part stands at its share of the recording, which runs near what was asked", () => {

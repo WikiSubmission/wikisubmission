@@ -231,7 +231,8 @@ The pages are One flow's (`docs/Features/dashboard.md`), for contributors with t
   open while the draft is written again, then shows the new one. Record it makes one take, and the track's
   first cover with it. Where the draft is the chosen take with some parts changed, it says how many are
   recorded again, and each tab shows only the parts that differ. Record changes keeps the rest exactly. Each part shown plays as it was
-  recorded, and Keep original puts its lyrics or its music back, so it is not recorded again; Keep all original does
+  recorded, and Keep original puts its lyrics or its music back, so it is not recorded again. Where several
+  lines of a part differ and the rest stand, each says what it was, with Undo for that one alone. Keep all original does
   so for the music of every part, and what is sung stays. Music left empty goes back too. With nothing left to
   record the sheet closes. Every change to a track
   that needs new writing or new lyrics stops here too, and Let go puts back the score of the take there was.
@@ -241,7 +242,8 @@ The pages are One flow's (`docs/Features/dashboard.md`), for contributors with t
   them plays from a press on it, and Choose makes it the one; neither moves it. A part
   pressed on the timeline is pointed at and plays alone, and opens beneath with its place in the recording, its
   lyrics and what it was told to play. Either is changed there and opens the draft with that part alone
-  different, and Re-record does so with the part as it is written, for one sung or played wrong; what is said in the Line is about that part too, and leaves every other as it was. Where the score already says what was asked, the part
+  different, and Re-record does so with the part as it is written, for one sung or played wrong. Each change saves as its field is left, or on Command Enter, and opens the draft, one already there included. A part
+  in the draft has Review draft in place of Re-record, and Keep original over what was changed. What is said in the Line is about that part too, and leaves every other as it was. Where the score already says what was asked, the part
   pointed at, or whose lyrics were quoted, is put in the draft to be recorded again; with no part to tell, the page
   says that nothing changed. Nothing typed makes another take of the same score. Download saves the chosen take's recording under the track's name. Edit, or the
   preset, the verses or the voice in the sentence, opens the settings the take was made with and a
@@ -395,6 +397,9 @@ site's search dock; the site map, whose Music link it makes live; the sitemaps a
 
 ## Decisions
 
+- 2026-12-22: The owner pasted new music into a part and no draft opened. It opened only where there was none
+  before, so a change to a draft already waiting showed nothing. A change on the timeline now always opens it, and the part
+  itself leads back to it. One line of several can be undone alone.
 - 2026-12-22: A part with corrected lyrics still sang the old ones, and could not be recorded again since
   nothing in it differed. Such a part is no longer held to its old recording, at the cost of a melody that may
   differ more, and any part can be recorded again as it is written. A request that changed nothing had

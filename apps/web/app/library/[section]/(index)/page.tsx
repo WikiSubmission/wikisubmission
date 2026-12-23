@@ -90,7 +90,7 @@ export default async function SectionPage({ params, searchParams }: Props) {
             <Text color="secondary">Nothing here yet.</Text>
           )
         ) : (
-          <>
+          <VStack spacing="sm">
             <ShelfTools
               path={path}
               shelf={section}
@@ -115,7 +115,7 @@ export default async function SectionPage({ params, searchParams }: Props) {
               narrowing={{ kind: filters.kind || undefined, year: shelfYear(filters.year) }}
               page={Math.max(1, Number(filters.page) || 1)}
             />
-          </>
+          </VStack>
         )}
       </VStack>
     </Page>

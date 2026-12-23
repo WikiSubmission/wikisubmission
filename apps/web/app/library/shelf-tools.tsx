@@ -102,7 +102,9 @@ export function ShelfTools({
   const kinds = facets && (facets.kinds.length > 1 || narrowing.kind) ? facets.kinds : [];
   const years = facets && (facets.years.length > 1 || narrowing.year) ? facets.years : [];
   return (
-    <VStack spacing="sm">
+    // The chips keep further from the order above them than from the grid beneath, which the page
+    // sets against them: they are read with what they narrow.
+    <VStack spacing="md">
       <HStack spacing="sm" className="flex-wrap">
         <Segmented aria-label={`Order of ${shelf.title}`}>
           <SegmentedItem href={at({ sort: undefined })} selected={!sort}>
@@ -123,37 +125,41 @@ export function ShelfTools({
         />
       </HStack>
       {/* A chip chosen narrows the shelf to its kind or its year; chosen again, it lets go. */}
-      {kinds.length ? (
-        <Rail className="-mx-xs gap-xs px-xs" aria-label="Kinds">
-          {kinds.map(({ kind, n }) => (
-            <ChipLink
-              key={kind}
-              href={at({ kind: narrowing.kind === kind ? undefined : kind })}
-              selected={narrowing.kind === kind}
-            >
-              {libraryFormat(kind)}
-              <Text as="span" font="caption" color="tertiary" className="ms-xs tabular-nums">
-                {n}
-              </Text>
-            </ChipLink>
-          ))}
-        </Rail>
-      ) : null}
-      {years.length ? (
-        <Rail className="-mx-xs gap-xs px-xs" aria-label="Years">
-          {years.map(({ year, n }) => (
-            <ChipLink
-              key={year}
-              href={at({ year: narrowing.year === year ? undefined : year })}
-              selected={narrowing.year === year}
-            >
-              {String(year)}
-              <Text as="span" font="caption" color="tertiary" className="ms-xs tabular-nums">
-                {n}
-              </Text>
-            </ChipLink>
-          ))}
-        </Rail>
+      {kinds.length || years.length ? (
+        <VStack spacing="sm">
+          {kinds.length ? (
+            <Rail className="-mx-xs gap-xs px-xs" aria-label="Kinds">
+              {kinds.map(({ kind, n }) => (
+                <ChipLink
+                  key={kind}
+                  href={at({ kind: narrowing.kind === kind ? undefined : kind })}
+                  selected={narrowing.kind === kind}
+                >
+                  {libraryFormat(kind)}
+                  <Text as="span" font="caption" color="tertiary" className="ms-xs tabular-nums">
+                    {n}
+                  </Text>
+                </ChipLink>
+              ))}
+            </Rail>
+          ) : null}
+          {years.length ? (
+            <Rail className="-mx-xs gap-xs px-xs" aria-label="Years">
+              {years.map(({ year, n }) => (
+                <ChipLink
+                  key={year}
+                  href={at({ year: narrowing.year === year ? undefined : year })}
+                  selected={narrowing.year === year}
+                >
+                  {String(year)}
+                  <Text as="span" font="caption" color="tertiary" className="ms-xs tabular-nums">
+                    {n}
+                  </Text>
+                </ChipLink>
+              ))}
+            </Rail>
+          ) : null}
+        </VStack>
       ) : null}
     </VStack>
   );

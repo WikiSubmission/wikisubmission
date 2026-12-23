@@ -70,7 +70,7 @@ export default async function SeriesPage({ params, searchParams }: Props) {
           path,
         }}
       />
-      <VStack spacing="lg">
+      <VStack spacing="sm">
         <ShelfTools
           path={path}
           shelf={series}

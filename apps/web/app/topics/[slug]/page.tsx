@@ -4,12 +4,11 @@ import {
   ChevronGlyph,
   ChipGroup,
   ChipLink,
-  List,
   OrganizationGlyph,
   Page,
   PageHeader,
-  Row,
   SparkleGlyph,
+  Text,
   VStack,
 } from "@ws/ui";
 import { notFound } from "next/navigation";
@@ -18,6 +17,7 @@ import { AskPrompt } from "../../../components/ask-prompt";
 import { DockPages } from "../../../components/library/dock-pages";
 import { blocksOf, spansOf } from "../../../components/reader-sheets/ai-markup";
 import { AiText, inline, notesOf } from "../../../components/reader-sheets/ai-text";
+import { AI_CAVEAT } from "../../../content/assistant";
 import type { AiAnswer } from "../../../lib/ai";
 import { JsonLd } from "../../../lib/meta/json-ld";
 import { type PageMeta, pageMeta } from "../../../lib/meta/page-meta";
@@ -25,7 +25,6 @@ import {
   getTopic,
   getTopicsOrNone,
   readTopic,
-  TOPIC_FORMATS,
   type TopicSummary,
   topicPage,
 } from "../../../lib/quran/topics";
@@ -35,6 +34,7 @@ import { FigureAccount } from "./figure-head";
 import { Positions, setOf } from "./positions";
 import { TopicParts } from "./topic-parts";
 import type { TopicTab } from "./topic-tabs";
+import { Works } from "./works";
 
 /** A topic's parts, in the order its tabs stand. */
 const VIEWS = ["overview", "library", "works"] as const;
@@ -105,9 +105,10 @@ export async function generateMetadata({ params }: Props) {
  * from its approved entry, then the way into SubmissionAI (an address still asking for Verses,
  * once a part of their own, opens here).
  * Library: the statements its works make on it, with the words that establish each,
- * open beneath each work (positions.tsx), narrowed by kind of work with chips (`?of=`), fifty a
- * page with the way on at the foot. Works: every work filed under it, a row each, as the Library
- * lists them. It opens on the first part it has.
+ * open beneath each work (positions.tsx), under one line that they are to be verified. Works:
+ * every work filed under it, the ones most about it first, each a card with what it has to do with
+ * the topic (works.tsx). Both narrow by kind of work with chips (`?of=`), which stand against the
+ * cards they narrow, fifty a page with the way on at the foot. It opens on the first part it has.
  */
 export default async function TopicPage({ params, searchParams }: Props) {
   const { slug } = await params;
@@ -123,9 +124,6 @@ export default async function TopicPage({ params, searchParams }: Props) {
   const of = typeof query.of === "string" ? query.of : "";
   const page = Math.max(1, Number(query.page) || 1);
   const { entry, account } = topic;
-  // The page and the kind apply to the statements whichever part is asked, since Library's own
-  // links leave `view` out where it is the first part; the counts and the works are whole.
-  const held = { ...topicPage(topic.positions, page, of || undefined), works: topic.works };
   // An overview is what is kept: the account, written ahead from the whole library for a theme, a
   // figure or a Library topic (the library run, `ai/library/accounts.ts`, and `ai:write
   // accounts`), or, where a topic has none yet, its approved entry. A page never writes one.
@@ -134,13 +132,13 @@ export default async function TopicPage({ params, searchParams }: Props) {
   const notes = notesOf((account?.sources ?? []) as AiAnswer["sources"]);
   const counts: Record<View, number | undefined> = {
     overview: undefined,
-    library: held.total,
-    works: held.works.length,
+    library: topic.positions.length,
+    works: topic.works.length,
   };
   const has: Record<View, boolean> = {
     overview: Boolean(told.rest || account),
-    library: held.total > 0,
-    works: held.works.length > 0,
+    library: topic.positions.length > 0,
+    works: topic.works.length > 0,
   };
   const views = VIEWS.filter((v) => has[v]);
   const view: View = views.find((v) => v === asked) ?? views[0] ?? "library";
@@ -155,13 +153,26 @@ export default async function TopicPage({ params, searchParams }: Props) {
     return q ? `${here}${here.includes("?") ? "&" : "?"}${q}` : here;
   };
 
-  // The works filed under it, narrowed by kind as the statements are.
-  const workKinds = kindsOf(held.works);
-  const works = view === "works" && of ? held.works.filter((w) => w.format === of) : held.works;
+  // What the part lists, narrowed and paged alike: the page and the kind are the part shown's.
+  const said = topicPage(topic.positions, (p) => p.work.format, page, of || undefined);
+  const filed = topicPage(topic.works, (w) => w.format, page, of || undefined);
+  const steps = (part: View, { page: at, pages }: { page: number; pages: number }) => (
+    <DockPages
+      page={at}
+      pages={pages}
+      previousHref={at > 1 ? link({ view: part, of, page: at - 1 }) : undefined}
+      nextHref={at < pages ? link({ view: part, of, page: at + 1 }) : undefined}
+    />
+  );
   const meta = metaFor(
-    { ...topic, positions: held.total, works: topic.works.length, passages: topic.passages.length },
-    held.total,
-    topic.works.length,
+    {
+      ...topic,
+      positions: said.total,
+      works: filed.total,
+      passages: topic.passages.length,
+    },
+    said.total,
+    filed.total,
   );
   const tabs: TopicTab[] = views.map((v) => ({
     id: v,
@@ -214,48 +225,32 @@ export default async function TopicPage({ params, searchParams }: Props) {
           </VStack>
         ) : null}
         {view === "library" ? (
-          <VStack spacing="lg">
-            <KindChips
-              total={held.total}
-              kinds={held.formats}
-              chosen={of}
-              href={(format) => link({ view: "library", of: format })}
-            />
-            <Positions positions={held.positions} state={state} />
-            <DockPages
-              page={held.page}
-              pages={held.pages}
-              previousHref={
-                held.page > 1 ? link({ view: "library", of, page: held.page - 1 }) : undefined
-              }
-              nextHref={
-                held.page < held.pages
-                  ? link({ view: "library", of, page: held.page + 1 })
-                  : undefined
-              }
-            />
+          <VStack spacing="md">
+            <Text font="subhead" color="secondary">
+              {AI_CAVEAT}
+            </Text>
+            <VStack spacing="sm">
+              <KindChips
+                total={said.total}
+                kinds={said.kinds}
+                chosen={of}
+                href={(format) => link({ view: "library", of: format })}
+              />
+              <Positions positions={said.items} state={state} />
+            </VStack>
+            {steps("library", said)}
           </VStack>
         ) : null}
         {view === "works" ? (
-          <VStack spacing="lg">
+          <VStack spacing="sm">
             <KindChips
-              total={held.works.length}
-              kinds={workKinds}
+              total={filed.total}
+              kinds={filed.kinds}
               chosen={of}
               href={(format) => link({ view: "works", of: format })}
             />
-            <List as="ul">
-              {works.map((w) => (
-                <li key={w.id}>
-                  <Row
-                    href={`/library/work/${w.slug}`}
-                    title={w.title}
-                    meta={w.author || undefined}
-                    wrap
-                  />
-                </li>
-              ))}
-            </List>
+            <Works works={filed.items} />
+            {steps("works", filed)}
           </VStack>
         ) : null}
       </TopicParts>
@@ -273,19 +268,6 @@ function opening(text: string): { first: string; rest: string } {
   return only?.kind === "paragraph" && !more
     ? { first: only.text, rest: after.join("\n\n") }
     : { first: "", rest: text };
-}
-
-/** How many of each kind of work there are, in the order kinds lead in (TOPIC_FORMATS). */
-function kindsOf(works: Array<{ format: string }>) {
-  const counts = new Map<string, number>();
-  for (const w of works) counts.set(w.format, (counts.get(w.format) ?? 0) + 1);
-  const rank = (f: string) => {
-    const at = (TOPIC_FORMATS as readonly string[]).indexOf(f);
-    return at < 0 ? TOPIC_FORMATS.length : at;
-  };
-  return [...counts]
-    .map(([format, count]) => ({ format, count }))
-    .sort((a, b) => rank(a.format) - rank(b.format));
 }
 
 /**

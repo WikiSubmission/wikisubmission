@@ -369,11 +369,24 @@ changed. Words that name no topic are offered to SubmissionAI as a question (`as
 - Library: the statements its works make on it (`topics/[slug]/positions.tsx`), a card for each
   work, each statement with its quotes as numbered notes and where it is in the work. A moment
   is written as a time ("33m 51s"), never "33:51", which reads as a verse. Fifty a page, stepped
-  from the strip above the dock (`components/library/dock-pages.tsx`, `?page=`).
-- Works: every work filed under it as rows.
+  from the strip above the dock (`components/library/dock-pages.tsx`, `?page=`). The part opens on
+  one line in the second ink, that SubmissionAI can make mistakes and each statement is to be
+  verified in the work it cites (`AI_CAVEAT` in `content/assistant.ts`), since a model drafted the
+  statements. The Overview and Works do not carry it.
+- Works: every work filed under it (`topics/[slug]/works.tsx`), each a card as a search result is:
+  its title, who made it and when, and one line on what it has to do with the topic. That line
+  (`about`, which `library_topic` writes) is the first sentence of the work's description that
+  names the topic, else the first statement the work makes on it, else its description's opening
+  sentence. The works that are most about the topic lead: by how strongly the title, then the
+  description, names it, then by how many statements it makes, then by title. Fifty a page, as in
+  Library.
 
-Library and Works narrow by kind of work with chips (`?of=`). No topic, theme or figure carries a
-picture.
+Library and Works narrow by kind of work with chips (`?of=`), which stand `sm` above the cards they
+narrow and a `lg` step below the tabs. No topic, theme or figure carries a picture.
+
+The apps show the same two parts from the same read, the line at the head of Library included. They
+set the works as the Library's rows, narrow by kind from the bar's menu, and draw either part as one
+scroll, so they have neither chips nor pages.
 
 ### The introduction and appendices
 
@@ -466,6 +479,10 @@ overview, the accounts, the chat) and site search are its own parts, each with a
 
 ## Decisions
 
+- 2026-12-22: At the owner's request, a topic's filters stand against the cards they narrow and not
+  under the tabs, its Library part says once that SubmissionAI can make mistakes and to verify each
+  statement in the work it cites, and its Works part, a list of titles by name that read the same on
+  every topic, says what each work has to do with this one and leads with those most about it.
 - 2026-12-21: Details in a tapped word's glance did nothing in Safari, which gives a pressed button no
   focus: the word lost its own, and its blur closed the glance before the click arrived. A press in
   the glance now leaves the focus where it is (`WordRow`).

@@ -44,7 +44,8 @@
   never leads with the person ("Dr. Khalifa taught") or the source ("The newsletter adds"),
   carries no disclaimer and no line about what wrote it, credits nothing published after
   January 1990 to Dr. Khalifa, and names God as the Quran's author and Dr. Khalifa as its
-  translator.
+  translator. One screen says otherwise, once and above the text: a topic's Library part, whose
+  statements a model drafted from the works (`AI_CAVEAT`).
 - Copy that appears on more than one surface lives in one module.
 - A meta description is one sentence about that page and no other, 120 to 155 characters where
   it is written by hand (50 to 160 is the hard limit), naming the thing itself. No exclamation,

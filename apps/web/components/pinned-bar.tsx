@@ -66,6 +66,7 @@ export function PinnedBar({
   search,
   pinned: place = "leading",
   finds = false,
+  spacing = "sm",
   content,
   children,
 }: {
@@ -78,6 +79,11 @@ export function PinnedBar({
   pinned?: keyof typeof OPEN;
   /** The search is a field, at the head of the row on a phone. */
   finds?: boolean;
+  /**
+   * The room beneath the row: close where its controls order or narrow what is there, a section's
+   * where they are the page's parts, so a part's own filters read with what they filter.
+   */
+  spacing?: "sm" | "lg";
   /** The content the bar heads, for `toHead`. */
   content: RefObject<HTMLDivElement | null>;
   children: ReactNode;
@@ -85,7 +91,7 @@ export function PinnedBar({
   const { pinned, mark, row } = usePinnedBar();
   const turn = "transition-[grid-template-columns,opacity] duration-settle ease-settle";
   return (
-    <VStack spacing="sm" className="relative">
+    <VStack spacing={spacing} className="relative">
       <div ref={mark} aria-hidden className="absolute top-0" />
       <div ref={row} data-pinned-bar={pinned} className="sticky top-hit z-subbar">
         {/* The bar's glass, across the window though the row keeps the page's column. */}

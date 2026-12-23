@@ -29,6 +29,18 @@ export interface TopicWork {
   author: string;
 }
 
+/** A work filed under a topic, as Works lists it. */
+export interface TopicFiled extends TopicWork {
+  /** The day it was published, as the record knows it. */
+  published_on?: string | null;
+  /**
+   * What it has to do with the topic, in a sentence: its description's first to name the topic,
+   * else the statement it makes on it, else its description's opening. A database from before
+   * the page's read carried it has none.
+   */
+  about?: string;
+}
+
 /** A position readers may see: its statement and the quotes the text still holds. */
 export interface TopicPosition {
   id: string;
@@ -41,7 +53,7 @@ export interface TopicPosition {
  * A topic's page as `library_topic` reads it, the site's and the app's one read: the topic and its
  * kind, the approved entry, a theme's or a figure's account as kept, its passages, the statements
  * readers may see (his own works first, then by title as a reader counts, "Audio 2" before
- * "Audio 10"), and the works filed under it.
+ * "Audio 10"), and the works filed under it, the ones most about it first.
  */
 export interface TopicView {
   id: string;
@@ -52,10 +64,10 @@ export interface TopicView {
   account: { text: string; sources: unknown[] } | null;
   passages: string[];
   positions: TopicPosition[];
-  works: TopicWork[];
+  works: TopicFiled[];
 }
 
-/** How many positions a topic's page shows at a time. */
+/** How many statements, or works, a topic's page shows at a time. */
 const TOPIC_PAGE = 50;
 
 /**
@@ -146,25 +158,33 @@ export const readTopic = cache(async (slug: string): Promise<TopicView | null> =
   };
 });
 
+/** How many there are of each kind of work, in the order kinds lead in (TOPIC_FORMATS). */
+function kindsOf(formats: string[]) {
+  const counts = new Map<string, number>();
+  for (const f of formats) counts.set(f, (counts.get(f) ?? 0) + 1);
+  return [...counts]
+    .map(([format, count]) => ({ format, count }))
+    .sort((a, b) => RANK(a.format) - RANK(b.format));
+}
+
 /**
- * A page of a topic's statements, narrowed to one kind of work when `format` names one, with how
- * many each kind holds, in the order kinds lead in.
+ * A page of what a part of a topic lists, its statements or its works, narrowed to one kind of
+ * work when `kind` names one, with how many each kind holds.
  */
-export function topicPage(positions: TopicPosition[], page: number, format?: string) {
-  const formats: Array<{ format: string; count: number }> = [];
-  for (const p of positions) {
-    const last = formats.at(-1);
-    if (last?.format === p.work.format) last.count += 1;
-    else formats.push({ format: p.work.format, count: 1 });
-  }
-  const shown = format ? positions.filter((p) => p.work.format === format) : positions;
+export function topicPage<T>(
+  all: T[],
+  formatOf: (item: T) => string,
+  page: number,
+  kind?: string | undefined,
+) {
+  const shown = kind ? all.filter((item) => formatOf(item) === kind) : all;
   const pages = Math.max(1, Math.ceil(shown.length / TOPIC_PAGE));
   const at = Math.min(Math.max(1, page), pages);
   return {
-    total: positions.length,
-    formats,
+    total: all.length,
+    kinds: kindsOf(all.map(formatOf)),
     page: at,
     pages,
-    positions: shown.slice((at - 1) * TOPIC_PAGE, at * TOPIC_PAGE),
+    items: shown.slice((at - 1) * TOPIC_PAGE, at * TOPIC_PAGE),
   };
 }

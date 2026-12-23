@@ -68,6 +68,7 @@ export function TopicParts({
       back={{ href: back, label: "All topics" }}
       controls={<TopicTabs tabs={tabs} selected={selected} />}
       pinned="center"
+      spacing="lg"
       search={
         <PageSearch
           label="Search topics"

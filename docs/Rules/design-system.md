@@ -405,6 +405,8 @@ same change.
   drawn by hand beside it. A way to another page among them is a `ChipLink`, not a text link.
 - Buttons that act on one section sit `xs` apart. Cards stacked in one shelf column sit `sm`
   apart. Leave the larger steps for the space between groups.
+- Filters belong to what they filter: chips stand `sm` above the cards or rows they narrow, and the
+  larger step goes between them and the tabs or header above.
 - A statement or a lead sentence is the lede: light or regular, at the width of what holds it.
   Bold is for a title. Check the measured width, since `Lede` caps itself unless told its room.
 - An action is never pushed down by what can grow. Remove stands beside the record's other acts at

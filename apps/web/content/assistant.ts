@@ -2,6 +2,13 @@
 export const ASSISTANT = "SubmissionAI";
 
 /**
+ * Over a topic's statements, which SubmissionAI draws from the works: what they may get wrong, and
+ * where to check them. Said once at the head of the list, never under a statement, and not in the
+ * chat or on a written overview, which carry no such line. The apps say it in the same words.
+ */
+export const AI_CAVEAT = `${ASSISTANT} can make mistakes. Verify each statement in the work it cites.`;
+
+/**
  * What hands words to the chat: the option a question typed into search offers, and the door to
  * the chat on the empty search page.
  */

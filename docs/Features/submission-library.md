@@ -215,7 +215,7 @@ A section or series page is a grid a page at a time under the shelf's tools: its
 segmented links (`?sort=`), a field that finds a work by title or credit (`?q=`), and chips for
 the shelf's kinds of work and the years its works were published (`libraryFacets`; `?kind=`,
 `?year=`). Each row of chips is counted under the other's choice and the search, so a pair
-never leads to nothing. A `?page=` past the last opens the last. The catalog's search finds a
+never leads to nothing. The tools stand `sm` above the grid they narrow. A `?page=` past the last opens the last. The catalog's search finds a
 work holding every word somewhere in its title or credit, in any order (`libraryTerms`), as
 Music and the app's Library search match. In the apps a section's search is a button in its bar,
 its field staying as the works scroll, and Return runs it.

@@ -147,10 +147,43 @@ export function unsungIn(words: string, score: Score): string[] {
 
 /** The lines a score sings that no one gave it. */
 export function addedIn(words: string, score: Score): string[] {
-  const given = ` ${plain(sungLines(words).join(" "))} `;
+  // A line in round brackets may be a voice behind the lead, so it may be sung and need not be.
+  const given = ` ${plain(words.replace(/^\s*\[[^\]]*\]\s*$/gmu, ""))} `;
   return score.sections
     .flatMap((s) => s.words)
     .filter((l) => plain(l) && !given.includes(` ${plain(l)} `));
+}
+
+const asSung = (words: string) => plain(sungLines(words).join(" "));
+const wordsIn = (score: Score) => score.sections.flatMap((s) => s.words).join("\n");
+
+/**
+ * Whether the lyrics given are other than those the score sings, so that a person has just changed
+ * them: then they are sung as given, whatever else is asked for.
+ */
+const reworded = ({ words, before }: Pick<Asked, "words" | "before">) =>
+  words !== "" && (!before || asSung(words) !== asSung(wordsIn(before)));
+
+/**
+ * A score to be written again without the lines its lyrics no longer have, or have fewer times, and
+ * the sections they stood in. Left in sight, they came back.
+ */
+function without(words: string, before: Score): { score: Score; emptied: number[] } {
+  const gone = new Set(addedIn(words, before));
+  const left = new Map<string, number>();
+  for (const l of words.split("\n").map(plain)) left.set(l, (left.get(l) ?? 0) + 1);
+  const stays = (l: string) => {
+    const times = left.get(plain(l));
+    if (times !== undefined) left.set(plain(l), times - 1);
+    return !gone.has(l) && times !== 0;
+  };
+  const sections = before.sections.map((s) => ({ ...s, words: s.words.filter(stays) }));
+  return {
+    score: { ...before, sections },
+    emptied: sections.flatMap((s, i) =>
+      s.words.length < (before.sections[i]?.words.length ?? 0) ? [i + 1] : [],
+    ),
+  };
 }
 
 /** How long it is to be: what a person set, or as long as the piece itself asks. */
@@ -165,6 +198,7 @@ const lengthText = (a: Asked) =>
 
 /** The whole of what Claude is asked for a score. */
 export function scorePrompt(instructions: string, a: Asked): string {
+  const changed = a.sung && reworded(a);
   const parts = [
     instructions,
     a.sound === FREESTYLE ? freeText(a) : soundText(a.sound, a.sung),
@@ -182,8 +216,12 @@ export function scorePrompt(instructions: string, a: Asked): string {
       a.passage ? `The verses it begins from:\n${a.passage}\n` : ""
     }${
       a.sung && a.words
-        ? `The words to be sung, given by the team. Sing every line as it is written, in this order, and repeat them as the piece needs; add no other words. A blank line parts one verse from the next, and a line in brackets names a part and is not sung${
-            a.note ? ", unless what is asked for this time changes them" : ""
+        ? `The words to be sung, given by the team. Sing every line as it is written, in this order, ${
+            changed && a.before
+              ? "as many times as it is written and no more"
+              : "and repeat them as the piece needs"
+          }; add no other words. A blank line parts one verse from the next, and a line in brackets names a part and is not sung${
+            a.note && !changed ? ", unless what is asked for this time changes them" : ""
           }:\n${a.words}\n`
         : ""
     }`,
@@ -200,7 +238,16 @@ export function scorePrompt(instructions: string, a: Asked): string {
     );
   }
   if (a.before) {
-    parts.push(`The score as it stands, to be written again\n${JSON.stringify(a.before)}`);
+    const { score, emptied } = changed
+      ? without(a.words, a.before)
+      : { score: a.before, emptied: [] };
+    parts.push(
+      `The score as it stands, to be written again\n${JSON.stringify(score)}${
+        emptied.length
+          ? `\nLines no longer in the lyrics are taken out of it, from section ${emptied.join(", ")}. Put the words given in their place, and leave no such section without words unless the lyrics are shorter now.`
+          : ""
+      }`,
+    );
   }
   if (a.note) parts.push(`This time, also: ${a.note}`);
   if (a.before && (a.note || a.words || a.alone)) {
@@ -270,8 +317,8 @@ export async function writeScore(
     // Who sings may be what is asked for this time, unless it says nothing of a voice.
     const voice = asked.note && VOICED.test(asked.note) ? null : asked.voice;
     const read = readScore(reply, { ...asked, sung, voice });
-    // What is asked for this time may be other words, so only without a note are these held to.
-    const held = sung && asked.words && !asked.note && !read.problems.length;
+    // What is asked for this time may be other words, but not where a person has just written them.
+    const held = sung && asked.words && (!asked.note || reworded(asked)) && !read.problems.length;
     if (held) {
       read.problems.push(
         ...unsungIn(asked.words, read.score).map(
@@ -279,6 +326,14 @@ export async function writeScore(
         ),
         ...addedIn(asked.words, read.score).map((l) => `"${l}" is sung and is not in the lyrics.`),
       );
+      // The lyrics of a piece already written are the whole of them, its repeats among them.
+      if (
+        !read.problems.length &&
+        asked.before &&
+        reworded(asked) &&
+        reworded({ words: asked.words, before: read.score })
+      )
+        read.problems.push("The lyrics are sung more times than they are written.");
     }
     if (!read.problems.length) return read.score;
     problems = read.problems;

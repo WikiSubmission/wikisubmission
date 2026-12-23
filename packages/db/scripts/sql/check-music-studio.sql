@@ -144,6 +144,18 @@ begin
     or exists (select 1 from public.music_jobs where track_id = track and status = 'queued') then
     raise exception 'a written score was not kept, or something was made of it before it was read';
   end if;
+  if public.music_score_words('{"sections": [{"words": []}, {"words": ["GOD", "alone"]}, {"words": ["Again"]}]}') <> E'GOD\nalone\n\nAgain'
+    or public.music_score_words(good) <> '' then
+    raise exception 'the words of a score were not read';
+  end if;
+  -- Lyrics given and then changed in the draft are never what the next one is held to.
+  update public.music_pieces set words = 'Old words' where track_id = track;
+  insert into public.music_jobs (track_id, kind, status, started_at) values (track, 'score', 'running', now()) returning * into job;
+  perform public.finish_music_job(job.id, 'done', '', 0, 0, jsonb_set(good, '{sections,0,words}', '["New words"]'));
+  if (select words from public.music_pieces where track_id = track) <> 'New words' then
+    raise exception 'a score written left the lyrics of an earlier one to be sung';
+  end if;
+  update public.music_pieces set words = '', score = good, sung = false where track_id = track;
   execute 'set local role authenticated';
   perform set_config('request.jwt.claims', json_build_object('sub', granted, 'role', 'authenticated')::text, true);
   perform public.request_music_job(track, 'take', '', 2);

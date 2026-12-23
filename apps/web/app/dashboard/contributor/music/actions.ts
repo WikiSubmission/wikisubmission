@@ -406,14 +406,22 @@ export async function request(track: string, asked: Request): Promise<Why> {
   if (from !== undefined && !isUuid(from)) return NOT_SAVED_SHORT;
   const db = await authClient();
   if (asked.kind === "score" && from) {
-    const { data: take } = await db
-      .from("music_takes")
-      .select("score")
-      .eq("id", from)
-      .eq("track_id", track)
-      .maybeSingle();
-    if (!take) return "Gone since the page was drawn.";
-    const failed = await savePiece(track, { score: take.score as unknown as Score });
+    const [{ data: take }, { data: piece }] = await Promise.all([
+      db.from("music_takes").select("score").eq("id", from).eq("track_id", track).maybeSingle(),
+      db
+        .from("music_pieces")
+        .select("words, track:music_tracks(lyrics, published)")
+        .eq("track_id", track)
+        .maybeSingle(),
+    ]);
+    if (!take || !piece) return "Gone since the page was drawn.";
+    const score = take.score as unknown as Score;
+    // It sings what this take does, not what was given for another, unless others wait to be sung.
+    const waiting = piece.track.published ? "" : piece.track.lyrics;
+    const failed = await savePiece(track, {
+      score,
+      ...(piece.words ? { words: waiting || wordsOf(score) } : {}),
+    });
     if (failed) return failed;
   }
   const { error } = await db.rpc("request_music_job", {
@@ -449,7 +457,9 @@ export async function remake(
   const [{ data: piece }, { data: take }] = await Promise.all([
     db
       .from("music_pieces")
-      .select("sound_id, passage_from, passage_to, voice, score")
+      .select(
+        "sound_id, passage_from, passage_to, voice, words, score, track:music_tracks(lyrics, published)",
+      )
       .eq("track_id", track)
       .maybeSingle(),
     from
@@ -485,12 +495,19 @@ export async function remake(
     ...(resung ? { voice: set.voice } : {}),
     ...(verses ? { passage_from: verses.from, passage_to: verses.to } : {}),
     sung: set.sung,
-    // The score's own words left as they are were not given by anyone to be held to.
-    ...(!set.sung || set.words !== was ? { words: set.words } : {}),
+    // The score's own words left as they are were not given by anyone to be held to; where some were,
+    // these take their place, or those given for an earlier take would be sung again.
+    ...(!set.sung || set.words !== was || piece.words ? { words: set.words } : {}),
     seconds: set.seconds,
     ...(kept || before ? { score: kept ?? before } : {}),
   });
   if (failed) return failed;
+  // The page shows them until the draft that sings them is written, and as they were if it is not.
+  const shown = kept || set.words === was ? "" : set.words;
+  if (!piece.track.published && piece.track.lyrics !== shown) {
+    const unsaved = await saved("save_music_track", track, { lyrics: shown });
+    if (unsaved) return unsaved;
+  }
   if (!kept)
     return request(track, {
       kind: "score",

@@ -32,6 +32,7 @@ import {
   lengthsWith,
   passageOf,
   type Settings,
+  sungAlike,
   VOICE_NAMES,
   variantName,
 } from "./music";
@@ -277,9 +278,16 @@ export function MakeSettings({
   );
 }
 
-/** The lyrics as they stand: what a person wrote, else what the take sings or is to sing. */
-export const lyricsOf = ({ lyrics, piece }: TrackRecord, chosen: Take | undefined) =>
-  lyrics || chosen?.words || piece?.words || piece?.given || "";
+/**
+ * The lyrics as they stand: what a person wrote, else what the take sings or is to sing. A live
+ * track's that are some take's own are that take's, and say nothing of another.
+ */
+export const lyricsOf = ({ live, lyrics, piece }: TrackRecord, chosen: Take | undefined) =>
+  (live && chosen && piece?.takes.some((t) => sungAlike(t.words, lyrics)) ? "" : lyrics) ||
+  chosen?.words ||
+  piece?.words ||
+  piece?.given ||
+  "";
 
 /** What a take was made with, for another beside it, singing the lyrics as they stand now. */
 export const settingsOf = (track: TrackRecord, piece: Piece, take: Take | undefined): Settings => ({

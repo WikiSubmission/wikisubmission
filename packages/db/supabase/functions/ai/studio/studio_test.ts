@@ -856,3 +856,48 @@ Deno.test("what the team typed reaches a score in a preset word for word", () =>
   assert(prompt.includes("Who sings: a female voice, and no other"));
   assert(!scorePrompt("", { ...asked, said: "He was there" }).includes("own words for this piece"));
 });
+
+Deno.test("lyrics a person changes are sung as they now are, and the old ones never come back", async () => {
+  const sings = (...words: string[][]): Score => ({
+    ...score,
+    sections: words.map((w, i) => ({
+      ...score.sections[1],
+      name: `Verse ${i + 1}`,
+      words: w,
+    })) as Score["sections"],
+  });
+  const seconds = null;
+  const before = sings(["He was there"], ["The well was dry"], ["He was there"]);
+  const words = "He was there\n\nThe well was deep";
+  const { studio } = studioOf([], {
+    piece: async () => {
+      const piece = await studioOf([]).studio.piece("");
+      return {
+        ...piece,
+        score: before,
+        asked: { ...piece.asked, sung: true, seconds, before, words },
+      };
+    },
+  });
+  const right = sings(["He was there"], ["The well was deep"], []);
+  // With something else asked for beside them, as with nothing.
+  for (const note of ["", "Slower, with fewer drums"]) {
+    const asks = { ...job("score"), note };
+    for (const wrong of [
+      before,
+      sings(["He was there"], ["The well was deep"], ["The well was dry"]),
+      sings(["He was there"], ["The well was deep"], ["He was there"]),
+    ]) {
+      assertEquals((await runJob(studio, asks, { claude: says(wrong, right) })).made, right);
+      assertEquals((await runJob(studio, asks, { claude: says(wrong, wrong) })).status, "failed");
+    }
+  }
+  const asked = { ...(await studio.piece("")).asked, note: "Slower" };
+  const prompt = scorePrompt("", asked);
+  assert(!prompt.includes("The well was dry"), "the old line is still in sight");
+  assert(prompt.includes("from section 2, 3"), prompt);
+  // Lyrics left as they are may be what is asked to change.
+  const same = scorePrompt("", { ...asked, words: "He was there\nThe well was dry\nHe was there" });
+  assert(same.includes("unless what is asked for this time changes them"));
+  assertEquals(addedIn("God alone\n(day and night)", sings(["God alone", "(day and night)"])), []);
+});

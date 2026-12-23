@@ -275,7 +275,11 @@ sung. A voice someone chose (`music_pieces.voice`: `female`, `male` or `both`) i
 written for: a sung part that names another is written again, and the recording is asked for that voice and
 refused the other. On Auto the score chooses, and says which. Another voice over a take records every sung
 part again. Lyrics a person gave are held to (`music_pieces.words`): a score that leaves out, changes, moves or
-adds a line is written again, and never recorded. A line may return, and one in brackets ("[Chorus]")
+adds a line is written again, and never recorded. A line may return, unless the lyrics were just changed by
+hand: those are sung as they now are, whatever else is asked beside them, and the lines taken out are kept
+from Claude and refused if they come back. Only a request about lyrics no one has just changed may alter
+them. A score written, or one put back, brings its own lyrics, so those of an earlier draft are never sung
+again. A line in brackets ("[Chorus]")
 names a part and is not sung. A preset's samples are instrumental, and a track in it is sung wherever it
 has lyrics: the score says what voice belongs to that sound.
 
@@ -385,6 +389,9 @@ site's search dock; the site map, whose Music link it makes live; the sitemaps a
 
 ## Decisions
 
+- 2026-12-22: Lyrics the owner edited came back mixed with the old ones. A note sent beside them lifted the
+  check on what is sung while the old score stood in the request, and lyrics from an earlier draft stayed
+  what the next was held to. Edited lyrics are now the only ones a draft may sing.
 - 2026-12-22: The owner wanted a female voice and got a male one: the score had picked it, and nothing on
   the page asked. Voice is now a choice, and what is typed about the sound reaches the score as it was said.
 - 2026-12-22: The owner found the draft confusing to read, part by part with lyrics and music mixed. It is

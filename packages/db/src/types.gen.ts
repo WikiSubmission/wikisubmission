@@ -2586,6 +2586,9 @@ isOneToOne: false
 "music_score_sung":
 { Args: { "s": Json }; Returns: boolean
                            },
+"music_score_words":
+{ Args: { "s": Json }; Returns: string
+                           },
 "music_studio_state":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },

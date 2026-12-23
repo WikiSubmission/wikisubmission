@@ -6,8 +6,8 @@ import "./day-cover.css";
 
 /**
  * The day's card, led by its cover, as the Daily reading and the Quran front show it: the
- * painting of the sura that stands for the day fills a card at the card radius, darkened toward
- * its foot, and the words and actions stand over that foot in the dark appearance's inks, glass
+ * painting of the sura that stands for the day fills a card at the card radius, its colors held
+ * back and its foot out of focus and darkened, whatever the painting, and the words and actions stand over that foot in the dark appearance's inks, glass
  * over it turning clear (`on-media`). A day without a painting stands on the dark card alone.
  * Music's featured cards stand in the same frame, a track's artwork in the painting's place
  * (`art`); one without artwork of its own stands unshaded (`shade`), a note at its top trailing
@@ -55,7 +55,7 @@ export function DayCover({
       aria-label={label}
     >
       {picture || art ? (
-        <span className="day-cover-picture" aria-hidden>
+        <span className="day-cover-picture" data-painting={picture ? "" : undefined} aria-hidden>
           {picture ? <CoverImage src={picture} sizes={sizes} /> : art}
         </span>
       ) : null}

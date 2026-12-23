@@ -42,6 +42,11 @@
 .day-cover-picture > img {
   object-fit: cover;
 }
+/* A sura's painting is as bright and as busy where the words stand as anywhere, so its colors are
+   held back. */
+.day-cover-picture[data-painting] > img {
+  filter: saturate(0.8);
+}
 /* A card in the front's row is a wide strip across a portrait painting, and the middle of it is
    a chest and a nose: the strip is taken higher, where a painting keeps its subject's head. */
 .day-cover[data-size="fill"] .day-cover-picture > img {
@@ -56,6 +61,26 @@
     transparent 30%,
     color-mix(in srgb, black 35%, transparent) 55%,
     color-mix(in srgb, black 85%, transparent)
+  );
+}
+/* And toward the foot it goes out of focus into the dark, so the words read on any of them. */
+.day-cover-picture[data-painting]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: var(--z-index-raised);
+  backdrop-filter: blur(var(--spacing-md));
+  mask-image: linear-gradient(to bottom, transparent 25%, black 70%);
+}
+.day-cover-picture[data-painting]::after {
+  z-index: var(--z-index-raised);
+  background-image: linear-gradient(
+    to bottom,
+    color-mix(in srgb, black 12%, transparent),
+    color-mix(in srgb, black 18%, transparent) 25%,
+    color-mix(in srgb, black 42%, transparent) 50%,
+    color-mix(in srgb, black 68%, transparent) 75%,
+    color-mix(in srgb, black 82%, transparent)
   );
 }
 /* Over a plain tone, with no picture to darken, the words stand on the tone itself. */

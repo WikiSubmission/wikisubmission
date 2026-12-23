@@ -216,8 +216,9 @@ neither app calls them. Deleted with the account.
   the days already read, which stay; the study's in the Learn sheet, and the deck's in the deck.
   Today is the browser's and moves on just past midnight and whenever the tab is shown again on a
   new day; a reader on today moves with it, one on an earlier day stays there.
-- **The day's card**: the cover, Passage or Topic, the title and the place in the
-  Quran; then Learn (the lead) beside Flashcards where the day has cards, else Learn alone. A day
+- **The day's card**: the cover, its colors held back and its foot out of focus and shaded, so the words read on
+  any painting (`day-cover.css`, `DailyArt` in the apps; Android before 12 has the shade alone); Passage or
+  Topic, the title and the place in the Quran; then Learn (the lead) beside Flashcards where the day has cards, else Learn alone. A day
   to come says when it opens.
 - **Read on** is a `Shelf` of sura `CoverLink`s, read in context: a card raises its sura's sheet
   at the range from the Daily reading, and opens the sura from the Quran front.
@@ -259,6 +260,8 @@ Notifications; the Daily verse on the Quran page.
 
 ## Decisions
 
+- 2026-12-23: At the owner's request, the painting on the day's card is settled under its words, on the site and
+  both apps. A bright or busy one had shown through them, and stood apart from the page.
 - 2026-12-21: At the owner's request, the day's date under the title in both apps is the lede, as every
   page's head sets its line. The iOS app had left it to the navigation bar's subtitle, which the
   system draws small and gray.

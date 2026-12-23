@@ -95,6 +95,7 @@ async function contentOf(spec: CardSpec): Promise<CardContent | null> {
         // The area over the page's name, where the name does not say it already ("The Library").
         ...(page.title.includes(area) ? {} : { kicker: area }),
         title: page.title,
+        ...(page.area === "music" ? { note: true } : {}),
         ...(page.line ? { line: page.line } : {}),
         // The Quran's own card shows the book's first painting, the introduction's.
         ...(spec.p === "quran" ? { picture: await coverPicture("introduction") } : {}),
@@ -187,9 +188,10 @@ async function contentOf(spec: CardSpec): Promise<CardContent | null> {
       const s = await track(spec.slug).catch(() => null);
       if (!s) return null;
       return {
+        note: true,
         kicker: CARD_AREAS.music,
         title: s.title,
-        line: [creditLine(s.artists), s.released?.slice(0, 4), clock(s.duration)]
+        line: [creditLine(s.artists), s.released?.slice(0, 4), s.genre?.name ?? clock(s.duration)]
           .filter(Boolean)
           .join(" · "),
       };
@@ -198,6 +200,7 @@ async function contentOf(spec: CardSpec): Promise<CardContent | null> {
       const a = await artist(spec.slug).catch(() => null);
       if (!a) return null;
       return {
+        note: true,
         kicker: CARD_AREAS.music,
         title: a.name,
         ...(a.bio ? { line: describe(a.bio, 140) } : {}),

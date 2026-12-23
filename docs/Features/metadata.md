@@ -108,7 +108,8 @@ document, track, artist, apps, page, topic, work, community and vicinity.
   above, where the page's name does not already say it.
 - A topic, a Library work, a track and a community have cards of their own: what it is above
   (Theme, Library, Music), the name, then its facts (a topic's passages, statements and works; a
-  work's credit, kind and year; a community's region and country).
+  work's credit, kind and year; a track's artists, year and genre, or its length where it has no
+  genre; a community's region and country). Music's cards carry a note at the top trailing corner.
 - Every card is in color and sets its words large, to read in a feed's small preview: the mark
   with the site's name beside it at the leading top, then at the leading foot a small line naming
   the place, the name semibold and tracked tight, and its line under it in the regular weight. No
@@ -171,6 +172,8 @@ its own, and pages that call `pageMeta` with the new kind.
 
 ## Decisions
 
+- 2026-12-22: As Sarim asked, Music's cards carry a note at the top trailing corner, and a track's
+  card names its genre in place of its length.
 - 2026-12-14: At the owner's request, the cards that were an area's tile (its tone and a large
   line glyph) are plain, on the page's black with the meridians, the words alone. The tiles read
   as off brand; painted and wall versions were drawn and passed over. This takes back the color

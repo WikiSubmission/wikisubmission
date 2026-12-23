@@ -63,6 +63,8 @@ export interface CardContent {
   photo?: Photo | undefined;
   /** What a photographed place is, as a pill above its name: "Community". */
   badge?: string | undefined;
+  /** One of Music's cards: a note at the top trailing corner, across from the mark. */
+  note?: boolean;
 }
 
 /** The subsets the card's languages need (CARD_TRANSLATIONS). */
@@ -436,6 +438,27 @@ function Brand({ mark, ink }: { mark: string; ink: string }) {
   );
 }
 
+/** Music's note, the drawing the site's `MusicGlyph` shows, as tall as the mark. */
+function Note({ ink }: { ink: string }) {
+  return (
+    <svg
+      width={MARK_SIZE.height}
+      height={MARK_SIZE.height}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke={ink}
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      // Level with the mark, at the card's own trailing edge: the words stop short of it.
+      style={{ position: "absolute", top: EDGE, right: EDGE }}
+    >
+      <path d="m9 9 10.5-3m0 6.553v3.75a2.25 2.25 0 0 1-1.632 2.163l-1.32.377a1.803 1.803 0 1 1-.99-3.467l2.31-.66a2.25 2.25 0 0 0 1.632-2.163Zm0 0V2.25L9 5.25v10.303m0 0v3.75a2.25 2.25 0 0 1-1.632 2.163l-1.32.377a1.803 1.803 0 0 1-.99-3.467l2.31-.66A2.25 2.25 0 0 0 9 15.553Z" />
+    </svg>
+  );
+}
+
 const svgUri = (svg: string) => `data:image/svg+xml;base64,${Buffer.from(svg).toString("base64")}`;
 const line = color("veil-line");
 
@@ -734,6 +757,7 @@ function PlainCard({ content, mark }: { content: CardContent; mark: string }) {
     <div style={{ ...frame(color("page")), color: color("ink-1") }}>
       <Backdrop />
       <Column content={content} mark={mark} onColor={false} width={PLAIN_WORDS} />
+      {content.note ? <Note ink={color("ink-1")} /> : null}
     </div>
   );
 }

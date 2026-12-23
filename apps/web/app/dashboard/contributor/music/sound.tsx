@@ -13,7 +13,6 @@ import {
   otherGeometry,
   PlusGlyph,
   RefreshGlyph,
-  ShuffleGlyph,
   TrashGlyph,
   Waveform,
 } from "@ws/ui";
@@ -153,7 +152,6 @@ export function SoundPage({
             <>
               <EditOnly>
                 <ButtonLink href={trackIn(sound.id)} size="large" variant="primary">
-                  <PlusGlyph aria-hidden />
                   Make a track
                 </ButtonLink>
                 <Shuffle sound={sound} />
@@ -226,7 +224,6 @@ function Shuffle({ sound }: { sound: SoundRecord }) {
         )
       }
     >
-      <ShuffleGlyph aria-hidden />
       Shuffle cover
     </Button>
   );

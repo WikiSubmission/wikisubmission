@@ -353,8 +353,8 @@ Each of these was corrected more than once; check a screen against them before i
   page keeps one card that opens it.
 - Be generous with line limits: a title, an author or a description cut short is a defect.
 - A check says a thing is selected. It is never the glyph of an act that would select it.
-- An action's button on the dashboard has a glyph before its words, one leaving for the site included. Cancel
-  has none. What takes something away is `destructive`, even where Undo brings it back.
+- The large buttons under a record's title are words alone, but for the way to its public page, which keeps
+  its arrow. An act within the page has a glyph before its words; Cancel has none. What takes something away is `destructive`, even where Undo brings it back.
 - An icon leads its label, keeps a fixed width, and aligns with the first line of text that
   wraps. An icon that acts is a real button. Chevrons, icons and checkmarks sit centered on
   their text; check this before handing a screen over.

@@ -1,6 +1,6 @@
 "use client";
 
-import { Button, type ButtonStyle, FieldDialog, TrashGlyph } from "@ws/ui";
+import { Button, type ButtonStyle, FieldDialog } from "@ws/ui";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { Brief } from "./brief";
@@ -85,7 +85,6 @@ function RemoveRecordControl({
     <>
       {/* Its own width in a column too, where a button would otherwise stretch across the page. */}
       <Button destructive size={size} className="w-fit" onClick={() => setOpen(true)}>
-        <TrashGlyph aria-hidden />
         <Brief label={label} brief={brief} />
       </Button>
       <RemoveDialog

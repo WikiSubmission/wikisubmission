@@ -22,7 +22,6 @@ import {
   InPlaceText,
   Line,
   MusicGlyph,
-  MuteGlyph,
   PhotoGlyph,
   PickAdd,
   PickTile,
@@ -36,7 +35,6 @@ import {
   TrashGlyph,
   Unfold,
   useToast,
-  VolumeGlyph,
   VStack,
   Waveform,
 } from "@ws/ui";
@@ -489,7 +487,6 @@ function Head({
                       )
                     }
                   >
-                    <MuteGlyph aria-hidden />
                     Take down
                   </Button>
                   {remove}
@@ -532,7 +529,6 @@ function Head({
                   );
                 }}
               >
-                <VolumeGlyph aria-hidden />
                 Make live
               </Button>
               {remove}
@@ -747,7 +743,7 @@ function Takes({
                     )
                   }
                 >
-                  <VolumeGlyph aria-hidden />
+                  <ArrowGlyph aria-hidden className="-rotate-90" />
                   Use this take
                 </Button>
               ) : null}

@@ -378,7 +378,8 @@ site's search dock; the site map, whose Music link it makes live; the sitemaps a
 ## Decisions
 
 - 2026-12-22: At the owner's request a take can be downloaded, letting one go is in the danger ink, and
-  every act has its glyph before its words.
+  the acts on a take have a glyph before their words. Those under the title are words alone, but for Open
+  in music.
 - 2026-12-22: The draft moved from the track's page to a sheet, at the owner's request: nine parts of
   lyrics over the takes were too much to read past. What the studio could not make is said in a toast.
 - 2026-12-22: Six empty genres from an earlier plan of this section were removed, at the owner's request.

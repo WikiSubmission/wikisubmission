@@ -68,6 +68,7 @@ if (has("NEXT_PUBLIC_SUPABASE_URL") && has("NEXT_PUBLIC_SUPABASE_ANON_KEY"))
     apiOk(env.NEXT_PUBLIC_SUPABASE_URL, env.NEXT_PUBLIC_SUPABASE_ANON_KEY),
   );
 rows.push([has("OPENAI_API_KEY"), "OPENAI_API_KEY set (suggestions, library embeddings)"]);
+rows.push([has("ELEVENLABS_API_KEY"), "ELEVENLABS_API_KEY set (the music studio)"]);
 rows.push([has("ANTHROPIC_API_KEY"), "ANTHROPIC_API_KEY set (AI answers)"]);
 rows.push([
   has("ANTHROPIC_ADMIN_KEY"),

@@ -1,22 +1,20 @@
-import StudyContent
-import StudyLegacy
 import SwiftUI
+import WSTokens
 
-/// The app's entry. It has no screens yet: each launch, off the main thread, reads what the old
-/// app left where that is still to do, then checks that the phone's copy of the Quran's words is
-/// the site's current one. The window holds the app's name until the screens are built.
+/// Quran Study, the word by word study app (`docs/Features/quran-study.md`).
 @main
 struct QuranStudyApp: App {
-  init() {
-    Task.detached(priority: .utility) {
-      EarlierStudy.adoptOnce()
-      _ = try? await QuranStore(site: AppConfig.siteURL).sync()
-    }
-  }
+  @State private var study = Study(site: AppConfig.siteURL)
 
   var body: some Scene {
     WindowGroup {
-      Text("Quran Study")
+      RootView()
+        .environment(study)
+        // The accent as the app's tint and the window's, and every switch on in it, as the
+        // WikiSubmission app sets its own root (`docs/Rules/ios.md`).
+        .tint(WSTokens.Color.accent)
+        .windowTint(WSTokens.Color.accent)
+        .toggleStyle(AccentToggleStyle())
     }
   }
 }

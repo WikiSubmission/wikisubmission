@@ -331,3 +331,37 @@ struct SupporterTests {
     #expect(Set(Supporter.order) == Supporter.products)
   }
 }
+
+@Suite struct RunTests {
+  private func word(_ index: Int) -> StudyWord {
+    StudyWord(key: WordKey(chapter: 1, verse: 1, index: index), arabic: "ك", gloss: "word \(index)")
+  }
+
+  @Test func aRunGoesCardByCardAndCountsItsAnswers() {
+    var run = Run([word(1), word(2), word(3)])
+    #expect(run.current == word(1))
+    #expect(run.answer(.known) == word(1).key)
+    #expect(run.answer(.missed) == word(2).key)
+    #expect(run.place == 2)
+    #expect(!run.isDone)
+    #expect(run.answer(.known) == word(3).key)
+    #expect(run.isDone)
+    #expect(run.current == nil)
+    #expect(run.score == Score(known: 2, missed: 1, total: 3))
+  }
+
+  @Test func aFinishedRunTakesNoMoreAnswers() {
+    var run = Run([word(1)])
+    run.answer(.known)
+    #expect(run.answer(.missed) == nil)
+    #expect(run.score == Score(known: 1, missed: 0, total: 1))
+  }
+
+  @Test func anEmptyRunIsDoneFromTheStart() {
+    let run = Run([])
+    #expect(run.isEmpty)
+    #expect(run.isDone)
+    #expect(run.current == nil)
+  }
+}
+

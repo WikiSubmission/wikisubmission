@@ -101,8 +101,10 @@ One `.env` at the repository root feeds every tool; `.env.example` holds the loc
   under the old app's bundle id, drawn from the same tokens and rules as the iOS app. Its logic is
   the Swift package `apps/study/StudyKit`; `apps/study/StudyContent` keeps the `quran` pack with
   the iOS app's own importer, linked in, so a change to `PackImport.swift` or
-  `ContentDatabase.swift` is a change to both apps; Realm is linked only in
-  `apps/study/StudyLegacy`, to read the old app's file once. See `docs/Features/quran-study.md`.
+  `ContentDatabase.swift` is a change to both apps, as is a change to a file of
+  `apps/ios/WikiSubmission/Design` that `apps/study/project.yml` lists, which its screens
+  compile as they are; Realm is linked only in `apps/study/StudyLegacy`, to read the old app's
+  file once. See `docs/Features/quran-study.md`.
 - Docs: `docs/README.md` says where a document belongs. One document per feature in
   `docs/Features`, from `TEMPLATE.md`, updated in the same change. A feature document's Decisions
   keep 14 days; an older entry is removed once the sections above say what it decided.

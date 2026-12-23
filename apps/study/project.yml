@@ -45,6 +45,31 @@ targets:
     platform: iOS
     sources:
       - QuranStudy
+      # The WikiSubmission app's own primitives, compiled here as they are, so both apps draw one
+      # glass, one empty state and one wait. A change to one of these files is a change to both apps.
+      - path: ../ios/WikiSubmission/Design/Glass.swift
+        group: Shared
+      - path: ../ios/WikiSubmission/Design/Haptics.swift
+        group: Shared
+      - path: ../ios/WikiSubmission/Design/ThinkingStar.swift
+        group: Shared
+      - path: ../ios/WikiSubmission/Design/DecorativeMotion.swift
+        group: Shared
+      - path: ../ios/WikiSubmission/Design/Entering.swift
+        group: Shared
+      - path: ../ios/WikiSubmission/Design/WindowTint.swift
+        group: Shared
+      - path: ../ios/WikiSubmission/Design/Grounds.swift
+        group: Shared
+      - path: ../ios/WikiSubmission/Design/EmptyState.swift
+        group: Shared
+      - path: ../ios/WikiSubmission/Design/AccentToggle.swift
+        group: Shared
+      # The Arabic scripture face, the site's own file.
+      - path: ../web/app/fonts/AmiriQuran-Regular.ttf
+        buildPhase: resources
+      - path: ../web/app/fonts/Amiri-OFL.txt
+        buildPhase: resources
     dependencies:
       - package: WSTokens
       - package: StudyKit
@@ -70,9 +95,8 @@ targets:
     settings:
       base:
         # The bundle id of the app this replaces, so it arrives as an update and finds what that
-        # app left: its file of progress and its purchases. The id belongs to the old app's
-        # developer account until the listing is transferred, so until then this signs for a
-        # simulator only.
+        # app left: its file of progress and its purchases. The listing is still in its first
+        # owner's developer account.
         PRODUCT_BUNDLE_IDENTIFIER: com.motoread.Quran
         TARGETED_DEVICE_FAMILY: "1,2"
         ENABLE_PREVIEWS: YES
@@ -83,6 +107,7 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         ITSAppUsesNonExemptEncryption: false
+        UIAppFonts: [AmiriQuran-Regular.ttf]
         UILaunchScreen:
           UIColorName: ""
         # As the old app stood: upright on a phone, any way round on an iPad.

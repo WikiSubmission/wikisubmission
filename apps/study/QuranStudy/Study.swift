@@ -1,0 +1,243 @@
+import Foundation
+import Observation
+import StudyContent
+import StudyKit
+import StudyLegacy
+
+/// What every screen shares: the phone's copy of the Quran, the passage being studied and its
+/// words, what the person has marked, and what they hold of the app's products.
+@MainActor @Observable
+final class Study {
+  enum Stage {
+    /// No copy of the Quran is held yet and one is being fetched.
+    case waiting
+    /// None is held and none could be fetched.
+    case failed
+    case ready
+  }
+
+  private(set) var stage: Stage = .waiting
+  private(set) var chapters: [StudyChapter] = []
+  private(set) var passage: Passage
+  /// The passage's words, in the Quran's order.
+  private(set) var words: [StudyWord] = []
+  /// Counts each change of `words`, so a drill under way knows to deal again.
+  private(set) var reading = 0
+  private(set) var progress = StudyProgress()
+  private(set) var support: Support = .none
+  /// Whether the old app's file is on this phone, so the person came here by an update.
+  private(set) var cameFromEarlier = false
+  /// Whether the welcome has been seen through.
+  private(set) var welcomed: Bool
+  /// How a deck is dealt, for both drills.
+  var deck: Deck.Options {
+    didSet { keep(deck, as: Self.deckKey) }
+  }
+
+  @ObservationIgnored private let store: QuranStore
+  @ObservationIgnored private let defaults: UserDefaults
+  @ObservationIgnored private let file = ProgressFile(StudyProgress.fileURL)
+  @ObservationIgnored private var started = false
+  @ObservationIgnored private var saving: Task<Void, Never>?
+  /// Counts each change of `progress`, so an older copy is never written over a newer one.
+  @ObservationIgnored private var edits = 0
+  /// Counts each passage asked for, so the last one asked for is the one that stands.
+  @ObservationIgnored private var asked = 0
+
+  private static let passageKey = "study.passage"
+  private static let deckKey = "study.deck"
+  private static let welcomedKey = "study.welcomed"
+
+  init(site: URL, defaults: UserDefaults = .standard) {
+    store = QuranStore(site: site)
+    self.defaults = defaults
+    passage = Self.kept(Passage.self, from: defaults, as: Self.passageKey) ?? Passage(chapter: 1, verses: 1...7)
+    deck = Self.kept(Deck.Options.self, from: defaults, as: Self.deckKey) ?? Deck.Options()
+    welcomed = defaults.bool(forKey: Self.welcomedKey)
+  }
+
+  /// The sura the passage is in.
+  var chapter: StudyChapter? { chapters.first { $0.number == passage.chapter } }
+
+  /// Whether the passage is its whole sura.
+  var isWholeSura: Bool {
+    passage.verses.lowerBound == 1 && passage.verses.upperBound == (chapter?.verses ?? passage.verses.upperBound)
+  }
+
+  // MARK: Launch
+
+  /// Reads what the old app left, once, then what the person has marked, then opens the Quran.
+  /// Runs once however often the root comes into view.
+  func start() async {
+    guard !started else { return }
+    started = true
+    watchSupport()
+    let file = file
+    // The old app's file is large and Realm reads it whole, so it is read off the main thread.
+    let found = await Task.detached(priority: .userInitiated) {
+      EarlierStudy.adoptOnce()
+      let earlier = FileManager.default.fileExists(atPath: EarlierStudy.oldFile.path)
+      return (earlier, file.load())
+    }.value
+    cameFromEarlier = found.0
+    progress = found.1
+    await open()
+  }
+
+  /// Tries again after a first fetch that failed.
+  func retry() async {
+    guard stage == .failed else { return }
+    stage = .waiting
+    await open()
+  }
+
+  /// A copy already held is read at once and checked against the site behind the screens; with
+  /// none held the screens wait for the first one.
+  private func open() async {
+    if await store.version() != nil, await read() {
+      stage = .ready
+      if case .taken? = try? await store.sync() { _ = await read() }
+    } else {
+      do {
+        _ = try await store.sync()
+        stage = await read() ? .ready : .failed
+      } catch {
+        stage = .failed
+      }
+    }
+  }
+
+  private func read() async -> Bool {
+    do {
+      let chapters = try await store.chapters()
+      guard let first = chapters.first?.passage else { return false }
+      self.chapters = chapters
+      // A passage kept from an earlier launch is held to its sura as it now stands.
+      let kept = chapters.first { $0.number == passage.chapter }?
+        .passage(from: passage.verses.lowerBound, to: passage.verses.upperBound)
+      let passage = kept ?? first
+      let fresh = try await store.words(in: passage)
+      self.passage = passage
+      // Words that came back the same leave a drill under way as it is.
+      if fresh != words || reading == 0 {
+        words = fresh
+        reading += 1
+      }
+      return true
+    } catch {
+      return false
+    }
+  }
+
+  // MARK: The passage
+
+  func choose(_ passage: Passage) async {
+    guard passage != self.passage else { return }
+    asked += 1
+    let mine = asked
+    guard let fresh = try? await store.words(in: passage), mine == asked else { return }
+    self.passage = passage
+    words = fresh
+    reading += 1
+    keep(passage, as: Self.passageKey)
+  }
+
+  // MARK: Marks
+
+  func mark(_ word: WordKey, _ mark: Mark, in drill: Drill) {
+    progress[drill][word] = mark
+    changed()
+  }
+
+  func isStarred(_ word: WordKey) -> Bool { progress.starred.contains(word) }
+
+  func toggleStar(_ word: WordKey) {
+    if progress.starred.contains(word) {
+      progress.starred.remove(word)
+    } else {
+      progress.starred.insert(word)
+    }
+    changed()
+  }
+
+  /// Writes the marks a moment after the last change, so a run of answers is one write.
+  private func changed() {
+    edits += 1
+    saving?.cancel()
+    saving = Task {
+      try? await Task.sleep(for: .milliseconds(400))
+      guard !Task.isCancelled else { return }
+      let (file, progress, edit) = (file, progress, edits)
+      Task.detached(priority: .utility) { file.save(progress, edit: edit) }
+    }
+  }
+
+  /// Writes the marks now, as the app leaves the screen, where a write a moment later may never
+  /// run.
+  func flush() {
+    saving?.cancel()
+    saving = nil
+    file.save(progress, edit: edits)
+  }
+
+  // MARK: The welcome
+
+  func finishWelcome() {
+    welcomed = true
+    defaults.set(true, forKey: Self.welcomedKey)
+  }
+
+  // MARK: Support
+
+  /// What the person holds now, and each change to it while the app runs, which also marks a
+  /// purchase made outside the app as received.
+  private func watchSupport() {
+    Task {
+      support = await Supporter.current()
+      for await now in Supporter.changes() { support = now }
+    }
+  }
+
+  // MARK: Kept choices
+
+  private func keep<Value: Encodable>(_ value: Value, as key: String) {
+    guard let data = try? JSONEncoder().encode(value) else { return }
+    defaults.set(data, forKey: key)
+  }
+
+  private static func kept<Value: Decodable>(_ type: Value.Type, from defaults: UserDefaults, as key: String) -> Value? {
+    defaults.data(forKey: key).flatMap { try? JSONDecoder().decode(type, from: $0) }
+  }
+}
+
+/// The file of what a person has marked, written from any thread, one write at a time and never
+/// an older copy over a newer one.
+final class ProgressFile: @unchecked Sendable {
+  private let url: URL
+  private let lock = NSLock()
+  private var written = 0
+
+  init(_ url: URL) { self.url = url }
+
+  /// What the file holds. One that cannot be read is set aside under another name rather than
+  /// written over, and the person starts from nothing.
+  func load() -> StudyProgress {
+    lock.withLock {
+      do {
+        return try StudyProgress.load(from: url)
+      } catch {
+        let aside = url.deletingPathExtension().appendingPathExtension("unread.json")
+        try? FileManager.default.removeItem(at: aside)
+        try? FileManager.default.moveItem(at: url, to: aside)
+        return StudyProgress()
+      }
+    }
+  }
+
+  func save(_ progress: StudyProgress, edit: Int) {
+    lock.withLock {
+      guard edit > written else { return }
+      if (try? progress.save(to: url)) != nil { written = edit }
+    }
+  }
+}

@@ -1,5 +1,6 @@
 "use client";
 
+import { isResung } from "@ws/db/contract";
 import {
   Button,
   Card,
@@ -18,14 +19,17 @@ import {
 import { useRef, useState } from "react";
 import { tried } from "../../../../lib/dashboard/refusals";
 import { useFlow } from "../../_frame/flow";
-import { setTakePart } from "./actions";
+import { keepRecorded, recordAgain, setTakePart } from "./actions";
 import { directionOf, type Score, scoreFacts, scoreText, stretchOf } from "./music";
+import { PlayPart } from "./part";
 import type { Piece, Take } from "./reads";
+import { TakeWave } from "./wave";
 
 /**
- * A take read whole, every part's lyrics and music in order, and copied as one text, to be worked on
- * elsewhere. A draft of the take is what is read, as it is where a part is pointed at. Each is changed
- * where it stands, as many as are wanted, and the draft they make opens once this is closed.
+ * A take read whole, every part's lyrics and music in order, heard from here, and copied as one text to
+ * be worked on elsewhere. A draft of the take is what is read, as it is where a part is pointed at. Each
+ * is changed where it stands or asked for again as it is, as many as are wanted, and the draft they make
+ * opens once this is closed.
  */
 export function AllParts({
   track,
@@ -80,6 +84,18 @@ export function AllParts({
           return refused;
         }
       : undefined;
+  // Nothing is recorded from here: the part waits in the draft, where what it costs is agreed to.
+  const again = async (at: number, waits: boolean) => {
+    setBusy(true);
+    const refused = await tried(
+      waits ? keepRecorded(track, take.id, "both", at) : recordAgain(track, take.id, at),
+    );
+    setBusy(false);
+    if (refused) show(refused, "danger");
+    else changed.current = true;
+  };
+  // In another voice every sung part is recorded again, and none can be kept back.
+  const resung = drafted !== null && isResung(take, drafted);
   const close = () => {
     onOpen(false);
     if (changed.current && drafted) onRead();
@@ -99,6 +115,9 @@ export function AllParts({
         footer={
           // Pressed from a field, either would go by the words before it was saved.
           <>
+            <div className="w-full">
+              <TakeWave take={take} title={title} flush />
+            </div>
             <Button variant={drafted ? "bordered" : "primary"} disabled={busy} onClick={copy}>
               {copied ? <CheckGlyph aria-hidden /> : <CopyGlyph aria-hidden />}
               {copied ? "Copied" : "Copy all"}
@@ -123,16 +142,33 @@ export function AllParts({
         <VStack spacing="sm">
           {score.sections.map((part, i) => {
             const sings = part.words.length > 0 || !!take.parts[i]?.words.length;
-            const { from, to } = stretchOf(score.sections, i, take.seconds);
+            // Where it is heard in the recording, whatever length a draft would give it.
+            const { from, to } = stretchOf(take.parts, i, take.seconds);
+            const waits = drafted !== null && !!take.changes?.includes(i);
             return (
               <Card key={from} role="group" aria-label={part.name}>
                 <HStack spacing="sm" className="pb-md">
-                  <Text as="h3" font="heading" className="min-w-0 flex-1">
-                    {part.name}
-                  </Text>
-                  <Text as="span" font="subhead" color="tertiary" className="tabular-nums">
-                    {clock(from)} to {clock(to)}
-                  </Text>
+                  <PlayPart take={take} at={i} />
+                  <div className="min-w-0 flex-1">
+                    <Text as="h3" font="heading">
+                      {part.name}
+                    </Text>
+                    <Text font="subhead" color="tertiary" className="tabular-nums">
+                      {clock(from)} to {clock(to)}
+                    </Text>
+                  </div>
+                  {changeable && take.keeps && !(waits && resung) ? (
+                    <Button
+                      size="small"
+                      disabled={busy}
+                      aria-label={
+                        waits ? `Keep ${part.name} as recorded` : `Re-record ${part.name}`
+                      }
+                      onClick={() => void again(i, waits)}
+                    >
+                      {waits ? "Keep original" : "Re-record"}
+                    </Button>
+                  ) : null}
                 </HStack>
                 {/* Far enough apart that the wash of one never meets the other's. */}
                 <VStack spacing="md">

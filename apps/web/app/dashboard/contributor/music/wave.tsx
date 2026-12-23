@@ -11,6 +11,7 @@ export function TakeWave({
   take,
   title,
   large = false,
+  flush = false,
   part = null,
   onPart,
   standing,
@@ -23,6 +24,8 @@ export function TakeWave({
   };
   title: string;
   large?: boolean;
+  /** Small, and alone where the room has its own margins: no inset, and no acts after it. */
+  flush?: boolean;
   part?: number | null;
   onPart?: ((part: number | null) => void) | undefined;
   /** What it is among the others, where no note of its own says how it came to be. */
@@ -35,7 +38,7 @@ export function TakeWave({
     take.src ? { id: take.id, src: take.src } : null,
   );
   return (
-    <VStack spacing="xs" className={cn(!large && "px-md")}>
+    <VStack spacing="xs" className={cn(!large && !flush && "px-md")}>
       <div className="flex min-w-0 items-start gap-md">
         <PlayButton
           playing={on}
@@ -75,7 +78,7 @@ export function TakeWave({
         >
           {clock(at || take.seconds)}
         </Text>
-        {large ? null : <div className="self-center">{children}</div>}
+        {large || flush ? null : <div className="self-center">{children}</div>}
       </div>
       {large && (take.note || standing || mark || Children.toArray(children).length) ? (
         <HStack spacing="sm" wrap className="min-h-hit-sm">

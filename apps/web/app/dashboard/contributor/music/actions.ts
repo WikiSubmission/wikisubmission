@@ -625,26 +625,26 @@ async function changeTake(
 }
 
 /**
- * The lyrics or the music of one part of a draft, or of every part, put back as the take has them, so
- * that they are not recorded again.
+ * The lyrics or the music of one part of a draft, or of every part, or both at once, put back as the
+ * take has them, so that they are not recorded again.
  */
 export async function keepRecorded(
   track: string,
   take: string,
-  field: "words" | "sound",
+  field: "words" | "sound" | "both",
   at: number | null,
 ): Promise<Why> {
   await gate();
-  if (!isUuid(track) || !isUuid(take) || (field !== "words" && field !== "sound"))
+  if (!isUuid(track) || !isUuid(take) || !["words", "sound", "both"].includes(field))
     return NOT_SAVED_SHORT;
   const draft = await draftOf(track);
   const from = draft?.piece.takes.find((t) => t.id === take);
   if (!draft?.piece.score || !from) return "Gone since the page was drawn.";
-  const score = putBack(
+  const was = from.score as unknown as Score;
+  const fields: Array<"words" | "sound"> = field === "both" ? ["sound", "words"] : [field];
+  const score = fields.reduce<Score | null>(
+    (now, one) => now && putBack(now, was, one, at),
     draft.piece.score as unknown as Score,
-    from.score as unknown as Score,
-    field,
-    at,
   );
   return score ? putScore(track, score, draft) : "Gone since the page was drawn.";
 }

@@ -247,7 +247,9 @@ The pages are One flow's (`docs/Features/dashboard.md`), for contributors with t
   pointed at, or whose lyrics were quoted, is put in the draft to be recorded again; with no part to tell, the page
   says that nothing changed. Nothing typed makes another take of the same score. All parts reads the chosen take whole, or its draft, each part's lyrics and music in order, and Copy all
   takes it as one text to work on elsewhere, with the limits a part has. Any of them is changed there, one after another, and the draft
-  they make opens as it is closed. Download saves the chosen take's recording under the track's name. Edit, or the
+  they make opens as it is closed. Each part plays alone from its card, and the take's own player stays at the
+  sheet's foot. Re-record on a card puts that part in the draft as it is written, and Keep original in its
+  place takes the part out again, whatever was changed in it; nothing is recorded until the draft is. Download saves the chosen take's recording under the track's name. Edit, or the
   preset, the verses or the voice in the sentence, opens the settings the take was made with and a
   line for anything else to change; what comes of it is a draft, and the take stays. Where only the lyrics changed, line
   for line, the draft is the same score with them and nothing is written again. While something is

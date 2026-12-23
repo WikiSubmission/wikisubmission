@@ -191,6 +191,7 @@ export function MakeSettings({
   value,
   onChange,
   from,
+  writes = false,
   children,
 }: {
   /** The sound it is played in; none is Freestyle. */
@@ -202,9 +203,11 @@ export function MakeSettings({
   onChange: (change: Partial<Settings>) => void;
   /**
    * What a new track starts from, which is what names it. Lyrics given are always sung, and a prompt
-   * leaves them to be written. None is another take, whose title stands and whose lyrics show here.
+   * leaves them to be written. None is another take, whose title stands.
    */
   from?: "prompt" | "lyrics";
+  /** Whether another take is given its lyrics here, where there are no parts yet to change them in. */
+  writes?: boolean;
   /** Rows of its own, before the rest. */
   children?: ReactNode;
 }) {
@@ -258,7 +261,7 @@ export function MakeSettings({
           }
         />
       </Unfold>
-      <Unfold open={!from && value.sung}>
+      <Unfold open={writes && value.sung}>
         <SetupText
           label="Lyrics"
           lines
@@ -354,6 +357,8 @@ export function EditTake({
             onSound={setSound}
             value={settings}
             onChange={(change) => setSettings((s) => ({ ...s, ...change }))}
+            // Sung already, its lyrics are changed in its parts, where the rest stays as recorded.
+            writes={!take?.words}
           >
             <SetupText
               label="Notes"

@@ -12,7 +12,6 @@ import {
   ComposeGlyph,
   clock,
   DownloadGlyph,
-  EditGlyph,
   EyeGlyph,
   GlyphButton,
   HStack,
@@ -163,7 +162,7 @@ export function TrackPage(props: TrackProps) {
   // A draft opens to be read as it is written. One put back as it was, after a recording that failed,
   // waits to be opened, and so does one there when the page is.
   const [reading, setReading] = useState(false);
-  // Parts changed one after another in All parts are read together, once it is closed.
+  // Parts changed one after another in the parts sheet are read together, once it is closed.
   const [whole, setWhole] = useState(false);
   const gathering = useRef(whole);
   gathering.current = whole;
@@ -793,12 +792,6 @@ function Takes({
                   Use this take
                 </Button>
               ) : null}
-              {editable && !making && !editing ? (
-                <Button onClick={() => onEdit(true)}>
-                  <EditGlyph aria-hidden />
-                  Edit
-                </Button>
-              ) : null}
               <AllParts
                 track={track.id}
                 title={track.title}
@@ -809,6 +802,12 @@ function Takes({
                 onOpen={onWhole}
                 onRead={onRead}
               />
+              {editable && !making && !editing ? (
+                <Button onClick={() => onEdit(true)}>
+                  <ComposeGlyph aria-hidden />
+                  New take
+                </Button>
+              ) : null}
               <SaveRecording src={t.src} title={track.title} />
               {editable && piece.takes.length > 1 && !heard ? (
                 <Button

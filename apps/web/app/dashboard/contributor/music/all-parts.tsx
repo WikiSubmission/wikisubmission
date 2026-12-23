@@ -6,6 +6,7 @@ import {
   Card,
   clock,
   cn,
+  EditGlyph,
   GrowingText,
   HStack,
   InPlaceText,
@@ -165,6 +166,7 @@ export function AllParts({
   };
   // In another voice every sung part is recorded again, and none can be kept back.
   const resung = drafted !== null && isResung(take, drafted);
+  const name = changeable ? "Edit parts" : "All parts";
   const close = () => {
     onOpen(false);
     if (changed.current && drafted) onRead();
@@ -173,13 +175,13 @@ export function AllParts({
   return (
     <>
       <Button onClick={() => onOpen(true)}>
-        <ListGlyph aria-hidden />
-        All parts
+        {changeable ? <EditGlyph aria-hidden /> : <ListGlyph aria-hidden />}
+        {name}
       </Button>
       <Sheet
         open={open}
         onClose={close}
-        title="All parts"
+        title={name}
         note={`${scoreFacts(score, seconds).join(", ")}${drafted ? ". With the draft\u2019s changes." : ""}`}
         footer={
           // Pressed from a field, either would go by the words before it was saved.
@@ -210,7 +212,7 @@ export function AllParts({
           </>
         }
       >
-        <Segmented aria-label="All parts" className="mb-md">
+        <Segmented aria-label="View" className="mb-md">
           {VIEWS.map((v) => (
             <SegmentedItem
               key={v.value}

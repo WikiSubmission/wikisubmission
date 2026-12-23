@@ -248,7 +248,7 @@ The pages are One flow's (`docs/Features/dashboard.md`), for contributors with t
   different, and Re-record does so with the part as it is written, for one sung or played wrong. Each change saves as its field is left, or on Command Enter, and opens the draft, one already there included. A part
   in the draft has Review draft in place of Re-record, and Keep original over what was changed. What is said in the Line is about that part too, and leaves every other as it was. Where the score already says what was asked, the part
   pointed at, or whose lyrics were quoted, is put in the draft to be recorded again; with no part to tell, the page
-  says that nothing changed. Nothing typed makes another take of the same score. All parts reads the chosen take whole, or its draft, each part's lyrics and music in order, and a card's
+  says that nothing changed. Nothing typed makes another take of the same score. Edit parts, which is All parts where nothing can be changed, reads the chosen take whole, or its draft, each part's lyrics and music in order, and a card's
   Copy takes that part as text. Text, beside Parts at the sheet's head, is all of it as one text, with the
   limits a part has, to be typed in, taken elsewhere and pasted back, whole or only the parts rewritten:
   each goes to the part its name in brackets says, its length too. It is saved to the draft by the button
@@ -261,9 +261,10 @@ The pages are One flow's (`docs/Features/dashboard.md`), for contributors with t
   sheet's foot. Re-record on a card puts that part in the draft as it is written, and Keep original in its
   place takes the part out again, whatever was changed in it; nothing is recorded until the draft is. At
   the foot, Re-record from the place being heard keeps what comes before it in that part, and Line before and Line after say
-  which line it is sung from. Download saves the chosen take's recording under the track's name. Edit, or the
+  which line it is sung from. Download saves the chosen take's recording under the track's name. New take, or the
   preset, the verses or the voice in the sentence, opens the settings the take was made with and a
-  line for anything else to change; what comes of it is a draft, and the take stays. Where only the lyrics changed, line
+  line for anything else to change; what comes of it is a draft, and the take stays. It is for another version
+  of the whole track: lyrics already sung are changed in the parts, and are asked for here only where there are none. Where only the lyrics changed, line
   for line, the draft is the same score with them and nothing is written again. While something is
   made the page says which step it is at, for how long, and with what. The cover opens the covers drawn, a plain one, Add
   picture and, in the Line, another. Lyrics follow, to be read against

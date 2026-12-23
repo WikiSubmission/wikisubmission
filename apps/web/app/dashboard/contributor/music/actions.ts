@@ -16,6 +16,7 @@ import {
   amountIn,
   dayIn,
   type Follows,
+  partAgain,
   partSet,
   passageIn,
   putBack,
@@ -585,6 +586,24 @@ export async function setTakePart(
   if (!isUuid(track) || !isUuid(take) || (field !== "words" && field !== "sound"))
     return NOT_SAVED_SHORT;
   if (typeof text !== "string") return text.error;
+  return changeTake(track, take, (base, from) =>
+    field === "sound" && !text ? putBack(base, from, field, at) : partSet(base, at, field, text),
+  );
+}
+
+/** One part of a take to be recorded again as it is written; it waits in the draft as a change does. */
+export async function recordAgain(track: string, take: string, at: number): Promise<Why> {
+  await gate();
+  if (!isUuid(track) || !isUuid(take) || !Number.isInteger(at)) return NOT_SAVED_SHORT;
+  return changeTake(track, take, (base) => partAgain(base, at, Date.now()));
+}
+
+/** A take changed into a draft, or the draft there is of it changed further. */
+async function changeTake(
+  track: string,
+  take: string,
+  change: (base: Score, from: Score) => Score | { error: string } | null,
+): Promise<Why> {
   const draft = await draftOf(track);
   const from = draft?.piece.takes.find((t) => t.id === take)?.score as unknown as Score | undefined;
   if (!draft || !from) return "Gone since the page was drawn.";
@@ -594,9 +613,7 @@ export async function setTakePart(
   if (drafted && !changedParts(from, stands)) return "Change it in the draft, or let the draft go.";
   if (!drafted && !draft.published && draft.lyrics && !sungAlike(draft.lyrics, wordsOf(from)))
     return "The lyrics were changed. Draft a new take with them first.";
-  const base = drafted ? stands : from;
-  const score =
-    field === "sound" && !text ? putBack(base, from, field, at) : partSet(base, at, field, text);
+  const score = change(drafted ? stands : from, from);
   if (!score) return "Gone since the page was drawn.";
   return "error" in score ? score.error : putScore(track, score, draft);
 }

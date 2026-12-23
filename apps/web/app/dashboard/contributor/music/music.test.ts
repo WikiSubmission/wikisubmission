@@ -8,6 +8,7 @@ import {
   followsIn,
   gapOf,
   heardAs,
+  isAsWritten,
   isStalled,
   type Job,
   lengthsWith,
@@ -16,6 +17,7 @@ import {
   makingOf,
   namedSamples,
   newsOf,
+  partAgain,
   partSet,
   passageIn,
   putBack,
@@ -32,6 +34,7 @@ import {
   sungAlike,
   sungBy,
   tempoIn,
+  unchangedOf,
   variantName,
   voiceIn,
   wordsOf,
@@ -207,6 +210,13 @@ test("a failure stands until something is asked again", () => {
     told(`The score did not hold: ${"too long ".repeat(40)}`, 1),
     "The score did not hold.",
   );
+});
+
+test("a writing that changed nothing is told of until something is asked again", () => {
+  const same = { ...job("score", "done", "1"), detail: "Nothing changed." };
+  assert.equal(unchangedOf([same]), same);
+  assert.equal(unchangedOf([job("score", "done", "1")]), null);
+  assert.equal(unchangedOf([same, job("take", "queued", "2")]), null);
 });
 
 test("a track says the first thing it still needs", () => {
@@ -407,6 +417,14 @@ test("a part of a draft goes back to how it was recorded, and what else changed 
   assert.deepEqual(putBack(draft, take, "words", 2)?.sections[2], take.sections[2]);
   assert.ok(all && sameMusic(take, putBack(all, take, "words", null) as Score));
   assert.equal(putBack(draft, take, "sound", 3), null);
+  // One asked for again as it is written is a change of its own, and either way back takes it off.
+  const again = partAgain(take, 1, 7) as Score;
+  assert.ok(!sameMusic(take, again));
+  const [was, is] = [take.sections[1], again.sections[1]];
+  assert.ok(was && is && isAsWritten(was, is));
+  for (const field of ["words", "sound"] as const)
+    assert.deepEqual(putBack(again, take, field, 1), take);
+  assert.equal(partAgain(take, 3, 7), null);
   // In another key it is another piece, with no part to go back to.
   assert.equal(putBack({ ...draft, key: "E minor" }, take, "sound", 0), null);
 });

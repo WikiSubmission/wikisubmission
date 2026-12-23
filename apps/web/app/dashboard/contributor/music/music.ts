@@ -1,7 +1,7 @@
 // What Music's pages share with the browser and its tests: what a typed line plainly says, where a
 // track stands in a word, its words among its score's parts, and the values said in the Line.
 
-import { changedParts, playedAlike, type Voice } from "@ws/db/contract";
+import { changedParts, isAgain, playedAlike, singsAlike, type Voice } from "@ws/db/contract";
 import { formatRef, inSura, isRange, parseVerseKey } from "@ws/quran";
 
 /** Where takes and samples are kept, private to the team. */
@@ -106,6 +106,8 @@ export interface Section {
   sound: string[];
   words: string[];
   verses: string[];
+  /** When it was asked to be recorded again as it is written. */
+  again?: number;
 }
 export interface Score {
   idea: string;
@@ -381,12 +383,22 @@ export function stagesOf(jobs: readonly Job[]): {
   };
 }
 
-/** How the latest of a track's music failed, where nothing has been asked since. */
-export function failedOf(jobs: readonly Job[]): Job | null {
-  const latest = jobs
+/** The last thing asked of the studio but for covers, which are no news of the track. */
+const latestOf = <J extends Job>(jobs: readonly J[]): J | undefined =>
+  jobs
     .filter((j) => j.kind !== "cover" && j.status !== "cancelled")
     .sort((a, b) => b.created_at.localeCompare(a.created_at))[0];
+
+/** How the latest of a track's music failed, where nothing has been asked since. */
+export function failedOf(jobs: readonly Job[]): Job | null {
+  const latest = latestOf(jobs);
   return latest?.status === "failed" ? latest : null;
+}
+
+/** The last writing asked for, where it came back as it stood and so left no draft to show. */
+export function unchangedOf<J extends Job>(jobs: readonly J[]): J | null {
+  const latest = latestOf(jobs);
+  return latest?.kind === "score" && latest.status === "done" && latest.detail ? latest : null;
 }
 
 /** How long a failure is news to someone who opens the page after it. */
@@ -529,10 +541,25 @@ export function partSet(
     sections: score.sections.map((s, i) => (i === at ? { ...s, [field]: lines } : s)),
   };
 }
+
+/** A score with one part to be recorded again as it is written, for one sung or played wrong. */
+export const partAgain = (score: Score, at: number, now: number): Score | null =>
+  score.sections[at]
+    ? {
+        ...score,
+        sections: score.sections.map((s, i) => (i === at ? { ...s, again: now } : s)),
+      }
+    : null;
+
+/** Whether a part is recorded again only because it was asked for, with nothing in it changed. */
+export const isAsWritten = (was: Section, is: Section) =>
+  isAgain(was, is) && was.seconds === is.seconds && playedAlike(was, is) && singsAlike(was, is);
+
 /**
  * A draft with the lyrics or the music of one part, or of every one, as the take has them; what else
  * was changed stays. Null where the two no longer share their parts. A part's length goes with its
- * music, and with its lyrics where its music is the take's already.
+ * music, and with its lyrics where its music is the take's already; put back, it is no longer asked
+ * for again.
  */
 export function putBack(
   draft: Score,
@@ -547,7 +574,11 @@ export function putBack(
     sections: draft.sections.map((s, i) => {
       const was = take.sections[i];
       if (!was || (at !== null && i !== at)) return s;
-      if (field === "sound") return { ...s, sound: was.sound, seconds: was.seconds };
+      if (field === "sound") {
+        const { again: _, ...rest } = s;
+        const again = was.again ? { again: was.again } : {};
+        return { ...rest, ...again, sound: was.sound, seconds: was.seconds };
+      }
       return playedAlike(was, s) ? { ...was } : { ...s, words: was.words };
     }),
   };

@@ -140,6 +140,9 @@ const ENDINGS: Record<string, string> = {
   "image/webp": "webp",
 };
 
+/** What is said of a score that came back as it stood. */
+const UNCHANGED = "Nothing changed: it is already written that way.";
+
 /** Runs one job to its ending; it never throws, and says what was used even where it failed. */
 export async function runJob(
   studio: Studio,
@@ -262,9 +265,15 @@ export async function runJob(
 
     const { asked, score, held } = await studio.piece(track);
     if (job.kind === "score") {
-      return done(
-        await writeScore(prompts["music-score"], { ...asked, note: job.note }, tally, claude),
+      const written = await writeScore(
+        prompts["music-score"],
+        { ...asked, note: job.note },
+        tally,
+        claude,
       );
+      // With no draft to show for it, the page has only this to say.
+      const same = asked.before && changedParts(asked.before, written)?.length === 0;
+      return done(written, same ? { detail: UNCHANGED } : {});
     }
 
     if (!score) throw new Error("The track has no score.");

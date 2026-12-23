@@ -94,6 +94,7 @@ import {
   stagesOf,
   sungAlike,
   sungBy,
+  unchangedOf,
   wordsOf,
 } from "./music";
 import { PlayPart, TakePart } from "./part";
@@ -654,7 +655,12 @@ function Takes({
 }) {
   const { editable, run } = useFlow();
   const { piece } = track;
-  useFailure(track.jobs);
+  useFailure(
+    track.jobs,
+    piece && !piece.draft && piece.takes.length
+      ? "To record a part again, press it on the timeline."
+      : null,
+  );
   // The part last pointed at stays to be seen folding away.
   const last = useRef(0);
   if (part !== null) last.current = part;
@@ -878,6 +884,13 @@ function DraftSheet({
   useEffect(() => {
     if (open && why) show(why, "danger");
   }, [open, why, show]);
+  // Written again and no different, the draft stands as it was, which would look like nothing happened.
+  const same = unchangedOf(track.jobs);
+  const revising = useRef(false);
+  useEffect(() => {
+    if (open && revising.current && writing === null && same?.detail) show(same.detail);
+    revising.current = writing !== null;
+  }, [open, writing, same, show]);
 
   const changes = changesOf(from);
   const every = score.sections.map((_, i) => i);
@@ -915,7 +928,9 @@ function DraftSheet({
     changeable && changes && from && (field === "words" || sameVoice) ? from.id : null;
   /** Puts back a part, or every part's music; with nothing left to record, the sheet closes. */
   const keep = async (take: string, field: "words" | "sound", at: number | null) => {
-    const others = field === "words" ? replayed : reworded;
+    // A part only asked for again is put back whole by either.
+    const whole = (i: number) => from?.asWritten.includes(i) && (at === null || i === at);
+    const others = (field === "words" ? replayed : reworded).filter((i) => !whole(i));
     const own = field === "words" ? reworded : replayed;
     if (!others.length && sameVoice && (at === null || own.every((i) => i === at)))
       return act(keepRecorded(track.id, take, field, at), "Nothing is left to record");

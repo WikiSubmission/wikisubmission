@@ -21,7 +21,7 @@ import {
   type Sound,
   sampleOf,
 } from "./score.ts";
-import { type AskClaude, addedIn, keptIn, scorePrompt, unsungIn } from "./write.ts";
+import { type AskClaude, addedIn, askedAgain, keptIn, scorePrompt, unsungIn } from "./write.ts";
 
 const sound: Sound = {
   artist: "Ana Lindqvist",
@@ -151,16 +151,28 @@ Deno.test("a take is changed only where its score is, and the rest kept as it wa
   assertEquals(changedParts(long, { ...long, tempo: 80 }), null);
   assertEquals(changedParts(long, score), null);
 
-  // Other words are sung over the music as it was played, and no reference runs past thirty seconds.
   const sung = revisePlan(long, after(1, words), sound, "song", 129_900).chunks;
   assertEquals(sung[0], { song_id: "song", range: { start_ms: 0, end_ms: 40_000 } });
   assertEquals(sung[2], { song_id: "song", range: { start_ms: 90_000, end_ms: 129_900 } });
-  const again = sung[1] as { conditioning_ref?: unknown; condition_strength?: string };
-  assertEquals(again.condition_strength, "high");
-  assertEquals(again.conditioning_ref, {
+  // Words where none were sung go over the music as it was played, by thirty seconds of it at most.
+  const given = revisePlan(long, after(2, words), sound, "song", 129_900).chunks;
+  const held = given[1] as { conditioning_ref?: unknown; condition_strength?: string };
+  assertEquals(held.condition_strength, "high");
+  assertEquals(held.conditioning_ref, {
     song_id: "song",
-    range: { start_ms: 40_000, end_ms: 70_000 },
+    range: { start_ms: 90_000, end_ms: 120_000 },
   });
+  // Held to a recording of the words before, or to one sung wrong, it would sing them as they were.
+  const free = (before: Score, now: Score) => {
+    const chunk = revisePlan(before, now, sound, "song", 129_900).chunks[1];
+    return !!chunk && "text" in chunk && !("conditioning_ref" in chunk);
+  };
+  const before = after(1, words);
+  assert(free(before, after(1, { words: ["He came back"] })));
+  const again = { ...words, again: 1 };
+  assertEquals(changedParts(before, after(1, again)), [1]);
+  assertEquals(changedParts(after(1, again), after(1, again)), []);
+  assert(free(before, after(1, again)));
   // Other music is not held to what was played; what stands beside itself is one stretch.
   const played = revisePlan(long, after(2, { sound: ["choir"] }), sound, "song", 129_900).chunks;
   assertEquals(played.length, 2);
@@ -934,4 +946,33 @@ Deno.test("what no one asked about is left as it was recorded, however it comes 
   };
   const his = keptIn({ ...back, voice: "male" }, { ...given, before: hers }).score;
   assertEquals(his.sections[1]?.sound, ["toms"]);
+});
+
+Deno.test("a score that comes back as it stood has the part that was meant recorded again", () => {
+  const sings = (name: string, words: string[]) => ({
+    ...(score.sections[1] as Score["sections"][0]),
+    name,
+    words,
+  });
+  const before: Score = {
+    ...score,
+    sections: [
+      sings("Verse 1", ["Nothing pending", "Nothing owed"]),
+      { ...sings("Verse 2", ["Of remembering You"]), again: 5 },
+    ],
+  };
+  const { again: _, ...second } = before.sections[1] as Score["sections"][0];
+  const back = { ...before, sections: [before.sections[0], second] as Score["sections"] };
+  const asked = (note: string) => ({ before, note }) as Parameters<typeof askedAgain>[1];
+  const marks = (made: Score) => made.sections.map((s) => s.again);
+  // One already waiting still waits, which the reply has no word for.
+  assertEquals(marks(askedAgain(back, asked(""), 9)), [undefined, 5]);
+  assertEquals(marks(askedAgain(back, asked("Only part 1, Verse 1: sing it right"), 9)), [9, 5]);
+  assertEquals(
+    marks(askedAgain(back, asked("correct lyrics:\nNothing pending\nNothing owed"), 9)),
+    [9, 5],
+  );
+  assertEquals(marks(askedAgain(back, asked("Warmer"), 9)), [undefined, 5]);
+  const changed = { ...back, sections: [sings("Verse 1", ["New"]), second] };
+  assertEquals(marks(askedAgain(changed, asked("Only part 1, Verse 1: new"), 9)), [undefined, 5]);
 });

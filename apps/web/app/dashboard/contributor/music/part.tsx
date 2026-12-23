@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  Button,
   clock,
   GlyphButton,
   HStack,
@@ -12,7 +13,7 @@ import {
 } from "@ws/ui";
 import { tried } from "../../../../lib/dashboard/refusals";
 import { useFlow, useRecording } from "../../_frame/flow";
-import { setTakePart } from "./actions";
+import { recordAgain, setTakePart } from "./actions";
 import { directionOf, stretchOf } from "./music";
 import type { Piece, Take, TrackRecord } from "./reads";
 
@@ -35,7 +36,8 @@ export function PlayPart({ take, at }: { take: Take; at: number }) {
 
 /**
  * The part pointed at on a take's timeline: that stretch to hear, what it sings and what it was told
- * to play. Either is changed where it stands, for this part alone, and waits in the draft.
+ * to play. Either is changed where it stands, for this part alone, and waits in the draft; so does a
+ * part to be recorded again as it is, where the recording strayed from what is written.
  */
 export function TakePart({
   track,
@@ -48,7 +50,7 @@ export function TakePart({
   take: Take;
   at: number;
 }) {
-  const { say } = useFlow();
+  const { run, say } = useFlow();
   // A draft of this take is what is being changed, so what it says of the part is what is shown.
   const part = piece.draft?.sections[at] ?? take.parts[at];
   if (!part) return null;
@@ -58,6 +60,7 @@ export function TakePart({
     if (refused) say(refused, "danger");
     return refused;
   };
+  const waits = piece.draft && take.changes?.includes(at);
   const sings = part.words.length > 0 || take.words !== "";
   return (
     <VStack as="section" aria-label={part.name} spacing="md" className="pt-md">
@@ -69,6 +72,21 @@ export function TakePart({
         <Text as="span" font="subhead" color="tertiary" className="tabular-nums">
           {clock(from)} to {clock(to)}
         </Text>
+        {take.keeps && !waits ? (
+          <Button
+            size="small"
+            aria-label={`Re-record ${part.name}`}
+            onClick={() =>
+              // A draft opens as it is made; one already there only gains a part.
+              void run(
+                recordAgain(track.id, take.id, at),
+                piece.draft ? "Added to the draft" : undefined,
+              )
+            }
+          >
+            Re-record
+          </Button>
+        ) : null}
       </HStack>
       {sings ? (
         <VStack spacing="xs">

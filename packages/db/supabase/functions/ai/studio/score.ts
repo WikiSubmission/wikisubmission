@@ -4,9 +4,11 @@
 
 import {
   changedParts,
+  isAgain,
   isResung,
   isVoice,
   playedAlike,
+  singsAlike,
   type Voice,
 } from "../../_shared/contract/index.ts";
 import type { Row } from "../../_shared/db.ts";
@@ -18,6 +20,8 @@ export interface Section {
   sound: string[];
   words: string[];
   verses: string[];
+  /** When it was asked to be recorded again as it is written. */
+  again?: number;
 }
 
 export interface Score {
@@ -404,8 +408,8 @@ const KEPT_AT_MOST_MS = 120_000;
 
 /**
  * A take changed only where its score is: what is the same is kept as it was recorded, in stretches as
- * long as they run, and a section with other words and the same music is held closely to how it was
- * played. What the recording ended too soon to hold is left out rather than asked for past its end.
+ * long as they run, and a section with the same music is held closely to how it was played, but for one
+ * that sings other words or was sung wrong: held to that recording, it sings the old words again. What the recording ended too soon to hold is left out rather than asked for past its end.
  */
 export function revisePlan(
   before: Score,
@@ -425,8 +429,10 @@ export function revisePlan(
     const recorded = end - start >= KEPT_MS;
     if (changed.includes(i)) {
       const again = made(after, s, sound);
-      // Held to how it was played, another voice would come out as the one before.
-      if (recorded && was && playedAlike(was, s) && !(s.words.length && isResung(before, after))) {
+      // Held to how it was played, the voice and the words of the one before would come out again.
+      const echoes = was && ((was.words.length > 0 && !singsAlike(was, s)) || isAgain(was, s));
+      const resung = s.words.length > 0 && isResung(before, after);
+      if (recorded && was && playedAlike(was, s) && !echoes && !resung) {
         again.conditioning_ref = {
           song_id: song,
           range: { start_ms: start, end_ms: Math.min(end, start + REFERENCE_MS) },

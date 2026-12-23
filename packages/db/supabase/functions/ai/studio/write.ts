@@ -3,7 +3,7 @@
 // follows. The instructions are the `music-read`, `music-score` and `music-sound` prompts, edited
 // on the dashboard; the checks here and in score.ts decide what is kept.
 
-import { slug, VOICES, type Voice } from "../../_shared/contract/index.ts";
+import { changedParts, slug, VOICES, type Voice } from "../../_shared/contract/index.ts";
 import { ask, readJson, type Tally, WRITER } from "../write/common.ts";
 import {
   CORE,
@@ -230,6 +230,40 @@ export function keptIn(score: Score, asked: Asked): { score: Score; problems: st
   };
 }
 
+/**
+ * The parts a request is about where the score already says what it asks: the one it was pointed at, or
+ * those whose lyrics it quotes. It is the recording that is wrong, so they are recorded again.
+ */
+function meantBy(note: string, score: Score): number[] {
+  const only = Number(ONLY.exec(note)?.[1] ?? 0);
+  if (only) return score.sections[only - 1] ? [only - 1] : [];
+  const said = ` ${plain(note)} `;
+  const quoted = (text: string) =>
+    plain(text).split(" ").length > 2 && said.includes(` ${plain(text)} `);
+  return score.sections.flatMap((s, i) =>
+    quoted(s.words.join(" ")) || s.words.some(quoted) ? [i] : [],
+  );
+}
+
+/**
+ * A score written again, with the parts already waiting to be recorded again still waiting; and where
+ * it came back as it was, the parts that were meant asked for again.
+ */
+export function askedAgain(score: Score, { before, note }: Asked, now = Date.now()): Score {
+  if (!before || score.sections.length !== before.sections.length) return score;
+  const sections = score.sections.map((s, i) => {
+    const again = before.sections[i]?.again;
+    return again ? { ...s, again } : s;
+  });
+  const kept = { ...score, sections };
+  if (!note || changedParts(before, kept)?.length !== 0) return kept;
+  const meant = meantBy(note, before);
+  return {
+    ...kept,
+    sections: sections.map((s, i) => (meant.includes(i) ? { ...s, again: now } : s)),
+  };
+}
+
 /** How long it is to be: what a person set, or as long as the piece itself asks. */
 const lengthText = (a: Asked) =>
   a.seconds !== null
@@ -286,7 +320,7 @@ export function scorePrompt(instructions: string, a: Asked): string {
       ? without(a.words, a.before)
       : { score: a.before, emptied: [] };
     parts.push(
-      `The score as it stands, to be written again\n${JSON.stringify(score)}${
+      `The score as it stands, to be written again\n${JSON.stringify(score, (key, value) => (key === "again" ? undefined : value))}${
         emptied.length
           ? `\nLines no longer in the lyrics are taken out of it, from section ${emptied.join(", ")}. Put the words given in their place, and leave no such section without words unless the lyrics are shorter now.`
           : ""
@@ -382,7 +416,7 @@ export async function writeScore(
       )
         read.problems.push("The lyrics are sung more times than they are written.");
     }
-    if (!read.problems.length) return read.score;
+    if (!read.problems.length) return askedAgain(read.score, asked);
     problems = read.problems;
   }
   throw new Error(`The score did not hold: ${problems.join(" ")}`);

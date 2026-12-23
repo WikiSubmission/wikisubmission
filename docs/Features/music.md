@@ -241,7 +241,9 @@ The pages are One flow's (`docs/Features/dashboard.md`), for contributors with t
   them plays from a press on it, and Choose makes it the one; neither moves it. A part
   pressed on the timeline is pointed at and plays alone, and opens beneath with its place in the recording, its
   lyrics and what it was told to play. Either is changed there and opens the draft with that part alone
-  different; what is said in the Line is about that part too, and leaves every other as it was. Nothing typed makes another take of the same score. Download saves the chosen take's recording under the track's name. Edit, or the
+  different, and Re-record does so with the part as it is written, for one sung or played wrong; what is said in the Line is about that part too, and leaves every other as it was. Where the score already says what was asked, the part
+  pointed at, or whose lyrics were quoted, is put in the draft to be recorded again; with no part to tell, the page
+  says that nothing changed. Nothing typed makes another take of the same score. Download saves the chosen take's recording under the track's name. Edit, or the
   preset, the verses or the voice in the sentence, opens the settings the take was made with and a
   line for anything else to change; what comes of it is a draft, and the take stays. Where only the lyrics changed, line
   for line, the draft is the same score with them and nothing is written again. While something is
@@ -321,10 +323,10 @@ what is new in it, and a sung piece has sections for the instruments alone.
 
 A take may be recorded from another (`music_jobs.take_id`, kept as `music_takes.from_take`): `changedParts`,
 which the page and the service share, compares the two scores part by part, and `revisePlan` in
-`score.ts` keeps every part that is the same from ElevenLabs' stored copy, unchanged. A part with other
-words over the same direction is made again held closely to how it was played (`condition_strength` high, thirty
-seconds of it at most), so its music stays close and is not identical; a part with another
-direction is made from that direction alone. Another key, tempo or number of parts is another piece and
+`score.ts` keeps every part that is the same from ElevenLabs' stored copy, unchanged. An instrumental part given words, or another length, over the same direction is made again held closely to how it was
+played (`condition_strength` high, thirty seconds of it at most), so its music stays close and is not identical. A part
+that sang other words, one asked for again as it is written (`again` in its section) and one with another direction are
+made from their direction alone: held to the recording, they would sing it again as it was, old words included. Another key, tempo or number of parts is another piece and
 is recorded whole. The month's seconds count the whole length either way.
 
 A sample is half a minute of the sound in a piece of its own (`sampleOf` in `score.ts`): its melody,
@@ -393,6 +395,10 @@ site's search dock; the site map, whose Music link it makes live; the sitemaps a
 
 ## Decisions
 
+- 2026-12-22: A part with corrected lyrics still sang the old ones, and could not be recorded again since
+  nothing in it differed. Such a part is no longer held to its old recording, at the cost of a melody that may
+  differ more, and any part can be recorded again as it is written. A request that changed nothing had
+  shown no draft and said nothing; it now drafts the part it meant, or says so.
 - 2026-12-22: A draft changed the music of seven parts when the owner wanted other things changed, and only
   the whole of it could be let go. A part, or all the music, now goes back to how it was recorded, and
   where only lyrics or one part were asked about the studio itself holds the rest to the take. At the

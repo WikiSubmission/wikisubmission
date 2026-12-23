@@ -11,6 +11,8 @@ interface Part {
   seconds: number;
   sound: readonly string[];
   words: readonly string[];
+  /** When it was asked to be recorded again as it is written, for one sung or played wrong. */
+  again?: number | undefined;
 }
 interface Scored {
   key: string;
@@ -31,6 +33,12 @@ const heard = (texts: readonly string[]) =>
 
 /** Whether a part is played alike in both; a comma or a capital put right is not a change. */
 export const playedAlike = (a: Part, b: Part) => heard(a.sound) === heard(b.sound);
+
+/** Whether a part sings the same words in both. */
+export const singsAlike = (a: Part, b: Part) => heard(a.words) === heard(b.words);
+
+/** Whether a part was asked for again since the other was recorded. */
+export const isAgain = (before: Part, after: Part) => !!after.again && after.again !== before.again;
 
 /** Whether someone else sings; a score that does not say who is changed by its directions alone. */
 export const isResung = (before: Pick<Scored, "voice">, after: Pick<Scored, "voice">) =>
@@ -55,7 +63,8 @@ export function changedParts(before: Scored, after: Scored): number[] | null {
     !(resung && s.words.length) &&
     was(i).seconds === s.seconds &&
     playedAlike(was(i), s) &&
-    heard(was(i).words) === heard(s.words)
+    singsAlike(was(i), s) &&
+    !isAgain(was(i), s)
       ? []
       : [i],
   );

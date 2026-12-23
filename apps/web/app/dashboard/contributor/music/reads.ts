@@ -1,17 +1,19 @@
 import "server-only";
 
-import { changedParts, isVoice, playedAlike } from "@ws/db/contract";
+import { changedParts, isAgain, isVoice, playedAlike } from "@ws/db/contract";
 import type { GeometryKind, GeometryTone } from "@ws/ui";
 import { supabaseEnv } from "../../../../lib/auth/env";
 import { authClient } from "../../../../lib/auth/server";
 import { musicUrl } from "../../../../lib/music";
 import {
+  isAsWritten,
   isLive,
   isStalled,
   type Job,
   monthOf,
   namedSamples,
   type Score,
+  type Section,
   sameMusic,
   soundName,
   standingOf,
@@ -220,6 +222,7 @@ export async function trackRecord(id: string) {
             .sort((a, b) => b.created_at.localeCompare(a.created_at))
             .map((t) => {
               const parts = (t.score as unknown as Score).sections;
+              const pair = (i: number) => [parts[i], score?.sections[i]] as [Section, Section];
               const changes =
                 score && t.song_id ? changedParts(t.score as unknown as Score, score) : null;
               return {
@@ -235,23 +238,23 @@ export async function trackRecord(id: string) {
                 // The parts to be made again for it to be as the score stands, where the rest may be
                 // kept: ElevenLabs holds a copy, and it is still the same piece.
                 changes,
-                // Those of them whose music or length is another, where the rest only sing other words.
-                replayed: (changes ?? []).filter(
-                  (i) =>
-                    parts[i]?.seconds !== score?.sections[i]?.seconds ||
-                    !playedAlike(
-                      parts[i] as (typeof parts)[number],
-                      score?.sections[i] as (typeof parts)[number],
-                    ),
-                ),
-                // And those that sing other words.
-                reworded: (changes ?? []).filter(
-                  (i) =>
-                    !sungAlike(
-                      parts[i]?.words.join("\n") ?? "",
-                      score?.sections[i]?.words.join("\n") ?? "",
-                    ),
-                ),
+                // Whether a part of it can be recorded again alone.
+                keeps: !!t.song_id,
+                // Those of them whose music or length is another, or that are asked for again as they are.
+                replayed: (changes ?? []).filter((i) => {
+                  const [was, is] = pair(i);
+                  return was.seconds !== is.seconds || !playedAlike(was, is) || isAgain(was, is);
+                }),
+                // And those that sing other words, or are sung again.
+                reworded: (changes ?? []).filter((i) => {
+                  const [was, is] = pair(i);
+                  return (
+                    !sungAlike(was.words.join("\n"), is.words.join("\n")) ||
+                    (is.words.length > 0 && isAgain(was, is))
+                  );
+                }),
+                // And those only asked for again, with nothing in them changed.
+                asWritten: (changes ?? []).filter((i) => isAsWritten(...pair(i))),
                 voice: (t.score as unknown as Score).voice ?? null,
                 words: wordsOf(t.score as unknown as Score),
                 src: src.get(t.audio_path) ?? null,

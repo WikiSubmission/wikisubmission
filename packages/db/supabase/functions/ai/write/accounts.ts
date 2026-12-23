@@ -11,7 +11,7 @@ import type { Db } from "../../_shared/db.ts";
 import { readSubjects } from "../../_shared/subjects.ts";
 import { isUseful } from "../overviews.ts";
 import { jsonLit, lit } from "../sql.ts";
-import { asAccount, creditsAuthor, KINDS, misquoted } from "../tasks.ts";
+import { asAccount, brokenLines, creditsAuthor, KINDS, misquoted } from "../tasks.ts";
 import { answerFromLibrary, type Mode } from "../wikisubmission.ts";
 import {
   appendLine,
@@ -61,6 +61,8 @@ interface Candidate {
   useful: boolean;
   /** The quotations that are not their verse's words, which alone make a draft not useful. */
   misquoted?: string[];
+  /** The lines a reader would see broken, which make a draft not useful either. */
+  broken?: string[];
 }
 
 interface Choice {
@@ -164,13 +166,22 @@ async function write(
   const wrong = QUOTES_VERSES.includes(target.kind)
     ? misquoted(answer.text, (key) => verses.get(key))
     : [];
+  const broken = QUOTES_VERSES.includes(target.kind)
+    ? brokenLines(answer.text, (key) => verses.has(key))
+    : [];
   return {
     kind: target.kind,
     name: target.name,
     text: answer.text,
     sources: answer.sources,
-    useful: !written.truncated && isUseful(answer) && !creditsAuthor(answer.text) && !wrong.length,
+    useful:
+      !written.truncated &&
+      isUseful(answer) &&
+      !creditsAuthor(answer.text) &&
+      !wrong.length &&
+      !broken.length,
     ...(wrong.length ? { misquoted: wrong } : {}),
+    ...(broken.length ? { broken } : {}),
   };
 }
 
@@ -271,6 +282,7 @@ export async function writeAccounts(
       `${c.text}\n\nsources: ${c.sources.map((s) => s.label).join(", ")}\nuseful: ${c.useful}; spent ${tally}`,
     );
     for (const stretch of c.misquoted ?? []) console.log(`not its verse's words: "${stretch}"`);
+    for (const line of c.broken ?? []) console.log(line);
     // Kept as it would be stored, so the page can be loaded into a local database and seen as
     // the site draws it. Never read by a run.
     await appendLine(new URL("trials.jsonl", dir), c);
@@ -304,6 +316,8 @@ export async function writeAccounts(
           await appendLine(candidatesFile, c);
           if (c.misquoted?.length)
             console.log(`${target.label}: a draft misquotes "${c.misquoted[0]}"; written again`);
+          else if (c.broken?.length)
+            console.log(`${target.label}: a draft has ${c.broken[0]}; written again`);
         }
       }
       const drafts = mine.filter((c) => c.useful);

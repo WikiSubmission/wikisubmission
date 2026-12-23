@@ -15,6 +15,7 @@ import {
   type ChatTurn,
   type LibraryResults,
   MAX_TURNS,
+  MAX_VERSE_CARDS,
   type Scope,
   SEARCH_EACH,
   SEARCH_LIMIT,
@@ -259,6 +260,70 @@ export function misquoted(text: string, verseOf: (key: string) => string | undef
     }
   }
   return wrong;
+}
+
+/** A line that is a citation and nothing else, or one with the words its card marks after it. */
+const CARD_LINE = /^\(([\d:,;\s-]+)\)\.?(?:\s*"(.+)"\.?)?$/u;
+
+/**
+ * An account's paragraphs as the screens build them, each as its lines: a blank line, a heading
+ * or a list item ends one.
+ */
+function paragraphsOf(text: string): string[][] {
+  const paragraphs: string[][] = [];
+  let lines: string[] = [];
+  const close = () => {
+    if (lines.length) paragraphs.push(lines);
+    lines = [];
+  };
+  for (const raw of text.split("\n")) {
+    const line = raw.trim();
+    if (!line) close();
+    else if (/^(?:#{1,6}|[-*•]|\d+[.)])\s/u.test(line)) {
+      close();
+      paragraphs.push([line]);
+    } else lines.push(line);
+  }
+  close();
+  return paragraphs;
+}
+
+/**
+ * The lines of an account a reader would see broken, each with what is wrong. A quotation mark
+ * left without its partner, which also hides the paragraph from `misquoted`. And a verse meant
+ * as a card that no screen draws as one: a citation on a line of its own that shares its
+ * paragraph, names a verse the translation lacks, runs backwards or asks for more than
+ * `MAX_VERSE_CARDS`, each of which stays a key in parentheses on the page. A draft with either
+ * is written again, as one that misquotes is.
+ */
+export function brokenLines(text: string, hasVerse: (key: string) => boolean): string[] {
+  const broken: string[] = [];
+  const shown = (line: string) => (line.length > 80 ? `${line.slice(0, 80)}...` : line);
+  for (const lines of paragraphsOf(text.replace(/[“”]/gu, '"'))) {
+    const paragraph = lines.join(" ");
+    if ((paragraph.match(/"/gu)?.length ?? 0) % 2)
+      broken.push(`a quotation mark without its partner: ${shown(paragraph)}`);
+    for (const line of lines) {
+      const cited = CARD_LINE.exec(line)?.[1];
+      if (cited === undefined) continue;
+      if (lines.length > 1) {
+        broken.push(`a card that shares its paragraph: ${shown(line)}`);
+        continue;
+      }
+      const keys = new Set<string>();
+      let drawn = true;
+      for (const [, sura, first, last = first] of cited.matchAll(
+        /(\d{1,3}):(\d{1,3})(?:-(\d{1,3}))?/gu,
+      )) {
+        if (Number(last) < Number(first) || Number(last) - Number(first) >= MAX_VERSE_CARDS)
+          drawn = false;
+        else for (let v = Number(first); v <= Number(last); v++) keys.add(`${sura}:${v}`);
+      }
+      if (!drawn || !keys.size || keys.size > MAX_VERSE_CARDS || ![...keys].every(hasVerse))
+        broken.push(`a card no screen draws: ${shown(line)}`);
+    }
+  }
+  return broken;
 }
 
 /**

@@ -108,7 +108,10 @@ SubmissionAI, a name kept in one place (`apps/web/content/assistant.ts`). The us
   (`(2:255) "the words to mark"`), and never quoted beside their card; citations are kept
   light (a point cited once, no key or footnote twice in a paragraph); the few words that
   carry a section's point are set in bold. `misquoted` holds a card's marked words to its
-  verse as it holds a quotation. A trial's page is also kept, as it would be stored, in
+  verse as it holds a quotation, and `brokenLines` names what a reader would see broken: a
+  quotation mark without its partner, and a card no screen draws (one that shares its
+  paragraph, names a verse that is not there or asks for more than five). A draft with either
+  is not counted, so its page is written again. A trial's page is also kept, as it would be stored, in
   `.written/accounts/trials.jsonl`, so it can be loaded into a local database and seen as the
   site draws it. `pnpm db ai:write accounts --fresh` writes every page again and leaves SQL
   that passes over a page a person corrected since it was written, by the change log. Only a missing row is filled, so an editor's
@@ -513,6 +516,10 @@ repository.
   them as a chat shows them, with the list of verses that closed the Overview retired and the
   way into SubmissionAI in its place, and bold. The `topic` prompt follows, and the topic's
   page on the site and in both apps.
+- 2026-12-23: Two of the twelve looser pages closed a quotation they never opened, found only
+  by a search after the run and mended by hand. Before the other 170 pages are written the
+  writer names such a line itself, with a card no screen would draw, and writes the page
+  again. Over the 380 drafts kept from earlier runs it names those two pages and no other.
 - 2026-12-22: The twelve themes were written first, one draft a page. Of 350 quoted stretches
   three were not their verse's words (a word changed to fit the sentence twice, a sentence
   left out once), so the writer now reads a quotation against the verse cited beside it and

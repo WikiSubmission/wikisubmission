@@ -8,7 +8,7 @@ import { addressKey, clientKey, fromCloudflare, fromTunnel, TokenBucket } from "
 import { forgetPrompts, holdPrompts, promptsNow } from "./prompts.ts";
 import { sealHolds, sealOf } from "./seal.ts";
 import { idle } from "./serve.ts";
-import { asAccount, creditsAuthor, misquoted, writeAccountAhead } from "./tasks.ts";
+import { asAccount, brokenLines, creditsAuthor, misquoted, writeAccountAhead } from "./tasks.ts";
 import {
   answerFromLibrary,
   askedBeforeReply,
@@ -1203,6 +1203,33 @@ Deno.test("a quotation before a verse's key is that verse's words", () => {
     assertEquals(wrong(sound), [], sound);
   // A card marking words its verse does not have, however few.
   assertEquals(wrong('(42:41) "commit no error"'), ["commit no error"]);
+});
+
+Deno.test("a line a reader would see broken is named", () => {
+  const verses = new Set(["2:153", "2:154", "2:155", "2:156", "2:157", "2:158", "39:10"]);
+  const broken = (text: string) => brokenLines(text, (key) => verses.has(key));
+  for (const sound of [
+    'Patience is paired with prayer.\n\n(2:153) "through steadfastness"\n\nIt is "rewarded" (39:10).',
+    "## What is asked\n(2:153-157)\n\n(2:153, 39:10)",
+    "- a point with a verse (2:153)\n- another",
+  ])
+    assertEquals(broken(sound), [], sound);
+  // A quotation closed and never opened, in a paragraph of two lines.
+  assertEquals(
+    broken('God endowed him with wisdom: Whoever is appreciative"\nis so for his own good.').length,
+    1,
+  );
+  for (const card of [
+    // Under a sentence with no blank line between, it is the sentence's last words.
+    'The verse is shown.\n(2:153) "through steadfastness"',
+    "(2:153)\n(39:10)",
+    // More verses than cards are drawn for, a run backwards, and a verse that is not there.
+    "(2:153-158)",
+    "(2:153, 2:154, 2:155, 2:156, 2:157, 39:10)",
+    "(2:157-153)",
+    "(2:290)",
+  ])
+    assertEquals(broken(card).length > 0, true, card);
 });
 
 Deno.test("an overview and an account search the library by the subject's own words", async () => {

@@ -30,7 +30,7 @@ export const elevenLabsKey = () => env("ELEVENLABS_API_KEY", "optional");
 
 const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-/** What ElevenLabs said went wrong, in a line, with the wording it suggests instead. */
+/** What ElevenLabs said went wrong, in a line for a person; what only we can act on is logged. */
 export function refusalIn(status: number, body: string): string {
   let detail: unknown;
   try {
@@ -40,7 +40,8 @@ export function refusalIn(status: number, body: string): string {
   }
   if (Array.isArray(detail)) {
     const first = detail[0] as { loc?: unknown[]; msg?: string } | undefined;
-    return `ElevenLabs refused: ${first?.loc?.join(".") ?? ""} ${first?.msg ?? ""}`.trim();
+    warn("elevenlabs: a request it could not read", `${first?.loc?.join(".")} ${first?.msg}`);
+    return "ElevenLabs could not read what the studio sent.";
   }
   const d = (detail ?? {}) as { status?: string; message?: string; data?: unknown };
   const said = typeof detail === "string" ? detail : (d.message ?? d.status ?? `status ${status}`);

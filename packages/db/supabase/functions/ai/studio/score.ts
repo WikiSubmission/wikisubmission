@@ -352,6 +352,8 @@ export function planOf(
 
 /** The shortest stretch of a song that can be kept. */
 const KEPT_MS = 50;
+/** The longest that can be kept in one piece; what runs on is kept in the next. */
+const KEPT_AT_MOST_MS = 120_000;
 
 /**
  * A take changed only where its score is: what is the same is kept as it was recorded, in stretches as
@@ -388,7 +390,13 @@ export function revisePlan(
     }
     if (!recorded) return;
     const last = chunks.at(-1);
-    if (last && "song_id" in last && last.range.end_ms === start) last.range.end_ms = end;
+    if (
+      last &&
+      "song_id" in last &&
+      last.range.end_ms === start &&
+      end - last.range.start_ms <= KEPT_AT_MOST_MS
+    )
+      last.range.end_ms = end;
     else chunks.push({ song_id: song, range: { start_ms: start, end_ms: end } });
   });
   return { chunks };

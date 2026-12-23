@@ -164,6 +164,17 @@ Deno.test("a take is changed only where its score is, and the rest kept as it wa
   assertEquals(played.length, 2);
   assertEquals(played[0], { song_id: "song", range: { start_ms: 0, end_ms: 90_000 } });
   assert(!("conditioning_ref" in (played[1] as object)));
+  // Two minutes is the most that is kept in one piece, so what runs on is kept in the next.
+  const five = { ...score, sections: [egypt, egypt, egypt, egypt, well] };
+  const last = { ...five, sections: [egypt, egypt, egypt, egypt, { ...well, sound: ["choir"] }] };
+  const kept = revisePlan(five, last, sound, "song", 240_000).chunks.slice(0, -1);
+  assertEquals(
+    kept.map((c) => ("range" in c ? [c.range.start_ms, c.range.end_ms] : [])),
+    [
+      [0, 100_000],
+      [100_000, 200_000],
+    ],
+  );
   // A recording that ended too soon is not asked for past its end.
   assertEquals(revisePlan(long, after(0, words), sound, "song", 40_000).chunks.length, 1);
 });
@@ -512,7 +523,7 @@ Deno.test("ElevenLabs is asked by model name, a busy answer waits, and a refusal
   );
   assertEquals(
     refusalIn(422, '{"detail":[{"loc":["body","chunks"],"msg":"too long"}]}'),
-    "ElevenLabs refused: body.chunks too long",
+    "ElevenLabs could not read what the studio sent.",
   );
   assertEquals(refusalIn(502, "<html>"), "ElevenLabs refused: status 502");
 });

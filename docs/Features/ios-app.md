@@ -306,7 +306,8 @@ in its own room.
   stopped task's end is not taken for it.
 - A work's Ask opens the chat with answers drawn from that work alone (`Route.chat` with `work`).
 - A topic's page is one read, the site's (`library_topic`). Its account draws a verse cited on a
-  line of its own as its card (`OverviewSection` with `cards`), and the Overview ends on the
+  line of its own as its card (`OverviewSection` with `cards`), those verses read before the
+  page stands (`StudyVerses.readAhead`) so no card comes in empty, and the Overview ends on the
   way into SubmissionAI where the topic's passages once stood. Library opens on the site's line
   about verifying what SubmissionAI wrote, and Works are the Library's rows (`WorkRow`), each with
   what it has to do with the topic; a page kept from before that read has the title alone.

@@ -232,6 +232,10 @@ struct TopicView: View {
         topic = .failed(String(localized: "There is no such topic."))
         return
       }
+      // The account's cards have their verses before the page stands, so none comes in empty.
+      if let text = found.account?.text {
+        await StudyVerses.readAhead(AiBlockText.cards(in: AiBlockText.set(text, cards: .whole)), compact: true)
+      }
       part = found.parts.first ?? .library
       topic = .loaded(found)
     } catch {

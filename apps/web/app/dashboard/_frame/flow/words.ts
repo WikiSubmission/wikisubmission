@@ -43,19 +43,6 @@ export function placeOf(index: number): string {
   return `${n}${end}`;
 }
 
-/** The moves a place offers, as choices: only those that change it. */
-export function movesFrom(index: number, count: number) {
-  const moves = [
-    { value: "0", label: "First", from: 1 },
-    { value: String(index - 1), label: "Earlier", from: 2 },
-    { value: String(index + 1), label: "Later", to: 3 },
-    { value: String(count - 1), label: "Last", to: 2 },
-  ];
-  return moves
-    .filter((m) => (m.from !== undefined ? index >= m.from : index <= count - (m.to ?? 0)))
-    .map(({ value, label }) => ({ value, label }));
-}
-
 /** A list with one of its own moved to another place. */
 export function moved<T>(list: readonly T[], from: number, to: number): T[] {
   const next = [...list];

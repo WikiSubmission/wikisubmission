@@ -55,7 +55,7 @@ import {
   useFlow,
 } from "../../_frame/flow";
 import { PublicPage } from "../../_frame/public-page";
-import { RemoveRecord } from "../../_frame/remove-record";
+import { RemoveDialog, RemoveRecord } from "../../_frame/remove-record";
 import {
   chooseTake,
   dropDraft,
@@ -63,6 +63,7 @@ import {
   letGo,
   makeLive,
   remake,
+  removeCover,
   removeTrack,
   request,
   setBy,
@@ -189,9 +190,10 @@ export function TrackPage(props: TrackProps) {
   if (pointed === "cover")
     line = {
       label: "What the cover should show",
-      placeholder: "What should the picture show?",
+      placeholder: track.covers.length ? "Describe another cover" : "What should the picture show?",
       about: { label: "The cover", onClear: () => setPointed(null) },
-      whenEmpty: track.covers.length ? "Another cover" : "Draw a cover",
+      // With covers to choose from, a press on its own read as the way to choose one, and drew another.
+      whenEmpty: track.covers.length ? undefined : "Draw a cover",
       icon: <PhotoGlyph aria-hidden />,
       send: (note) => request(track.id, { kind: "cover", note }),
     };
@@ -574,8 +576,11 @@ function Head({
 
 /** The covers drawn for a track, the one it shows chosen, and the way to bring a picture. */
 function Covers({ track }: { track: TrackRecord }) {
-  const { run, say } = useFlow();
+  const { editable, run, say } = useFlow();
   const file = useRef<HTMLInputElement>(null);
+  // The cover asked about stays while its question lowers.
+  const [going, setGoing] = useState<TrackRecord["covers"][number] | null>(null);
+  const [asked, setAsked] = useState(false);
   const bring = async (picture: File) => {
     const why = refusal(picture, PICTURES);
     if (why) return say(why, "danger");
@@ -599,6 +604,8 @@ function Covers({ track }: { track: TrackRecord }) {
   return (
     <div className="enter">
       <PickTiles label="Covers">
+        {/* First, so a row of many covers never puts it out of sight. */}
+        <PickAdd label="Add picture" onSelect={() => file.current?.click()} />
         {brought ? (
           <PickTile
             label="Added"
@@ -614,6 +621,22 @@ function Covers({ track }: { track: TrackRecord }) {
             selected={c.path === track.cover}
             onSelect={() => wear(c.path)}
             picture={<Artwork src={c.src} seed={track.id} size="fill" />}
+            // The one it wears stays until another is chosen.
+            action={
+              editable && c.path !== track.cover ? (
+                <GlyphButton
+                  variant="glass"
+                  aria-label="Remove cover"
+                  title="Remove"
+                  onClick={() => {
+                    setGoing(c);
+                    setAsked(true);
+                  }}
+                >
+                  <TrashGlyph />
+                </GlyphButton>
+              ) : undefined
+            }
           />
         ))}
         {track.covers.length || track.cover ? (
@@ -624,8 +647,20 @@ function Covers({ track }: { track: TrackRecord }) {
             picture={<Artwork seed={track.id} size="fill" drawing={track.piece?.sound?.drawing} />}
           />
         ) : null}
-        <PickAdd label="Add picture" onSelect={() => file.current?.click()} />
       </PickTiles>
+      {going ? (
+        <RemoveDialog
+          open={asked}
+          onClose={() => setAsked(false)}
+          title="Remove cover"
+          note="This cannot be undone."
+          remove={() => removeCover(going.id)}
+          onRemoved={() => {
+            setAsked(false);
+            say("The cover is removed");
+          }}
+        />
+      ) : null}
       <input
         ref={file}
         type="file"

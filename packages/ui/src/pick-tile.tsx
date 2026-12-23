@@ -70,7 +70,10 @@ export function PickTile({
   );
 }
 
-/** The last of a set of picks: the way to add one, a plus on the fill. Pressed while it is asking. */
+/**
+ * The way to add one to a set of picks, a plus on the fill: the last of a set that is mostly chosen
+ * from, the first of one that grows. Pressed while it is asking.
+ */
 export function PickAdd({
   label,
   selected = false,

@@ -1,7 +1,7 @@
 "use client";
 
 import { clock, cn, focusRing, LinkElement, List, PauseGlyph, PlayGlyph, Text } from "@ws/ui";
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { type Recording, useRecording } from "./recording";
 
 export interface FlowRowProps {
@@ -17,6 +17,12 @@ export interface FlowRowProps {
   duration?: number | null | undefined;
   /** Its menu, after its length. */
   actions?: ReactNode;
+  /** Where the list is put in order by hand (`useDragOrder`): its grip, before its picture. */
+  grip?: ReactNode;
+  /** What makes it a place a dragged row can land. */
+  place?: ComponentProps<"li">;
+  /** The row in hand fades, and the one it is over takes the fill. */
+  drag?: "held" | "landing" | undefined;
 }
 
 /** A row's picture, which plays its recording where it has one. */
@@ -59,10 +65,21 @@ export function FlowRow({
   recording,
   duration,
   actions,
+  grip,
+  place,
+  drag,
 }: FlowRowProps) {
   const { on, at } = useRecording(recording ?? null);
   return (
-    <li className="hover-wash flex min-w-0 items-center gap-sm rounded-control pe-sm">
+    <li
+      {...place}
+      className={cn(
+        "hover-wash flex min-w-0 items-center gap-sm rounded-control pe-sm",
+        drag === "held" && "opacity-disabled",
+        drag === "landing" && "bg-fill",
+      )}
+    >
+      {grip}
       <FlowPlay title={title} recording={recording ?? null}>
         {picture}
       </FlowPlay>

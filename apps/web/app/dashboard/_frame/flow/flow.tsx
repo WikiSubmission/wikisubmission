@@ -404,6 +404,8 @@ export function FlowText({
           value={value}
           font={font}
           multiline
+          // As wide as its column however short its lines, as a page of words stands.
+          className="w-full"
           {...(placeholder ? { placeholder } : {})}
           onSave={
             editable && !still

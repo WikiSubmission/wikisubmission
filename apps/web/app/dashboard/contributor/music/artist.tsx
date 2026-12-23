@@ -11,7 +11,6 @@ import {
   FlowText,
   type FlowWord,
   moved,
-  movesFrom,
   placeOf,
 } from "../../_frame/flow";
 import { PublicPage } from "../../_frame/public-page";
@@ -22,7 +21,7 @@ import { artistsHome } from "./links";
 import type { ArtistLine, TrackLine } from "./reads";
 import { TrackRows } from "./rows";
 
-/** Where one of an ordered set stands, as a word that moves it. */
+/** Where one of an ordered set stands, as a word: pressed, another place is typed. */
 export function placeWord(
   kind: "artists" | "genres",
   ids: readonly string[],
@@ -33,9 +32,13 @@ export function placeWord(
   return {
     key: "place",
     text: `${place[0]?.toUpperCase()}${place.slice(1)}`,
-    value: String(at),
-    choices: movesFrom(at, ids.length),
-    save: (to) => reorder(kind, moved(ids, at, Number(to))),
+    // Empty, so the question is in sight and a digit typed is the place, not added to the old one.
+    ask: { prompt: `Which place, from 1 to ${ids.length}?` },
+    save: async (typed) => {
+      const to = Number(/\d+/u.exec(typed)?.[0]) - 1;
+      if (!(to >= 0 && to < ids.length)) return `Type a number from 1 to ${ids.length}.`;
+      return to === at ? null : reorder(kind, moved(ids, at, to));
+    },
   };
 }
 

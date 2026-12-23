@@ -16,4 +16,4 @@ export {
 export { FlowProgress } from "./progress";
 export { useRecording } from "./recording";
 export { FlowPlay, FlowRow, FlowRows } from "./rows";
-export { moved, movesFrom, namesOf, placeOf } from "./words";
+export { moved, namesOf, placeOf } from "./words";

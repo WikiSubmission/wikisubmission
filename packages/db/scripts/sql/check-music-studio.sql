@@ -241,6 +241,19 @@ begin
     or (select count(*) from public.music_covers where track_id = track) <> 2 then
     raise exception 'what listeners have changed without a person choosing it';
   end if;
+  -- The cover worn stays; one not worn is taken out and says where its file is.
+  execute 'set local role authenticated';
+  perform set_config('request.jwt.claims', json_build_object('sub', granted, 'role', 'authenticated')::text, true);
+  refused := false;
+  begin perform public.remove_music_cover((select id from public.music_covers where path = 'tracks/' || track || '/a.png'));
+  exception when raise_exception then refused := true; end;
+  if not refused then raise exception 'the cover a track wears was removed'; end if;
+  if public.remove_music_cover((select id from public.music_covers where path = 'tracks/' || track || '/b.png')) <> 'tracks/' || track || '/b.png' then
+    raise exception 'a cover removed did not say where its file is';
+  end if;
+  if (select count(*) from public.music_covers where track_id = track) <> 1 then raise exception 'a cover was not removed'; end if;
+  execute 'reset role';
+  perform set_config('request.jwt.claims', '', true);
 
   execute 'set local role authenticated';
   perform set_config('request.jwt.claims', json_build_object('sub', granted, 'role', 'authenticated')::text, true);

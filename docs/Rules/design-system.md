@@ -445,6 +445,11 @@ same change.
   the choices beside them.
 - Among takes, the one in use is told apart from the newest at a glance, whichever is open: what each is stands
   in a `Pill` in the same place on its card, never a loose line of gray words.
+- A press that makes something, or spends, never stands empty beside the choices already made: it waits for
+  words, and the ways to choose or add come first.
+- A name of one word never breaks: under a picture it reaches into the gap on either side, and shrinks a
+  little before it is cut.
+- An order is dragged by a grip, or its place typed; never moved a step at a time by buttons.
 - What chooses a sheet's view stays in sight while the content scrolls (`Sheet`'s `bar`).
 - The way back is a trail, Music and then the name (`BarTrail`), never a chevron alone.
 - What scrolls sideways beside a sidebar stops at its own column, never over the sidebar.

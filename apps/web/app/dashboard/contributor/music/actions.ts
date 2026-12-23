@@ -51,6 +51,7 @@ const REFUSALS: ReadonlyArray<Refusal> = [
   ["credited once", "That artist is credited already."],
   ["featured once it is published", "Make it live first."],
   ["unpublished before it is removed", "Take it down first."],
+  ["the cover a track wears stays", "Choose another cover first."],
   ["music_sounds_name", "There is a preset for that already."],
   ["a sound with tracks stays", "It has tracks, so it stays."],
   ["no copy of this sample", "ElevenLabs has no copy of this sample, so it cannot be kept."],
@@ -280,6 +281,18 @@ export async function setTrackCover(id: string, path: string): Promise<Why> {
   if (!isUuid(id) || (path !== "" && !String(path).startsWith(`tracks/${id}/`)))
     return NOT_SAVED_SHORT;
   return saved("save_music_track", id, { cover_path: path });
+}
+
+/** A cover drawn for a track that it does not wear, removed with its file. */
+export async function removeCover(cover: string): Promise<Why> {
+  await gate();
+  if (!isUuid(cover)) return "Not removed.";
+  const { data: path, error } = await (await authClient()).rpc("remove_music_cover", {
+    p_cover: cover,
+  });
+  const failed = ended(error);
+  if (!failed && path) await discard(MUSIC_BUCKET, [path]);
+  return failed;
 }
 
 /**

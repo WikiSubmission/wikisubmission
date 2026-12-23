@@ -2778,6 +2778,9 @@ isOneToOne: false
 "remove_music_artist":
 { Args: { "p_id": string }; Returns: undefined
                            },
+"remove_music_cover":
+{ Args: { "p_cover": string }; Returns: string
+                           },
 "remove_music_genre":
 { Args: { "p_id": string }; Returns: undefined
                            },

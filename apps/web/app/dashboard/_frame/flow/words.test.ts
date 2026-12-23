@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { answersOf, moved, movesFrom, namesOf, placeOf } from "./words.ts";
+import { answersOf, moved, namesOf, placeOf } from "./words.ts";
 
 test("choices are pictures only where every one has one", () => {
   assert.equal(answersOf({}), null);
@@ -28,13 +28,7 @@ test("a place is said in words to ten, then as a figure", () => {
   ]);
 });
 
-test("a place offers only the moves that change it, none said twice", () => {
-  const labels = (i: number, n: number) => movesFrom(i, n).map((m) => m.label);
-  assert.deepEqual(labels(0, 1), []);
-  assert.deepEqual(labels(0, 2), ["Last"]);
-  assert.deepEqual(labels(1, 2), ["First"]);
-  assert.deepEqual(labels(2, 5), ["First", "Earlier", "Later", "Last"]);
-  assert.deepEqual(labels(1, 5), ["First", "Later", "Last"]);
+test("one of a list is moved to another place, the rest keeping their order", () => {
   assert.deepEqual(moved(["a", "b", "c"], 0, 2), ["b", "c", "a"]);
   assert.deepEqual(moved(["a", "b", "c"], 2, 0), ["c", "a", "b"]);
 });

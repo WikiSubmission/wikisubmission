@@ -3,6 +3,7 @@ import { test } from "node:test";
 import {
   amountIn,
   dayIn,
+  directionOf,
   failedOf,
   followsIn,
   gapOf,
@@ -14,10 +15,12 @@ import {
   type Month,
   makingOf,
   namedSamples,
+  partSet,
   passageIn,
   renamedIn,
   type Score,
   saidIn,
+  sameMusic,
   singing,
   soundName,
   stagesOf,
@@ -125,7 +128,7 @@ test("the steps of what is being made follow from one job to the next", () => {
   assert.equal(stagesOf([at("cover", "running", "1"), at("take", "done", "1", "2")]), null);
   const read = at("read", "done", "1", "2");
   const score = at("score", "done", "2", "3");
-  assert.deepEqual(states([at("read", "running", "1")]), ["Idea now", "Music next", "Takes next"]);
+  assert.deepEqual(states([at("read", "running", "1")]), ["Idea now", "Draft next"]);
   const takes = stagesOf([
     at("take", "running", "3"),
     at("take", "done", "3", "4"),
@@ -134,10 +137,11 @@ test("the steps of what is being made follow from one job to the next", () => {
     at("score", "done", "0", "0"),
   ]);
   assert.equal(takes?.title, "Making 2 takes");
-  assert.equal(takes?.since, "1s");
+  // The draft it is recorded from was read in between, so the wait is its own.
+  assert.equal(takes?.since, "3s");
   assert.deepEqual(
     takes?.stages.map((s) => s.state),
-    ["done", "done", "now"],
+    ["now"],
   );
   // Another take of the score there is.
   assert.deepEqual(states([read, score, at("take", "running", "9")]), ["Takes now"]);
@@ -145,7 +149,7 @@ test("the steps of what is being made follow from one job to the next", () => {
   assert.deepEqual([waits?.title, waits?.since], [null, null]);
   assert.deepEqual(
     waits?.stages.map((s) => s.state),
-    ["next", "next"],
+    ["next"],
   );
 });
 
@@ -292,4 +296,41 @@ test("a preset is an artist, with one of their works where it is named", () => {
       ["Velvet", "Overall"],
     ],
   );
+});
+
+test("a draft's parts are written by hand, and one is new only where it would be heard", () => {
+  const score: Score = {
+    idea: "Here",
+    key: "D minor",
+    tempo: 72,
+    sections: [
+      {
+        name: "Room",
+        seconds: 40,
+        sound: ["solo voice, close"],
+        words: ["Five in a room,"],
+        verses: [],
+      },
+      { name: "Road", seconds: 30, sound: ["low drums"], words: [], verses: [] },
+    ],
+  };
+  const set = (at: number, field: "words" | "sound", typed: string) => {
+    const made = partSet(score, at, field, typed);
+    assert.ok(!("error" in made), "error" in made ? made.error : "");
+    return made;
+  };
+  const sung = set(1, "words", "Three on a road,\n\nlate,\n");
+  assert.deepEqual(sung.sections[1]?.words, ["Three on a road,", "late,"]);
+  assert.deepEqual(sung.sections[0], score.sections[0]);
+  assert.deepEqual(set(0, "sound", "Solo voice, close. Rain at 3.5 seconds.").sections[0]?.sound, [
+    "Solo voice, close",
+    "Rain at 3.5 seconds",
+  ]);
+  assert.ok(sameMusic(score, set(0, "words", "five in a room")));
+  assert.ok(!sameMusic(score, sung));
+  assert.equal(directionOf(["solo voice, close", "rain."]), "Solo voice, close. Rain.");
+  assert.ok(sameMusic(score, set(0, "sound", "Solo voice, close.")));
+  assert.ok("error" in partSet(score, 0, "sound", " ; "));
+  assert.ok("error" in partSet(score, 0, "words", "la\n".repeat(30)));
+  assert.ok("error" in partSet(score, 2, "words", "la"));
 });

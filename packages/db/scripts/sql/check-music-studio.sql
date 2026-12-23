@@ -1,7 +1,7 @@
 -- The music studio: a contributor with the music's grant asks for a track in a line and changes how
 -- it is made; a member and a contributor without the grant do not; only an admin sets the limit and
 -- only the service claims. The track stands unpublished, unseen by a guest, from the first moment.
--- A line read fills what was left open and nothing else; a score asks for its takes; a take and a
+-- A line read fills what was left open and nothing else; a score waits to be read, and takes are asked for; a take and a
 -- cover are chosen for a track that is not live and left to a person once it is. A claim holds
 -- the writing's dollars, so two never spend the same ones, and no more takes run at once than allowed; a job left
 -- running keeps its hold; a part is made again only of a take ElevenLabs kept. A sound
@@ -76,9 +76,9 @@ begin
   exception when unique_violation then refused := true; end;
   if not refused then raise exception 'one work of an artist was added twice'; end if;
 
-  track := public.start_music_track('The Key, 1:1-7, like rain', 'The Key', 'check-the-key', artist, sound, '1:1', '1:7', null, 2);
+  track := public.start_music_track('The Key, 1:1-7, like rain', 'The Key', 'check-the-key', artist, sound, '1:1', '1:7');
   if (select published or rights <> 'original' from public.music_tracks where id = track)
-    or (select kind || takes from public.music_jobs where track_id = track) <> 'read2' then
+    or (select kind from public.music_jobs where track_id = track) <> 'read' then
     raise exception 'a line did not become an unpublished track to be read';
   end if;
   refused := false;
@@ -108,8 +108,8 @@ begin
       from public.music_pieces where track_id = track) then
     raise exception 'reading a line did not fill what was open and keep what was chosen';
   end if;
-  if (select string_agg(kind, ',' order by kind) from public.music_jobs where track_id = track and status = 'queued') <> 'cover,score' then
-    raise exception 'a line read did not ask for a score and a cover';
+  if (select string_agg(kind, ',' order by kind) from public.music_jobs where track_id = track and status = 'queued') <> 'score' then
+    raise exception 'a line read did not ask for its score alone';
   end if;
 
   execute 'set local role authenticated';
@@ -133,10 +133,26 @@ begin
   perform public.request_music_job(track, 'score', 'Slower');
   execute 'reset role';
   perform set_config('request.jwt.claims', '', true);
-  if (select count(*) || max(takes)::text || max(note) from public.music_jobs where track_id = track and kind = 'score') <> '12Slower' then
-    raise exception 'a score asked for again while it waits is not one job with the note and its takes';
+  if (select count(*) || max(note) from public.music_jobs where track_id = track and kind = 'score') <> '1Slower' then
+    raise exception 'a score asked for again while it waits is not one job with the note';
   end if;
 
+  job := public.claim_music_job(0.6);
+  if job.kind <> 'score' then raise exception 'the score did not run: %', job; end if;
+  if not public.finish_music_job(job.id, 'done', 'Written.', 0, 0.05, good) then raise exception 'a running job did not finish'; end if;
+  if (select score <> good or sung <> public.music_score_sung(good) from public.music_pieces where track_id = track)
+    or exists (select 1 from public.music_jobs where track_id = track and status = 'queued') then
+    raise exception 'a written score was not kept, or something was made of it before it was read';
+  end if;
+  execute 'set local role authenticated';
+  perform set_config('request.jwt.claims', json_build_object('sub', granted, 'role', 'authenticated')::text, true);
+  perform public.request_music_job(track, 'take', '', 2);
+  execute 'reset role';
+  perform set_config('request.jwt.claims', '', true);
+  if (select string_agg(kind || note, ',' order by kind, id) from public.music_jobs where track_id = track and status = 'queued')
+    <> 'cover,takeSlower,takeSlower' then
+    raise exception 'takes asked for did not come with the note and a first cover';
+  end if;
   update public.music_jobs set created_at = now() - interval '1 minute' where track_id = track and kind = 'cover';
   job := public.claim_music_job(0.4);
   if job.kind <> 'cover' then raise exception 'the first claim was %', job; end if;
@@ -144,13 +160,6 @@ begin
     'path', 'tracks/' || track || '/a.png'));
   if (select cover_path from public.music_tracks where id = track) <> 'tracks/' || track || '/a.png' then
     raise exception 'a first cover was not shown';
-  end if;
-  job := public.claim_music_job(0.6);
-  if job.kind <> 'score' then raise exception 'the score did not run: %', job; end if;
-  if not public.finish_music_job(job.id, 'done', 'Written.', 0, 0.05, good) then raise exception 'a running job did not finish'; end if;
-  if (select count(*) from public.music_jobs where track_id = track and kind = 'take' and status = 'queued' and note = 'Slower') <> 2
-    or (select score <> good or sung <> public.music_score_sung(good) from public.music_pieces where track_id = track) then
-    raise exception 'a written score did not ask for its takes';
   end if;
 
   job := public.claim_music_job(0.6, 1);

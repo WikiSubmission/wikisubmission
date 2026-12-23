@@ -14,15 +14,13 @@ export interface Settings {
   words: string;
   /** How long it runs; null leaves it to the piece itself. */
   seconds: number | null;
-  takes: number;
 }
-/** Where a new track starts: as long as it needs, and one take, since every take is paid for. */
+/** Where a new track starts: an instrumental, as long as it needs. */
 export const FRESH: Settings = {
   title: "",
   sung: false,
   words: "",
   seconds: null,
-  takes: 1,
 };
 
 /** Whose work a sound follows, and which of it; none is all of it. */
@@ -281,8 +279,8 @@ const USUAL: Record<string, number> = {
   sound: 15,
   sample: 15,
 };
-/** The jobs that ask for the ones after them. */
-const LEADS = ["read", "score", "hear", "sound"];
+/** The jobs that ask for the ones after them. A score does not: a person reads it first. */
+const LEADS = ["read", "hear", "sound"];
 
 /**
  * The steps of what is being made of a track's music or a sound, or null where nothing is. A job asks for the
@@ -335,12 +333,11 @@ export function stagesOf(jobs: readonly Job[]): {
           ]
         : [
             ...(has("read") ? [step("read", "Idea")] : []),
-            ...(has("read") || has("score") ? [step("score", "Music")] : []),
-            step("take", "Takes"),
+            ...(has("read") || has("score") ? [step("score", "Draft")] : [step("take", "Takes")]),
           ];
   const titles: Record<string, string> = {
     read: "Reading your idea",
-    score: "Writing the music",
+    score: "Writing the draft",
     mend: "Making that part again",
     hear: "Listening to your recording",
     sound: "Writing the preset",
@@ -375,6 +372,8 @@ export interface Standing {
   rights: string | null;
   note: string;
   takes: number;
+  /** Whether a draft waits to be read before it is recorded. */
+  draft?: boolean;
 }
 export type Gap = "recording" | "by" | "why" | "note";
 
@@ -391,6 +390,7 @@ export function gapOf(t: Standing): Gap | null {
 export function standingOf(t: Standing, jobs: readonly Job[], month: Month): string {
   const making = makingOf(jobs, month);
   if (making) return making;
+  if (t.draft) return "Read the draft";
   if (failedOf(jobs) && t.takes === 0) return "Not made";
   switch (gapOf(t)) {
     case "recording":
@@ -447,6 +447,48 @@ export function singing(score: Score, words: string): Score | null {
     ),
   };
 }
+
+/**
+ * Whether two scores ask for the same music: a comma or a capital put right is not a change
+ * anyone would hear.
+ */
+export const sameMusic = (a: Score, b: Score) => {
+  const heard = (s: Score) =>
+    JSON.stringify([
+      s.key,
+      s.tempo,
+      s.sections.map((p) => [p.name, p.seconds, p.sound.map(plain), plain(p.words.join("\n"))]),
+    ]);
+  return heard(a) === heard(b);
+};
+
+/** A part of a score with its lyrics or its direction written by a person, or what is wrong with it. */
+export function partSet(
+  score: Score,
+  at: number,
+  field: "words" | "sound",
+  typed: string,
+): Score | { error: string } {
+  const lines = typed
+    .split(field === "words" ? /\n/u : /[;\n]|\.(?=\s|$)/u)
+    .map((l) => l.trim())
+    .filter(Boolean);
+  if (!score.sections[at]) return { error: "Gone since the page was drawn." };
+  if (field === "sound" && !lines.length) return { error: "Say what is heard in it." };
+  const most = field === "words" ? 29 : 12;
+  if (lines.length > most)
+    return {
+      error: field === "words" ? "A part sings at most 29 lines." : "At most 12 things in a part.",
+    };
+  if (lines.some((l) => l.length > 200)) return { error: "At most 200 characters each." };
+  return {
+    ...score,
+    sections: score.sections.map((s, i) => (i === at ? { ...s, [field]: lines } : s)),
+  };
+}
+/** What is heard in a part, as it is read and typed: a sentence for each thing. */
+export const directionOf = (sound: readonly string[]) =>
+  sound.map((s) => `${s.charAt(0).toUpperCase()}${s.slice(1).replace(/\.$/u, "")}.`).join(" ");
 
 /* Values said in the Line */
 

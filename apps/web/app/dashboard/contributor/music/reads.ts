@@ -11,6 +11,7 @@ import {
   monthOf,
   namedSamples,
   type Score,
+  sameMusic,
   soundName,
   standingOf,
   TAKES_BUCKET,
@@ -63,7 +64,7 @@ async function stalled(db: Awaited<ReturnType<typeof authClient>>, jobs: Job[]) 
 
 const CREDITS = "credits:music_track_artists(position, artist:music_artists(id, name, image_path))";
 const LINE =
-  `id, slug, title, duration, published, audio_path, cover_path, rights, rights_note, created_at, released, genre:music_genres(id, name), ${CREDITS}, piece:music_pieces(track_id, sound:music_sounds(id, artist, work, pattern, tone), takes:music_takes!music_takes_track_id_fkey(let_go)), jobs:music_jobs(kind, status, created_at)` as const;
+  `id, slug, title, duration, published, audio_path, cover_path, rights, rights_note, created_at, released, genre:music_genres(id, name), ${CREDITS}, piece:music_pieces(track_id, idea:score->>idea, sound:music_sounds(id, artist, work, pattern, tone), takes:music_takes!music_takes_track_id_fkey(let_go)), jobs:music_jobs(kind, status, created_at)` as const;
 
 export async function studioMonth() {
   const { data, error } = await (await authClient()).rpc("music_studio_state");
@@ -122,6 +123,7 @@ export async function trackLines(
           rights: t.rights,
           note: t.rights_note,
           takes: t.piece?.takes.filter((k) => !k.let_go).length ?? 0,
+          draft: !!t.piece?.idea && !t.piece.takes.some((k) => !k.let_go),
         },
         jobs,
         month,
@@ -194,6 +196,16 @@ export async function trackRecord(id: string) {
           words: wordsOf(score),
           // What a person gave to be sung, and how long they asked for.
           given: piece.words,
+          // Written or changed since the takes there are, so it waits to be read.
+          draft:
+            score &&
+            !jobs.some((j) => isLive(j) && j.kind !== "cover") &&
+            !(
+              kept.length > 0 &&
+              piece.takes.some((t) => sameMusic(t.score as unknown as Score, score))
+            )
+              ? score
+              : null,
           seconds: piece.seconds,
           idea: score?.idea ?? null,
           take: piece.take_id,

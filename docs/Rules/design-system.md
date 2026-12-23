@@ -422,7 +422,9 @@ same change.
 - What can be changed where it stands says so at rest, not on hover alone: the wash under it and a
   small pencil after its last word, on the corner of a picture. Look at the wash in dark, where the
   hover's tint disappears against the page. A word that leads somewhere
-  carries a chevron instead (`InPlaceText`, `Statement`, `FlowPicture`).
+  carries a chevron instead (`InPlaceText`, `Statement`, `FlowPicture`). On a sheet where every line can be
+  changed the pencils stand alone and the wash waits for the pointer, or the page is boxes of every width
+  (`among`).
 - What is answered for the person reads as answered: full ink and a green filled check, not a gray invitation
   with a pencil. It can still be typed over (`SetupText`'s `settled`).
 - The chosen one of a set is told at a glance on the white page and on the black: white on white says

@@ -331,7 +331,7 @@ function MakeLine({
   sounds: SoundLine[];
   first: string | null;
 }) {
-  const { run, say } = useFlow();
+  const { say } = useFlow();
   const router = useRouter();
   // None is Freestyle: the prompt alone.
   const [sound, setSound] = useState(first);
@@ -403,17 +403,12 @@ function MakeLine({
         ...(lyrics === null ? { words: "" } : { sung: true, words: lyrics }),
       }),
     );
-    setBusy(false);
-    if (typeof started === "string" || "error" in started)
+    if (typeof started === "string" || "error" in started) {
+      setBusy(false);
       return say(typeof started === "string" ? started : started.error, "danger");
-    setDraft("");
-    setLyrics(null);
-    away.current = "";
-    whole.current = null;
-    setSetting(false);
-    setSound(null);
-    setSettings({});
-    void run(Promise.resolve(null), `${started.title} is added`, () => removeTrack(started.id));
+    }
+    // Its draft is written, read and recorded on its own page.
+    router.push(trackPage(started.id));
   };
 
   const chosen = sounds.find((s) => s.id === sound);
@@ -464,7 +459,7 @@ function MakeLine({
       value={adding ?? lyrics ?? draft}
       onChange={type}
       onSend={() => void send()}
-      action={adding !== null ? "Draft it" : "Make it"}
+      action="Draft it"
       finds
       busy={busy}
       fieldRef={field}

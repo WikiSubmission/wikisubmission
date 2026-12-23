@@ -16,10 +16,12 @@ import {
   amountIn,
   dayIn,
   type Follows,
+  partSet,
   passageIn,
   type Score,
   type Settings,
   saidIn,
+  sameMusic,
   singing,
   stylesIn,
   TAKES_BUCKET,
@@ -134,22 +136,20 @@ function settingsIn(asked: Settings): Settings | { error: string } {
   const sung = words(asked.words, 4000, null);
   if (typeof sung !== "string") return sung;
   const sings = asked.sung === true;
-  const { seconds, takes } = asked;
+  const { seconds } = asked;
   if (seconds !== null && (!Number.isInteger(seconds) || seconds < 30 || seconds > 600))
     return { error: "From 30 seconds to 10 minutes." };
-  if (!Number.isInteger(takes) || takes < 1 || takes > 4) return { error: "One to four takes." };
   return {
     title,
     sung: sings,
     words: sings ? sung : "",
     seconds,
-    takes,
   };
 }
 
 /**
- * The track a prompt asks for, in the sound chosen or, with none, as the prompt alone says, and made
- * as it is set. The prompt leads and a title only names; lyrics alone are enough to say what it is.
+ * The track a prompt asks for, in the sound chosen or, with none, as the prompt alone says, drafted as
+ * it is set; a person reads the draft before any of it is recorded. The prompt leads and a title only names; lyrics alone are enough to say what it is.
  */
 export async function startTrack(
   typed: unknown,
@@ -177,7 +177,6 @@ export async function startTrack(
     p_sung: said.words ? true : set.sung,
     p_words: said.words,
     ...(set.seconds === null ? {} : { p_seconds: set.seconds }),
-    p_takes: set.takes,
   });
   const failed = ended(started.error);
   return failed || !started.data
@@ -282,10 +281,11 @@ export async function setTrackWords(id: string, typed: string): Promise<Why> {
     return typeof lyrics === "string" ? NOT_SAVED_SHORT : lyrics.error;
   const { data } = await (await authClient())
     .from("music_pieces")
-    .select("score, sung, words")
+    .select("score, sung, words, track:music_tracks(published)")
     .eq("track_id", id)
     .maybeSingle();
-  if (data?.sung || data?.words) {
+  // A live track's are what listeners read, and say nothing of another take until one is asked for.
+  if ((data?.sung || data?.words) && !data.track.published) {
     const score = data.score ? singing(data.score as unknown as Score, lyrics) : null;
     const failed = await savePiece(id, { words: lyrics, ...(score ? { score } : {}) });
     if (failed) return failed;
@@ -387,7 +387,7 @@ export async function removeTrack(id: string): Promise<Why> {
 /* How the studio makes a track */
 
 type Request =
-  | { kind: "score"; note: string; count?: number }
+  | { kind: "score"; note: string }
   | { kind: "take"; count?: number }
   | { kind: "mend"; take: string; section: number; note: string }
   | { kind: "cover"; note: string };
@@ -409,9 +409,9 @@ export async function request(track: string, asked: Request): Promise<Why> {
 }
 
 /**
- * A take made again as it is set, beside the one it starts from. Where only the words changed, line
- * for line, or nothing did, the take's own score is recorded as it is; otherwise it is written
- * again from that score.
+ * Another take drafted as it is set, from the one it starts from. Where nothing changed the take's own
+ * score is recorded once more; where only the lyrics did, line for line, that score with them is the
+ * draft; otherwise it is written again from that score.
  */
 export async function remake(
   track: string,
@@ -465,10 +465,67 @@ export async function remake(
     ...(kept || score ? { score: kept ?? score } : {}),
   });
   if (failed) return failed;
-  return request(
-    track,
-    kept ? { kind: "take", count: set.takes } : { kind: "score", note, count: set.takes },
+  if (!kept) return request(track, { kind: "score", note });
+  return score && sameMusic(kept, score) ? request(track, { kind: "take" }) : null;
+}
+
+/** A draft as it stands, from the database, with the takes made before it. */
+async function draftOf(track: string) {
+  const { data } = await (await authClient())
+    .from("music_tracks")
+    .select(
+      "published, lyrics, piece:music_pieces(score, words, take_id, takes:music_takes!music_takes_track_id_fkey(id, score, created_at))",
+    )
+    .eq("id", track)
+    .maybeSingle();
+  return data?.piece ? { ...data, piece: data.piece } : null;
+}
+
+/** The score put on a track by hand; lyrics given before, or changed on the page, follow it. */
+async function putScore(
+  track: string,
+  score: Score,
+  { published, lyrics, piece }: NonNullable<Awaited<ReturnType<typeof draftOf>>>,
+): Promise<Why> {
+  const sings = wordsOf(score);
+  const failed = await savePiece(track, {
+    score,
+    sung: sings !== "",
+    ...(piece.words ? { words: sings } : {}),
+  });
+  if (failed || published || !lyrics) return failed;
+  return saved("save_music_track", track, { lyrics: "" });
+}
+
+/** The lyrics or the direction of one part of a draft, written by a person. */
+export async function setPart(
+  track: string,
+  at: number,
+  field: "words" | "sound",
+  typed: string,
+): Promise<Why> {
+  await gate();
+  const text = words(typed, 8000, null);
+  if (!isUuid(track) || (field !== "words" && field !== "sound") || !Number.isInteger(at))
+    return NOT_SAVED_SHORT;
+  if (typeof text !== "string") return text.error;
+  const draft = await draftOf(track);
+  if (!draft?.piece.score) return "Gone since the page was drawn.";
+  const score = partSet(draft.piece.score as unknown as Score, at, field, text);
+  return "error" in score ? score.error : putScore(track, score, draft);
+}
+
+/** A draft let go: the track goes by the score of the take chosen, or of its latest. */
+export async function dropDraft(track: string): Promise<Why> {
+  await gate();
+  if (!isUuid(track)) return NOT_SAVED_SHORT;
+  const draft = await draftOf(track);
+  const takes = [...(draft?.piece.takes ?? [])].sort((a, b) =>
+    b.created_at.localeCompare(a.created_at),
   );
+  const take = takes.find((t) => t.id === draft?.piece.take_id) ?? takes[0];
+  if (!draft || !take) return "Gone since the page was drawn.";
+  return putScore(track, take.score as unknown as Score, draft);
 }
 
 /** What waits to be made of a track is no longer asked for; what is being made now finishes. */

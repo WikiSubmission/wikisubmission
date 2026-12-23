@@ -211,26 +211,31 @@ The pages are One flow's (`docs/Features/dashboard.md`), for contributors with t
   and pauses when pressed again; a name in the line is only words. The glyph at a tile's corner opens the
   preset without playing it, as Manage preset does for the one pressed,
   and Add preset asks whose music it should follow, one film or album after a colon, and opens it. Once
-  there is a prompt or a tile is pressed, how it is made opens beneath: Title, Voice (Vocals or Instrumental,
-  under Inspire), Minutes and Takes. The prompt leads: it says what the track is, and a
+  there is a prompt or a tile is pressed, how it is made opens beneath: Title,
+  Lyrics (Written for it or Instrumental, under Inspire) and Minutes. The prompt leads: it says what the track is, and a
   title only names it. A title left empty is written from the prompt or the lyrics, and
-  says so with a check, as settled. It starts instrumental, at Auto and one take, and at vocals where the
-  prompt asks for them, whose lyrics are then written for it. What is typed under Inspire also finds a live
+  says so with a check, as settled. It starts instrumental, at Auto, and with lyrics written for it where the
+  prompt asks for singing. Draft it opens the track's page, where the draft is written and waits to be read. What is typed under Inspire also finds a live
   track by name. Beneath: In the making, where a bin on a cover removes that track once it is
   confirmed, and Live.
+- **A draft** is what is written before anything is recorded: its idea, its key, tempo and length, then
+  each part with its lyrics and its direction, changed where they stand or, for the whole of it, in the
+  Line. It reads as one sheet, the parts named down the side. Record it makes one take, and the track's first
+  cover with it. Every change to a track that needs new writing or new lyrics stops here too, and Let go
+  puts back the score of the take there was.
 - **A track's page** says the track as a sentence: who it is by, its preset, its verses, whether it
   is sung, its genre and its day. A word is pressed to change it; what it still needs before it can
   be live is a word asking. Beneath are its takes, the newest first, the chosen one large with its parts named. Any of
   them plays from a press on it, and Choose makes it the one; neither moves it. A part
   pressed is pointed at, and what is said in the Line is then about that part, which alone is made
-  again. Nothing typed makes another take. Edit take, or the
+  again. Nothing typed makes another take of the same score. Edit take, or the
   preset, the verses or the voice in the sentence, opens the settings the take was made with and a
-  line for anything else to change; it makes new takes beside it. Where only the lyrics changed, line
-  for line, the same score is recorded with them and nothing is written again. While something is
+  line for anything else to change; what comes of it is a draft, and the take stays. Where only the lyrics changed, line
+  for line, the draft is the same score with them and nothing is written again. While something is
   made the page says which step it is at, for how long, and with what. The cover opens the covers drawn, a plain one, Add
   picture and, in the Line, another. Lyrics follow, to be read against
   the take and changed where they stand. Where the take sings others, or none of them, the page says so over
-  them, and Make new take there, or Another take in the Line, sings them as they now are. Open in music
+  them, and Draft new take there, or Another take in the Line, drafts one that sings them as they now are. Open in music
   stands on the recording listeners hear.
 - **Make live** copies the chosen take to the public bucket. A live track has Take down, Remove track and a star
   for Featured; Undo puts back both. A take made after a track is live changes nothing listeners
@@ -269,7 +274,7 @@ The page says preset; the code and the tables say sound (`music_sounds`).
 
 The `ai` service runs the queue (`music_jobs`) wherever `ELEVENLABS_API_KEY` is
 set; without the key a track says it waits, and after two minutes that the studio may not be running. The jobs: `read` fills in what the line left open,
-`score` writes a plan of sections, `take` records it with ElevenLabs and measures how loud it is,
+`score` writes a plan of sections and asks for nothing after it, since a person reads it first, `take` records it with ElevenLabs and measures how loud it is,
 `mend` records one part again, `cover` paints one, `sound` drafts a sound's traits and asks for two
 samples, `sample` makes one, and `hear` has ElevenLabs listen to a recording brought to a sound and
 asks for the draft. Two recordings at most are made at once. Music and covers have no limit of ours: ElevenLabs' plan is the
@@ -351,6 +356,9 @@ site's search dock; the site map, whose Music link it makes live; the sitemaps a
 
 ## Decisions
 
+- 2026-12-22: Nothing is recorded, and no cover drawn, before a person has read the draft, at the owner's
+  request: it was unclear whether a prompt would write lyrics, and what it wrote was first met in a
+  finished take. How many takes to make is no longer asked: each is one, and Another take makes the next.
 - 2026-12-22: The owner made a prompt one track always, where a line each had made several and pasted
   lyrics came out as dozens, and gave lyrics a place of their own beside it (Inspire, Provide lyrics). A
   track in a preset can now be sung; before, only one in Freestyle could.

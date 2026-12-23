@@ -6,6 +6,7 @@
 -- trained by ear: samples of it are recorded, or a recording of ours is listened to, and those kept
 -- are what it is heard by and what its tracks take turns following. Its samples
 -- are instrumental; a track in it is sung where it has words to sing.
+-- What is written is read by a person before any of it is played: a score waits until takes are asked for.
 -- Everything made is a job the ai service claims (a line read, a score written, a take recorded, a
 -- part of a take made again, a cover drawn, a sound drafted, a sample recorded, a recording listened
 -- to), its writing held to a month's dollars.
@@ -197,7 +198,7 @@ create table public.music_jobs (
   check (kind <> 'hear' or audio_path is not null)
 );
 comment on table public.music_jobs is 'What the music studio is asked to make: a line read into a track, a score written, a take recorded, one part of a take made again, a cover drawn, a sound drafted from whose work it follows, a sample of it made, or a recording brought to it listened to. Claimed by the ai service. Runtime.';
-comment on column public.music_jobs.takes is 'For a line or a score, how many takes to ask for once it is written; for a sound, how many samples.';
+comment on column public.music_jobs.takes is 'For a sound, how many samples to ask for once it is written.';
 comment on column public.music_jobs.audio_path is 'The recording brought to a sound, in the music-takes bucket, waiting to be listened to.';
 comment on column public.music_jobs.seconds is 'Music counted against the month: held when a take or a sample is claimed, settled when it ends.';
 comment on column public.music_jobs.cost_usd is 'Dollars of Claude''s writing: held when something is to be written, settled when it ends.';
@@ -367,11 +368,11 @@ end $$;
 /**
  * A track asked for in a line: the track, unpublished and the team's own, and how it is made. What
  * the person chose or the line plainly says (its title, a sound, verses, sung or not, the words, its
- * length) is kept; the rest is left for the line to be read, after which its score, its takes and its
- * cover are asked for.
+ * length) is kept; the rest is left for the line to be read, after which its score is
+ * asked for, and waits to be read.
  */
 create function public.start_music_track(p_said text, p_title text, p_slug text, p_artist uuid, p_sound uuid default null,
-  p_from text default null, p_to text default null, p_sung boolean default null, p_takes integer default 1,
+  p_from text default null, p_to text default null, p_sung boolean default null,
   p_named boolean default false, p_words text default '', p_seconds integer default null) returns uuid
 language plpgsql security definer set search_path = '' as $$
 declare
@@ -382,7 +383,7 @@ begin
   insert into public.music_pieces (track_id, said, titled, sound_id, passage_from, passage_to, sung, words, seconds, created_by)
     values (track, btrim(p_said), case when p_named then null else btrim(p_title) end, p_sound, p_from, coalesce(p_to, p_from),
       p_sung, btrim(p_words), p_seconds, auth.uid());
-  insert into public.music_jobs (track_id, kind, takes, requested_by) values (track, 'read', p_takes, auth.uid());
+  insert into public.music_jobs (track_id, kind, requested_by) values (track, 'read', auth.uid());
   return track;
 end $$;
 
@@ -417,8 +418,8 @@ begin
 end $$;
 
 /**
- * Something asked for on a track: its score written again for a note, with a take of it after; one
- * to four takes of the score as it is; one part of a take made again; or a cover. A score already
+ * Something asked for on a track: its score written again for a note, to be read; one
+ * to four takes of the score as it is, and the track's first cover with them; one part of a take made again; or a cover. A score already
  * waiting takes the new note as well as its own.
  */
 create function public.request_music_job(p_track uuid, p_kind text, p_note text default '', p_count integer default 1,
@@ -444,16 +445,26 @@ begin
     end if;
     if piece.brief = '' then
       -- Its line was never read: the reading failed, so it is asked for again, with the note.
-      insert into public.music_jobs (track_id, kind, note, takes, requested_by) values (p_track, 'read', note, p_count, auth.uid());
+      insert into public.music_jobs (track_id, kind, note, requested_by) values (p_track, 'read', note, auth.uid());
       return;
     end if;
-    insert into public.music_jobs (track_id, kind, note, takes, requested_by) values (p_track, 'score', note, p_count, auth.uid())
+    insert into public.music_jobs (track_id, kind, note, requested_by) values (p_track, 'score', note, auth.uid())
       on conflict (track_id) where kind = 'score' and status = 'queued'
       do update set note = left(btrim(music_jobs.note || E'\n' || excluded.note, E' \n'), 2000), requested_by = excluded.requested_by;
   elsif p_kind = 'take' then
     if piece.score is null then raise exception 'the score comes first'; end if;
-    insert into public.music_jobs (track_id, kind, requested_by)
-      select p_track, 'take', auth.uid() from generate_series(1, p_count);
+    -- A take says what was asked to change since the one before it.
+    insert into public.music_jobs (track_id, kind, note, requested_by)
+      select p_track, 'take', coalesce((select j.note from public.music_jobs j
+          where j.track_id = p_track and j.kind = 'score' and j.status = 'done'
+            and not exists (select 1 from public.music_takes t where t.track_id = p_track and t.created_at > j.finished_at)
+          order by j.finished_at desc limit 1), ''), auth.uid()
+        from generate_series(1, p_count);
+    if not exists (select 1 from public.music_tracks where id = p_track and cover_path is not null)
+      and not exists (select 1 from public.music_covers where track_id = p_track)
+      and not exists (select 1 from public.music_jobs where track_id = p_track and kind = 'cover' and status in ('queued', 'running')) then
+      insert into public.music_jobs (track_id, kind, requested_by) values (p_track, 'cover', auth.uid());
+    end if;
   elsif p_kind = 'mend' then
     select * into take from public.music_takes where id = p_take and track_id = p_track;
     if take.id is null then raise exception 'no such take'; end if;
@@ -658,8 +669,7 @@ end $$;
 
 /**
  * A job ended, with what it used and what it made (`p_made`), in one transaction. A line read fills
- * what the person left open and asks for the score and the cover; a score is put on its piece and
- * its takes asked for; a take is added, and chosen where the track is not live; a cover is added,
+ * what the person left open and asks for the score; a score is put on its piece and waits to be read; a take is added, and chosen where the track is not live; a cover is added,
  * and shown the same way; a sound takes its draft and asks for its samples; a sample is added, and
  * one brought by a person is kept and has the sound drafted from it. False, and
  * nothing kept but what it used, when the job was no longer running. Service only.
@@ -689,15 +699,12 @@ begin
       brief = p_made->>'brief', sung = coalesce(sung, (p_made->>'sung')::boolean),
       passage_from = coalesce(passage_from, p_made->>'from'), passage_to = coalesce(passage_to, p_made->>'to')
       where track_id = job.track_id;
-    insert into public.music_jobs (track_id, kind, note, takes, requested_by) values
-      (job.track_id, 'score', job.note, job.takes, job.requested_by), (job.track_id, 'cover', '', 0, job.requested_by);
+    insert into public.music_jobs (track_id, kind, note, requested_by) values (job.track_id, 'score', job.note, job.requested_by);
   when 'score' then
     -- Asked for a voice, or for none, a score settles whether the piece is sung.
     update public.music_pieces set score = p_made, sung = public.music_score_sung(p_made) where track_id = job.track_id;
     -- Words a person changed were in the score this one was written from; it brings its own.
     update public.music_tracks set lyrics = '' where id = job.track_id and not published;
-    insert into public.music_jobs (track_id, kind, note, requested_by)
-      select job.track_id, 'take', job.note, job.requested_by from generate_series(1, job.takes);
   when 'sound' then
     update public.music_sounds set
       description = p_made->>'description',
@@ -740,7 +747,7 @@ declare
 begin
   foreach f in array array['music_score_ok(jsonb)', 'music_score_sung(jsonb)', 'music_score_seconds(jsonb)',
     'save_music_sound(uuid, jsonb)', 'remove_music_sound(uuid)',
-    'start_music_track(text, text, text, uuid, uuid, text, text, boolean, integer, boolean, text, integer)', 'save_music_piece(uuid, jsonb)',
+    'start_music_track(text, text, text, uuid, uuid, text, text, boolean, boolean, text, integer)', 'save_music_piece(uuid, jsonb)',
     'request_music_job(uuid, text, text, integer, uuid, integer)', 'request_music_sound(uuid, text)', 'request_music_sample(uuid, integer)', 'add_music_sample(uuid, text)',
     'judge_music_sample(uuid, text)', 'cancel_music_jobs(uuid)',
     'let_go_music_take(uuid, boolean)', 'make_music_live(uuid, uuid, text, text)',

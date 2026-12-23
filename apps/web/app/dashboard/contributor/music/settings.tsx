@@ -139,7 +139,11 @@ const VOCALS = [
   { value: "sung", label: "Vocals" },
   { value: "plain", label: "Instrumental" },
 ] as const;
-const TAKES = [1, 2, 3, 4].map((n) => ({ value: n, label: String(n) }));
+/** What an inspired prompt says of the lyrics, so it is plain whether any will be written. */
+const WRITTEN = [
+  { value: "sung", label: "Written for it" },
+  { value: "plain", label: "Instrumental" },
+] as const;
 
 /** One work of the artist chosen, heard as it is picked where there is something to hear. */
 function VariantChip({
@@ -222,9 +226,9 @@ export function MakeSettings({
       ) : null}
       <Unfold open={from !== "lyrics"}>
         <SetupChoice
-          label="Voice"
+          label={from ? "Lyrics" : "Voice"}
           value={value.sung ? "sung" : "plain"}
-          options={VOCALS}
+          options={from ? WRITTEN : VOCALS}
           onChange={(v) => onChange({ sung: v === "sung" })}
         />
       </Unfold>
@@ -244,12 +248,6 @@ export function MakeSettings({
         options={[{ value: "auto", label: "Auto" }, ...lengthsWith(value.seconds)]}
         onChange={(v) => onChange({ seconds: v === "auto" ? null : v })}
       />
-      <SetupChoice
-        label="Takes"
-        value={value.takes}
-        options={TAKES}
-        onChange={(takes) => onChange({ takes })}
-      />
     </Setup>
   );
 }
@@ -266,12 +264,11 @@ export const settingsOf = (track: TrackRecord, piece: Piece, take: Take | undefi
   // One left to the piece stays so; a length someone set is the take's own.
   seconds:
     piece.seconds && take ? take.parts.reduce((all, p) => all + p.seconds, 0) : piece.seconds,
-  takes: 1,
 });
 
 /**
  * A take opened to be changed: the settings it was made with, and what should be different in a few
- * words. Making it adds a take and leaves this one as it is.
+ * words. What comes of it is a draft to read, and this take stays as it is.
  */
 export function EditTake({
   track,
@@ -302,7 +299,7 @@ export function EditTake({
     <Card>
       <form
         ref={form}
-        aria-label="Make another take"
+        aria-label="Draft another take"
         className="enter"
         onSubmit={async (e) => {
           e.preventDefault();
@@ -343,7 +340,7 @@ export function EditTake({
           <HStack spacing="sm" className="justify-end">
             <Button onClick={onDone}>Cancel</Button>
             <Button type="submit" variant="primary" disabled={busy}>
-              {settings.takes === 1 ? "Make new take" : `Make ${settings.takes} takes`}
+              Draft new take
             </Button>
           </HStack>
         </VStack>

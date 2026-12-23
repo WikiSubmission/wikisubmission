@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { cn } from "./cn.ts";
 import { GrowingText } from "./growing-text.tsx";
 import { EditGlyph } from "./icons.tsx";
-import { FONT, type Font } from "./text.tsx";
+import { COLOR, FONT, type Font } from "./text.tsx";
 
 export interface InPlaceTextProps {
   /** What it is, read aloud as the field's name: "Title". */
@@ -17,6 +17,10 @@ export interface InPlaceTextProps {
   multiline?: boolean;
   /** Shown to someone who may write it while it is empty. A name is never empty: it goes back. */
   placeholder?: string;
+  /** One of many on a sheet that is all to be changed: the pencil stands, the wash waits for the pointer. */
+  among?: boolean;
+  /** Quieter than what it stands beneath. */
+  color?: "primary" | "secondary";
   className?: string;
 }
 
@@ -32,6 +36,8 @@ export function InPlaceText({
   font,
   multiline = false,
   placeholder,
+  among = false,
+  color = "primary",
   className,
 }: InPlaceTextProps) {
   const [draft, setDraft] = useState(value);
@@ -44,7 +50,10 @@ export function InPlaceText({
   }, [value]);
   if (!onSave)
     return value ? (
-      <span dir="auto" className={cn("block whitespace-pre-wrap", FONT[font], className)}>
+      <span
+        dir="auto"
+        className={cn("block whitespace-pre-wrap", FONT[font], COLOR[color], className)}
+      >
         {value}
       </span>
     ) : null;
@@ -80,7 +89,13 @@ export function InPlaceText({
           e.currentTarget.blur();
         }
       }}
-      className={cn("in-place-text", FONT[font], className)}
+      className={cn(
+        "in-place-text",
+        among && "in-place-among",
+        FONT[font],
+        COLOR[color],
+        className,
+      )}
     />
   );
 }

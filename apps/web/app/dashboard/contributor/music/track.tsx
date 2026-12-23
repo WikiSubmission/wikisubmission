@@ -7,8 +7,11 @@ import {
   Button,
   Card,
   Chip,
+  clock,
   GlyphButton,
+  Grid,
   HStack,
+  InPlaceText,
   PickAdd,
   PickTile,
   PickTiles,
@@ -38,6 +41,7 @@ import { PublicPage } from "../../_frame/public-page";
 import { RemoveRecord } from "../../_frame/remove-record";
 import {
   chooseTake,
+  dropDraft,
   letGo,
   makeLive,
   remake,
@@ -46,6 +50,7 @@ import {
   setBy,
   setFeatured,
   setHeard,
+  setPart,
   setTrack,
   setTrackCover,
   setTrackFile,
@@ -54,6 +59,7 @@ import {
 } from "./actions";
 import { musicHome } from "./links";
 import {
+  directionOf,
   FREESTYLE,
   failedOf,
   gapOf,
@@ -63,6 +69,7 @@ import {
   makingOf,
   passageOf,
   renamedIn,
+  type Score,
   stagesOf,
   sungAlike,
 } from "./music";
@@ -126,7 +133,12 @@ export function TrackPage(props: TrackProps) {
   else if (piece && !editing)
     line = {
       label: part === null ? "What to change in the track" : "What to change in this part",
-      placeholder: part === null ? "Say what to change" : "What should change here?",
+      placeholder:
+        part !== null
+          ? "What should change here?"
+          : piece.draft
+            ? "Say what to change in the draft"
+            : "Say what to change",
       ...(part !== null && chosen
         ? {
             about: {
@@ -134,7 +146,7 @@ export function TrackPage(props: TrackProps) {
               onClear: () => setPointed(null),
             },
           }
-        : { whenEmpty: takes.length ? "Another take" : undefined }),
+        : { whenEmpty: takes.length && !piece.draft ? "Another take" : undefined }),
       send: async (said) => {
         const name = renamedIn(said);
         if (name) return setTrack(track.id, "title", name);
@@ -185,7 +197,8 @@ export function TrackPage(props: TrackProps) {
         ) : (
           <OwnRecording track={track} />
         )}
-        <Lyrics track={track} chosen={chosen} editing={editing} />
+        {/* A draft holds its own, a part at a time. */}
+        {piece?.draft ? null : <Lyrics track={track} chosen={chosen} editing={editing} />}
       </FlowBody>
     </Flow>
   );
@@ -609,7 +622,8 @@ function Takes({
           onDone={() => onEdit(false)}
         />
       ) : null}
-      {failed ? <Failed track={track} /> : null}
+      {piece.draft && !editing ? <Draft track={track} piece={piece} score={piece.draft} /> : null}
+      {failed && !(piece.draft && failed.kind === "score") ? <Failed track={track} /> : null}
       {/* Each stays where it was made, the newest first, so choosing one moves nothing. */}
       {piece.takes.map((t) =>
         t.id === chosen?.id ? (
@@ -669,6 +683,99 @@ function Takes({
         ),
       )}
     </VStack>
+  );
+}
+
+/**
+ * What is written and not yet recorded: its idea, then each part with its lyrics and its direction,
+ * all changed where they stand or in the Line. Nothing is recorded until a person says so, and that
+ * stands over the parts, however many there are.
+ */
+function Draft({ track, piece, score }: { track: TrackRecord; piece: Piece; score: Score }) {
+  const { editable, run, say } = useFlow();
+  const [busy, setBusy] = useState(false);
+  const sung = score.sections.some((s) => s.words.length);
+  const act = async (save: Promise<string | null>, said?: string) => {
+    setBusy(true);
+    await run(save, said);
+    setBusy(false);
+  };
+  const set = (at: number, field: "words" | "sound") =>
+    editable
+      ? async (typed: string) => {
+          const why = await tried(setPart(track.id, at, field, typed));
+          if (why) say(why, "danger");
+          return why;
+        }
+      : undefined;
+  return (
+    <Card className="enter">
+      <VStack spacing="lg">
+        <VStack spacing="sm">
+          <Text as="h2" font="heading">
+            Draft
+          </Text>
+          <Text>{score.idea}</Text>
+          <Text font="subhead" color="tertiary">
+            {[
+              withWhat({ ...piece, sung, given: "" }),
+              score.key,
+              `${score.tempo} beats a minute`,
+              `about ${clock(score.sections.reduce((all, s) => all + s.seconds, 0))}`,
+            ].join(", ")}
+          </Text>
+          {editable ? (
+            <HStack spacing="sm" wrap>
+              <Button
+                variant="primary"
+                disabled={busy}
+                onClick={() => void act(request(track.id, { kind: "take" }))}
+              >
+                Record it
+              </Button>
+              {piece.takes.length ? (
+                <Chip disabled={busy} onClick={() => void act(dropDraft(track.id), "Draft let go")}>
+                  Let go
+                </Chip>
+              ) : null}
+            </HStack>
+          ) : null}
+        </VStack>
+        {score.sections.map((s, i) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: a part is its place, and names repeat
+          <Grid key={i} as="section" aria-label={s.name} cols={3} spacing="sm" alignment="baseline">
+            <HStack spacing="sm">
+              <Text font="label">{s.name}</Text>
+              <Text font="subhead" color="tertiary">
+                {clock(s.seconds)}
+              </Text>
+            </HStack>
+            <VStack spacing="sm" alignment="leading" className="@wide:col-span-2">
+              {sung ? (
+                <InPlaceText
+                  label={`Lyrics of ${s.name}`}
+                  font="reading"
+                  multiline
+                  among
+                  value={s.words.join("\n")}
+                  placeholder="No lyrics here"
+                  onSave={set(i, "words")}
+                />
+              ) : null}
+              <InPlaceText
+                label={`Direction of ${s.name}`}
+                font="subhead"
+                color="secondary"
+                multiline
+                among
+                value={directionOf(s.sound)}
+                onSave={set(i, "sound")}
+              />
+            </VStack>
+          </Grid>
+        ))}
+      </VStack>
+    </Card>
   );
 }
 
@@ -855,7 +962,7 @@ function Lyrics({
                 setBusy(false);
               }}
             >
-              Make new take
+              Draft new take
             </Chip>
           </HStack>
         ) : null

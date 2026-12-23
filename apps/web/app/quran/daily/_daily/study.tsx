@@ -41,6 +41,8 @@ export function StudySheet({
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const sheet = useRef<HTMLDivElement>(null);
+  // Whether the press began on the scrim.
+  const outside = useRef(false);
   const leave = useRef(onClose);
   leave.current = onClose;
   const picture = day.cover ? cover("sura", day.cover) : undefined;
@@ -71,9 +73,13 @@ export function StudySheet({
       // A press on the scrim around the sheet closes it; Escape does from the keyboard (onCancel).
       // A verse followed closes it too, so the sheet the reader raises for it is not beneath it; one
       // opened in a new tab leaves the read where it was.
+      onPointerDown={(e) => {
+        outside.current = e.target === e.currentTarget;
+      }}
       onClick={(e) => {
         if (
-          e.target === e.currentTarget ||
+          // A press begun in the read and let go outside it, as words are selected, is not one on the scrim.
+          (e.target === e.currentTarget && outside.current) ||
           (e.target as Element).closest('a[href]:not([target="_blank"])')
         )
           leave.current();

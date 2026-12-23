@@ -15,6 +15,10 @@ export interface SheetProps {
   title: ReactNode;
   /** One body line under the heading saying what the sheet affects. */
   note?: ReactNode;
+  /** What chooses among the sheet's views, under the heading, in place while the content scrolls. */
+  bar?: ReactNode;
+  /** Which of those views is shown: another begins at its top, wherever the last was left. */
+  view?: string | undefined;
   children: ReactNode;
   footer?: ReactNode;
   /**
@@ -89,6 +93,8 @@ export function Sheet({
   onClose,
   title,
   note,
+  bar,
+  view,
   children,
   footer,
   dismiss = "close",
@@ -99,6 +105,7 @@ export function Sheet({
 }: SheetProps) {
   const ref = useRef<HTMLDialogElement>(null);
   const surface = useRef<HTMLDivElement>(null);
+  const body = useRef<HTMLDivElement>(null);
   const headingId = useId();
   const noteId = useId();
   const [scrolled, setScrolled] = useState(false);
@@ -155,10 +162,18 @@ export function Sheet({
       setTop(ref.current.getBoundingClientRect().top);
   }, [anchor, open, top]);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: another view is what sends it to the top
+  useEffect(() => {
+    body.current?.scrollTo(0, 0);
+  }, [view]);
+
   // A pull down from the heading's band lowers a bottom sheet on touch, as the system's does.
   // The pull is measured from the ref, not the rendered `drag`: a fast flick can end before its
   // last move has rendered, and the ref holds where the finger really was.
   const pull = useRef({ y: 0, t: 0, last: 0, on: false });
+  // Whether the press began on the scrim. One begun inside and let go outside, as words are selected
+  // or as a field closes and the sheet moves from under the pointer, is also a click on the dialog.
+  const outside = useRef(false);
   const onTouchStart = (e: TouchEvent<HTMLDivElement>) => {
     const t = e.touches[0];
     if (anchor !== "bottom" || !t || e.touches.length !== 1) return;
@@ -200,8 +215,11 @@ export function Sheet({
         close.current();
         setRefused((n) => n + 1);
       }}
+      onPointerDown={(e) => {
+        outside.current = e.target === ref.current;
+      }}
       onClick={(e) => {
-        if (e.target === ref.current) close.current();
+        if (e.target === ref.current && outside.current) close.current();
       }}
       data-anchor={anchor}
       style={top === null ? undefined : { top, bottom: "auto", marginBlock: 0 }}
@@ -234,7 +252,7 @@ export function Sheet({
       >
         <div
           className={cn(
-            "sheet-head flex shrink-0 items-center justify-between gap-sm px-sheet-margin pt-md",
+            "sheet-head flex shrink-0 flex-col gap-sm px-sheet-margin pt-md",
             anchor === "center" ? "pb-xs" : "pb-sm",
           )}
           data-scrolled={scrolled}
@@ -243,31 +261,35 @@ export function Sheet({
           onTouchEnd={onTouchEnd}
           onTouchCancel={onTouchEnd}
         >
-          <div className="flex min-w-0 flex-col gap-xs">
-            <h2 id={headingId} className="text-label text-ink-1">
-              {title}
-            </h2>
-            {note ? (
-              <p id={noteId} className="text-subhead text-pretty text-ink-2">
-                {note}
-              </p>
-            ) : null}
+          <div className="flex items-center justify-between gap-sm">
+            <div className="flex min-w-0 flex-col gap-xs">
+              <h2 id={headingId} className="text-label text-ink-1">
+                {title}
+              </h2>
+              {note ? (
+                <p id={noteId} className="text-subhead text-pretty text-ink-2">
+                  {note}
+                </p>
+              ) : null}
+            </div>
+            <div className="flex shrink-0 items-center gap-xs">
+              {actions}
+              {dismiss !== "none" ? (
+                <button
+                  type="button"
+                  onClick={() => close.current()}
+                  aria-label={dismiss === "close" ? UI_COPY.close : UI_COPY.lower}
+                  className={HEAD_BUTTON}
+                >
+                  {dismiss === "close" ? <CloseGlyph /> : <ChevronGlyph direction="down" />}
+                </button>
+              ) : null}
+            </div>
           </div>
-          <div className="flex shrink-0 items-center gap-xs">
-            {actions}
-            {dismiss !== "none" ? (
-              <button
-                type="button"
-                onClick={() => close.current()}
-                aria-label={dismiss === "close" ? UI_COPY.close : UI_COPY.lower}
-                className={HEAD_BUTTON}
-              >
-                {dismiss === "close" ? <CloseGlyph /> : <ChevronGlyph direction="down" />}
-              </button>
-            ) : null}
-          </div>
+          {bar}
         </div>
         <div
+          ref={body}
           onScroll={(e) => setScrolled(e.currentTarget.scrollTop > 0)}
           className={cn(
             "sheet-body min-h-0 flex-1 px-sheet-margin pb-sheet-margin",

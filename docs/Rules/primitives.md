@@ -616,6 +616,8 @@ be found on a desk (the owner, 2026-12-22).
   Once open the centered card keeps its top edge and grows downward, so suggestions arriving
   beneath its field move nothing above them and never slide a button under the pointer
   (2026-10-11, found choosing a city).
+  A sheet with several views takes their picker as `bar`, which stays under the heading while the
+  content scrolls, and the one shown as `view`, so another begins at its top.
   Glass-thick over the scrim, edged by light and never a line. The heading and one note sit in a band of their own at the top, the
   heading in the interface `label` face and the note beneath in `subhead`, never the voice face,
   which is for reading, with a 32 fill dismiss circle at the trailing edge; the content begins a
@@ -624,7 +626,8 @@ be found on a desk (the owner, 2026-12-22).
   the sheet itself takes focus, so no control is ringed before it is touched. Dismissal is
   `close` (an x ends a flow) or `lower` (a chevron drops content back down). `open` is the one
   truth: Escape, the scrim, a pull and the dismiss each ask through `onClose`, and a caller refuses
-  by leaving `open` true, as a sheet mid-save does. Its content lets go of the scroll at its ends
+  by leaving `open` true, as a sheet mid-save does. The scrim counts only a press that began on it:
+  one begun inside and let go outside, as words are selected, closes nothing. Its content lets go of the scroll at its ends
   and the page beneath holds still while it is open.
 
 ## Chosen and offered

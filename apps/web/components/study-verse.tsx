@@ -7,6 +7,7 @@ import { useState } from "react";
 import { ABOUT_VERSE } from "../content/quran";
 import { verseBookmark } from "../lib/bookmarks";
 import { keyOf } from "../lib/daily";
+import type { CardVerse } from "../lib/quran";
 import { browserQuran } from "../lib/quran/browser";
 import { plainState, type ReaderState, verseHref } from "../lib/reader/href";
 import { verseCopy } from "../lib/reader/selection";
@@ -56,7 +57,8 @@ export function readVersesAhead(keys: readonly string[], state: ReaderState = pl
  * info glyph its one action, for verses set side by side to compare (a verse sheet's related
  * verses): the rest is a tap away on the verse's own sheet. Its key opens the verse in its sura, in
  * a new tab, since the card shows it alone. One that `arrives` in an answer being written comes in
- * with the house fade; one already there stands at once.
+ * with the house fade; one already there stands at once. A compact card given its verse (`held`,
+ * read by the page that sets it) draws it from the first paint and reads nothing.
  */
 export function StudyVerse({
   verseKey,
@@ -66,6 +68,7 @@ export function StudyVerse({
   compact = false,
   phrase,
   arrives = false,
+  held,
 }: {
   verseKey: string;
   /** The words a study quotes, held until the verse is read; a card's verse has none. */
@@ -80,14 +83,18 @@ export function StudyVerse({
   phrase?: string | undefined;
   /** Comes in with the house fade, where the answer it stands in is being written. */
   arrives?: boolean | undefined;
+  /** A compact card's verse, already read where the page was built. */
+  held?: CardVerse | undefined;
 }) {
   // As it was when the card came: the answer ending does not cut the fade short.
   const [enters] = useState(arrives);
   const at = keyOf(verseKey);
   const t = TRANSLATIONS[state.primary];
   const r = verseRead(verseKey, state);
-  const read = useAsync(r?.key ?? null, async () => (r ? r.read() : null));
+  const given = compact ? held : undefined;
+  const read = useAsync(given ? null : (r?.key ?? null), async () => (r ? r.read() : null));
   const v = read.state === "done" ? read.value : null;
+  const card = given ?? v;
   const inSura = at ? verseHref(state, at.chapter, at.verse) : undefined;
   const info = about ? (
     <GlyphLink href={about} aria-label={ABOUT_VERSE.label(verseKey)} title={ABOUT_VERSE.title}>
@@ -96,14 +103,14 @@ export function StudyVerse({
   ) : null;
   return (
     <div dir={t.dir} lang={t.lang} className={enters ? "enter" : undefined}>
-      {v && compact ? (
+      {card && compact ? (
         <Verse
           surface="card"
           anchor={false}
           contextHref={inSura}
-          verseKey={v.key}
-          number={v.verse}
-          text={v.text}
+          verseKey={card.key}
+          number={card.verse}
+          text={card.text}
           phrase={phrase}
           footnoteMark={FOOTNOTE_MARK}
           showArabic={false}

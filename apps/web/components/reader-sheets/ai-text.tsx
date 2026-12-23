@@ -16,6 +16,7 @@ import {
 import type { ReactNode } from "react";
 import type { AiSource } from "../../lib/ai";
 import { keyOf } from "../../lib/daily";
+import type { CardVerse } from "../../lib/quran";
 import {
   appendixHref,
   documentBlockHref,
@@ -200,7 +201,8 @@ const blockText = (b: Block) => (b.kind === "list" ? b.items.join(" ") : b.text)
  * closes. In a chat (`cards`), a verse the answer cites on a line of its own stands there as its
  * compact card (`StudyVerse`), the key and the translation, with the words the answer points at
  * marked; while the answer is still written, that
- * line waits until it is whole.
+ * line waits until it is whole. A page built on the server hands the cards their verses (`verses`),
+ * so they are sent whole; a chat's cards read their own.
  */
 export function AiText({
   text,
@@ -208,6 +210,7 @@ export function AiText({
   streamed = false,
   cards,
   sources,
+  verses,
 }: {
   text: string;
   state: ReaderState;
@@ -216,6 +219,8 @@ export function AiText({
   cards?: "whole" | "writing" | undefined;
   /** What the answer drew on: each footnote opens its source. */
   sources?: readonly AiSource[] | undefined;
+  /** The cards' verses by key, where the page read them ahead; a card without one reads its own. */
+  verses?: Readonly<Record<string, CardVerse>> | undefined;
 }) {
   const notes = notesOf(sources);
   const open = streamed && (text.match(/\*\*/g)?.length ?? 0) % 2 === 1;
@@ -244,6 +249,7 @@ export function AiText({
                   phrase={shown.phrase}
                   state={state}
                   arrives={cards === "writing"}
+                  held={verses?.[k]}
                 />
               ))}
             </VStack>
@@ -297,11 +303,13 @@ function AnswerVerse({
   phrase,
   state,
   arrives,
+  held,
 }: {
   verseKey: string;
   phrase?: string | undefined;
   state: ReaderState;
   arrives: boolean;
+  held?: CardVerse | undefined;
 }) {
   const at = keyOf(verseKey);
   return (
@@ -311,6 +319,7 @@ function AnswerVerse({
       compact
       phrase={phrase}
       arrives={arrives}
+      held={held}
       about={at ? verseHref(state, at.chapter, at.verse) : undefined}
     />
   );

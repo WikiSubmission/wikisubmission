@@ -496,6 +496,8 @@ same change.
   breaks at its card's edge.
 - A row that scrolls off the screen cuts its cards straight at the edge, never on a curve.
 - Text that holds an address shows a link, on every platform that shows the text.
+- A verse's card never stands as its key alone while its words are read. A page built on the
+  server is sent with them; elsewhere the verse is read before its card is shown.
 - Controls for the whole page stand with the header. They do not get a strip of their own under
   it.
 

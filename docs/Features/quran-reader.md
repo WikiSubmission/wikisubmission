@@ -364,7 +364,10 @@ changed. Words that name no topic are offered to SubmissionAI as a question (`as
   stands there as its card, with the words the account points at marked, as in a chat's answer
   (`AiText` with `cards`); the list of passages that once closed the part is gone, since the
   verses are read where the account speaks of them. `ai.md` says how the account is written.
-  The apps set the Overview the same way. A build of the app from before this shows a card's
+  The page reads those verses as it is built (`getCardVerses`, from the cached suras) and hands
+  them to the cards, so each is sent with its words and nothing fills in after; a chat's cards
+  still read their own. The apps set the Overview the same way: iOS reads the account's verses
+  before the page stands, and Android holds what follows a card until the card has its words. A build of the app from before this shows a card's
   line as a line of text, `(2:255) "the words"`, and still closes the part with the passages.
 - Library: the statements its works make on it (`topics/[slug]/positions.tsx`), a card for each
   work, each statement with its quotes as numbered notes and where it is in the work. A moment
@@ -479,6 +482,9 @@ overview, the accounts, the chat) and site search are its own parts, each with a
 
 ## Decisions
 
+- 2026-12-23: The owner saw a topic's verse cards stand empty, a key alone, before their words
+  came in. The site now reads them on the server with the page, and the apps before or as the
+  account is shown, so a card is never seen without its verse.
 - 2026-12-22: At the owner's request, a topic's filters stand against the cards they narrow and not
   under the tabs, its Library part says once whose words the statements are and to verify for yourself
   (17:36), as the communities' notice does, where a warning that SubmissionAI can make mistakes

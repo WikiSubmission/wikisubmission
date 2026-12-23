@@ -10,6 +10,7 @@ import {
   QURAN_SHAPE,
   type Suggestion,
   type Translation,
+  type Verse,
   type VerseKey,
   type VerseRange,
 } from "@ws/quran";
@@ -106,6 +107,28 @@ export const getVerses = cache(
   (chapter: number, from: number, to: number, t: Translation = DEFAULT_TRANSLATION) =>
     quran.verses({ chapter, from, to }, t),
 );
+
+/** A verse as its compact card shows it: the key, its number and its words. */
+export type CardVerse = Pick<Verse, "key" | "verse" | "text">;
+
+/**
+ * The verses a page's text shows as cards, by key, from the cached suras, so the page is sent with
+ * each card's words in it rather than a key waiting for them. A sura that cannot be read is left
+ * out, and its cards read their verses in the browser as a chat's do.
+ */
+export async function getCardVerses(
+  keys: readonly string[],
+  t: Translation = DEFAULT_TRANSLATION,
+): Promise<Record<string, CardVerse>> {
+  const wanted = new Set(keys);
+  const suras = [...new Set(keys.map((k) => Number(k.split(":")[0])))].filter(Boolean);
+  const readings = await Promise.all(suras.map((n) => getReading(n, t).catch(() => null)));
+  const verses: Record<string, CardVerse> = {};
+  for (const reading of readings)
+    for (const v of reading?.verses ?? [])
+      if (wanted.has(v.key)) verses[v.key] = { key: v.key, verse: v.verse, text: v.text };
+  return verses;
+}
 
 /**
  * A set of passages as a page reads them: the suras they fall in, and each passage's footnotes as

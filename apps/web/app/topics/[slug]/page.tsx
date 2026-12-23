@@ -15,12 +15,13 @@ import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import { AskPrompt } from "../../../components/ask-prompt";
 import { DockPages } from "../../../components/library/dock-pages";
-import { blocksOf, spansOf } from "../../../components/reader-sheets/ai-markup";
+import { blocksOf, cardsIn, spansOf } from "../../../components/reader-sheets/ai-markup";
 import { AiText, inline, notesOf } from "../../../components/reader-sheets/ai-text";
 import { AI_CAVEAT } from "../../../content/assistant";
 import type { AiAnswer } from "../../../lib/ai";
 import { JsonLd } from "../../../lib/meta/json-ld";
 import { type PageMeta, pageMeta } from "../../../lib/meta/page-meta";
+import { getCardVerses } from "../../../lib/quran";
 import {
   getTopic,
   getTopicsOrNone,
@@ -142,6 +143,9 @@ export default async function TopicPage({ params, searchParams }: Props) {
   };
   const views = VIEWS.filter((v) => has[v]);
   const view: View = views.find((v) => v === asked) ?? views[0] ?? "library";
+  // The verses the account shows as cards, read here so each card is sent with its words.
+  const verses =
+    view === "overview" && account ? await getCardVerses(cardsIn(told.rest), state.primary) : {};
 
   const here = topicHref(state, slug);
   const link = (to: { view?: View; of?: string | undefined; page?: number }) => {
@@ -216,6 +220,7 @@ export default async function TopicPage({ params, searchParams }: Props) {
                   useful: true,
                 }}
                 state={state}
+                verses={verses}
               />
             ) : null}
             {/* The entry only until the topic has an account, set as one is, its verses linked. */}

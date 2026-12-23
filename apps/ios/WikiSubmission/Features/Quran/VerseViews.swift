@@ -379,11 +379,9 @@ struct ArabicText: View {
     self.selectable = selectable
   }
 
-  /// What the Quran face keeps above its letters and marks, in ems: it reserves 1.815 above the
-  /// baseline, while its letters reach about 0.8 and its marks about 1.2 (1.4 stacked on a tall
-  /// letter). Taken off the block's top, so the gap above Arabic reads as the gap above anything
-  /// else; nothing is clipped, a rare taller stack only reaching into the gap.
-  static let unusedAscent: CGFloat = 0.45
+  /// What the Quran face keeps above its letters and marks, in ems, taken off the block's top
+  /// (`WSTokens.quranUnusedAscent`, which Quran Study sets its Arabic by too).
+  static let unusedAscent = WSTokens.quranUnusedAscent
 
   var body: some View {
     Text(text)

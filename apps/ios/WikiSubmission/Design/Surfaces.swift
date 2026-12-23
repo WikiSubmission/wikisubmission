@@ -1,48 +1,7 @@
 import SwiftUI
 import WSTokens
 
-/// The page: Apple's grouped background in both appearances, the deepest tone, so cards and
-/// bands lift from it.
-struct PageBackground: ViewModifier {
-  func body(content: Content) -> some View {
-    content
-      .scrollContentBackground(.hidden)
-      .background(WSTokens.Color.page.ignoresSafeArea())
-  }
-}
-
 extension View {
-  func pageBackground() -> some View { modifier(PageBackground()) }
-
-  /// A grouped list's ground, as Apple's grouped background is: the band's gray in light, so its
-  /// white rows stand off it, and the page's black in dark, where the rows are the band's tone.
-  /// The plain page under white rows in light left them with nothing to stand on.
-  func groupedBackground() -> some View {
-    scrollContentBackground(.hidden)
-      .background(
-        Color(uiColor: UIColor { traits in
-          traits.userInterfaceStyle == .dark ? UIColor(WSTokens.Color.page) : UIColor(WSTokens.Color.band)
-        })
-        .ignoresSafeArea()
-      )
-  }
-
-  /// A grouped list's rows on the panel's tone, the band's in dark (white in light): set on rows,
-  /// or round a list's content for all of its rows, so they stand alike at every height of a sheet,
-  /// where the system's own rows turned the raised sheet's gray once the sheet was pulled up. A row
-  /// with a background of its own (a card, an empty state) keeps it.
-  func panelRows() -> some View {
-    listRowBackground(WSTokens.Color.panel)
-  }
-
-  /// An empty state set as a whole row of a grouped list, on the list's ground, as the site's
-  /// `EmptyState` stands in for a list with nothing in it yet.
-  func emptyRow() -> some View {
-    listRowInsets(EdgeInsets())
-      .listRowBackground(Color.clear)
-      .listRowSeparator(.hidden)
-  }
-
   /// One of a page's sections, as the site sets them (`Section`, `page` or `band`): the page's own
   /// tone, or the band's (`panel-surface`), flat and edge to edge, so sections taken in turn
   /// alternate and the page reads as a run of rooms rather than one long list.
@@ -104,89 +63,6 @@ extension View {
   func sheetSubtitle(_ text: String) -> some View {
     if #available(iOS 26, *) { navigationSubtitle(text) } else { self }
   }
-}
-
-/// Every empty list and every value not given yet, the site's `EmptyState`: a card's solid
-/// surface (glass on iOS 26), a quiet sentence centered in the second ink, and beneath it, where there is one,
-/// the action that fills it, always the small glass button (`glassAction(size: .small)`): an empty
-/// state invites, it never leads with the accent. Never inside a card of its own. `compact` is the
-/// note within a row, as Apple sets one: the info glyph in the accent leading on the first line, the sentence
-/// beside it read from the start, a short inset, a control's corners; for what a detail lacks (a place
-/// given only as its area), not for an empty list.
-struct EmptyState<Action: View>: View {
-  let text: Text
-  var compact = false
-  @ViewBuilder var action: Action
-
-  init(_ text: LocalizedStringKey, compact: Bool = false, @ViewBuilder action: () -> Action = { EmptyView() }) {
-    self.text = Text(text)
-    self.compact = compact
-    self.action = action()
-  }
-
-  /// One whose sentence carries a link, as a mail address to write to.
-  init(attributed text: AttributedString, compact: Bool = false, @ViewBuilder action: () -> Action = { EmptyView() }) {
-    self.text = Text(text)
-    self.compact = compact
-    self.action = action()
-  }
-
-  var body: some View {
-    if compact {
-      HStack(alignment: .firstTextBaseline, spacing: WSTokens.Space.sm) {
-        Image(systemName: "info.circle")
-          .role(WSTokens.Role.subhead)
-          .foregroundStyle(WSTokens.Color.ink2)
-          .accessibilityHidden(true)
-        text
-          .role(WSTokens.Role.subhead)
-          .foregroundStyle(WSTokens.Color.ink2)
-          .linkInk()
-          .fixedSize(horizontal: false, vertical: true)
-        action
-      }
-      .frame(maxWidth: .infinity, alignment: .leading)
-      .padding(WSTokens.Space.sm)
-      .glassSurface(radius: WSTokens.Radius.control)
-    } else {
-      VStack(spacing: WSTokens.Space.sm) {
-        text
-          .role(WSTokens.Role.subhead)
-          .foregroundStyle(WSTokens.Color.ink2)
-          .multilineTextAlignment(.center)
-          .linkInk()
-        action
-      }
-      .frame(maxWidth: .infinity)
-      .padding(.horizontal, WSTokens.Space.md)
-      .padding(.vertical, WSTokens.Space.lg)
-      // A solid surface, never the translucent fill, which read as a ghost over a backdrop.
-      .glassSurface()
-    }
-  }
-}
-
-/// Every switch in the app: the system's own, on in the accent's violet, since a switch's on
-/// state is a live one, in `tinted`, the filled controls' violet. Set once at the root, which
-/// sheets inherit. It restyles nothing else: a toggle in a menu stays the checked row the menu
-/// draws. The label takes the app's tint, the accent, since a menu draws a toggle's glyph and
-/// checkmark in the toggle's tint: left in the first ink, a menu's toggles (Reading, Verses,
-/// Arabic) stood in white beside its buttons in the accent. A label's words are the first ink
-/// either way. The inner toggle is the system's own style, so this one is not applied to itself
-/// again. A switch that warns sets `.toggleStyle(.switch)` and its own tint.
-struct AccentToggleStyle: ToggleStyle {
-  func makeBody(configuration: Configuration) -> some View {
-    Toggle(isOn: configuration.$isOn) { configuration.label.tint(WSTokens.Color.accent) }
-      .toggleStyle(.automatic)
-      .tint(WSTokens.Color.tinted)
-  }
-}
-
-extension View {
-  /// A link in prose (a verse in a footnote, an address in a notice) in the accent, the one way
-  /// text takes it: the app's tint is the first ink, so a link left to it read as the words
-  /// around it.
-  func linkInk() -> some View { tint(WSTokens.Color.accent) }
 }
 
 /// A row that opens somewhere to change its value, as Settings sets one: the name, the value in

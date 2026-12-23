@@ -134,6 +134,14 @@ public struct BorderedButtonStyle: ButtonStyle {
   }
 }
 
+public extension WSTokens {
+  /// What the Quran face keeps above its letters and marks, in ems: it reserves 1.815 above the
+  /// baseline, while its letters reach about 0.8 and its marks about 1.2 (1.4 stacked on a tall
+  /// letter). Taken off the top of a block of Arabic, so the gap above it reads as the gap above
+  /// anything else; nothing is clipped, a rare taller stack only reaching into the gap.
+  static let quranUnusedAscent: CGFloat = 0.45
+}
+
 public extension View {
   func pressable() -> some View { buttonStyle(PressableStyle()) }
 

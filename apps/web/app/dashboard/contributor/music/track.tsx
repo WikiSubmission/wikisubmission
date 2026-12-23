@@ -296,7 +296,9 @@ function wordsFor({
       ...(passage ? [", from ", verses] : []),
       ...(piece.sung === null ? [] : [", ", sung]),
       ".",
-      ...(track.genre ? [" Filed under ", genre, "."] : []),
+      " Filed under ",
+      genre,
+      ".",
       ...out,
     ];
   }

@@ -1,17 +1,7 @@
 "use client";
 
 import { isResung, playedAlike, singsAlike } from "@ws/db/contract";
-import {
-  Button,
-  clock,
-  GlyphButton,
-  HStack,
-  InPlaceText,
-  PauseGlyph,
-  PlayGlyph,
-  Text,
-  VStack,
-} from "@ws/ui";
+import { Button, clock, HStack, InPlaceText, PlayButton, Text, VStack } from "@ws/ui";
 import { tried } from "../../../../lib/dashboard/refusals";
 import { useFlow, useRecording } from "../../_frame/flow";
 import { keepRecorded, recordAgain, setTakePart } from "./actions";
@@ -23,15 +13,14 @@ export function PlayPart({ take, at }: { take: Take; at: number }) {
   const { from, to } = stretchOf(take.parts, at, take.seconds);
   const { on, until, stretch } = useRecording(take.src ? { id: take.id, src: take.src } : null);
   const name = take.parts[at]?.name ?? "";
-  const playing = on && until === to;
+  if (!take.src) return null;
   return (
-    <GlyphButton
-      aria-label={playing ? `Pause ${name}` : `Play ${name} as recorded`}
+    <PlayButton
+      playing={on && until === to}
       onClick={() => stretch(from, to)}
-      disabled={!take.src}
-    >
-      {playing ? <PauseGlyph aria-hidden /> : <PlayGlyph aria-hidden />}
-    </GlyphButton>
+      label={`${name} as recorded`}
+      variant="ink"
+    />
   );
 }
 

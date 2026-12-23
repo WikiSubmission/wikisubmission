@@ -45,7 +45,7 @@ export function TakeWave({
           onClick={toggle}
           label={title}
           size={large ? "large" : "regular"}
-          variant={large ? "ink" : "quiet"}
+          variant={large || flush ? "ink" : "quiet"}
           className={cn(large && "mt-md")}
         />
         <Waveform

@@ -114,8 +114,8 @@ approved position a reader may see: one from a listed, public work whose quote t
 holds, statement by statement, the quotes linked to their place in the work, Dr. Khalifa's own
 works first and the newsletter's credited to its issue (`quran-reader.md`). The page opens on
 the topic's account (`ai.md`), and on its entry where it has no account yet. Proposed and
-retired positions are staff's alone. Above the statements the page says once that SubmissionAI can
-make mistakes and to verify each one in the work it cites.
+retired positions are staff's alone. Above the statements the page says once that they are
+SubmissionAI's and not the works' own words, and to verify for yourself (17:36).
 
 ## What it stores
 

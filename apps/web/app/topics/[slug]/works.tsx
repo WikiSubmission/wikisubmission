@@ -1,6 +1,5 @@
 import { ResultExcerpt, ResultItem, type ResultKind, ResultList } from "@ws/reader";
 import { RecordingGlyph } from "@ws/ui";
-import { libraryDate } from "../../../lib/library/labels";
 import type { TopicFiled } from "../../../lib/quran/topics";
 
 /**
@@ -16,29 +15,24 @@ const CARDS: Record<string, ResultKind> = {
 
 /**
  * The works filed under a topic, the ones most about it first, each the card a search result is
- * (`ResultItem`): its title, who made it and when, and under them what it has to do with the
- * topic, in a sentence (`about`). An issue is its title alone, which says whose it is and when.
+ * (`ResultItem`): its title, and under it what it has to do with the topic, in a sentence
+ * (`about`). Who made it and when are on the work's own page.
  */
 export function Works({ works }: { works: TopicFiled[] }) {
   return (
     <ResultList>
-      {works.map((w) => {
-        const made =
-          w.format === "newsletter" ? [] : [w.author, libraryDate(w.published_on, w.format)];
-        return (
-          <ResultItem
-            key={w.id}
-            kind={CARDS[w.format] ?? "post"}
-            {...(w.format === "recording" ? { glyph: <RecordingGlyph /> } : {})}
-            head={w.title}
-            detail={made.filter(Boolean).join(", ") || undefined}
-            href={`/library/work/${w.slug}`}
-            label={w.title}
-          >
-            {w.about ? <ResultExcerpt>{w.about}</ResultExcerpt> : null}
-          </ResultItem>
-        );
-      })}
+      {works.map((w) => (
+        <ResultItem
+          key={w.id}
+          kind={CARDS[w.format] ?? "post"}
+          {...(w.format === "recording" ? { glyph: <RecordingGlyph /> } : {})}
+          head={w.title}
+          href={`/library/work/${w.slug}`}
+          label={w.title}
+        >
+          {w.about ? <ResultExcerpt>{w.about}</ResultExcerpt> : null}
+        </ResultItem>
+      ))}
     </ResultList>
   );
 }

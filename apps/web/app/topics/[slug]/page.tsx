@@ -226,8 +226,8 @@ export default async function TopicPage({ params, searchParams }: Props) {
         ) : null}
         {view === "library" ? (
           <VStack spacing="md">
-            <Text font="subhead" color="secondary">
-              {AI_CAVEAT}
+            <Text font="caption" color="secondary">
+              {inline(spansOf(AI_CAVEAT), state)}
             </Text>
             <VStack spacing="sm">
               <KindChips

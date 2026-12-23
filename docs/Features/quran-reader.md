@@ -370,11 +370,11 @@ changed. Words that name no topic are offered to SubmissionAI as a question (`as
   work, each statement with its quotes as numbered notes and where it is in the work. A moment
   is written as a time ("33m 51s"), never "33:51", which reads as a verse. Fifty a page, stepped
   from the strip above the dock (`components/library/dock-pages.tsx`, `?page=`). The part opens on
-  one line in the second ink, that SubmissionAI can make mistakes and each statement is to be
-  verified in the work it cites (`AI_CAVEAT` in `content/assistant.ts`), since a model drafted the
-  statements. The Overview and Works do not carry it.
+  one line set as the communities' notice is, small in the second ink: the statements are
+  SubmissionAI's and not the works' own words, and the reader verifies for themselves, with the
+  verse that asks it linked (17:36; `AI_CAVEAT` in `content/assistant.ts`). The Overview and Works do not carry it.
 - Works: every work filed under it (`topics/[slug]/works.tsx`), each a card as a search result is:
-  its title, who made it and when, and one line on what it has to do with the topic. That line
+  its title, and one line on what it has to do with the topic, with no author or date. That line
   (`about`, which `library_topic` writes) is the first sentence of the work's description that
   names the topic, else the first statement the work makes on it, else its description's opening
   sentence. The works that are most about the topic lead: by how strongly the title, then the
@@ -480,9 +480,11 @@ overview, the accounts, the chat) and site search are its own parts, each with a
 ## Decisions
 
 - 2026-12-22: At the owner's request, a topic's filters stand against the cards they narrow and not
-  under the tabs, its Library part says once that SubmissionAI can make mistakes and to verify each
-  statement in the work it cites, and its Works part, a list of titles by name that read the same on
+  under the tabs, its Library part says once whose words the statements are and to verify for yourself
+  (17:36), as the communities' notice does, where a warning that SubmissionAI can make mistakes
+  read off brand, and its Works part, a list of titles by name that read the same on
   every topic, says what each work has to do with this one and leads with those most about it.
+  A work's author and date, set beside its title at first, came off: they are on its own page.
 - 2026-12-21: Details in a tapped word's glance did nothing in Safari, which gives a pressed button no
   focus: the word lost its own, and its blur closed the glance before the click arrived. A press in
   the glance now leaves the focus where it is (`WordRow`).

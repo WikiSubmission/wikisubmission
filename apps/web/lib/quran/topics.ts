@@ -31,8 +31,6 @@ export interface TopicWork {
 
 /** A work filed under a topic, as Works lists it. */
 export interface TopicFiled extends TopicWork {
-  /** The day it was published, as the record knows it. */
-  published_on?: string | null;
   /**
    * What it has to do with the topic, in a sentence: its description's first to name the topic,
    * else the statement it makes on it, else its description's opening. A database from before

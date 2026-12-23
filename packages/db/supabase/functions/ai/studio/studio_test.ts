@@ -125,6 +125,8 @@ Deno.test("a section is held to a sound's first traits and gets what it asks for
     said: "",
     passage: "",
     sung: false,
+    voice: null,
+    alone: false,
     words: "",
     seconds: 90,
     note: "",
@@ -187,6 +189,8 @@ Deno.test("the prompt carries what came of earlier takes and asks for no words w
     said: "",
     passage: "12:4 Recall",
     sung: false,
+    voice: null,
+    alone: false,
     words: "",
     seconds: 90,
     note: "",
@@ -221,6 +225,8 @@ Deno.test("without a sound, the team's own line says how it sounds and nothing i
     said: "Pounding frame drums in 6/8, a distorted cello, still water",
     passage: "",
     sung: false,
+    voice: null,
+    alone: false,
     words: "",
     seconds: 90,
     note: "",
@@ -242,6 +248,8 @@ Deno.test("lyrics are sung in a preset, and alone they say how the piece sounds"
     said: "Five in a room,",
     passage: "",
     sung: true,
+    voice: null,
+    alone: false,
     words: "Five in a room,\ntalking low.",
     seconds: null,
     note: "",
@@ -270,6 +278,8 @@ Deno.test("a length no one set is the score's to settle, near what it is or what
     said: "",
     passage: "",
     sung: true,
+    voice: null,
+    alone: false,
     words: "",
     seconds: null,
     note: "",
@@ -413,6 +423,8 @@ function studioOf(jobs: MusicJob[], over: Partial<Studio> = {}) {
           said: "",
           passage: "",
           sung: true,
+          voice: null,
+          alone: false,
           words: "",
           seconds: 90,
           before: null,
@@ -770,4 +782,77 @@ Deno.test("a new piece is held to the fullest half minute of the kept sample", (
 
 Deno.test("what is not an mp3 has no loudness to draw", () => {
   assertEquals(loudnessOf(new Uint8Array(5000)), []);
+});
+
+Deno.test("a voice a person chose is the only one asked for, and another is refused by name", async () => {
+  const chosen = { ...want, voice: "female" as const, alone: true };
+  const by = (voice: string, heard = "one voice, airy and close") => ({
+    ...score,
+    voice,
+    sections: score.sections.map((s) => (s.words.length ? { ...s, sound: [heard] } : s)),
+  });
+  assertEquals(readScore(by("female"), chosen).problems, []);
+  assert(readScore(by("male"), chosen).problems.join().includes("a female voice"));
+  assert(readScore(by("female", "soft male voice"), chosen).problems.join().includes("only"));
+  // One the score settled itself may have another behind it, which is then not kept out.
+  const behind = readScore(by("male", "a distant female harmony"), { ...want, voice: "male" });
+  assertEquals(behind.problems, []);
+  const sungPart = (of: Score) =>
+    planOf(of, sound).chunks[1] as { positive_styles: string[]; negative_styles: string[] };
+  assert(!sungPart(behind.score).negative_styles.includes("female vocals"));
+  const part = sungPart(readScore(by("female"), chosen).score);
+  assert(part.positive_styles.includes("clear female lead vocal"));
+  assert(part.negative_styles.includes("male vocals"));
+
+  // Written with a man's voice, it is asked for again; asked for a man this time, it is his.
+  const asks = job("score", { note: "" });
+  const within = studioOf([], {
+    piece: async () => {
+      const piece = await studioOf([]).studio.piece("");
+      return {
+        ...piece,
+        asked: { ...piece.asked, sound, sung: true, voice: "female", alone: true },
+      };
+    },
+  }).studio;
+  const again = await runJob(within, asks, { claude: says(by("male"), by("female")) });
+  assertEquals((again.made as unknown as Score).voice, "female");
+  const his = await runJob(within, job("score", { note: "A man sings it" }), {
+    claude: says({ ...by("male"), sung: true }),
+  });
+  assertEquals((his.made as unknown as Score).voice, "male");
+});
+
+Deno.test("another voice sings every sung part again and leaves the rest as recorded", () => {
+  const [her, him] = [
+    { ...score, voice: "female" as const },
+    { ...score, voice: "male" as const },
+  ];
+  assertEquals(changedParts(her, him), [1]);
+  assertEquals(changedParts(score, him), []);
+  const [, sung] = revisePlan(her, him, sound, "song", 90_000).chunks;
+  assertEquals((sung as { conditioning_ref?: unknown }).conditioning_ref, undefined);
+});
+
+Deno.test("what the team typed reaches a score in a preset word for word", () => {
+  const asked = {
+    sound,
+    title: "",
+    brief: "A summary",
+    said: "Hushed, no drums until the end",
+    passage: "",
+    sung: true,
+    voice: "female" as const,
+    alone: true,
+    words: "He was there",
+    seconds: null,
+    note: "",
+    before: null,
+    learned: [],
+    others: [],
+  };
+  const prompt = scorePrompt("", asked);
+  assert(prompt.includes("Hushed, no drums until the end"));
+  assert(prompt.includes("Who sings: a female voice, and no other"));
+  assert(!scorePrompt("", { ...asked, said: "He was there" }).includes("own words for this piece"));
 });

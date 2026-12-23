@@ -234,8 +234,8 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', granted, 'role', 'authenticated')::text, true);
   perform public.request_music_sound(other_sound, 'Slow');
   perform public.request_music_sound(other_sound, 'Warm');
-  second := public.start_music_track('A beat', 'A beat', 'check-a-beat', artist, p_sung => true, p_named => true, p_words => ' GOD ', p_seconds => 60);
-  if (select titled is not null or words <> 'GOD' or seconds <> 60 or not sung from public.music_pieces where track_id = second) then
+  second := public.start_music_track('A beat', 'A beat', 'check-a-beat', artist, p_sung => true, p_named => true, p_words => ' GOD ', p_seconds => 60, p_voice => 'female');
+  if (select titled is not null or words <> 'GOD' or voice <> 'female' or seconds <> 60 or not sung from public.music_pieces where track_id = second) then
     raise exception 'what a person set before a track is made was not kept';
   end if;
   execute 'reset role';
@@ -322,8 +322,8 @@ begin
   end if;
   execute 'set local role authenticated';
   perform set_config('request.jwt.claims', json_build_object('sub', granted, 'role', 'authenticated')::text, true);
-  perform public.save_music_piece(second, '{"sound_id": null, "sung": true, "words": "GOD"}');
-  if (select sample_id is not null or not sung or words <> 'GOD' from public.music_pieces where track_id = second) then
+  perform public.save_music_piece(second, '{"sound_id": null, "sung": true, "voice": "male", "words": "GOD"}');
+  if (select sample_id is not null or voice <> 'male' or not sung or words <> 'GOD' from public.music_pieces where track_id = second) then
     raise exception 'a track out of its sound kept its sample, or was not sung when asked';
   end if;
   perform public.save_music_piece(second, jsonb_build_object('sound_id', sound));

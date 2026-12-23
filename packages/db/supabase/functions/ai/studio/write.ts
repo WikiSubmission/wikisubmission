@@ -3,7 +3,7 @@
 // follows. The instructions are the `music-read`, `music-score` and `music-sound` prompts, edited
 // on the dashboard; the checks here and in score.ts decide what is kept.
 
-import { slug } from "../../_shared/contract/index.ts";
+import { slug, VOICES, type Voice } from "../../_shared/contract/index.ts";
 import { ask, readJson, type Tally, WRITER } from "../write/common.ts";
 import {
   CORE,
@@ -13,6 +13,7 @@ import {
   readScore,
   readSound,
   type Score,
+  SINGERS,
   type Sound,
   type SoundDraft,
 } from "./score.ts";
@@ -28,11 +29,15 @@ export interface Asked {
   sound: Sound;
   title: string;
   brief: string;
-  /** The line the team typed, which says how it sounds where no sound is chosen. */
+  /** What the team typed, word for word: the line, or its notes on the lyrics it gave. */
   said: string;
   /** The verses it begins from, in order, with the headings above them; empty where none are. */
   passage: string;
   sung: boolean;
+  /** Who sings it, chosen or as the score has it; null leaves it to the score. */
+  voice: Voice | null;
+  /** Whether a person chose that voice, so that no other is heard at all. */
+  alone: boolean;
   /** What a person gave to be sung, word for word; empty where the words are left to the score. */
   words: string;
   /** How long it runs; null leaves it to the score. */
@@ -65,9 +70,10 @@ const SECTION = {
 const SCORE = {
   type: "object",
   additionalProperties: false,
-  required: ["sung", "idea", "key", "tempo", "sections"],
+  required: ["sung", "voice", "idea", "key", "tempo", "sections"],
   properties: {
     sung: { type: "boolean" },
+    voice: { type: "string", enum: [...VOICES, "none"] },
     idea: { type: "string" },
     key: { type: "string" },
     tempo: { type: "integer" },
@@ -95,10 +101,14 @@ const soundText = (s: Sound, sung = false) =>
       : "It is instrumental: no voice of any kind"
   }.\n`;
 
+/** Whether the team typed something of its own, and not lyrics alone, whose first line then stands for it. */
+const typed = ({ said, words }: Pick<Asked, "said" | "words">) =>
+  said.trim() !== "" && !words.split("\n").some((l) => l.trim() === said.trim());
+
 /** Freestyle: the team's own words stand where a sound would, or the lyrics where they gave only those. */
 const freeText = ({ said, words }: Pick<Asked, "said" | "words">) =>
   `${
-    words.split("\n").some((l) => l.trim() === said.trim())
+    !typed({ said, words })
       ? "No sound is chosen and the team gave only the lyrics. Settle how it sounds from them: what they say, how they move, where they turn, and the voice that would sing them."
       : `No sound is chosen: how it sounds is for the team's own line to say, word for word:\n${said.trim()}\nFollow every instrument, rhythm, pace, voice and mood it names, and settle yourself only what it leaves open.`
   }\nTempo: ${FREESTYLE.tempo_low} to ${FREESTYLE.tempo_high} BPM, one tempo for the piece\n`;
@@ -158,6 +168,16 @@ export function scorePrompt(instructions: string, a: Asked): string {
   const parts = [
     instructions,
     a.sound === FREESTYLE ? freeText(a) : soundText(a.sound, a.sung),
+    a.sound !== FREESTYLE && typed(a)
+      ? `The team's own words for this piece, to be followed where they part from the sound:\n${a.said.trim()}`
+      : "",
+    a.sung && a.voice
+      ? `Who sings: ${SINGERS[a.voice]}${
+          a.voice === "both" || !a.alone
+            ? ""
+            : ", and no other: not as the lead, behind it or in harmony. A section that says otherwise is written again"
+        }.`
+      : "",
     `The piece\nTitle: ${a.title}\n${line("Brief", a.brief)}${
       a.passage ? `The verses it begins from:\n${a.passage}\n` : ""
     }${
@@ -183,9 +203,9 @@ export function scorePrompt(instructions: string, a: Asked): string {
     parts.push(`The score as it stands, to be written again\n${JSON.stringify(a.before)}`);
   }
   if (a.note) parts.push(`This time, also: ${a.note}`);
-  if (a.before && (a.note || a.words)) {
+  if (a.before && (a.note || a.words || a.alone)) {
     parts.push(
-      "It is the same piece, changed, and what is the same is kept as it was recorded. Where what is asked for touches only part of it, keep the key, the tempo and the number of sections, and give every other section back exactly as it stands, word for word and as long as it was. Where only the words to be sung differ from those in the score, change nothing but words: put them into the sections that sing, as their verses fall, and leave every section's sound and seconds as they stand. Change the whole only where the whole is asked for, as with another preset, another length or a voice where there was none.",
+      "It is the same piece, changed, and what is the same is kept as it was recorded. Where what is asked for touches only part of it, keep the key, the tempo and the number of sections, and give every other section back exactly as it stands, word for word and as long as it was. Where only the words to be sung differ from those in the score, change nothing but words: put them into the sections that sing, as their verses fall, and leave every section's sound and seconds as they stand. Where only who sings differs, change only what the sung sections say of the voice. Change the whole only where the whole is asked for, as with another preset, another length or a voice where there was none.",
     );
   }
   // What is asked for this time may be the voice itself, or its silence.
@@ -195,7 +215,13 @@ export function scorePrompt(instructions: string, a: Asked): string {
       a.note
         ? `${stands} That gives way to what is asked for this time: true where it asks for a voice, words, lyrics, singing or a chant, false where it asks for none, and otherwise as it stands. Where it is true, at least one section has words`
         : `${a.sung}`
-    }. idea: one or two sentences for the team. key: such as "D minor". tempo: a whole number. sections: 3 to 12 in order, each with a name of a few words, its seconds (3 to 120), its sound (3 to 8 short phrases, each under 200 characters, the first of them what is new since the section before, with no label), its words (${
+    }. voice: ${
+      a.sung && a.voice && !a.note
+        ? `"${a.voice}"`
+        : `who sings, "female", "male" or "both", as the team asks and otherwise as suits the words${
+            a.voice ? `; it stands as "${a.voice}" unless this time asks for another` : ""
+          }; "none" where nothing is sung`
+    }. idea: one or two plain sentences telling the team how it will sound from its start to its end, in words anyone would use: no keys, chords, note names or other terms of music. key: such as "D minor". tempo: a whole number. sections: 3 to 12 in order, each named plainly for its place, such as Intro, Verse 1, Chorus, Break, Bridge or Outro, its seconds (3 to 120), its sound (3 to 8 short phrases, each under 200 characters, the first of them what is new since the section before, with no label), its words (${
       a.sung || a.note
         ? "one string a line, empty where nothing is sung"
         : "always empty: this piece is not sung"
@@ -203,7 +229,10 @@ export function scorePrompt(instructions: string, a: Asked): string {
       a.passage ? 'the keys it came from, such as "12:4" or "12:4-6"' : "empty"
     }). ${lengthText(a)}`,
   );
-  return parts.map((p) => p.trim()).join("\n\n");
+  return parts
+    .map((p) => p.trim())
+    .filter(Boolean)
+    .join("\n\n");
 }
 
 const request = (prompt: string, schema: unknown) => ({
@@ -213,6 +242,10 @@ const request = (prompt: string, schema: unknown) => ({
   output_config: { effort: "medium", format: { type: "json_schema", schema } },
   messages: [{ role: "user", content: prompt }],
 });
+
+/** Whether what is asked for speaks of who sings. */
+const VOICED =
+  /\b(?:voices?|vocals?|vocalists?|sing\w*|sung|female|male|wom[ae]n|m[ae]n|girls?|boys?|duet|choir)\b/iu;
 
 /** A score, asked for once more with what was wrong if the first does not hold. */
 export async function writeScore(
@@ -234,7 +267,9 @@ export async function writeScore(
     }
     const reply = readJson(answer.text);
     const sung = asked.note ? sungIn(reply, asked.sung) : asked.sung;
-    const read = readScore(reply, { ...asked, sung });
+    // Who sings may be what is asked for this time, unless it says nothing of a voice.
+    const voice = asked.note && VOICED.test(asked.note) ? null : asked.voice;
+    const read = readScore(reply, { ...asked, sung, voice });
     // What is asked for this time may be other words, so only without a note are these held to.
     const held = sung && asked.words && !asked.note && !read.problems.length;
     if (held) {

@@ -7,6 +7,7 @@
 import {
   type AiPromptId,
   changedParts,
+  isVoice,
   loudnessOf,
   promptBodies,
 } from "../../_shared/contract/index.ts";
@@ -530,7 +531,7 @@ export function studioIn(db: Db): Studio {
         await db
           .from("music_pieces")
           .select(
-            `said, brief, passage_from, passage_to, sung, words, seconds, score, sound_id, sample_id, sound:music_sounds(${SOUND}), track:music_tracks(title)`,
+            `said, brief, passage_from, passage_to, sung, voice, words, seconds, score, sound_id, sample_id, sound:music_sounds(${SOUND}), track:music_tracks(title)`,
           )
           .eq("track_id", track)
           .single(),
@@ -572,6 +573,9 @@ export function studioIn(db: Db): Studio {
           passage:
             p.passage_from && p.passage_to ? await passage(p.passage_from, p.passage_to) : "",
           sung: p.sung === true,
+          // Once written, the score says who sings: it may have been changed in words since.
+          voice: score ? (score.voice ?? null) : isVoice(p.voice) ? p.voice : null,
+          alone: isVoice(p.voice) && (!score || score.voice === p.voice),
           words: p.words,
           seconds: p.seconds,
           before: score,

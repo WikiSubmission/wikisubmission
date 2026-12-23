@@ -2,6 +2,11 @@
 // are to be made again. The dashboard says it before anything is recorded, and the studio records by
 // it, so both ask here.
 
+/** Who sings a piece: a woman, a man, or both. */
+export const VOICES = ["female", "male", "both"] as const;
+export type Voice = (typeof VOICES)[number];
+export const isVoice = (v: unknown): v is Voice => VOICES.some((k) => k === v);
+
 interface Part {
   seconds: number;
   sound: readonly string[];
@@ -10,6 +15,8 @@ interface Part {
 interface Scored {
   key: string;
   tempo: number;
+  /** Scores written before it was asked for do not say. */
+  voice?: Voice | null | undefined;
   sections: readonly Part[];
 }
 
@@ -25,6 +32,10 @@ const heard = (texts: readonly string[]) =>
 /** Whether a part is played alike in both; a comma or a capital put right is not a change. */
 export const playedAlike = (a: Part, b: Part) => heard(a.sound) === heard(b.sound);
 
+/** Whether someone else sings; a score that does not say who is changed by its directions alone. */
+export const isResung = (before: Pick<Scored, "voice">, after: Pick<Scored, "voice">) =>
+  !!before.voice && !!after.voice && before.voice !== after.voice;
+
 /**
  * The parts, by their place, that would be heard differently, or null where it is another piece
  * altogether: in another key, at another pace, in more or fewer parts or with none of its music kept,
@@ -39,8 +50,12 @@ export function changedParts(before: Scored, after: Scored): number[] | null {
     return null;
   const was = (i: number) => before.sections[i] as Part;
   if (!after.sections.some((s, i) => playedAlike(was(i), s))) return null;
+  const resung = isResung(before, after);
   return after.sections.flatMap((s, i) =>
-    was(i).seconds === s.seconds && playedAlike(was(i), s) && heard(was(i).words) === heard(s.words)
+    !(resung && s.words.length) &&
+    was(i).seconds === s.seconds &&
+    playedAlike(was(i), s) &&
+    heard(was(i).words) === heard(s.words)
       ? []
       : [i],
   );

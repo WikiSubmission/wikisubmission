@@ -2,7 +2,13 @@
 // it. The score is ours and says nothing of the provider, so another model could play the same
 // piece; the plan is made here alone. Everything a take was asked is in its plan.
 
-import { changedParts, playedAlike } from "../../_shared/contract/index.ts";
+import {
+  changedParts,
+  isResung,
+  isVoice,
+  playedAlike,
+  type Voice,
+} from "../../_shared/contract/index.ts";
 import type { Row } from "../../_shared/db.ts";
 
 /** One part of a piece: how long, what is heard, what is sung, and the verses it came from. */
@@ -18,6 +24,8 @@ export interface Score {
   idea: string;
   key: string;
   tempo: number;
+  /** Who sings it; absent where no one does, and from scores written before it was said. */
+  voice?: Voice;
   sections: Section[];
 }
 
@@ -103,13 +111,16 @@ const texts = (value: unknown, most: number) =>
 /**
  * A score read from what Claude answered: tidied where a slip is harmless, and what is wrong with
  * it where it is not. Its length may stray a tenth from what was asked, or five seconds; where none
- * was asked it is the score's own to settle.
+ * was asked it is the score's own to settle. Where a person chose the voice, no other is in it.
  */
 export function readScore(
   value: unknown,
   want: {
     seconds: number | null;
     sung: boolean;
+    voice?: Voice | null;
+    /** Whether a person chose that voice, so that no other is heard at all. */
+    alone?: boolean;
     sound: Pick<Sound, "tempo_low" | "tempo_high"> & Named;
   },
 ): { score: Score; problems: string[] } {
@@ -120,6 +131,7 @@ export function readScore(
     idea: text(v.idea, 600),
     key: text(v.key, 60),
     tempo: Math.round(Number(v.tempo)) || 0,
+    ...(want.sung && isVoice(v.voice) ? { voice: v.voice } : {}),
     sections,
   };
   if (!score.idea) problems.push("There is no idea.");
@@ -138,6 +150,13 @@ export function readScore(
   if (want.sung && !sections.some((s) => s.words.length)) {
     problems.push("No section has words.");
   }
+  if (want.sung && want.voice) {
+    if (score.voice !== want.voice) problems.push(`It is to be sung by ${SINGERS[want.voice]}.`);
+    sections.forEach((s, i) => {
+      if (want.voice && want.alone && hearsOther(s, want.voice))
+        problems.push(`Section ${i + 1}: only ${SINGERS[want.voice]} is heard in the piece.`);
+    });
+  }
   problems.push(...unnamed(saidIn(score), want.sound));
   const total = secondsOf(score);
   if (want.seconds === null) {
@@ -149,6 +168,20 @@ export function readScore(
   }
   return { score, problems };
 }
+
+/** Who sings, as Claude is told it and says it. */
+export const SINGERS: Record<Voice, string> = {
+  female: "a female voice",
+  male: "a male voice",
+  both: "a female and a male voice",
+};
+const SAID = {
+  female: /\b(?:female|wom[ae]n|soprano|mezzo|alto)\b/iu,
+  male: /\b(?:male|m[ae]n|tenor|baritone)\b/iu,
+};
+/** Whether a section asks for the voice the piece is not sung by. */
+const hearsOther = (s: Pick<Section, "sound">, voice: Voice) =>
+  voice !== "both" && s.sound.some((t) => SAID[voice === "female" ? "male" : "female"].test(t));
 
 function readSection(raw: unknown): Section {
   const s = (raw ?? {}) as Record<string, unknown>;
@@ -179,6 +212,14 @@ export function problemsIn(s: Section, sung: boolean): string[] {
 const NO_VOICE = ["vocals", "singing", "choir", "humming", "spoken word"];
 /** What a sound refuses of a voice, which a sung section leaves out. */
 const VOICE = /\b(vocals?|voices?|sing(?:ing|ers?)?|sung|choirs?|lyrics)\b/iu;
+
+/** How a sung section asks for its voice. */
+const VOCALS: Record<Voice | "any", string[]> = {
+  any: ["clear lead vocal"],
+  female: ["clear female lead vocal"],
+  male: ["clear male lead vocal"],
+  both: ["clear female and male lead vocals"],
+};
 
 interface Span {
   song_id: string;
@@ -235,14 +276,20 @@ function made(score: Score, section: Section, sound: Sound, traits = CORE): Made
     `${score.tempo} BPM`,
     ...(score.key ? [score.key] : []),
     ...sound.wanted.slice(0, traits),
-    ...(sung ? ["clear lead vocal"] : ["instrumental only"]),
+    ...(sung ? VOCALS[score.voice ?? "any"] : ["instrumental only"]),
   ];
+  // The other voice is kept out by name, since a lead asked for is not always the lead sung.
+  const other = score.voice === "female" ? "male" : score.voice === "male" ? "female" : null;
+  const unheard =
+    other && score.voice && !hearsOther(section, score.voice) ? [`${other} vocals`] : [];
   return {
     text: [`[${section.name}]`, ...section.words].join("\n"),
     duration_ms: section.seconds * 1000,
     positive_styles: [...new Set(styles)].slice(0, 50),
     negative_styles: [
-      ...new Set(sung ? refused.filter((r) => !VOICE.test(r)) : [...NO_VOICE, ...refused]),
+      ...new Set(
+        sung ? [...unheard, ...refused.filter((r) => !VOICE.test(r))] : [...NO_VOICE, ...refused],
+      ),
     ].slice(0, 50),
     context_adherence: "high",
   };
@@ -378,7 +425,8 @@ export function revisePlan(
     const recorded = end - start >= KEPT_MS;
     if (changed.includes(i)) {
       const again = made(after, s, sound);
-      if (recorded && was && playedAlike(was, s)) {
+      // Held to how it was played, another voice would come out as the one before.
+      if (recorded && was && playedAlike(was, s) && !(s.words.length && isResung(before, after))) {
         again.conditioning_ref = {
           song_id: song,
           range: { start_ms: start, end_ms: Math.min(end, start + REFERENCE_MS) },

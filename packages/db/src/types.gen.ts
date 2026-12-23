@@ -1155,14 +1155,14 @@ isOneToOne: false
                   ]
                 },"music_pieces": {
                   Row: {
-                    "brief": string,"created_at": string,"created_by": string | null,"passage_from": string | null,"passage_to": string | null,"said": string,"sample_id": string | null,"score": Json | null,"seconds": number | null,"sound_id": string | null,"sung": boolean | null,"take_id": string | null,"titled": string | null,"track_id": string,"updated_at": string,"words": string
+                    "brief": string,"created_at": string,"created_by": string | null,"passage_from": string | null,"passage_to": string | null,"said": string,"sample_id": string | null,"score": Json | null,"seconds": number | null,"sound_id": string | null,"sung": boolean | null,"take_id": string | null,"titled": string | null,"track_id": string,"updated_at": string,"voice": string | null,"words": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "brief"?: string,"created_at"?: string,"created_by"?: string | null,"passage_from"?: string | null,"passage_to"?: string | null,"said": string,"sample_id"?: string | null,"score"?: Json | null,"seconds"?: number | null,"sound_id"?: string | null,"sung"?: boolean | null,"take_id"?: string | null,"titled"?: string | null,"track_id": string,"updated_at"?: string,"words"?: string
+                    "brief"?: string,"created_at"?: string,"created_by"?: string | null,"passage_from"?: string | null,"passage_to"?: string | null,"said": string,"sample_id"?: string | null,"score"?: Json | null,"seconds"?: number | null,"sound_id"?: string | null,"sung"?: boolean | null,"take_id"?: string | null,"titled"?: string | null,"track_id": string,"updated_at"?: string,"voice"?: string | null,"words"?: string
                   }
                   Update: {
-                    "brief"?: string,"created_at"?: string,"created_by"?: string | null,"passage_from"?: string | null,"passage_to"?: string | null,"said"?: string,"sample_id"?: string | null,"score"?: Json | null,"seconds"?: number | null,"sound_id"?: string | null,"sung"?: boolean | null,"take_id"?: string | null,"titled"?: string | null,"track_id"?: string,"updated_at"?: string,"words"?: string
+                    "brief"?: string,"created_at"?: string,"created_by"?: string | null,"passage_from"?: string | null,"passage_to"?: string | null,"said"?: string,"sample_id"?: string | null,"score"?: Json | null,"seconds"?: number | null,"sound_id"?: string | null,"sung"?: boolean | null,"take_id"?: string | null,"titled"?: string | null,"track_id"?: string,"updated_at"?: string,"voice"?: string | null,"words"?: string
                   }
                   Relationships: [
                     {
@@ -3109,7 +3109,7 @@ isOneToOne: false
 { Args: { "p_document": string,"p_mark": string,"p_signed_on": string,"p_version": string }; Returns: string
                            },
 "start_music_track":
-{ Args: { "p_artist": string,"p_from"?: string,"p_named"?: boolean,"p_said": string,"p_seconds"?: number,"p_slug": string,"p_sound"?: string,"p_sung"?: boolean,"p_title": string,"p_to"?: string,"p_words"?: string }; Returns: string
+{ Args: { "p_artist": string,"p_from"?: string,"p_named"?: boolean,"p_said": string,"p_seconds"?: number,"p_slug": string,"p_sound"?: string,"p_sung"?: boolean,"p_title": string,"p_to"?: string,"p_voice"?: string,"p_words"?: string }; Returns: string
                            },
 "submit_suggestion":
 { Args: { "p_body": string,"p_kind": string,"p_subject": string }; Returns: string

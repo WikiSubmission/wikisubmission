@@ -173,19 +173,8 @@ data class Work(
    * is the month, a year's first day the year, an article's date always its day, and an issue's or
    * a recording's January 1 the month.
    */
-  val date: String get() = date(publishedOn, format)
-
-  /** An address on the site for it. */
-  val address: String get() = "${AppConfig.siteUrl.trimEnd('/')}/library/work/$slug"
-
-  companion object {
-    const val COLUMNS = "id,slug,title,format,description,author,publisher,published_on,shelf_id,shelf_slug,shelf_title,section_slug,section_title,ai_allowed"
-
-    private val MONTH = DateTimeFormatter.ofPattern("MMMM yyyy", Locale.US)
-    private val DAY = DateTimeFormatter.ofPattern("MMMM d, yyyy", Locale.US)
-
-    /** A day of publication as `date` says it, for a kind of work. */
-    fun date(publishedOn: String?, format: String?): String {
+  val date: String
+    get() {
       val text = publishedOn?.take(10) ?: return ""
       val day = runCatching { LocalDate.parse(text) }.getOrNull() ?: return publishedOn.take(4)
       if (format != "article" && text.endsWith("-01")) {
@@ -195,6 +184,15 @@ data class Work(
       }
       return day.format(DAY)
     }
+
+  /** An address on the site for it. */
+  val address: String get() = "${AppConfig.siteUrl.trimEnd('/')}/library/work/$slug"
+
+  companion object {
+    const val COLUMNS = "id,slug,title,format,description,author,publisher,published_on,shelf_id,shelf_slug,shelf_title,section_slug,section_title,ai_allowed"
+
+    private val MONTH = DateTimeFormatter.ofPattern("MMMM yyyy", Locale.US)
+    private val DAY = DateTimeFormatter.ofPattern("MMMM d, yyyy", Locale.US)
 
     fun from(row: JsonObject): Work? {
       val id = row.text("id") ?: return null

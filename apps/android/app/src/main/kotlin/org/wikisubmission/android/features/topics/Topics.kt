@@ -14,7 +14,6 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import org.wikisubmission.android.app.LocalStore
 import org.wikisubmission.android.backend.Tables
-import org.wikisubmission.android.features.library.Work as LibraryWork
 import org.wikisubmission.tokens.Tone
 import org.wikisubmission.tokens.WSTokens
 
@@ -95,13 +94,8 @@ data class TopicPage(
     val title: String,
     val author: String,
     val format: String,
-    val publishedOn: String? = null,
     val about: String = "",
-  ) {
-    /** Who made it and when; empty for an issue, whose title says both. */
-    val made: String
-      get() = if (format == "newsletter") "" else listOf(author, LibraryWork.date(publishedOn, format)).filter { it.isNotEmpty() }.joinToString(", ")
-  }
+  )
 
   data class Kind(val format: String, val count: Int)
 
@@ -136,7 +130,7 @@ data class TopicPage(
       fun work(o: JsonObject) =
         Filed(
           o.text("id").orEmpty(), o.text("slug").orEmpty(), o.text("title").orEmpty(), o.text("author").orEmpty(), o.text("format").orEmpty(),
-          o.text("published_on"), o.text("about").orEmpty(),
+          o.text("about").orEmpty(),
         )
       // The statements by the work they come from; a statement with no quote left is not shown.
       val said = row.list("statements").mapNotNull { it as? JsonObject }.mapNotNull { s ->

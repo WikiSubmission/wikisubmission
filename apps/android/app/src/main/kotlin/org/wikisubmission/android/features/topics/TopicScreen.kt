@@ -196,9 +196,9 @@ private fun TopicParts(
         item(key = "ask") { WayCard(stringResource(R.string.ask_submission_ai), Modifier.padding(horizontal = margin, vertical = WSTokens.Space.xs), onClick = onAsk) }
       }
       TopicPage.Part.Library -> {
-        // What the statements may get wrong, once over them all, in the site's words (`AI_CAVEAT`).
+        // Whose words the statements are, once over them all, in the site's words (`AI_CAVEAT`).
         item(key = "caveat") {
-          RoleText(stringResource(R.string.ai_caveat), WSTokens.Role.subhead, Modifier.padding(horizontal = margin), tone = WSTokens.Color.ink2)
+          RoleText(aiText(stringResource(R.string.ai_caveat)), WSTokens.Role.caption, Modifier.padding(horizontal = margin), tone = WSTokens.Color.ink2)
         }
         for (work in page.works.filter { kind == null || it.format == kind }) {
           item(key = "w${work.id}") {
@@ -219,7 +219,7 @@ private fun TopicParts(
       }
       TopicPage.Part.Works -> {
         items(page.filed.filter { kind == null || it.format == kind }, key = { it.id }) { work ->
-          WorkRow(work.title, work.made, work.about, onClick = { onSite("/library/work/${work.slug}") }, Modifier.heightIn(min = WSTokens.Space.hit))
+          WorkRow(work.title, work.about, onClick = { onSite("/library/work/${work.slug}") }, Modifier.heightIn(min = WSTokens.Space.hit))
         }
       }
       null -> {}

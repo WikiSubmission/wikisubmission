@@ -210,21 +210,21 @@ private fun WorkMenu(work: Work, contents: List<String>, open: Boolean, onClose:
 fun WorkRow(work: Work, onClick: () -> Unit, modifier: Modifier = Modifier, about: Boolean = true) {
   WorkRow(
     work.title,
-    listOf(work.credit(), work.date).filter { it.isNotEmpty() }.joinToString(", "),
     if (about) work.description.orEmpty() else "",
     onClick,
     modifier,
+    line = listOf(work.credit(), work.date).filter { it.isNotEmpty() }.joinToString(", "),
     most = 5,
   )
 }
 
 /**
- * A work's row in its words: its title, who made it and when (`line`, empty where the title says
- * both), and what it is `about`, in as many lines as `most` allows. A topic's Works says there
+ * A work's row in its words: its title, who made it and when where the list says so (`line`), and
+ * what it is `about`, in as many lines as `most` allows. A topic's Works says there
  * what the work has to do with the topic, whole.
  */
 @Composable
-fun WorkRow(title: String, line: String, about: String, onClick: () -> Unit, modifier: Modifier = Modifier, most: Int = Int.MAX_VALUE) {
+fun WorkRow(title: String, about: String, onClick: () -> Unit, modifier: Modifier = Modifier, line: String = "", most: Int = Int.MAX_VALUE) {
   Column(
     modifier.fillMaxWidth().rowPress(onClick = onClick).padding(horizontal = WSTokens.Space.pageMargin, vertical = WSTokens.Space.xs)
       .clearAndSetSemantics {

@@ -106,8 +106,6 @@ class TopicsTest {
     val filed = TopicPage.from(Json.parseToJsonElement(answer))!!.filed
     assertEquals(listOf("w2", "w4", "w1"), filed.map { it.id })
     assertEquals(listOf("Moses leads the issue.", "God sends Moses.", ""), filed.map { it.about })
-    // An issue's title says whose it is and when; a work with no date says who made it.
-    assertEquals(listOf("", "A blog, January 30, 2017", "Rashad Khalifa"), filed.map { it.made })
   }
 
   @Test fun aQuoteSaysWhereItIs() {

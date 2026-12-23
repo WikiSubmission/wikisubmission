@@ -349,6 +349,18 @@ struct TrackMenu: View {
     ForEach(track.artists) { artist in
       Button("Go to \(artist.name)", systemImage: "music.mic") { router.show(.artist(artist.slug)) }
     }
+    if let url = track.downloadURL { download(url) }
     ShareLink(item: track.siteURL, subject: Text("\(track.title) by \(track.credit)"))
+  }
+
+  /// Its recording fetched in the background and offered in the share sheet, as a Library file is
+  /// (`Downloads`). The menu closes at a press, so it says how the last fetch went when opened again.
+  @ViewBuilder
+  private func download(_ url: URL) -> some View {
+    switch Downloads.shared.states[url] {
+    case .running: Button("Stop download", systemImage: "stop.circle") { Downloads.shared.press(url) }
+    case .failed: Button("Try the download again", systemImage: "arrow.clockwise") { Downloads.shared.press(url) }
+    default: Button("Download", systemImage: "arrow.down.circle") { Downloads.shared.press(url) }
+    }
   }
 }

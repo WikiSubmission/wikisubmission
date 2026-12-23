@@ -19,9 +19,14 @@ enum FileFetch {
   }
 
   /// Where a file is kept on the phone: in the caches, in a folder of the file's own id, under the
-  /// name the site gives it.
+  /// name the site gives it, or the one its address asks for (`download`, a track's).
   static func place(_ url: URL) -> URL {
-    URL.cachesDirectory.appending(path: "library")
+    if let name = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first(where: { $0.name == "download" })?.value {
+      return URL.cachesDirectory.appending(path: "library")
+        .appending(path: url.deletingPathExtension().lastPathComponent)
+        .appending(path: name)
+    }
+    return URL.cachesDirectory.appending(path: "library")
       .appending(path: url.deletingLastPathComponent().lastPathComponent)
       .appending(path: url.lastPathComponent)
   }

@@ -34,6 +34,15 @@ struct Track: Decodable, Identifiable, Hashable {
   /// "Yusuf", "Yusuf & Sami", "Yusuf, Sami & Zain", as the site's `creditLine`.
   var credit: String { Self.creditLine(artists.map(\.name)) }
   var audioURL: URL? { audioPath.map { Backend.publicURL(bucket: "music", path: $0) } }
+  /// Its recording's address, saved under the track's name, as the site's `saveHref`.
+  var downloadURL: URL? {
+    guard let audioURL else { return nil }
+    let words = title.components(separatedBy: CharacterSet(charactersIn: "\\/:*?\"<>|").union(.whitespacesAndNewlines))
+    let name = words.filter { !$0.isEmpty }.joined(separator: " ")
+    let ending = audioURL.pathExtension
+    let file = (name.isEmpty ? "Track" : name) + (ending.isEmpty ? "" : ".\(ending)")
+    return audioURL.appending(queryItems: [URLQueryItem(name: "download", value: file)])
+  }
   /// Its cover, or its first artist's picture.
   var artwork: URL? {
     (coverPath.map { Backend.publicURL(bucket: "music", path: $0) }) ?? artists.lazy.compactMap(\.picture).first

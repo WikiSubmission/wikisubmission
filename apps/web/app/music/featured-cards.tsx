@@ -23,7 +23,7 @@ import type { Track } from "../../lib/music/catalog";
  * swipes, each its artwork filling the card in the frame the day's card
  * stands in (`DayCover`), or, without artwork, its tone unshaded with a note at its top trailing
  * corner; the title and who it is by, under a clear capsule reading Playing while it plays; the card
- * itself plays the featured tracks on from it, or pauses the one playing. Beneath, the ways
+ * itself plays the featured tracks on from it. Beneath, the ways
  * in that need no choosing, in glass: Favorites, on all of Music, and Shuffle, every track in an
  * order of chance. The app's Music tab opens the same (`MusicHead`).
  */
@@ -77,7 +77,7 @@ export function MusicHead({
 
 /**
  * One featured track on its card. The card itself is the press, with no Play of its own: it plays
- * the featured tracks on from this one, or plays and pauses the one already playing. A capsule reads
+ * the featured tracks on from this one, the one already playing from its start again. A capsule reads
  * Playing while it plays; otherwise none, since every card on the shelf is featured.
  */
 function FeaturedCard({ track, list }: { track: Track; list: ReadonlyArray<Track> }) {
@@ -109,8 +109,8 @@ function FeaturedCard({ track, list }: { track: Track; list: ReadonlyArray<Track
         {/* The title is the card's press; it covers the card. */}
         <button
           type="button"
-          aria-label={`${playing ? "Pause" : "Play"} ${track.title}`}
-          onClick={() => (live ? music?.toggle() : music?.play(track, list))}
+          aria-label={`Play ${track.title}`}
+          onClick={() => music?.play(track, list)}
           className={`day-cover-link text-start ${focusRing}`}
         >
           {track.title}

@@ -1,5 +1,4 @@
-import { site } from "@ws/site";
-import { ButtonLink, ChevronGlyph, EmptyState, Page, PageHeader, VStack } from "@ws/ui";
+import { EmptyState, Page, PageHeader, VStack } from "@ws/ui";
 import { notFound } from "next/navigation";
 import { NOTHING_PUBLISHED } from "../../../content/errors";
 import { JsonLd } from "../../../lib/meta/json-ld";
@@ -7,6 +6,7 @@ import { pageMeta } from "../../../lib/meta/page-meta";
 import { genreHref } from "../../../lib/music";
 import { artistsIn, genre, tracks } from "../../../lib/music/catalog";
 import { MusicSections } from "../music-sections";
+import { PageEnds } from "../page-ends";
 
 export const dynamic = "force-dynamic";
 
@@ -40,10 +40,7 @@ export default async function GenrePage({ params }: Props) {
     <Page
       header={
         <VStack spacing="md" alignment="leading">
-          <ButtonLink href={site.music} variant="glass">
-            <ChevronGlyph direction="back" aria-hidden />
-            Music
-          </ButtonLink>
+          <PageEnds path={genreHref(g.slug)} title={g.name} />
           <PageHeader title={g.name} />
         </VStack>
       }

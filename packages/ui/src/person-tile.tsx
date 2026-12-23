@@ -27,7 +27,7 @@ export type PersonTileProps<T extends ElementType = "button"> = {
  * width of a section figure, past which the name is cut short, so a run of them wraps from the
  * leading edge without a name ending early. `even` holds every tile to the picture's width instead,
  * the name wrapping beneath, for a row that scrolls, where tiles of different widths stand unevenly
- * apart.
+ * apart; there a name reaches into the gap on either side, so one long word stands whole.
  */
 export function PersonTile<T extends ElementType = "button">({
   as,
@@ -56,7 +56,10 @@ export function PersonTile<T extends ElementType = "button">({
       <Avatar name={name} src={avatar ?? null} size="extraLarge" />
       <span className="flex max-w-full flex-col items-center gap-xs">
         <span
-          className={cn("text-label max-w-full text-ink-2", even ? "line-clamp-2" : "truncate")}
+          className={cn(
+            "text-label text-ink-2",
+            even ? "person-name line-clamp-2" : "max-w-full truncate",
+          )}
         >
           {shown ?? name}
         </span>

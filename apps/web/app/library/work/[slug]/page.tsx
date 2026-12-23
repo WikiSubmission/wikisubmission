@@ -30,7 +30,7 @@ import { Fragment, Suspense } from "react";
 import { BookmarkButton } from "../../../../components/bookmarks/bookmark-toggle";
 import { WorkVisit } from "../../../../components/history/visits";
 import { DockPages } from "../../../../components/library/dock-pages";
-import { ShareWork } from "../../../../components/library/share-work";
+import { SharePage } from "../../../../components/share-page";
 import { aiConfigured } from "../../../../lib/ai";
 import { authClient } from "../../../../lib/auth/server";
 import { workBySlug } from "../../../../lib/library";
@@ -214,7 +214,7 @@ export default async function WorkPage({ params, searchParams }: Props) {
   // Kept to come back to, beside the ways to ask about it.
   const bookmark = <BookmarkButton target={{ kind: "work", ref: slug }} />;
   // Its address shared, as the app's toolbar shares a work.
-  const share = <ShareWork slug={slug} title={v.title} />;
+  const share = <SharePage path={`/library/work/${slug}`} title={v.title} />;
   // A download, never a navigation: a plain link to the file is one until its answer says it is an
   // attachment, and starting one stops the page's loads in flight, the player's stream among them,
   // which then would not play again until the page was reloaded.

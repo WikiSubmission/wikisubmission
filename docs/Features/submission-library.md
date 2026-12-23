@@ -256,7 +256,7 @@ The pages a PDF was read into and a recording's transcript are not rendered as t
 for search and SubmissionAI (`docs/Rules/tried-and-retired.md`).
 
 Ask, Download and Share stand beneath the work. Share
-(`components/library/share-work.tsx`) offers the work's address through the system's share
+(`components/share-page.tsx`) offers the work's address through the system's share
 sheet, or copies it. Download's link carries `download`, so it never stops the player. An issue
 whose meta lists its articles (`pnpm db ai:write contents`, or an editor) shows them as In this
 issue, each linking by `?page=`. A work's topics link to their pages under `/topics`

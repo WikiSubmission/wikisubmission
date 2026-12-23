@@ -17,11 +17,8 @@ export async function MusicHome({ list, children }: { list: Track[]; children?: 
       return [];
     }),
   ]);
-  // Each genre in the contributors' order, with how many of these tracks it holds.
-  const held = named.flatMap(({ id, slug, name }) => {
-    const count = list.filter((t) => t.genre?.id === id).length;
-    return count ? [{ id, slug, name, tracks: count }] : [];
-  });
+  // The genres these tracks are in, in the contributors' order.
+  const held = named.filter(({ id }) => list.some((t) => t.genre?.id === id));
   return (
     <Page
       header={<PageHeader title="Music" lede="Tracks from the community, free to hear." />}

@@ -2441,6 +2441,11 @@
     object-fit: cover;
   }
 
+  /* A name under a picture in a row that scrolls (`PersonTile` with `even`), wider than the picture by
+     part of the gap on either side: held to the picture, a long word was cut at both ends. */
+  .person-name {
+    margin-inline: calc(-0.75 * var(--spacing-md));
+  }
   /* An avatar's monogram: its tile tone with the tile's sheen from the top leading corner. */
   /* The full player's stage: the artwork as the largest square the room holds. */
   .media-stage {

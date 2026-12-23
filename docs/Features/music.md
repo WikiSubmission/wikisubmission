@@ -18,21 +18,19 @@ sign in.
   swipes, three or four across a wide screen and nearly a phone's width in the app,
   at a card row's own gap, each its artwork in the day card's frame (`DayCover`), or without
   artwork its tone unshaded with a note at its top trailing corner, the card itself the press that
-  plays it (or pauses it), a capsule reading Playing only while it plays, then Favorites and Shuffle in glass
-  (`MusicHead`). Then Tracks, the newest first, as compact rows six to a column on a
-  wider shelf, each title on one line so the rows stand level across the columns, a
-  swipe settling a column on the margin (`TrackShelf`), its heading the way to every track;
-  Genres the same way, four to a column; and Artists as a row of pictures. Every artwork and
-  genre tile stands inside a hairline rim (`Artwork`, `artworkEdge`).
+  plays it from its start, a capsule reading Playing only while it plays, then Favorites and Shuffle in glass
+  (`MusicHead`). Then Genres, one row of glass buttons (`GenreShelf`, `GenreRow` in the apps); Artists, one
+  row of pictures; and last, since it is as long as the page, every track as a list, the newest first
+  (`TrackList`). Every artwork stands inside a hairline rim (`Artwork`, `artworkEdge`).
 - Every page stands under Music's bar (`app/music/music-bar.tsx`), as the Library's do: All, Tracks
   and Favorites as one choice, or, on a genre or an artist, the way back to Music and the page's
   name. It ends on Music's search (`search.md`): the first artists before anything is typed, then
   the artists named and the tracks by title, artist or genre. In the apps
   a button in the room's bar opens the field under the title, where it stays as the page scrolls.
 - /music/tracks: every track, the newest first, as a list with Play and Shuffle; the app's
-  Tracks page (`TracksView`) is the same.
+  Tracks page (`TracksView`), which that address opens, is the same.
 - /music/<genre>: the same for one genre, with Shuffle alone beneath its featured cards and no
-  Genres.
+  Genres. An artist's and a genre's page have Share at the head's end, in the apps in their bar.
 - /music/artist/<slug>: the artist's page. /music/track/<slug>: a track's address, all of Music
   opened on it. /music/favorites: the listener's favorites. /music/sitemap.xml lists the public
   pages.
@@ -41,7 +39,7 @@ sign in.
 
 | Path | Holds |
 | --- | --- |
-| `apps/web/app/music` | The routes; `app/music/featured-cards.tsx` (the head), `app/music/track-shelf.tsx` and `app/music/genre-shelf.tsx` are the page's rows |
+| `apps/web/app/music` | The routes; `app/music/featured-cards.tsx` (the head), `app/music/genre-shelf.tsx` and `app/music/track-list.tsx` are the page's rows, `app/music/page-ends.tsx` what stands over an artist's or a genre's title |
 | `components/music/music.tsx` | `MusicProvider` and `useMusic`, the player's state, in the root layout |
 | `components/music/now-playing-bar.tsx`, `components/music/now-playing.tsx` | The mini player above the dock, and the full player |
 | `components/music/favorite.tsx` | The heart |
@@ -85,8 +83,8 @@ is in the player (`PlayActions`); once one is, the list keeps Shuffle alone. Shu
 list in an order of chance, the track playing first; turned off, the list's own order comes
 back. Repeat plays the list again after its end, or the one track again; off, the music stops at
 the list's end, the last track paused in the mini player. Past three seconds in, the step back
-starts the track again. A press on the track already in the player, in a row or a tile, plays or
-pauses it rather than starting it again.
+starts the track again. A press on the track already in the player, in a row, a tile or a card, starts
+it again, as Apple Music's does, in the file it has; play and pause are the player's.
 
 A song fades into the song after it: within five seconds of its end
 (`motion.duration.crossfade` in the tokens) the next song starts silent on a second player and
@@ -167,8 +165,8 @@ a haptic (`Favorites.set`).
 
 The Media directory links to Music. The catalog and player live on Music.
 
-An artist's page: their picture behind their name (the `echo` backdrop where there is none), Play and
-Shuffle; Featured; Tracks, each row with the year and whoever else it is by; About, their bio;
+An artist's page: their picture behind their name (where there is none, the `echo` backdrop, and in the
+apps the drifting pixels a track without a cover takes, `TileField`), Play and Shuffle; Featured; Tracks, each row with the year and whoever else it is by; About, their bio;
 and Collaborators, the artists they share tracks with.
 
 A row of artwork (`FeaturedShelf`) is named for the list it holds (Featured, New, Favorites).
@@ -272,8 +270,10 @@ The pages are One flow's (`docs/Features/dashboard.md`), for contributors with t
   line for anything else to change; what comes of it is a draft, and the take stays. It is for another version
   of the whole track: lyrics already sung are changed in the parts, and are asked for here only where there are none. Where only the lyrics changed, line
   for line, the draft is the same score with them and nothing is written again. While something is
-  made the page says which step it is at, for how long, and with what. The cover opens the covers drawn, a plain one, Add
-  picture and, in the Line, another. Lyrics follow, to be read against
+  made the page says which step it is at, for how long, and with what. The cover opens Add picture, the covers drawn and
+  a plain one, a bin on each the track does not wear (`remove_music_cover`), asked first. Another is drawn only
+  once it is described in the Line: with covers there to choose from, an empty Line draws nothing. Lyrics follow
+  the full width of the page, to be read against
   the take and changed where they stand. On a track not yet live, lyrics that still fall into its parts,
   verse for verse or line for line, open the draft at once with only the parts they touch to be sung again. Where the take sings others, or none of them, the page says so over
   them, and Draft new take there, or Another take in the Line, drafts one that sings them as they now are. The
@@ -299,7 +299,8 @@ The pages are One flow's (`docs/Features/dashboard.md`), for contributors with t
   we own. Beneath are its traits in words, which can be set by hand: how it sounds, and what is always
   and never heard.
 - **An artist's** and **a genre's page** hold their name, their place among the others, an artist's
-  words, and their tracks. A genre is only how listeners browse; it says nothing of how a track is made.
+  words, and their tracks. The place is typed there, or a row is dragged by its grip in the list of them, or
+  moved with the arrow keys. A genre is only how listeners browse; it says nothing of how a track is made.
   It names how a track sounds. When it is for (a time of day) and what it is about (scripture, a story) are
   not genres: a track has one, and those cut across them all.
 
@@ -427,6 +428,13 @@ site's search dock; the site map, whose Music link it makes live; the sitemaps a
 
 ## Decisions
 
+- 2026-12-23: At the owner's request, Music lists every track down the page, last, under a short row of genres
+  and one of artists. Tracks and genres had stood in columns that swiped, a grid that hid most of them.
+- 2026-12-23: At the owner's request, a press on the track playing starts it again, on all three platforms. It had paused it.
+- 2026-12-23: The owner drew covers by mistake, pressing Another cover for a way to choose one. Add picture now
+  leads the covers, an empty Line draws nothing there, and a cover not worn can be removed.
+- 2026-12-23: At the owner's request, an artist's place is typed or dragged. First, Earlier, Later and Last took a
+  press for every step.
 - 2026-12-22: A rewrite of three parts had to be pasted a field at a time. One paste now fills every part it
   names, and the text asks for the answer in that shape. Its buttons gave way to the text itself, a view
   of the sheet beside the cards.
@@ -528,21 +536,6 @@ site's search dock; the site map, whose Music link it makes live; the sitemaps a
   heard. The hour counts from the last play, pause or choice, so a return soon after still finds
   the track where it was. The recitation's hairline reads the player every frame, as the
   music's does; the app's ring already eased between the clock's ticks.
-- 2026-12-10: At the owner's request, the Tracks and Genres rows stand on the appendices' wider
-  shelf with each title on one line, in place of the suras' narrower shelf with titles on up to
-  two lines: the wrapped titles set rows of different heights, so the columns ran out of line. A
-  swipe settles a column on the margin, and the artwork and the genres' tiles take a hairline rim
-  so they stand apart in both appearances, on both platforms.
-- 2026-12-09: At the owner's request, a featured card has no Play of its own; the card is the
-  press, on both platforms, and its capsule reads Playing while it plays. The tracks' rows stand
-  on the suras' narrower shelf with titles on up to two lines and no length, and the Tracks
-  heading leads to a page of every track (`/music/tracks`, the app's `.tracks` route).
-- 2026-12-09: At the owner's request, Music is set as the Quran's front now is, on both platforms:
-  the featured tracks as cards that swipe, Favorites and Shuffle in glass, and the tracks and
-  genres as compact rows four to a column, rather than chips over a row of artwork and a long
-  list of every track. The favorites' own row gave way to the Favorites button, as the Quran's
-  bookmarks are a button; the tracks' Play and Shuffle beside their heading gave way to Shuffle in
-  the head, a row pressed playing the list on from it.
 - 2026-12-09: A sound beginning in one tab pauses the site's other tabs rather than stopping
   them, since a stop forgets the kept place every tab shares.
 - 2026-12-05: The app fetches a recitation's next three verses ahead and holds the loading

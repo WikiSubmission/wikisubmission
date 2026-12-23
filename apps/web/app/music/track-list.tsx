@@ -9,8 +9,8 @@ import { creditLine, isNew, NEW_LABEL, type Playable } from "../../lib/music";
  * Tracks as Apple Music lists them: each row its artwork, its title (NEW beside it for a week from
  * its release) with its artists beneath (or,
  * on an artist's own page, the year it came out and whoever else it is by), and its length; a
- * press plays it, and the list on from it. The track in the player is the live row, and a press on
- * it plays or pauses.
+ * press plays it from its start, and the list on from it. The track in the player is the live row,
+ * and a press on it starts it again.
  */
 export function TrackList({
   tracks,
@@ -49,7 +49,7 @@ export function TrackList({
               }
               trailing={clock(s.duration)}
               live={live}
-              onPlay={() => (live ? music?.toggle() : music?.play(s, tracks))}
+              onPlay={() => music?.play(s, tracks)}
               actions={<TrackMenu track={s} />}
             />
           </li>

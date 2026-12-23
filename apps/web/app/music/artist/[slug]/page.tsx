@@ -1,5 +1,5 @@
 import { site } from "@ws/site";
-import { ButtonLink, ChevronGlyph, Page, PageHeader, Text, VStack } from "@ws/ui";
+import { Page, PageHeader, Text, VStack } from "@ws/ui";
 import { notFound } from "next/navigation";
 import { FeaturedShelf } from "../../../../components/music/featured-shelf";
 import { JsonLd } from "../../../../lib/meta/json-ld";
@@ -8,6 +8,7 @@ import { artistHref, trackHref } from "../../../../lib/music";
 import { artist, artistsIn, tracks } from "../../../../lib/music/catalog";
 import { ArtistShelf } from "../../artist-shelf";
 import { MusicSection } from "../../music-sections";
+import { PageEnds } from "../../page-ends";
 import { PlayActions } from "../../play-actions";
 import { TrackList } from "../../track-list";
 
@@ -85,10 +86,7 @@ export default async function ArtistPage({ params }: Props) {
       {...(a.picture ? { picture: a.picture } : { backdrop: "echo" as const })}
       header={
         <VStack spacing="md" alignment="leading">
-          <ButtonLink href={site.music} variant="glass">
-            <ChevronGlyph direction="back" aria-hidden />
-            Music
-          </ButtonLink>
+          <PageEnds path={artistHref(a.slug)} title={a.name} />
           <PageHeader title={a.name} onPicture={Boolean(a.picture)} />
           <PlayActions tracks={list} />
         </VStack>

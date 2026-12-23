@@ -22,8 +22,8 @@ export const metadata = pageMeta({
 });
 
 /**
- * Every track, the newest first, as a list with Play and Shuffle: the way the Tracks heading on
- * Music leads, as the app's Tracks page (`TracksView`).
+ * Every track, the newest first, as a list with Play and Shuffle: the tracks alone, from Music's bar,
+ * as the app's Tracks page (`TracksView`).
  */
 export default async function TracksPage() {
   const list = await tracks();

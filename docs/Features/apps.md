@@ -7,7 +7,7 @@ file in the same change that makes it stale.
 
 The iPhone and iPad badge opens the App Store. The Google Play badge opens the Android app's page
 there. Both are the stores' own artwork, black in both appearances. The Discord button
-(`DiscordBotButton`), ours and sized to stand with them, adds the bot to a server.
+(`DiscordBotButton`), ours in the same frame and at the same size, adds the bot to a server.
 
 ## Where it lives
 
@@ -18,9 +18,8 @@ there. Both are the stores' own artwork, black in both appearances. The Discord 
 - `packages/site/src/index.ts`: `site.apps`, `site.appStore`, `site.playStore` and `site.discordBot`; Apps is a `row`
   link of the Scripture group, a line in the navbar's Scripture panel and a plain heading above the store buttons in the first section of `/scripture`.
 - `packages/ui/src/brand.tsx`: the Apple, Android and Discord marks.
-- `apps/web/components/store-badges.tsx`: the App Store and Google Play badges, and the pair
+- `apps/web/components/store-badges.tsx`: the App Store and Google Play badges, the Discord button, and the pair
   (`AppButtons`).
-- `apps/web/components/discord-bot-button.tsx`: the Discord button.
 
 ## How it works
 
@@ -40,6 +39,8 @@ The Library group in the footer and on the landing page, the pages sitemap and t
 
 ## Decisions
 
+- 2026-12-22: As Sarim asked, the Discord button takes the store badges' frame and size, without
+  its arrow.
 - 2026-12-22: As Sarim asked, the two store badges match in width and height, Apple's frame widened.
 - 2026-12-22: As Sarim asked, Android has Google's own badge in place of a button of ours, and
   the App Store badge stays black in dark mode, so the two match in both appearances.

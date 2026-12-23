@@ -1,6 +1,7 @@
 import { site } from "@ws/site";
 import { cn, focusRing, HStack } from "@ws/ui";
 import appStore from "@ws/ui/assets/badges/app-store.svg";
+import discord from "@ws/ui/assets/badges/discord.svg";
 import googlePlay from "@ws/ui/assets/badges/google-play.svg";
 import Image, { type StaticImageData } from "next/image";
 
@@ -32,6 +33,17 @@ export function AppStoreBadge() {
 /** The Android app's page in Google Play. */
 export function GooglePlayBadge() {
   return <StoreBadge href={site.playStore} label="Get it on Google Play" art={googlePlay} />;
+}
+
+/** Adding the bot to a Discord server. Discord ships no badge, so this one is ours, in their frame. */
+export function DiscordBotButton() {
+  return (
+    <StoreBadge
+      href={site.discordBot}
+      label={`Add the ${site.name} bot to Discord`}
+      art={discord}
+    />
+  );
 }
 
 /** Both stores, as the home page's app section and the footer offer them. */

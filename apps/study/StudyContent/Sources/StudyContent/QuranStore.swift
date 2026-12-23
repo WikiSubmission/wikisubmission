@@ -1,11 +1,11 @@
 import Foundation
 import StudyKit
 
-/// The Quran's words on the phone. They come as the `quran` offline pack the site serves
-/// (docs/Features/offline.md), the same pack the WikiSubmission app keeps, imported whole into
-/// this app's own database; every read is then made on the phone. Until a first pack is held
-/// there are no words to read, and a read throws.
-public struct WordStore: Sendable {
+/// The Quran on the phone: its suras, verses and words. They come as the `quran` offline pack the
+/// site serves (docs/Features/offline.md), the same pack the WikiSubmission app keeps, imported
+/// whole into this app's own database; every read is then made on the phone. Until a first pack
+/// is held there is nothing to read, and a read throws.
+public struct QuranStore: Sendable {
   /// How the site is asked, so a test answers in its place.
   public struct Transport: Sendable {
     public var data: @Sendable (URLRequest) async throws -> (Data, URLResponse)
@@ -51,7 +51,7 @@ public struct WordStore: Sendable {
   private let writer: ContentDatabase
 
   /// `site` is the site's origin, where the manifest and the pack are asked for.
-  public init(site: URL, file: URL = WordStore.fileURL, transport: Transport = .network) {
+  public init(site: URL, file: URL = QuranStore.fileURL, transport: Transport = .network) {
     self.site = site
     self.transport = transport
     reader = ContentDatabase(at: file)
@@ -133,6 +133,68 @@ public struct WordStore: Sendable {
   private func words(_ filter: String, _ arguments: [ContentDatabase.Value]) async throws -> [StudyWord] {
     let rows = try await reader.rows("select \(Self.columns) from quran_words \(filter) \(Self.order)", arguments)
     return rows.compactMap(Self.word)
+  }
+
+  /// Every sura, in order, with its count of numbered verses and its names.
+  public func chapters() async throws -> [StudyChapter] {
+    let rows = try await reader.rows(
+      "select chapter_number, verse_count, title_arabic, title_transliterated, title_english from quran_chapters order by chapter_number")
+    return rows.compactMap(Self.chapter)
+  }
+
+  /// The verses a person chose, in order, each with the subtitle over it and the footnote under
+  /// it where it has them. A passage that starts at 0 takes the sura's opening too.
+  public func verses(in passage: Passage) async throws -> [StudyVerse] {
+    let range: [ContentDatabase.Value] = [
+      .integer(Int64(passage.chapter)), .integer(Int64(passage.verses.lowerBound)), .integer(Int64(passage.verses.upperBound)),
+    ]
+    let filter = "where chapter_number = ? and verse_number between ? and ?"
+    let rows = try await reader.rows(
+      "select chapter_number, verse_number, arabic, transliterated, english from quran_verses \(filter) order by verse_number", range)
+    // A table with no rows is kept with no columns, so a read of it fails: no subtitle or footnote
+    // anywhere is then what it means, and the verses still read.
+    let subtitles = await notes(from: "quran_subtitles", filter, range)
+    let footnotes = await notes(from: "quran_footnotes", filter, range)
+    return rows.compactMap { row in
+      guard var verse = Self.verse(row) else { return nil }
+      verse.subtitle = subtitles[verse.ref.verse]
+      verse.footnote = footnotes[verse.ref.verse]
+      return verse
+    }
+  }
+
+  /// A table's English text by verse number, for the verses the filter takes.
+  private func notes(from table: String, _ filter: String, _ range: [ContentDatabase.Value]) async -> [Int: String] {
+    guard let rows = try? await reader.rows("select verse_number, english from \(table) \(filter)", range) else { return [:] }
+    var notes: [Int: String] = [:]
+    for row in rows {
+      if let verse = row["verse_number"]?.int, let text = row["english"]?.string, !text.isEmpty { notes[verse] = text }
+    }
+    return notes
+  }
+
+  /// A row of `quran_chapters` as a sura to choose, or nil for a row without its number.
+  static func chapter(_ row: [String: ContentDatabase.Value]) -> StudyChapter? {
+    guard let number = row["chapter_number"]?.int else { return nil }
+    return StudyChapter(
+      number: number,
+      verses: row["verse_count"]?.int ?? 0,
+      arabic: row["title_arabic"]?.string ?? "",
+      transliteration: row["title_transliterated"]?.string ?? "",
+      english: row["title_english"]?.string ?? ""
+    )
+  }
+
+  /// A row of `quran_verses` as a verse to read, or nil for a row without a place or its Arabic.
+  static func verse(_ row: [String: ContentDatabase.Value]) -> StudyVerse? {
+    guard let chapter = row["chapter_number"]?.int, let number = row["verse_number"]?.int, let arabic = row["arabic"]?.string
+    else { return nil }
+    return StudyVerse(
+      ref: VerseRef(chapter: chapter, verse: number),
+      arabic: arabic,
+      transliteration: row["transliterated"]?.string ?? "",
+      english: row["english"]?.string ?? ""
+    )
   }
 
   /// A row of `quran_words` as a word to study, or nil for a row without a place or an Arabic form.

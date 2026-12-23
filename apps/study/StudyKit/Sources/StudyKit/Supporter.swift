@@ -70,3 +70,55 @@ public enum Supporter {
     }
   }
 }
+
+extension Supporter {
+  /// What came of an attempt to buy.
+  public enum Purchase: Equatable, Sendable {
+    /// Bought, and what the person now holds.
+    case bought(Support)
+    /// Waiting on something outside the app, a parent's approval among them; `changes` reports
+    /// it if it goes through.
+    case pending
+    case cancelled
+  }
+
+  /// A purchase the store returned without a signature it could verify. Nothing is unlocked.
+  public struct Unverified: Error, Equatable, Sendable {}
+
+  /// The order the products are offered in: the shorter term first, the one-time purchase last.
+  static let order = [monthly, yearly, lifetime]
+
+  static func rank(_ product: String) -> Int {
+    order.firstIndex(of: product) ?? order.count
+  }
+
+  /// The products as the store offers them now, with its names and prices, in `order`. One the
+  /// store does not offer, in a country or for a time, is left out.
+  public static func offers() async throws -> [Product] {
+    try await Product.products(for: products).sorted { rank($0.id) < rank($1.id) }
+  }
+
+  /// Takes the answer to a purchase, which a screen makes through SwiftUI's `purchase` action:
+  /// a verified purchase is marked as received and what the person now holds is read again.
+  public static func settle(_ result: Product.PurchaseResult) async throws -> Purchase {
+    switch result {
+    case .success(let verification):
+      guard case .verified(let transaction) = verification else { throw Unverified() }
+      await transaction.finish()
+      return .bought(await current())
+    case .pending:
+      return .pending
+    case .userCancelled:
+      return .cancelled
+    @unknown default:
+      return .cancelled
+    }
+  }
+
+  /// Asks the store again for everything the person has bought, as Restore Purchases does. It
+  /// may ask them to sign in, so it runs only when they ask.
+  public static func restore() async throws -> Support {
+    try await AppStore.sync()
+    return await current()
+  }
+}

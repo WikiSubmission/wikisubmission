@@ -10,7 +10,7 @@ struct QuranStudyApp: App {
   init() {
     Task.detached(priority: .utility) {
       EarlierStudy.adoptOnce()
-      _ = try? await WordStore(site: AppConfig.siteURL).sync()
+      _ = try? await QuranStore(site: AppConfig.siteURL).sync()
     }
   }
 

@@ -21,27 +21,26 @@ private final class Site: @unchecked Sendable {
   var status = 200
   private(set) var downloads = 0
 
-  /// A whole `quran` pack as it is sent: the words, and every other table it carries, empty.
+  /// The rows of any other table sent, each a line of JSON, with the columns they are in.
+  var others: [String: (columns: [String], rows: [String])] = [:]
+
+  /// A whole `quran` pack as it is sent: the words, what `others` names, and the rest empty.
   func lines(version: String, words: [String]) -> String {
     var out = [#"{"format":2,"id":"quran","version":"\#(version)"}"#]
     var counts: [String] = []
     for table in Self.tables {
-      if table == "quran_words" {
-        let columns = Self.columns.map { "\"\($0)\"" }.joined(separator: ",")
-        out.append(#"{"table":"quran_words","columns":[\#(columns)]}"#)
-        out += words
-        counts.append(#""quran_words":\#(words.count)"#)
-      } else {
-        out.append(#"{"table":"\#(table)","columns":[]}"#)
-        counts.append(#""\#(table)":0"#)
-      }
+      let sent = table == "quran_words" ? (columns: Self.columns, rows: words) : others[table] ?? (columns: [], rows: [])
+      let columns = sent.rows.isEmpty && table != "quran_words" ? "" : sent.columns.map { "\"\($0)\"" }.joined(separator: ",")
+      out.append(#"{"table":"\#(table)","columns":[\#(columns)]}"#)
+      out += sent.rows
+      counts.append(#""\#(table)":\#(sent.rows.count)"#)
     }
     out.append(#"{"end":true,"tables":{\#(counts.joined(separator: ","))}}"#)
     return out.joined(separator: "\n") + "\n"
   }
 
-  var transport: WordStore.Transport {
-    WordStore.Transport(
+  var transport: QuranStore.Transport {
+    QuranStore.Transport(
       data: { request in
         let text = self.manifest ?? #"{"format":2,"packs":[{"id":"quran","version":"\#(self.version)","path":"/api/packs/quran?v=\#(self.version)"}]}"#
         let response = HTTPURLResponse(url: request.url!, statusCode: self.status, httpVersion: nil, headerFields: nil)!
@@ -58,13 +57,13 @@ private final class Site: @unchecked Sendable {
 }
 
 /// A database file of a test's own, removed with its folder when the test ends.
-private func withStore(_ site: Site, _ body: (WordStore) async throws -> Void) async throws {
-  let folder = FileManager.default.temporaryDirectory.appending(path: "WordStoreTests-\(UUID().uuidString)")
+private func withStore(_ site: Site, _ body: (QuranStore) async throws -> Void) async throws {
+  let folder = FileManager.default.temporaryDirectory.appending(path: "QuranStoreTests-\(UUID().uuidString)")
   defer { try? FileManager.default.removeItem(at: folder) }
-  try await body(WordStore(site: Site.origin, file: folder.appending(path: "content.sqlite"), transport: site.transport))
+  try await body(QuranStore(site: Site.origin, file: folder.appending(path: "content.sqlite"), transport: site.transport))
 }
 
-struct WordStoreTests {
+struct QuranStoreTests {
   private let opening = [
     #"[1,1,1,"بِسْمِ","bis'mi","In (the) name","س م و"]"#,
     #"[1,1,2,"ٱللَّهِ","l-lahi","(of) God,","ا ل ه"]"#,
@@ -116,6 +115,60 @@ struct WordStoreTests {
     }
   }
 
+  @Test func surasAndVersesAreReadFromThePhone() async throws {
+    let site = Site()
+    site.others["quran_chapters"] = (
+      ["chapter_number", "verse_count", "title_arabic", "title_transliterated", "title_english"],
+      [#"[2,286,"البقرة","Al-Baqarah","The Heifer"]"#, #"[1,7,"الفاتحة","Al-Fãtehah","The Key"]"#]
+    )
+    site.others["quran_verses"] = (
+      ["chapter_number", "verse_number", "arabic", "transliterated", "english"],
+      [
+        #"[2,2,"ذَٰلِكَ ٱلْكِتَـٰبُ","dhālika l-kitābu","This scripture is infallible.±"]"#,
+        #"[2,0,"بِسْمِ ٱللَّهِ","bis'mi l-lahi","In the name of GOD"]"#,
+        #"[2,1,"الٓمٓ","alif-lam-meem","A.L.M.±"]"#,
+        #"[2,3,"ٱلَّذِينَ","alladhīna","who believe in the unseen"]"#,
+        #"[1,1,"بِسْمِ ٱللَّهِ","bis'mi l-lahi","In the name of GOD.±"]"#,
+      ]
+    )
+    site.others["quran_subtitles"] = (["chapter_number", "verse_number", "english"], [#"[2,3,"Three Categories of People"]"#])
+    site.others["quran_footnotes"] = (["chapter_number", "verse_number", "english"], [#"[2,1,"±2:1 These initials remained a secret."]"#])
+    try await withStore(site) { store in
+      try await store.sync()
+
+      let chapters = try await store.chapters()
+      #expect(chapters == [
+        StudyChapter(number: 1, verses: 7, arabic: "الفاتحة", transliteration: "Al-Fãtehah", english: "The Key"),
+        StudyChapter(number: 2, verses: 286, arabic: "البقرة", transliteration: "Al-Baqarah", english: "The Heifer"),
+      ])
+
+      let verses = try await store.verses(in: Passage(chapter: 2, verses: 1...3))
+      #expect(verses.map(\.ref.description) == ["2:1", "2:2", "2:3"])
+      #expect(verses[0] == StudyVerse(
+        ref: VerseRef("2:1")!, arabic: "الٓمٓ", transliteration: "alif-lam-meem", english: "A.L.M.±",
+        footnote: "±2:1 These initials remained a secret."))
+      #expect(verses[1].subtitle == nil && verses[1].footnote == nil)
+      #expect(verses[2].subtitle == "Three Categories of People")
+
+      // A passage from 0 takes the sura's opening too.
+      let opened = try await store.verses(in: Passage(chapter: 2, verses: 0...1))
+      #expect(opened.map(\.ref.description) == ["2:0", "2:1"])
+    }
+  }
+
+  @Test func versesReadWhereNoSubtitleOrFootnoteWasSent() async throws {
+    let site = Site()
+    site.others["quran_verses"] = (
+      ["chapter_number", "verse_number", "arabic", "transliterated", "english"],
+      [#"[1,1,"بِسْمِ ٱللَّهِ","bis'mi l-lahi","In the name of GOD"]"#]
+    )
+    try await withStore(site) { store in
+      try await store.sync()
+      let verses = try await store.verses(in: Passage(chapter: 1, verses: 1...7))
+      #expect(verses == [StudyVerse(ref: VerseRef("1:1")!, arabic: "بِسْمِ ٱللَّهِ", transliteration: "bis'mi l-lahi", english: "In the name of GOD")])
+    }
+  }
+
   @Test func aNewerVersionReplacesTheCopyWhole() async throws {
     let site = Site()
     site.words = opening
@@ -144,9 +197,9 @@ struct WordStoreTests {
 
       // A manifest of a newer format, and one without the pack.
       site.manifest = #"{"format":3,"packs":[{"id":"quran","version":"9","path":"/api/packs/quran?v=9"}]}"#
-      await #expect(throws: WordStore.Failure.self) { try await store.sync() }
+      await #expect(throws: QuranStore.Failure.self) { try await store.sync() }
       site.manifest = #"{"format":2,"packs":[]}"#
-      await #expect(throws: WordStore.Failure.self) { try await store.sync() }
+      await #expect(throws: QuranStore.Failure.self) { try await store.sync() }
 
       // A pack on another host is never fetched.
       site.manifest = #"{"format":2,"packs":[{"id":"quran","version":"9","path":"https://elsewhere.example/quran"}]}"#
@@ -191,6 +244,15 @@ struct WordStoreTests {
         total += words.count
       }
       #expect(total > 70_000)
+      let chapters = try await store.chapters()
+      #expect(chapters.map(\.number) == Array(1...114))
+      let key = try await store.verses(in: try #require(chapters[0].passage))
+      #expect(key.count == chapters[0].verses)
+      #expect(key.allSatisfy { !$0.arabic.isEmpty && !$0.english.isEmpty })
+      let heifer = try await store.verses(in: Passage(chapter: 2, verses: 0...5))
+      #expect(heifer.first?.ref == VerseRef(chapter: 2, verse: 0))
+      #expect(heifer.contains { $0.subtitle != nil })
+      #expect(heifer.contains { $0.footnote != nil })
       let first = try await store.words(in: Passage(chapter: 1, verses: 1...1))
       #expect(first.first?.key == WordKey(chapter: 1, verse: 1, index: 1))
       print("the site's pack: \(total) words")
@@ -200,16 +262,16 @@ struct WordStoreTests {
 
 struct WordRowTests {
   @Test func aRowWithoutAPlaceOrAnArabicFormIsNoWord() {
-    #expect(WordStore.word(["chapter_number": .integer(1), "verse_number": .integer(1), "word_index": .integer(1)]) == nil)
-    #expect(WordStore.word(["verse_number": .integer(1), "word_index": .integer(1), "arabic": .text("كلمة")]) == nil)
-    let bare = WordStore.word(["chapter_number": .integer(1), "verse_number": .integer(1), "word_index": .integer(1), "arabic": .text("كلمة")])
+    #expect(QuranStore.word(["chapter_number": .integer(1), "verse_number": .integer(1), "word_index": .integer(1)]) == nil)
+    #expect(QuranStore.word(["verse_number": .integer(1), "word_index": .integer(1), "arabic": .text("كلمة")]) == nil)
+    let bare = QuranStore.word(["chapter_number": .integer(1), "verse_number": .integer(1), "word_index": .integer(1), "arabic": .text("كلمة")])
     #expect(bare == StudyWord(key: WordKey("1:1:1")!, arabic: "كلمة", transliteration: "", gloss: "", root: nil))
   }
 
   @Test func aDashOrNothingIsNoRoot() {
-    #expect(WordStore.root(" س م و ") == "س م و")
-    #expect(WordStore.root("-") == nil)
-    #expect(WordStore.root("  ") == nil)
-    #expect(WordStore.root(nil) == nil)
+    #expect(QuranStore.root(" س م و ") == "س م و")
+    #expect(QuranStore.root("-") == nil)
+    #expect(QuranStore.root("  ") == nil)
+    #expect(QuranStore.root(nil) == nil)
   }
 }

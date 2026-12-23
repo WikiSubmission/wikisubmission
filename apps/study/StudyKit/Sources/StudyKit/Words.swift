@@ -49,3 +49,59 @@ public struct Passage: Hashable, Codable, Sendable {
     contains(word.verseRef)
   }
 }
+
+/// A sura as a person chooses it: its number, how many numbered verses it has, and its name.
+public struct StudyChapter: Hashable, Identifiable, Sendable {
+  public var number: Int
+  public var verses: Int
+  public var arabic: String
+  public var transliteration: String
+  public var english: String
+
+  public var id: Int { number }
+
+  public init(number: Int, verses: Int, arabic: String = "", transliteration: String = "", english: String = "") {
+    self.number = number
+    self.verses = verses
+    self.arabic = arabic
+    self.transliteration = transliteration
+    self.english = english
+  }
+
+  /// The whole sura as a passage, or nil for a sura with no numbered verse.
+  public var passage: Passage? {
+    verses >= 1 ? Passage(chapter: number, verses: 1...verses) : nil
+  }
+
+  /// A run of verses held to the sura: a start before 1 or an end past its last verse is brought
+  /// in, and a run that ends before it starts is the one verse it starts on.
+  public func passage(from start: Int, to end: Int) -> Passage? {
+    guard verses >= 1 else { return nil }
+    let first = min(max(start, 1), verses)
+    return Passage(chapter: number, verses: first...min(max(end, first), verses))
+  }
+}
+
+/// A verse as it is read: its Arabic, how it is said, and its English, with the subtitle that
+/// stands over it and the footnote kept under it where it has them. The English and the footnote
+/// are as the database stores them, each footnote mark ("±") still in place, for the screen that
+/// shows them to draw or drop.
+public struct StudyVerse: Hashable, Identifiable, Sendable {
+  public var ref: VerseRef
+  public var arabic: String
+  public var transliteration: String
+  public var english: String
+  public var subtitle: String?
+  public var footnote: String?
+
+  public var id: VerseRef { ref }
+
+  public init(ref: VerseRef, arabic: String, transliteration: String = "", english: String = "", subtitle: String? = nil, footnote: String? = nil) {
+    self.ref = ref
+    self.arabic = arabic
+    self.transliteration = transliteration
+    self.english = english
+    self.subtitle = subtitle
+    self.footnote = footnote
+  }
+}

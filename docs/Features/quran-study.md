@@ -16,10 +16,10 @@ WikiSubmission's style: the design values of `packages/tokens`, the surfaces and
 `docs/Rules/design-system.md` and `docs/Rules/ios.md`, and the words of `docs/Rules/voice.md`.
 Nothing of the old app's look is carried over.
 
-What stands so far is the part with no screens: the study logic, the Quran's words read from
-the phone's copy of the offline pack, the check of what a person holds of the app's products, and
-the reading of what the old app left on a phone. The screens and the buying of a product are not
-built. There is no Android app.
+What stands so far is the part with no screens: the study logic; the Quran's suras, verses and
+words read from the phone's copy of the offline pack; what a person holds of the app's products,
+with offering, buying and restoring them; and the reading of what the old app left on a phone.
+The screens are not built. There is no Android app.
 
 ## Where it lives
 
@@ -29,11 +29,12 @@ built. There is no Android app.
   of the old app's file and the check of the words' copy, and shows the app's name until there
   are screens. `AppConfig.swift` holds the site's address the build carries.
 - `apps/study/StudyKit`: a Swift package with no screens and no dependencies. `Keys.swift` (a
-  verse's and a word's address), `Words.swift` (a word as it is studied, and the passage chosen),
+  verse's and a word's address), `Words.swift` (a word, a verse and a sura as they are studied,
+  and the passage chosen),
   `Deck.swift`, `Quiz.swift`, `Score.swift`, `StudyProgress.swift` (what a person has marked, and
   its file) and `Supporter.swift` (what they hold of the products).
-- `apps/study/StudyContent`: a Swift package for the phone's copy of the Quran's words.
-  `WordStore.swift` keeps the copy current and reads it. Its other two sources are links to the
+- `apps/study/StudyContent`: a Swift package for the phone's copy of the Quran.
+  `QuranStore.swift` keeps the copy current and reads it. Its other two sources are links to the
   WikiSubmission app's own files, `apps/ios/WikiSubmission/Offline/ContentDatabase.swift` and
   `apps/ios/WikiSubmission/Offline/PackImport.swift`, so both apps compile one importer.
 - `apps/study/StudyLegacy`: a Swift package that links Realm for one purpose, reading the old
@@ -50,8 +51,10 @@ built. There is no Android app.
   manifest and, where its version is not the one held, fetches the pack (about 17 MB as it is
   sent) and imports it whole in one transaction, held to the contract by the same reader the
   WikiSubmission app uses; a pack refused or cut short leaves the copy held as it was, and an
-  address off the site is never fetched. Every read is then made on the phone: a sura's words, a
-  passage's, and every word of a root. Until a first pack is held there are no words to read,
+  address off the site is never fetched. Every read is then made on the phone: the suras with
+  their verse counts and names; a passage's verses in Arabic, transliteration and English, each
+  with the subtitle over it and the footnote under it, the footnote marks left in the text as
+  stored; a sura's words, a passage's, and every word of a root. Until a first pack is held there are no words to read,
   so a first launch needs a connection, where the old app carried its words inside it.
 - **A deck** is the words of the chosen passage that have both an Arabic form and a meaning, in
   the Quran's order or shuffled, all of them or only the starred.
@@ -67,6 +70,13 @@ built. There is no Android app.
   verifies each purchase itself, so no server and no shared secret take part. The one-time
   purchase outranks a subscription and a refunded purchase counts for nothing. What support
   unlocks is not decided.
+- **Buying.** The store's own names and prices are offered, the monthly subscription first and
+  the one-time purchase last. A screen buys through SwiftUI's `purchase` action and hands the
+  answer to `Supporter.settle`, which takes only a purchase the store verified, marks it as
+  received and reads again what the person holds; an approval still awaited and a cancel are
+  answers of their own. Restoring asks the store again, only when the person asks. The store
+  calls have not run against a store: that takes the app in Xcode with a StoreKit configuration,
+  which Xcode makes from App Store Connect once the listing is in our account.
 - **The move from the old app.** The app ships under the old app's bundle id, so it arrives as
   an update and finds the old app's Realm file in the Documents folder. The old app wrote a
   person's marks as columns on its own rows of the Quran, so on the first launch, off the main

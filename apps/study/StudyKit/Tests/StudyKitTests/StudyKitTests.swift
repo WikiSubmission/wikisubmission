@@ -186,6 +186,19 @@ struct DeckTests {
   }
 }
 
+struct ChapterTests {
+  @Test func aRunOfVersesIsHeldToTheSura() {
+    let key = StudyChapter(number: 1, verses: 7)
+    #expect(key.passage == Passage(chapter: 1, verses: 1...7))
+    #expect(key.passage(from: 2, to: 5) == Passage(chapter: 1, verses: 2...5))
+    #expect(key.passage(from: 0, to: 99) == Passage(chapter: 1, verses: 1...7))
+    #expect(key.passage(from: 6, to: 3) == Passage(chapter: 1, verses: 6...6))
+    #expect(key.passage(from: 12, to: 20) == Passage(chapter: 1, verses: 7...7))
+    #expect(StudyChapter(number: 1, verses: 0).passage == nil)
+    #expect(StudyChapter(number: 1, verses: 0).passage(from: 1, to: 2) == nil)
+  }
+}
+
 struct QuizTests {
   private let words = [
     word("1:1:1", "in the name"),
@@ -310,5 +323,11 @@ struct SupporterTests {
     ]
     #expect(Supporter.support(from: held) == .none)
     #expect(Supporter.support(from: held + [.init(product: Supporter.yearly, expires: later)]) == .subscribed(until: later))
+  }
+
+  @Test func productsAreOfferedShortestTermFirst() {
+    let shuffled = [Supporter.lifetime, "com.example.other", Supporter.yearly, Supporter.monthly]
+    #expect(shuffled.sorted { Supporter.rank($0) < Supporter.rank($1) } == [Supporter.monthly, Supporter.yearly, Supporter.lifetime, "com.example.other"])
+    #expect(Set(Supporter.order) == Supporter.products)
   }
 }

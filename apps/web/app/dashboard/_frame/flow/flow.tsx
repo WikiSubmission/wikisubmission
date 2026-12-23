@@ -378,7 +378,13 @@ export function FlowText({
   save,
   placeholder,
   font = "body",
+  action,
+  still = false,
 }: {
+  /** Over the words, so what can be done about them stays put as they grow. */
+  action?: ReactNode;
+  /** They are being written, so for now they are only read. */
+  still?: boolean;
   title: string;
   value: string;
   save: (value: string) => Save;
@@ -388,7 +394,7 @@ export function FlowText({
   const { editable, say } = useFlow();
   if (!editable && !value) return null;
   return (
-    <FlowPart title={title}>
+    <FlowPart title={title} action={action}>
       <VStack width="reading">
         <InPlaceText
           label={title}
@@ -397,7 +403,7 @@ export function FlowText({
           multiline
           {...(placeholder ? { placeholder } : {})}
           onSave={
-            editable
+            editable && !still
               ? async (next) => {
                   const why = await tried(save(next));
                   if (why) say(why, "danger");

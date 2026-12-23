@@ -14,7 +14,7 @@ export interface GrowingTextProps {
   onKeyDown?: (e: KeyboardEvent<HTMLTextAreaElement>) => void;
   onFocus?: () => void;
   onBlur?: () => void;
-  dir?: "auto";
+  dir?: "auto" | undefined;
   /** Stands after the last word, in the copy that sets the size, so it follows what is typed. */
   mark?: ReactNode;
   className?: string;

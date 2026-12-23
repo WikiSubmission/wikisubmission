@@ -10,6 +10,7 @@ import {
   isStalled,
   type Job,
   lengthsWith,
+  lyricsIn,
   type Month,
   makingOf,
   namedSamples,
@@ -22,46 +23,86 @@ import {
   stagesOf,
   standingOf,
   stylesIn,
+  sungAlike,
   tempoIn,
   variantName,
   wordsOf,
 } from "./music.ts";
 
-test("a line gives up its verses and whether it is sung, and never picks a sound", () => {
-  const [line] = saidIn("12:4-20 the well, in deep desert, instrumental").lines;
-  assert.deepEqual(line, {
+const read = (typed: string, lyrics?: string) => {
+  const said = saidIn(typed, lyrics);
+  assert.ok(!("error" in said), "error" in said ? said.error : "");
+  return said;
+};
+const why = (typed: string, lyrics?: string) => {
+  const said = saidIn(typed, lyrics);
+  return "error" in said ? said.error : "";
+};
+
+test("a prompt gives up its verses and whether it is sung, and never picks a sound", () => {
+  assert.deepEqual(read("12:4-20 the well, in deep desert, instrumental"), {
     said: "12:4-20 the well, in deep desert, instrumental",
     title: "The well",
     passage: { from: "12:4", to: "12:20", shown: "12:4-20" },
     sung: false,
+    words: "",
   });
-  const [song] = saidIn("a song about gratitude before asking").lines;
-  assert.equal(song?.title, "Gratitude before asking");
-  assert.equal(song?.sung, true);
-  assert.equal(saidIn("Still like the hour before dawn").lines[0]?.sung, null);
+  const song = read("a song about gratitude before asking");
+  assert.equal(song.title, "Gratitude before asking");
+  assert.equal(song.sung, true);
+  assert.equal(read("Still like the hour before dawn").sung, null);
+  assert.equal(read("a steady beat for a long walk").title, "A steady beat for a long walk");
+  assert.equal(read('"God alone"').title, "God alone");
   assert.equal(
-    saidIn("a steady beat for a long walk").lines[0]?.title,
-    "A steady beat for a long walk",
-  );
-  assert.equal(saidIn('"God alone"').lines[0]?.title, "God alone");
-  assert.equal(
-    saidIn("one two three four five six for the seventh").lines[0]?.title,
+    read("one two three four five six for the seventh").title,
     "One two three four five six",
   );
 });
 
-test("each line is a track, and verses that are not there are said", () => {
-  assert.equal(saidIn("Dawn\n\nRain").lines.length, 2);
-  assert.equal(saidIn("1:9 past the end").error, "1:9 is not in the Quran.");
-  assert.equal(saidIn("55:1").lines[0]?.title, "Sura 55:1");
-  assert.match(saidIn("a\n".repeat(21)).error ?? "", /At most 20/);
+test("a prompt is one track however many lines it runs to", () => {
+  assert.equal(read("Dawn\n\nRain").said, "Dawn\n\nRain");
+  assert.equal(read("la\n".repeat(60)).title, "La la la la la la la la");
+  assert.equal(why("1:9 past the end"), "1:9 is not in the Quran.");
+  assert.equal(read("55:1").title, "Sura 55:1");
+  assert.match(why("a ".repeat(1200)), /2,000/);
+  assert.match(why(" "), /Say what/);
+});
+
+test("lyrics are parted from what is said about them, whole and in order", () => {
+  const lyrics = "Five in a room,\ntalking low.\nHe is the sixth.\n\nHere.\nAlready here.";
+  const song = `A song about God's presence. Lyrics:\n\n${lyrics}`;
+  assert.deepEqual(lyricsIn(song), { about: "A song about God's presence.", lyrics });
+  assert.deepEqual(lyricsIn(lyrics), { about: "", lyrics });
+  assert.deepEqual(lyricsIn('a slow chant with lyrics: "GOD ALONE"'), {
+    about: "a slow chant",
+    lyrics: "GOD ALONE",
+  });
+  assert.equal(lyricsIn("a song with honest lyrics about rain"), null);
+  assert.equal(lyricsIn("Slow drums\nand a low voice"), null);
+  const said = read(song);
+  assert.deepEqual(
+    [said.said, said.title, said.sung, said.words],
+    ["A song about God's presence.", "God's presence", true, lyrics],
+  );
+  // Alone, they name the track by their first line that is sung.
+  const alone = read("", `[Verse]\n${lyrics}`);
+  assert.deepEqual([alone.said, alone.title], ["Five in a room,", "Five in a room"]);
+  assert.equal(read("Slow, one voice, instrumental", lyrics).sung, true);
+  assert.match(why("", "a\n".repeat(2100)), /4,000/);
+  // Verses are read from what is said, never from the lyrics.
+  assert.equal(read("", "He is the sixth 58:7\nHere").passage, null);
+});
+
+test("lyrics that differ in marks alone are sung alike", () => {
+  assert.ok(sungAlike("Here.\n\nAlready here", "[Chorus]\nhere, already here!"));
+  assert.ok(!sungAlike("Here.", "There."));
 });
 
 test("the Line says only what the words settle", () => {
   assert.equal(heardAs(""), "");
   assert.equal(heardAs("the hour before dawn, by still water"), "");
   assert.equal(heardAs("12:4-20 in still water"), "Sura 12:4-20");
-  assert.equal(heardAs("Dawn\nRain"), "2 tracks");
+  assert.equal(heardAs("Dawn\nRain"), "");
 });
 
 test("a length that is not among those offered is offered too", () => {

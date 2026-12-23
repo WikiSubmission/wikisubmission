@@ -5,15 +5,12 @@ import { formatRef, inSura, isRange, parseVerseKey } from "@ws/quran";
 
 /** Where takes and samples are kept, private to the team. */
 export const TAKES_BUCKET = "music-takes";
-/** The most lines sent at once, a track each. */
-export const MOST_LINES = 20;
 /** What a track is made with, as a person sets it before it is made and before it is made again. */
 export interface Settings {
   /** Empty, it is named for them. */
   title: string;
-  /** Only without a sound, since a sound is never sung. */
   sung: boolean;
-  /** What is sung, word for word; empty, the words are written for them. */
+  /** The lyrics, sung word for word; empty, they are written for them. */
   words: string;
   /** How long it runs; null leaves it to the piece itself. */
   seconds: number | null;
@@ -119,12 +116,36 @@ const PLAIN =
   /\b(instrumental|without (?:any )?(?:words|vocals|singing)|no (?:words|vocals|singing)|not sung)\b/iu;
 const SUNG = /\b(sung|sing|singing|song|lyrics|vocals?|chant(?:s|ed|ing)?|choir)\b/iu;
 
-/** What one line plainly says of a track. Whatever it does not is left for SubmissionAI to read. */
+/** What a prompt plainly says of its track. Whatever it does not is left for SubmissionAI to read. */
 export interface Said {
   said: string;
   title: string;
   passage: Passage | null;
   sung: boolean | null;
+  /** The lyrics, where they were given. */
+  words: string;
+}
+
+const MARKED =
+  /^(?:([\s\S]*?)[\s.,;:])??(?:(?:with|and|has|the|these|this|here|are|its|is)\s+)*lyrics\s*:\s*([\s\S]+)$/iu;
+
+/**
+ * A prompt that holds the lyrics themselves, parted from what it says about them: what follows
+ * "Lyrics:", or, with nothing to mark them, several short lines. Null where it holds none.
+ */
+export function lyricsIn(text: string): { about: string; lyrics: string } | null {
+  const marked = MARKED.exec(text.trim());
+  if (marked)
+    return {
+      about: (marked[1] ?? "").trim(),
+      lyrics: (marked[2] ?? "").trim().replace(/^["\u201c]([^"\u201c\u201d]*)["\u201d]$/u, "$1"),
+    };
+  const lines = text
+    .split("\n")
+    .map((l) => l.trim())
+    .filter(Boolean);
+  const verse = lines.length > 3 && lines.every((l) => l.length <= 100);
+  return verse ? { about: "", lyrics: text.trim() } : null;
 }
 
 /** A working title until the line is read: its first words, without its verses or what it is like. */
@@ -148,42 +169,48 @@ function titleIn(line: string, passage: Passage | null): string {
 }
 
 /**
- * The lines typed, a track each: the verses, and whether it is sung where the words say so. What
- * cannot be read is said by its line. A sound is only ever pressed, so a line that happens to name
- * whose work one follows stays the line it is.
+ * One prompt, which is one track however many lines it runs to: its verses, whether it is sung where
+ * the words say so, and the lyrics, given beside it or after "Lyrics:" within it. A sound is only ever
+ * pressed, so a prompt that happens to name whose work one follows stays the prompt it is.
  */
-export function saidIn(text: string): { lines: Said[]; error: string | null } {
-  const typed = text
-    .split("\n")
-    .map((l) => l.trim())
-    .filter(Boolean);
-  if (typed.length > MOST_LINES)
-    return { lines: [], error: `At most ${MOST_LINES} tracks at a time.` };
-  const lines: Said[] = [];
-  for (const said of typed) {
-    if (said.length > 2000) return { lines: [], error: "A line is at most 2,000 characters." };
-    const verses = VERSES.exec(said)?.[0];
-    const passage = verses ? passageIn(verses) : null;
-    if (passage && "error" in passage) return { lines: [], error: passage.error };
-    lines.push({
-      said,
-      title: titleIn(said, passage),
-      passage,
-      sung: PLAIN.test(said) ? false : SUNG.test(said) ? true : null,
-    });
-  }
-  return { lines, error: null };
+export function saidIn(typed: string, lyrics = ""): Said | { error: string } {
+  const within = lyrics.trim() || !/\blyrics\s*:/iu.test(typed) ? null : lyricsIn(typed);
+  const words = within?.lyrics ?? lyrics.trim();
+  const about = (within?.about ?? typed).trim();
+  // Lyrics alone say what the track is, from their first line that is sung.
+  const first = words.split("\n").find((l) => l.trim() && !/^\s*[[(]/u.test(l)) ?? words;
+  const said = about || first.trim().slice(0, 200);
+  if (!said) return { error: "Say what it should be." };
+  if (said.length > 2000) return { error: "What it should be is at most 2,000 characters." };
+  if (words.length > 4000) return { error: "The lyrics are at most 4,000 characters." };
+  const verses = about ? VERSES.exec(about)?.[0] : undefined;
+  const passage = verses ? passageIn(verses) : null;
+  if (passage && "error" in passage) return passage;
+  return {
+    said,
+    title: titleIn(said, passage),
+    passage,
+    sung: words ? true : PLAIN.test(said) ? false : SUNG.test(said) ? true : null,
+    words,
+  };
 }
 
 /** What the Line heard, beneath it as it is typed: only what the words settle. */
 export function heardAs(text: string): string {
-  const { lines, error } = saidIn(text);
-  if (error) return error;
-  const [first, ...more] = lines;
-  if (!first) return "";
-  if (more.length) return `${lines.length} tracks`;
-  return first.passage ? `Sura ${first.passage.shown}` : "";
+  if (!text.trim()) return "";
+  const said = saidIn(text);
+  if ("error" in said) return said.error;
+  return said.passage ? `Sura ${said.passage.shown}` : "";
 }
+
+const plain = (text: string) =>
+  text
+    .replace(/^\s*[[(][^\])]*[\])]\s*$/gmu, "")
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim();
+/** Whether two lyrics are sung alike: their marks, capitals and verses apart say nothing. */
+export const sungAlike = (a: string, b: string) => plain(a) === plain(b);
 
 /** A track told to go by another name, in the Line on its page: "Call it Before Dawn". */
 export const renamedIn = (line: string): string | null =>

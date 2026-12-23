@@ -13,6 +13,9 @@ import {
   MediaTile,
   PickAdd,
   Pill,
+  Segmented,
+  SegmentedItem,
+  SetupText,
   Shelf,
   Text,
   TrashGlyph,
@@ -31,10 +34,10 @@ import {
   removeTrack,
   setLimit,
   setTrackFile,
-  startTracks,
+  startTrack,
 } from "./actions";
 import { artistPage, genrePage, soundPage, trackPage } from "./links";
-import { FRESH, followsIn, heardAs, type Month, type Settings, saidIn } from "./music";
+import { FRESH, followsIn, heardAs, lyricsIn, type Month, type Settings, saidIn } from "./music";
 import type { ArtistLine, GenreLine, SoundLine, TrackLine } from "./reads";
 import { TrackRows } from "./rows";
 import { MakeSettings, SoundPicks } from "./settings";
@@ -69,11 +72,15 @@ function Home({ tracks, sounds, artists, genres, month, sets, sound }: HomeProps
   const { editable, say } = useFlow();
   const router = useRouter();
   const [draft, setDraft] = useState("");
+  // Lyrics given for the next track; null while the prompt is to inspire them.
+  const [lyrics, setLyrics] = useState<string | null>(null);
   // The track whose removal is asked about; its name stays in the question as it closes.
   const [going, setGoing] = useState<TrackLine | null>(null);
   const [asked, setAsked] = useState(false);
-  // Only a line that is still one thing finds: a second line is a second track.
-  const query = useDeferredValue(draft).trim().toLowerCase();
+  // With lyrics given, the draft is how they should sound, and names nothing on the page.
+  const query = useDeferredValue(lyrics === null ? draft : "")
+    .trim()
+    .toLowerCase();
   const live = tracks.filter((t) => t.live);
   const found = query
     ? live.filter((t) => [t.title, ...t.by, t.under].join(" ").toLowerCase().includes(query))
@@ -144,7 +151,14 @@ function Home({ tracks, sounds, artists, genres, month, sets, sound }: HomeProps
       {editable ? (
         <VStack spacing="md">
           <AddRecording />
-          <MakeLine draft={draft} setDraft={setDraft} sounds={sounds} first={sound} />
+          <MakeLine
+            draft={draft}
+            setDraft={setDraft}
+            lyrics={lyrics}
+            setLyrics={setLyrics}
+            sounds={sounds}
+            first={sound}
+          />
         </VStack>
       ) : null}
       {open.length ? (
@@ -291,102 +305,176 @@ function AddRecording() {
   );
 }
 
-/** The Line that has the AI make a track, a line each, after an artist or as the line alone says. */
+const WAYS = [
+  { value: "inspire", label: "Inspire" },
+  { value: "lyrics", label: "Provide lyrics" },
+] as const;
+
+/**
+ * The Line that has the AI make a track, after an artist or as the prompt alone says. It is filled one
+ * of two ways: Inspire says what the track is about and leaves the rest open, and Provide lyrics
+ * takes the words to sing, with how they should sound beneath.
+ */
 function MakeLine({
   draft,
   setDraft,
+  lyrics,
+  setLyrics,
   sounds,
   first,
 }: {
   draft: string;
   setDraft: (draft: string) => void;
+  /** Null while it is to be inspired. */
+  lyrics: string | null;
+  setLyrics: (lyrics: string | null) => void;
   sounds: SoundLine[];
   first: string | null;
 }) {
   const { run, say } = useFlow();
   const router = useRouter();
-  // None is Freestyle: the line alone.
+  // None is Freestyle: the prompt alone.
   const [sound, setSound] = useState(first);
   const [setting, setSetting] = useState(first !== null);
-  const [adding, setAdding] = useState(false);
+  // Whose music a new preset follows; null while none is being added.
+  const [adding, setAdding] = useState<string | null>(null);
   const [settings, setSettings] = useState<Partial<Settings>>({});
-  const { lines: said } = saidIn(draft);
-  // What the line plainly says stands until it is set.
-  const set: Settings = { ...FRESH, sung: said[0]?.sung === true, ...settings };
-  const words = sound ? "" : set.words.trim();
+  const said = saidIn(draft);
+  // What the prompt plainly says stands until it is set.
+  const set: Settings = { ...FRESH, sung: "sung" in said && said.sung === true, ...settings };
   const [busy, setBusy] = useState(false);
   const field = useRef<HTMLTextAreaElement>(null);
+  // Lyrics put away for the other way, and what was pasted before it was parted.
+  const away = useRef("");
+  const whole = useRef<{ text: string; about: string; lyrics: string } | null>(null);
   // Sent here from a sound's page to say what the track should be.
   useEffect(() => {
     if (first) field.current?.focus();
   }, [first]);
 
+  const part = (text: string, found: { about: string; lyrics: string }) => {
+    whole.current = { text, ...found };
+    setDraft(found.about);
+    setLyrics(found.lyrics);
+  };
+  const type = (text: string) => {
+    if (adding !== null) return setAdding(text);
+    if (lyrics !== null) return setLyrics(text);
+    // Lyrics pasted in go where lyrics go. Typed a letter at a time, nothing moves by itself.
+    const found = text.length - draft.length > 20 ? lyricsIn(text) : null;
+    if (found) part(text, found);
+    else setDraft(text);
+  };
+  const way = (to: (typeof WAYS)[number]["value"]) => {
+    if (to === "lyrics") {
+      const found = lyricsIn(draft);
+      if (found) part(draft, found);
+      else setLyrics(away.current);
+    } else {
+      const was = whole.current;
+      // Parted and not touched since, it goes back as it was pasted.
+      if (was && was.about === draft && was.lyrics === lyrics) {
+        setDraft(was.text);
+        away.current = "";
+      } else away.current = lyrics ?? "";
+      setLyrics(null);
+    }
+    field.current?.focus();
+  };
+
   const send = async () => {
-    if (!draft.trim() && !words)
-      return say(adding ? "Say whose music it should follow." : "Say what it should be.");
-    setBusy(true);
-    if (adding) {
-      const made = await tried(addSound(followsIn(draft)));
+    if (adding !== null) {
+      if (!adding.trim()) return say("Say whose music it should follow.");
+      setBusy(true);
+      const made = await tried(addSound(followsIn(adding)));
       setBusy(false);
       if (typeof made === "string" || "error" in made)
         return say(typeof made === "string" ? made : made.error, "danger");
-      setDraft("");
+      setAdding(null);
       // It is trained on its own page, where its samples arrive.
       return router.push(soundPage(made.id));
     }
-    const started = await tried(startTracks(draft, sound, set));
+    if (lyrics !== null && !lyrics.trim()) return say("Add the lyrics first.");
+    if (lyrics === null && !draft.trim()) return say("Say what it should be.");
+    setBusy(true);
+    const started = await tried(
+      startTrack(draft, sound, {
+        ...set,
+        ...(lyrics === null ? { words: "" } : { sung: true, words: lyrics }),
+      }),
+    );
     setBusy(false);
     if (typeof started === "string" || "error" in started)
       return say(typeof started === "string" ? started : started.error, "danger");
     setDraft("");
+    setLyrics(null);
+    away.current = "";
+    whole.current = null;
     setSetting(false);
     setSound(null);
     setSettings({});
-    const [one, ...more] = started.made;
-    void run(
-      Promise.resolve(null),
-      more.length ? `${started.made.length} tracks are added` : `${one?.title} is added`,
-      async () => {
-        const gone = await Promise.all(started.made.map((t) => removeTrack(t.id)));
-        return gone.find(Boolean) ?? null;
-      },
-    );
+    void run(Promise.resolve(null), `${started.title} is added`, () => removeTrack(started.id));
   };
 
   const chosen = sounds.find((s) => s.id === sound);
-  const heard = draft.trim() ? heardAs(draft) : "";
+  const heard = heardAs(draft);
+  const gives = lyrics !== null;
   return (
     <Line
-      label={adding ? "Whose music the new preset follows" : "What the track should be"}
+      label={
+        adding !== null
+          ? "Whose music the new preset follows"
+          : gives
+            ? "The lyrics to sing"
+            : "What the track should be"
+      }
       name={
         <>
-          {adding ? "New preset" : "Prompt"}
+          {adding !== null ? "New preset" : "Prompt"}
           <Pill size="small">Experimental</Pill>
         </>
       }
+      modes={
+        adding === null ? (
+          <Segmented aria-label="How to prompt">
+            {WAYS.map((w) => (
+              <SegmentedItem
+                key={w.value}
+                as="button"
+                selected={gives === (w.value === "lyrics")}
+                onClick={() => way(w.value)}
+              >
+                {w.label}
+              </SegmentedItem>
+            ))}
+          </Segmented>
+        ) : null
+      }
+      lines={adding === null && gives}
       leads={false}
       placeholder={
-        adding
+        adding !== null
           ? "Whose music? For one film or album, add it after a colon"
-          : sound
-            ? "What is it about? A verse, a moment, a feeling"
-            : "What is it about, and how should it sound?"
+          : gives
+            ? "Paste or write the lyrics, with a blank line between verses"
+            : sound
+              ? "What is it about? A verse, a moment, a feeling"
+              : "What is it about, and how should it sound?"
       }
-      value={draft}
-      onChange={setDraft}
+      value={adding ?? lyrics ?? draft}
+      onChange={type}
       onSend={() => void send()}
-      action={adding ? "Draft it" : "Make it"}
+      action={adding !== null ? "Draft it" : "Make it"}
       finds
       busy={busy}
       fieldRef={field}
       onEscape={() => {
-        setAdding(false);
+        setAdding(null);
         setSetting(false);
         setSound(null);
       }}
-      whenEmpty={!adding && words ? "Make it" : undefined}
       note={
-        !adding && (heard || chosen) ? (
+        adding === null && (heard || chosen) ? (
           <HStack spacing="sm" wrap className="enter">
             {heard}
             {chosen ? <ChipLink href={soundPage(chosen.id)}>Manage preset</ChipLink> : null}
@@ -396,33 +484,43 @@ function MakeLine({
     >
       <SoundPicks
         sounds={sounds}
-        value={adding ? undefined : sound}
+        value={adding !== null ? undefined : sound}
         onChange={(id) => {
           // Pressed again, the one that stands folds its settings away.
-          setSetting(adding || id !== sound || !setting);
-          setAdding(false);
+          setSetting(adding !== null || id !== sound || !setting);
+          setAdding(null);
           setSound(id);
         }}
       >
         <PickAdd
           label="Add preset"
-          selected={adding}
+          selected={adding !== null}
           onSelect={() => {
             setSound(null);
-            setAdding(!adding);
+            setAdding(adding === null ? "" : null);
             field.current?.focus();
           }}
         />
       </SoundPicks>
-      <Unfold spacing="md" open={!adding && (setting || draft.trim() !== "")}>
+      <Unfold spacing="md" open={adding === null && (setting || gives || draft.trim() !== "")}>
         <MakeSettings
           sound={chosen}
           sounds={sounds}
           onSound={setSound}
           value={set}
           onChange={(change) => setSettings((s) => ({ ...s, ...change }))}
-          many={said.length > 1}
-        />
+          from={gives ? "lyrics" : "prompt"}
+        >
+          <Unfold open={gives}>
+            <SetupText
+              label="Direction"
+              settled
+              value={draft}
+              onChange={setDraft}
+              placeholder="Read from the lyrics"
+            />
+          </Unfold>
+        </MakeSettings>
       </Unfold>
     </Line>
   );

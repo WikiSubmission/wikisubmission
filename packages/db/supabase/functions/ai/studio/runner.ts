@@ -592,7 +592,7 @@ export function studioIn(db: Db): Studio {
           said: p.said,
           passage:
             p.passage_from && p.passage_to ? await passage(p.passage_from, p.passage_to) : "",
-          sung: p.sung === true && !p.sound,
+          sung: p.sung === true,
           words: p.words,
           seconds: p.seconds,
           before: score,

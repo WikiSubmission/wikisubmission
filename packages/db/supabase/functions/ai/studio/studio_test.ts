@@ -18,7 +18,7 @@ import {
   type Sound,
   sampleOf,
 } from "./score.ts";
-import { type AskClaude, scorePrompt, unsungIn } from "./write.ts";
+import { type AskClaude, addedIn, scorePrompt, unsungIn } from "./write.ts";
 
 const sound: Sound = {
   artist: "Ana Lindqvist",
@@ -161,6 +161,34 @@ Deno.test("without a sound, the team's own line says how it sounds and nothing i
   assert(!prompt.includes("The sound,") && !prompt.includes("in this sound"));
 });
 
+Deno.test("lyrics are sung in a preset, and alone they say how the piece sounds", () => {
+  const asked = {
+    sound,
+    title: "Here",
+    brief: "",
+    said: "Five in a room,",
+    passage: "",
+    sung: true,
+    words: "Five in a room,\ntalking low.",
+    seconds: null,
+    note: "",
+    before: null,
+    learned: [],
+    others: [],
+  };
+  const sung = scorePrompt("", asked);
+  assert(sung.includes("sung in it") && !sung.includes("no voice of any kind"));
+  assert(sung.includes("Five in a room,\ntalking low."));
+  assert(scorePrompt("", { ...asked, sound: FREESTYLE }).includes("gave only the lyrics"));
+  const slow = scorePrompt("", { ...asked, sound: FREESTYLE, said: "Slow, one voice" });
+  assert(slow.includes("word for word:\nSlow, one voice"));
+  // A preset that refuses a voice refuses it only where nothing is sung.
+  const plan = planOf(score, { ...sound, refused: ["lead vocals", "bright synths"] });
+  const refuses = plan.chunks.map((c) => ("text" in c ? c.negative_styles : []));
+  assert(refuses[0]?.includes("lead vocals"));
+  assertEquals(refuses[1], ["bright synths"]);
+});
+
 Deno.test("a length no one set is the score's to settle, near what it is or what a piece usually is", () => {
   const asked = {
     sound,
@@ -188,7 +216,7 @@ Deno.test("a length no one set is the score's to settle, near what it is or what
   );
 });
 
-Deno.test("words asked for are sung, over how the piece stood, or refused in a preset", async () => {
+Deno.test("words asked for are sung, over how the piece stood, in a preset too", async () => {
   const plain = score.sections.map((s) => ({ ...s, words: [] as string[] }));
   const over = (sound: Sound): Partial<Studio> => ({
     piece: async () => {
@@ -225,15 +253,9 @@ Deno.test("words asked for are sung, over how the piece stood, or refused in a p
     play,
   });
   assertEquals((part.made as Made).score.sections[1]?.words, ["He was there"]);
-  const never = studioOf([], over(sound)).studio;
-  for (const [asked, answer] of [
-    [asks, { ...score, sung: true }],
-    [mend, { ...score.sections[1], sung: true }],
-  ] as const) {
-    const end = await runJob(never, asked, { claude: says(answer), play });
-    assertEquals([end.status, end.seconds], ["failed", 0]);
-    assert(end.detail.startsWith("A preset is never sung"), end.detail);
-  }
+  const within = studioOf([], over(sound)).studio;
+  const inPreset = await runJob(within, asks, { claude: says({ ...score, sung: true }) });
+  assertEquals([inPreset.status, inPreset.made], ["done", score]);
 });
 
 Deno.test("words a person gives are sung as they are, and the length they set is kept", async () => {
@@ -246,6 +268,11 @@ Deno.test("words a person gives are sung as they are, and the length they set is
     ),
   };
   assertEquals(unsungIn(given, whole), []);
+  // Out of their order they are not the lyrics given, and nothing is sung that was not.
+  assertEquals(unsungIn("He was there\nGOD alone", whole), ["GOD alone"]);
+  assertEquals(unsungIn("[Verse]\nGOD alone\n\n(Chorus)\nHe was there", whole), []);
+  assertEquals(addedIn("[Verse]\nHe was there", whole), ["God alone,"]);
+  assertEquals(addedIn(given, whole), []);
   const { studio } = studioOf([], {
     piece: async () => {
       const piece = await studioOf([]).studio.piece("");

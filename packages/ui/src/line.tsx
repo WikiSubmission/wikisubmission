@@ -24,6 +24,13 @@ export interface LineProps {
    * from the rows of the `Setup` beneath it.
    */
   name?: ReactNode;
+  /** At the head, across from its name: the ways the field may be filled, as a `Segmented`. */
+  modes?: ReactNode;
+  /**
+   * The field takes text of many lines, such as lyrics pasted in: it opens deep, scrolls once it is
+   * long, and Enter starts a line, so its button sends, or Enter with Command or Control.
+   */
+  lines?: boolean;
   /** Shown while it is empty: an example of what to say, or the question being asked. */
   placeholder: string;
   value: string;
@@ -34,10 +41,7 @@ export interface LineProps {
   action?: string;
   /** At the head, whether its button leads the page; where another way in leads, it does not. */
   leads?: boolean;
-  /**
-   * What sending does while nothing is typed, as the button's words: "Another take". At the head,
-   * that what is set beneath says enough alone.
-   */
+  /** What sending does while nothing is typed, as the button's words: "Another take". */
   whenEmpty?: string | undefined;
   /** What the line speaks about while it is not the whole page: a part pointed at. */
   about?: { label: string; onClear: () => void } | undefined;
@@ -67,6 +71,8 @@ export function Line({
   placement = "head",
   label,
   name,
+  modes,
+  lines = false,
   placeholder,
   value,
   onChange,
@@ -117,10 +123,16 @@ export function Line({
       placeholder={placeholder}
       value={value}
       onChange={onChange}
-      rows={foot ? "few" : "all"}
-      className={cn("flex-1", foot ? "text-body py-xs" : "line-field text-statement text-ink-1")}
+      rows={foot || lines ? "few" : "all"}
+      dir={lines ? "auto" : undefined}
+      className={cn(
+        "flex-1",
+        foot ? "text-body py-xs" : "line-field text-ink-1",
+        !foot && (lines ? "line-field-lines text-body" : "text-statement"),
+      )}
       onKeyDown={(e) => {
-        if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+        const sends = lines ? e.metaKey || e.ctrlKey : !e.shiftKey;
+        if (e.key === "Enter" && sends && !e.nativeEvent.isComposing) {
           e.preventDefault();
           if (open) onSend();
         }
@@ -159,9 +171,12 @@ export function Line({
         <>
           {name ? (
             <div className="flex min-w-0 flex-col gap-sm">
-              <span aria-hidden className="text-heading flex items-center gap-xs text-ink-1">
-                {name}
-              </span>
+              <div className="flex flex-wrap items-center justify-between gap-sm">
+                <span aria-hidden className="text-heading flex items-center gap-xs text-ink-1">
+                  {name}
+                </span>
+                {modes}
+              </div>
               {field}
             </div>
           ) : (

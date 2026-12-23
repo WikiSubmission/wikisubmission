@@ -449,6 +449,7 @@ The dashboard's frame for it is `apps/web/app/dashboard/_frame/flow/`
   over the page and changes it, or asks for the word that was pressed; `about` names the part it
   speaks of and `whenEmpty` what sending nothing does. At the head the field is a wash two lines deep in the `statement` role, with
   `name` over it as a heading (Prompt), so what is typed is still told from the rows of the Setup beneath. Enter sends, Shift Enter starts a line,
+  except in `lines`, a deep field for text of many lines that its button sends; `modes` across from the name are the ways it may be filled (Inspire, Provide lyrics);
   Escape lets go. A page shows one Line; words that must be exact stand in its Setup.
 - **Setup** is what a thing will be made with, seen and settled before it is made: rows that are a
   **SetupChoice** (a few answers, all in sight, the standing one chosen) or a

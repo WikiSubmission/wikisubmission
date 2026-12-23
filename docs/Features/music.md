@@ -199,33 +199,39 @@ The pages are One flow's (`docs/Features/dashboard.md`), for contributors with t
 - **Music's page** opens on what the month has made and spent (minutes, covers, and what
   Claude cost against its limit, which an admin sets there), and the way to the genres and artists. A track removed
   still counts, since it was paid for. Then Add recording, the way most tracks begin: a finished file, chosen or dropped, becomes a track and
-  opens its page. Beneath it the Line, named Prompt and marked Experimental. A verse, a moment or a feeling typed there becomes a track;
-  a line each makes several, at most twenty. Verses are read from the words and said back
-  beneath as they are typed. It is made in Freestyle, which is the line and nothing beside it, unless a
+  opens its page. A new track, brought or made, is by WikiSubmission until someone else is chosen. Beneath it the Line, named Prompt and marked Experimental. One prompt is one
+  track, however long it is, and it is filled one of two ways. Inspire says what the track is about, a verse, a
+  moment or a feeling, and leaves the rest open. Provide lyrics takes the words to sing, and Direction beneath
+  says how, or is left to be read from the lyrics. Text pasted in that holds lyrics, after "Lyrics:" or as
+  several short lines, goes to Provide lyrics by itself, with what was said about them as the Direction, and
+  Inspire puts it back as it was. Verses are read from the prompt and said back
+  beneath as they are typed. It is made in Freestyle, which is the prompt and nothing beside it, unless a
   preset is pressed. A preset is a tile for each artist whose work a track may follow, known by their picture, and an artist
   with several works to follow shows them as Variant beneath. Each plays its sample as it is pressed
   and pauses when pressed again; a name in the line is only words. The glyph at a tile's corner opens the
   preset without playing it, as Manage preset does for the one pressed,
   and Add preset asks whose music it should follow, one film or album after a colon, and opens it. Once
-  there is a line or a tile is pressed, how it is made opens beneath: Title, Minutes and Takes, and in
-  Freestyle Voice (Vocals or Instrumental) and Words. The prompt leads: it says what the track is, and a
-  title only names it. A title left empty is written from the prompt, and so are words, and
-  each says so with a check, as settled; words typed are
-  sung exactly. It starts instrumental, at Auto and one take, and at vocals where the line asks for
-  them. Words alone are enough to make a track; a title alone is not. What is typed also finds a live
+  there is a prompt or a tile is pressed, how it is made opens beneath: Title, Voice (Vocals or Instrumental,
+  under Inspire), Minutes and Takes. The prompt leads: it says what the track is, and a
+  title only names it. A title left empty is written from the prompt or the lyrics, and
+  says so with a check, as settled. It starts instrumental, at Auto and one take, and at vocals where the
+  prompt asks for them, whose lyrics are then written for it. What is typed under Inspire also finds a live
   track by name. Beneath: In the making, where a bin on a cover removes that track once it is
   confirmed, and Live.
 - **A track's page** says the track as a sentence: who it is by, its preset, its verses, whether it
-  is sung (in Freestyle), its genre and its day. A word is pressed to change it; what it still needs before it can
+  is sung, its genre and its day. A word is pressed to change it; what it still needs before it can
   be live is a word asking. Beneath are its takes, the newest first, the chosen one large with its parts named. Any of
   them plays from a press on it, and Choose makes it the one; neither moves it. A part
   pressed is pointed at, and what is said in the Line is then about that part, which alone is made
   again. Nothing typed makes another take. Edit take, or the
   preset, the verses or the voice in the sentence, opens the settings the take was made with and a
-  line for anything else to change; it makes new takes beside it. Where only the words changed, line
+  line for anything else to change; it makes new takes beside it. Where only the lyrics changed, line
   for line, the same score is recorded with them and nothing is written again. While something is
   made the page says which step it is at, for how long, and with what. The cover opens the covers drawn, a plain one, Add
-  picture and, in the Line, another. Words follow. Open in music stands on the recording listeners hear.
+  picture and, in the Line, another. Lyrics follow, to be read against
+  the take and changed where they stand. Where the take sings others, or none of them, the page says so over
+  them, and Make new take there, or Another take in the Line, sings them as they now are. Open in music
+  stands on the recording listeners hear.
 - **Make live** copies the chosen take to the public bucket. A live track has Take down, Remove track and a star
   for Featured; Undo puts back both. A take made after a track is live changes nothing listeners
   hear until Use this take.
@@ -247,9 +253,10 @@ The pages are One flow's (`docs/Features/dashboard.md`), for contributors with t
   words, and their tracks. A genre is only how listeners browse; it says nothing of how a track is made.
 
 A voice or words asked for in the Line are followed however the track stood, and the track is then
-sung. Words typed in Words are held to: a score that leaves out or changes a line is written again,
-and never recorded (`music_pieces.words`). A preset is always instrumental: a
-change that asks one for a voice is refused, and the page says to choose Freestyle.
+sung. Lyrics a person gave are held to (`music_pieces.words`): a score that leaves out, changes, moves or
+adds a line is written again, and never recorded. A line may return, and one in brackets ("[Chorus]")
+names a part and is not sung. A preset's samples are instrumental, and a track in it is sung wherever it
+has lyrics: the score says what voice belongs to that sound.
 
 Removing a track asks first, and takes a live one down with it. Recordings and covers listeners were given stay in the bucket;
 nothing sweeps the music bucket yet. Takes never made live go with the track. An artist is removed once no track credits
@@ -344,11 +351,14 @@ site's search dock; the site map, whose Music link it makes live; the sitemaps a
 
 ## Decisions
 
+- 2026-12-22: The owner made a prompt one track always, where a line each had made several and pasted
+  lyrics came out as dozens, and gave lyrics a place of their own beside it (Inspire, Provide lyrics). A
+  track in a preset can now be sung; before, only one in Freestyle could.
 - 2026-12-22: The owner made Add recording the default way to a new track and the prompt an
   experiment, since most of ElevenLabs' credits are for other work. A prompt now makes one take
   unless more are asked for; before, two.
 - 2026-12-22: At the owner's request, a preset is an artist whose work a track follows, with a variant
-  for one work where the artist is too broad to follow whole. It is always instrumental, a genre no
+  for one work where the artist is too broad to follow whole. Its samples are instrumental, a genre no
   longer says how music is written, and who is followed is never sent or shown to listeners. It
   replaced presets named for a mood, with voices of their own.
 - 2026-12-22: A preset keeps several samples and its tracks take turns with them, at the owner's

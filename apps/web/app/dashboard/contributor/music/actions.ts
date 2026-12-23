@@ -50,8 +50,7 @@ const REFUSALS: ReadonlyArray<Refusal> = [
   ["the line is being read", "It is still being read. Try again in a moment."],
   ["the score comes first", "It is still being written."],
   ["kept no copy", "One part of this take cannot be made again. Say it of the whole track."],
-  ["never sung", "A preset is never sung. Choose Freestyle for a voice."],
-  ["words_check", "The words to sing are at most 4,000 characters."],
+  ["words_check", "The lyrics are at most 4,000 characters."],
   ["the take listeners hear stays", "Listeners hear this take, so it stays."],
   ["only an admin", "Only an admin sets the limits."],
   NOT_YOURS,
@@ -116,7 +115,7 @@ async function discard(bucket: string, paths: string[]) {
 
 /* A track begun */
 
-/** The team's own name on what the studio makes, there from the first track on. */
+/** The team's own name, which every new track starts with. */
 const OURS = { name: "WikiSubmission", slug: "wikisubmission" };
 
 async function ourselves(): Promise<Made<{ id: string }>> {
@@ -128,13 +127,13 @@ async function ourselves(): Promise<Made<{ id: string }>> {
   return data ?? save("save_music_artist", null, OURS);
 }
 
-/** Settings as the page sent them, or what is wrong with them; in a sound nothing is sung. */
-function settingsIn(asked: Settings, sound: unknown): Settings | { error: string } {
+/** Settings as the page sent them, or what is wrong with them. */
+function settingsIn(asked: Settings): Settings | { error: string } {
   const title = words(asked?.title, 200, null);
   if (typeof title !== "string") return title;
   const sung = words(asked.words, 4000, null);
   if (typeof sung !== "string") return sung;
-  const sings = asked.sung === true && !sound;
+  const sings = asked.sung === true;
   const { seconds, takes } = asked;
   if (seconds !== null && (!Number.isInteger(seconds) || seconds < 30 || seconds > 600))
     return { error: "From 30 seconds to 10 minutes." };
@@ -149,61 +148,54 @@ function settingsIn(asked: Settings, sound: unknown): Settings | { error: string
 }
 
 /**
- * Tracks asked for in the Line, one a line, in the sound chosen or, with none, as the line alone
- * says, and made as they are set. The prompt leads and a title only names; words
- * alone are enough to say what one track is.
+ * The track a prompt asks for, in the sound chosen or, with none, as the prompt alone says, and made
+ * as it is set. The prompt leads and a title only names; lyrics alone are enough to say what it is.
  */
-export async function startTracks(
+export async function startTrack(
   typed: unknown,
   sound: unknown,
   asked: Settings,
-): Promise<Made<{ made: Array<{ id: string; title: string }> }>> {
+): Promise<Made<{ id: string; title: string }>> {
   await gate();
   if (typeof typed !== "string" || (sound !== null && !isUuid(sound)))
     return { error: NOT_SAVED_SHORT };
-  const db = await authClient();
-  const set = settingsIn(asked, sound);
+  const set = settingsIn(asked);
   if ("error" in set) return set;
-  const alone = set.words.split("\n")[0] ?? "";
-  const { lines, error } = saidIn(typed.trim() ? typed : alone);
-  if (error) return { error };
-  if (!lines.length) return { error: "Say what it should be." };
+  const said = saidIn(typed, set.words);
+  if ("error" in said) return said;
   const by = await ourselves();
   if ("error" in by) return by;
-  const made: Array<{ id: string; title: string }> = [];
-  const one = lines.length === 1;
-  for (const line of lines) {
-    const title = (one && set.title) || line.title;
-    const started = await db.rpc("start_music_track", {
-      p_said: line.said,
-      p_title: title,
-      p_slug: slug(title) || "track",
-      p_named: one && set.title !== "",
-      p_artist: by.id,
-      ...(sound ? { p_sound: sound as string } : {}),
-      ...(line.passage ? { p_from: line.passage.from, p_to: line.passage.to } : {}),
-      p_sung: set.sung,
-      p_words: one ? set.words : "",
-      ...(set.seconds === null ? {} : { p_seconds: set.seconds }),
-      p_takes: set.takes,
-    });
-    const failed = ended(started.error);
-    if (failed || !started.data) {
-      // Those before it are begun, so the reason says where to go on from.
-      const why = failed ?? NOT_SAVED_SHORT;
-      return { error: made.length ? `${made.length} begun, then: ${why}` : why };
-    }
-    made.push({ id: started.data, title });
-  }
-  return { made };
+  const title = set.title || said.title;
+  const started = await (await authClient()).rpc("start_music_track", {
+    p_said: said.said,
+    p_title: title,
+    p_slug: slug(title) || "track",
+    p_named: set.title !== "",
+    p_artist: by.id,
+    ...(sound ? { p_sound: sound as string } : {}),
+    ...(said.passage ? { p_from: said.passage.from, p_to: said.passage.to } : {}),
+    p_sung: said.words ? true : set.sung,
+    p_words: said.words,
+    ...(set.seconds === null ? {} : { p_seconds: set.seconds }),
+    p_takes: set.takes,
+  });
+  const failed = ended(started.error);
+  return failed || !started.data
+    ? { error: failed ?? NOT_SAVED_SHORT }
+    : { id: started.data, title };
 }
 
-/** A track for a recording someone brings, named for its file; the browser then sends the file. */
+/**
+ * A track for a recording someone brings, named for its file and credited to us until another artist is
+ * chosen; the browser then sends the file.
+ */
 export async function addTrack(title: unknown): Promise<Made<{ id: string }>> {
   await gate();
   const t = words(title, 200, "The track's title.");
   if (typeof t !== "string") return t;
-  return save("save_music_track", null, { title: t, slug: slug(t) || "track" });
+  const by = await ourselves();
+  if ("error" in by) return by;
+  return save("save_music_track", null, { title: t, slug: slug(t) || "track", artists: [by.id] });
 }
 
 /* A track changed */
@@ -279,7 +271,10 @@ export async function setTrackCover(id: string, path: string): Promise<Why> {
   return saved("save_music_track", id, { cover_path: path });
 }
 
-/** A track's words: the lyrics listeners read, and what its next take sings where they still fit. */
+/**
+ * A track's lyrics: what listeners read, and what its next take is held to. The score sings them at
+ * once where they still fall into its parts.
+ */
 export async function setTrackWords(id: string, typed: string): Promise<Why> {
   await gate();
   const lyrics = words(typed, 20000, null);
@@ -287,12 +282,12 @@ export async function setTrackWords(id: string, typed: string): Promise<Why> {
     return typeof lyrics === "string" ? NOT_SAVED_SHORT : lyrics.error;
   const { data } = await (await authClient())
     .from("music_pieces")
-    .select("score, sung")
+    .select("score, sung, words")
     .eq("track_id", id)
     .maybeSingle();
-  if (data?.sung && data.score) {
-    const score = singing(data.score as unknown as Score, lyrics);
-    const failed = score ? await savePiece(id, { score }) : null;
+  if (data?.sung || data?.words) {
+    const score = data.score ? singing(data.score as unknown as Score, lyrics) : null;
+    const failed = await savePiece(id, { words: lyrics, ...(score ? { score } : {}) });
     if (failed) return failed;
   }
   return saved("save_music_track", id, { lyrics });
@@ -426,7 +421,7 @@ export async function remake(
   await gate();
   if (!isUuid(track) || (from !== null && !isUuid(from)) || (asked?.sound && !isUuid(asked.sound)))
     return NOT_SAVED_SHORT;
-  const set = settingsIn(asked, asked?.sound);
+  const set = settingsIn(asked);
   if ("error" in set) return set.error;
   const note = words(asked.note, 2000, null);
   if (typeof note !== "string") return note.error;
@@ -465,7 +460,7 @@ export async function remake(
     ...(verses ? { passage_from: verses.from, passage_to: verses.to } : {}),
     sung: set.sung,
     // The score's own words left as they are were not given by anyone to be held to.
-    ...(set.sung && set.words !== was ? { words: set.words } : {}),
+    ...(!set.sung || set.words !== was ? { words: set.words } : {}),
     seconds: set.seconds,
     ...(kept || score ? { score: kept ?? score } : {}),
   });

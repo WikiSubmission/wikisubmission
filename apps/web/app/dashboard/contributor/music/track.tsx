@@ -40,6 +40,7 @@ import {
   chooseTake,
   letGo,
   makeLive,
+  remake,
   removeTrack,
   request,
   setBy,
@@ -63,9 +64,10 @@ import {
   passageOf,
   renamedIn,
   stagesOf,
+  sungAlike,
 } from "./music";
 import type { ArtistLine, GenreLine, Piece, SoundLine, Take, TrackRecord } from "./reads";
-import { EditTake } from "./settings";
+import { EditTake, lyricsOf, settingsOf } from "./settings";
 import { accepting, PICTURES, RECORDINGS, recordingLength, refusal, sendFile } from "./upload";
 import { TakeWave } from "./wave";
 
@@ -90,7 +92,7 @@ const RIGHT_SAID: Record<string, string> = {
 
 /**
  * One track: its cover, name and what it is as a sentence, the act that makes it live, and beneath
- * them its takes and its words. The Line changes how it is made, the whole of it or the part or
+ * them its takes and its lyrics. The Line changes how it is made, the whole of it or the part or
  * the cover pointed at; a track someone brought has nothing to be made, so the Line comes only to
  * ask or to draw its cover.
  */
@@ -146,7 +148,11 @@ export function TrackPage(props: TrackProps) {
           if (!why) setPointed(null);
           return why;
         }
-        return request(track.id, said ? { kind: "score", note: said } : { kind: "take" });
+        if (said) return request(track.id, { kind: "score", note: said });
+        // Another take sings the lyrics as they stand, changed or not.
+        return chosen && isResung(track, chosen)
+          ? resing(track, piece, chosen)
+          : request(track.id, { kind: "take" });
       },
     };
 
@@ -179,7 +185,7 @@ export function TrackPage(props: TrackProps) {
         ) : (
           <OwnRecording track={track} />
         )}
-        <Words track={track} chosen={chosen} />
+        <Lyrics track={track} chosen={chosen} editing={editing} />
       </FlowBody>
     </Flow>
   );
@@ -271,8 +277,7 @@ function wordsFor({
       piece.sound ? ", after " : ", in ",
       sound,
       ...(passage ? [", from ", verses] : []),
-      // A preset is never sung, so there is nothing to change.
-      ...(piece.sung === null || piece.sound ? [] : [", ", sung]),
+      ...(piece.sung === null ? [] : [", ", sung]),
       ".",
       ...(track.genre ? [" Filed under ", genre, "."] : []),
       ...out,
@@ -787,21 +792,74 @@ function usePeaks(src: string | null) {
   return peaks;
 }
 
-/** A track's words as listeners read them, which a sung take is asked to sing. */
-function Words({ track, chosen }: { track: TrackRecord; chosen: Take | undefined }) {
+/** Whether the lyrics were changed since the take was sung, so that it sings others. */
+const isResung = (track: TrackRecord, chosen: Take | undefined) =>
+  (track.piece?.sung === true || !!track.piece?.given) &&
+  chosen !== undefined &&
+  !sungAlike(lyricsOf(track, chosen), chosen.words);
+
+/** Another take of a track, singing the lyrics as they stand now. */
+const resing = (track: TrackRecord, piece: Piece, take: Take) =>
+  remake(track.id, take.id, {
+    ...settingsOf(track, piece, take),
+    sung: true,
+    sound: piece.sound?.id ?? null,
+    verses: "",
+    note: "",
+  });
+
+/**
+ * A track's lyrics, read beside the take that sings them and changed where they stand. Once they
+ * part from what the take sings, the way to have them sung stands over them.
+ */
+function Lyrics({
+  track,
+  chosen,
+  editing,
+}: {
+  track: TrackRecord;
+  chosen: Take | undefined;
+  /** A take is open to be changed, which is where its lyrics are then settled. */
+  editing: boolean;
+}) {
+  const { editable, run } = useFlow();
+  const [busy, setBusy] = useState(false);
   const { piece } = track;
-  // Nothing is sung, so there is nothing to write; a recording someone brought may have words.
-  if (piece && !piece.sung && !track.lyrics) return null;
-  const words = track.lyrics || piece?.words || chosen?.words || "";
-  if (piece && !words) return null;
+  const lyrics = lyricsOf(track, chosen);
+  // An instrumental has none to write; a recording someone brought may.
+  if (piece && !lyrics) return null;
+  const making = track.jobs.some((j) => isLive(j) && j.kind !== "cover");
+  const parted = isResung(track, chosen) && !making && !editing;
   return (
     <FlowText
       key={track.id}
-      title="Words"
+      title="Lyrics"
       font="reading"
-      value={words}
+      value={lyrics}
       save={(v) => setTrackWords(track.id, v)}
-      placeholder="Write the words here"
+      placeholder="Write the lyrics here"
+      still={making}
+      action={
+        parted && editable && piece && chosen ? (
+          <HStack spacing="sm" wrap className="enter">
+            <Text color="secondary">
+              {chosen.words
+                ? "This take sings the earlier lyrics."
+                : "This take does not sing these."}
+            </Text>
+            <Chip
+              disabled={busy}
+              onClick={async () => {
+                setBusy(true);
+                await run(resing(track, piece, chosen));
+                setBusy(false);
+              }}
+            >
+              Make new take
+            </Chip>
+          </HStack>
+        ) : null
+      }
     />
   );
 }

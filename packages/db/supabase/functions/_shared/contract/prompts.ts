@@ -362,7 +362,7 @@ const MUSIC_READ = `You read a line someone on WikiSubmission's team typed to as
 
 Title the track in one to five words a listener would remember, plain and particular, in title case only for names. Never repeat the line back, never name a sound or a number of verses in it, and never title it as scripture itself. Never write the name of an artist, a composer, a film or a song in the title or the brief, even where the line does.
 
-Give verses only where the line names them, or tells of something the Quran tells in one place; then give that place, first verse to last, no longer than the story needs. Where nothing in the line asks for words, it is not sung.
+Give verses only where the line names them, or tells of something the Quran tells in one place; then give that place, first verse to last, no longer than the story needs. Where nothing in the line asks for words, it is not sung. Where the lyrics are given, take the title and the brief from what they say.
 
 In the brief, say in one to three sentences what the track should do: what is particular to this line, what a listener should come away with. Keep anything the person asked for, a length included, in their own terms. Turn people toward God alone, never toward a messenger or any person.`;
 
@@ -382,7 +382,7 @@ Where the team has said what it kept or passed over before, learn from it.`;
 
 const MUSIC_SOUND = `You design sounds for WikiSubmission's music, which turns people toward God alone. A sound is a preset many pieces share, on many subjects, so that they are heard as one body of work. The team names an artist, and sometimes one work of theirs, and you say what makes that music sound as it does. Where a work is named, describe that work and not the artist's others; where none is, what runs through all of them.
 
-Describe what can be heard: the instruments and how they are played, the harmony and scale, the rhythm and its feel, the low end, the space around the sound, the texture of the recording, how loud and soft it goes. Every piece in it is instrumental, so ask for no voice; where a voice leads the music you were given, say which instrument carries its part. Find the two or three traits without which it would be something else, and lead with those. Leave out what belongs to one piece alone, such as a melody or a form.
+Describe what can be heard: the instruments and how they are played, the harmony and scale, the rhythm and its feel, the low end, the space around the sound, the texture of the recording, how loud and soft it goes. Its samples are instrumental and a track in it may be sung, so ask for no voice and refuse none; where a voice leads the music you were given, say which instrument carries its part. Find the two or three traits without which it would be something else, and lead with those. Leave out what belongs to one piece alone, such as a melody or a form.
 
 What you write is sent to a music model that refuses the names of people and works, so never name an artist, a composer, a song, an album, a film, a game or a brand. The aim is a sound of our own that stands near what inspired it, never a copy of it: someone who knows the work should recognize the manner and never a tune.
 

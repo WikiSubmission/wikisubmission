@@ -5,7 +5,7 @@
 -- cover are chosen for a track that is not live and left to a person once it is. A claim holds
 -- the writing's dollars, so two never spend the same ones, and no more takes run at once than allowed; a job left
 -- running keeps its hold; a part is made again only of a take ElevenLabs kept. A sound
--- is one artist's, or one work of theirs, and is never sung; drafted, it asks for its samples; several may be kept, a recording a person brings is, and none
+-- is one artist's, or one work of theirs; drafted, it asks for its samples; several may be kept, a recording a person brings is, and none
 -- ElevenLabs has no copy of. Its own rows only; all rolled back.
 begin;
 lock table public.music_jobs in exclusive mode;
@@ -114,10 +114,6 @@ begin
 
   execute 'set local role authenticated';
   perform set_config('request.jwt.claims', json_build_object('sub', granted, 'role', 'authenticated')::text, true);
-  refused := false;
-  begin perform public.save_music_piece(track, '{"sung": true}');
-  exception when raise_exception then refused := true; end;
-  if not refused then raise exception 'a track was sung in a sound'; end if;
   perform public.save_music_piece(track, '{"sound_id": null}');
   if (select sound_id is not null from public.music_pieces where track_id = track) then
     raise exception 'a track kept its sound when it was let go';
@@ -298,7 +294,7 @@ begin
     raise exception 'a recording brought to a sound was not kept and the sound drafted from it';
   end if;
 
-  -- Its tracks take turns with what it kept, none is sung, and a sample let go is followed no longer.
+  -- Its tracks take turns with what it kept, sung where they are given words, and a sample let go is followed no longer.
   update public.music_jobs set status = 'cancelled' where status = 'queued';
   for i in 1..2 loop
     execute 'set local role authenticated';
@@ -312,8 +308,8 @@ begin
     if job.track_id is distinct from second then raise exception 'the score waiting was not claimed: %', job; end if;
     update public.music_jobs set status = 'done' where id = job.id;
   end loop;
-  if (select count(distinct sample_id) || '/' || bool_or(sung) || max(words) from public.music_pieces where said in ('Rain 1', 'Rain 2') and sound_id = other_sound) <> '2/false' then
-    raise exception 'two tracks in a sound followed one sample while another waited, or one was sung';
+  if (select count(distinct sample_id) || '/' || bool_or(sung) || max(words) from public.music_pieces where said in ('Rain 1', 'Rain 2') and sound_id = other_sound) <> '2/trueGOD' then
+    raise exception 'two tracks in a sound followed one sample while another waited, or one lost its words';
   end if;
   execute 'set local role authenticated';
   perform set_config('request.jwt.claims', json_build_object('sub', granted, 'role', 'authenticated')::text, true);
@@ -322,8 +318,8 @@ begin
     raise exception 'a track out of its sound kept its sample, or was not sung when asked';
   end if;
   perform public.save_music_piece(second, jsonb_build_object('sound_id', sound));
-  if (select sung or words <> '' from public.music_pieces where track_id = second) then
-    raise exception 'a track given a sound is still sung';
+  if (select not sung or words <> 'GOD' from public.music_pieces where track_id = second) then
+    raise exception 'a track given a sound lost its words';
   end if;
   execute 'reset role';
   perform set_config('request.jwt.claims', '', true);

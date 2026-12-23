@@ -1041,6 +1041,14 @@
     max-height: 5lh;
     overflow-y: auto;
   }
+  /* Lyrics and the like: deep enough to paste into, and a verse or three in sight as it scrolls. */
+  .line-field-lines {
+    min-height: calc(6lh + 2 * var(--spacing-sm));
+    max-height: calc(14lh + 2 * var(--spacing-sm));
+  }
+  .line-field-lines > textarea {
+    max-height: 14lh;
+  }
   /* What can be changed where it stands says so at rest: a wash as wide as its words, and a pencil
      after the last of them. Pointed at or typed in, the wash deepens. The wash reaches past the
      words by its outline, so they keep the page's edge. In dark the hover's own tint is lost

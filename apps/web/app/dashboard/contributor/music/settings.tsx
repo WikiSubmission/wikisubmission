@@ -174,8 +174,7 @@ export function MakeSettings({
   onSound,
   value,
   onChange,
-  title = true,
-  many = false,
+  from,
   children,
 }: {
   /** The sound it is played in; none is Freestyle. */
@@ -185,10 +184,11 @@ export function MakeSettings({
   onSound: (id: string) => void;
   value: Settings;
   onChange: (change: Partial<Settings>) => void;
-  /** Whether it is still to be named. */
-  title?: boolean;
-  /** Several tracks at once, which share neither a title nor their words. */
-  many?: boolean;
+  /**
+   * What a new track starts from, which is what names it. Lyrics given are always sung, and a prompt
+   * leaves them to be written. None is another take, whose title stands and whose lyrics show here.
+   */
+  from?: "prompt" | "lyrics";
   /** Rows of its own, before the rest. */
   children?: ReactNode;
 }) {
@@ -211,17 +211,16 @@ export function MakeSettings({
         </SetupRow>
       </Unfold>
       {children}
-      <Unfold open={title && !many}>
+      {from ? (
         <SetupText
           label="Title"
           settled
           value={value.title}
           onChange={(v) => onChange({ title: v })}
-          placeholder="Named from the prompt"
+          placeholder={`Named from the ${from}`}
         />
-      </Unfold>
-      {/* Only the line alone may be sung. */}
-      <Unfold open={!sound}>
+      ) : null}
+      <Unfold open={from !== "lyrics"}>
         <SetupChoice
           label="Voice"
           value={value.sung ? "sung" : "plain"}
@@ -229,14 +228,14 @@ export function MakeSettings({
           onChange={(v) => onChange({ sung: v === "sung" })}
         />
       </Unfold>
-      <Unfold open={!sound && value.sung && !many}>
+      <Unfold open={!from && value.sung}>
         <SetupText
-          label="Words"
+          label="Lyrics"
           lines
           settled
           value={value.words}
           onChange={(v) => onChange({ words: v })}
-          placeholder="Written from the prompt"
+          placeholder="Written for it"
         />
       </Unfold>
       <SetupChoice<number | "auto">
@@ -254,6 +253,21 @@ export function MakeSettings({
     </Setup>
   );
 }
+
+/** The lyrics as they stand: what a person wrote, else what the take sings or is to sing. */
+export const lyricsOf = ({ lyrics, piece }: TrackRecord, chosen: Take | undefined) =>
+  lyrics || chosen?.words || piece?.words || piece?.given || "";
+
+/** What a take was made with, for another beside it, singing the lyrics as they stand now. */
+export const settingsOf = (track: TrackRecord, piece: Piece, take: Take | undefined): Settings => ({
+  title: "",
+  sung: piece.given !== "" || (take ? take.words !== "" : piece.sung === true),
+  words: lyricsOf(track, take),
+  // One left to the piece stays so; a length someone set is the take's own.
+  seconds:
+    piece.seconds && take ? take.parts.reduce((all, p) => all + p.seconds, 0) : piece.seconds,
+  takes: 1,
+});
 
 /**
  * A take opened to be changed: the settings it was made with, and what should be different in a few
@@ -283,15 +297,7 @@ export function EditTake({
   const [sound, setSound] = useState(piece.sound?.id ?? null);
   const [verses, setVerses] = useState(piece.from ? passageOf(piece.from, piece.to) : "");
   const [note, setNote] = useState("");
-  const [settings, setSettings] = useState<Settings>({
-    title: "",
-    sung: take ? take.words !== "" : piece.sung === true,
-    words: take?.words || piece.given,
-    // One left to the piece stays so; a length someone set is the take's own.
-    seconds:
-      piece.seconds && take ? take.parts.reduce((all, p) => all + p.seconds, 0) : piece.seconds,
-    takes: 1,
-  });
+  const [settings, setSettings] = useState(() => settingsOf(track, piece, take));
   return (
     <Card>
       <form
@@ -315,7 +321,6 @@ export function EditTake({
             sound={sounds.find((s) => s.id === sound)}
             sounds={sounds}
             onSound={setSound}
-            title={false}
             value={settings}
             onChange={(change) => setSettings((s) => ({ ...s, ...change }))}
           >

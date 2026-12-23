@@ -4,8 +4,8 @@
 -- score. A sound is a preset: an artist whose work it follows, and one of their works where the
 -- artist alone is too broad. Its traits say how a track is played and how its covers look, and it is
 -- trained by ear: samples of it are recorded, or a recording of ours is listened to, and those kept
--- are what it is heard by and what its tracks take turns following. It is never sung; a track with no
--- sound may be.
+-- are what it is heard by and what its tracks take turns following. Its samples
+-- are instrumental; a track in it is sung where it has words to sing.
 -- Everything made is a job the ai service claims (a line read, a score written, a take recorded, a
 -- part of a take made again, a cover drawn, a sound drafted, a sample recorded, a recording listened
 -- to), its writing held to a month's dollars.
@@ -368,7 +368,7 @@ end $$;
  * A track asked for in a line: the track, unpublished and the team's own, and how it is made. What
  * the person chose or the line plainly says (its title, a sound, verses, sung or not, the words, its
  * length) is kept; the rest is left for the line to be read, after which its score, its takes and its
- * cover are asked for. In a sound it is never sung.
+ * cover are asked for.
  */
 create function public.start_music_track(p_said text, p_title text, p_slug text, p_artist uuid, p_sound uuid default null,
   p_from text default null, p_to text default null, p_sung boolean default null, p_takes integer default 1,
@@ -381,15 +381,14 @@ begin
     'artists', jsonb_build_array(p_artist), 'rights', 'original'));
   insert into public.music_pieces (track_id, said, titled, sound_id, passage_from, passage_to, sung, words, seconds, created_by)
     values (track, btrim(p_said), case when p_named then null else btrim(p_title) end, p_sound, p_from, coalesce(p_to, p_from),
-      case when p_sound is null then p_sung else false end, case when p_sound is null then btrim(p_words) else '' end, p_seconds, auth.uid());
+      p_sung, btrim(p_words), p_seconds, auth.uid());
   insert into public.music_jobs (track_id, kind, takes, requested_by) values (track, 'read', p_takes, auth.uid());
   return track;
 end $$;
 
 /**
  * How a track is made, changed: its sound, whose sample is given again where the sound changes,
- * verses, whether it is sung and what, length, score, or chosen take. Given a sound, it is no longer
- * sung.
+ * verses, whether it is sung and what, length, score, or chosen take.
  */
 create function public.save_music_piece(p_track uuid, p_patch jsonb) returns void
 language plpgsql security definer set search_path = '' as $$
@@ -400,7 +399,6 @@ begin
   select case when p_patch ? 'sound_id' then (p_patch->>'sound_id')::uuid else sound_id end into next_sound
     from public.music_pieces where track_id = p_track for update;
   if not found then raise exception 'the studio did not make this track'; end if;
-  if next_sound is not null and (p_patch->>'sung')::boolean then raise exception 'a preset is never sung'; end if;
   if p_patch ? 'take_id' and not exists (select 1 from public.music_takes
     where id = (p_patch->>'take_id')::uuid and track_id = p_track) then
     raise exception 'no such take';
@@ -410,8 +408,8 @@ begin
     sound_id = next_sound,
     passage_from = case when p_patch ? 'passage_from' then nullif(p_patch->>'passage_from', '') else passage_from end,
     passage_to = case when p_patch ? 'passage_to' then nullif(p_patch->>'passage_to', '') else passage_to end,
-    sung = case when p_patch->>'sound_id' is not null then false else coalesce((p_patch->>'sung')::boolean, sung) end,
-    words = case when p_patch->>'sound_id' is not null then '' else coalesce(btrim(p_patch->>'words'), words) end,
+    sung = coalesce((p_patch->>'sung')::boolean, sung),
+    words = coalesce(btrim(p_patch->>'words'), words),
     seconds = case when p_patch ? 'seconds' then (p_patch->>'seconds')::integer else seconds end,
     score = case when p_patch ? 'score' then p_patch->'score' else score end,
     take_id = coalesce((p_patch->>'take_id')::uuid, take_id)

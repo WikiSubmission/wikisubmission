@@ -176,6 +176,8 @@ export function problemsIn(s: Section, sung: boolean): string[] {
 
 /** What a piece without a singer refuses, said in every section since a plan has no such switch. */
 const NO_VOICE = ["vocals", "singing", "choir", "humming", "spoken word"];
+/** What a sound refuses of a voice, which a sung section leaves out. */
+const VOICE = /\b(vocals?|voices?|sing(?:ing|ers?)?|sung|choirs?|lyrics)\b/iu;
 
 interface Span {
   song_id: string;
@@ -212,7 +214,11 @@ function made(score: Score, section: Section, sound: Sound): Made {
     text: [`[${section.name}]`, ...section.words].join("\n"),
     duration_ms: section.seconds * 1000,
     positive_styles: [...new Set(styles)].slice(0, 50),
-    negative_styles: [...new Set([...(sung ? [] : NO_VOICE), ...sound.refused])].slice(0, 50),
+    negative_styles: [
+      ...new Set(
+        sung ? sound.refused.filter((r) => !VOICE.test(r)) : [...NO_VOICE, ...sound.refused],
+      ),
+    ].slice(0, 50),
     context_adherence: "high",
   };
 }

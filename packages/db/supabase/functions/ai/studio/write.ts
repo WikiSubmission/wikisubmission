@@ -84,7 +84,7 @@ const SCORE = {
 
 const line = (name: string, value: string) => (value.trim() ? `${name}: ${value.trim()}\n` : "");
 
-const soundText = (s: Sound) =>
+const soundText = (s: Sound, sung = false) =>
   `The sound\nWhose work it follows (never write either name): ${
     s.work ? `${s.artist}, and of theirs ${s.work}` : s.artist
   }\n${line("What it is", s.description)}${line(
@@ -93,24 +93,24 @@ const soundText = (s: Sound) =>
   )}${line(
     "Refused",
     s.refused.join("; "),
-  )}Tempo: ${s.tempo_low} to ${s.tempo_high} BPM, one tempo for the piece\nIt is instrumental: no voice of any kind.\n`;
+  )}Tempo: ${s.tempo_low} to ${s.tempo_high} BPM, one tempo for the piece\n${
+    sung
+      ? "This piece is sung in it. The voice belongs to the sound: say in each sung section what kind of voice it is, how it is sung and how near it stands, and leave it room among the instruments"
+      : "It is instrumental: no voice of any kind"
+  }.\n`;
 
-/** Freestyle: the team's own words stand where a sound would. */
-const freeText = (said: string) =>
-  `No sound is chosen: how it sounds is for the team's own line to say, word for word:\n${said.trim()}\nFollow every instrument, rhythm, pace, voice and mood it names, and settle yourself only what it leaves open.\nTempo: ${FREESTYLE.tempo_low} to ${FREESTYLE.tempo_high} BPM, one tempo for the piece\n`;
+/** Freestyle: the team's own words stand where a sound would, or the lyrics where they gave only those. */
+const freeText = ({ said, words }: Pick<Asked, "said" | "words">) =>
+  `${
+    words.split("\n").some((l) => l.trim() === said.trim())
+      ? "No sound is chosen and the team gave only the lyrics. Settle how it sounds from them: what they say, how they move, where they turn, and the voice that would sing them."
+      : `No sound is chosen: how it sounds is for the team's own line to say, word for word:\n${said.trim()}\nFollow every instrument, rhythm, pace, voice and mood it names, and settle yourself only what it leaves open.`
+  }\nTempo: ${FREESTYLE.tempo_low} to ${FREESTYLE.tempo_high} BPM, one tempo for the piece\n`;
 
-/**
- * Whether what was written is sung. What the person asks for this time decides it, over how the
- * piece stood; a sound, which is never sung, refuses in words the person reads, since a request
- * quietly dropped looks like one that was never heard.
- */
-function sungIn(reply: unknown, sound: Sound, stood: boolean): boolean {
+/** Whether what was written is sung: what the person asks for this time decides it, over how it stood. */
+function sungIn(reply: unknown, stood: boolean): boolean {
   const said = (reply as { sung?: unknown } | null)?.sung;
-  const sung = typeof said === "boolean" ? said : stood;
-  if (sung && sound !== FREESTYLE) {
-    throw new Error("A preset is never sung, so nothing was made. Choose Freestyle for a voice.");
-  }
-  return sung;
+  return typeof said === "boolean" ? said : stood;
 }
 
 const plain = (text: string) =>
@@ -119,13 +119,32 @@ const plain = (text: string) =>
     .replace(/[^\p{L}\p{N}]+/gu, " ")
     .trim();
 
-/** The lines a person gave to be sung that a score leaves out or changes. */
-export function unsungIn(words: string, score: Score): string[] {
-  const sung = ` ${plain(score.sections.flatMap((s) => s.words).join(" "))} `;
-  return words
+/** Lyrics as they are sung: a line that only names a part, "[Chorus]", is not. */
+const sungLines = (words: string) =>
+  words
     .split("\n")
     .map((l) => l.trim())
-    .filter((l) => plain(l) && !sung.includes(` ${plain(l)} `));
+    .filter((l) => plain(l) && !/^[[(][^\])]*[\])]$/u.test(l));
+
+/** The lines a person gave to be sung that a score leaves out, changes or moves. */
+export function unsungIn(words: string, score: Score): string[] {
+  const sung = ` ${plain(score.sections.flatMap((s) => s.words).join(" "))} `;
+  let from = 0;
+  return sungLines(words).filter((l) => {
+    const line = ` ${plain(l)} `;
+    const at = sung.indexOf(line, from);
+    // The space after one line is the space before the next.
+    if (at >= 0) from = at + line.length - 1;
+    return at < 0;
+  });
+}
+
+/** The lines a score sings that no one gave it. */
+export function addedIn(words: string, score: Score): string[] {
+  const given = ` ${plain(sungLines(words).join(" "))} `;
+  return score.sections
+    .flatMap((s) => s.words)
+    .filter((l) => plain(l) && !given.includes(` ${plain(l)} `));
 }
 
 /** How long it is to be: what a person set, or as long as the piece itself asks. */
@@ -142,12 +161,12 @@ const lengthText = (a: Asked) =>
 export function scorePrompt(instructions: string, a: Asked): string {
   const parts = [
     instructions,
-    a.sound === FREESTYLE ? freeText(a.said) : soundText(a.sound),
+    a.sound === FREESTYLE ? freeText(a) : soundText(a.sound, a.sung),
     `The piece\nTitle: ${a.title}\n${line("Brief", a.brief)}${
       a.passage ? `The verses it begins from:\n${a.passage}\n` : ""
     }${
       a.sung && a.words
-        ? `The words to be sung, given by the team. Sing every line as it is written, in this order, and repeat them as the piece needs; add no other words${
+        ? `The words to be sung, given by the team. Sing every line as it is written, in this order, and repeat them as the piece needs; add no other words. A blank line parts one verse from the next, and a line in brackets names a part and is not sung${
             a.note ? ", unless what is asked for this time changes them" : ""
           }:\n${a.words}\n`
         : ""
@@ -213,18 +232,20 @@ export async function writeScore(
       continue;
     }
     const reply = readJson(answer.text);
-    const sung = asked.note ? sungIn(reply, asked.sound, asked.sung) : asked.sung;
+    const sung = asked.note ? sungIn(reply, asked.sung) : asked.sung;
     const read = readScore(reply, { ...asked, sung });
     // What is asked for this time may be other words, so only without a note are these held to.
-    const unsung =
-      sung && asked.words && !asked.note && !read.problems.length
-        ? unsungIn(asked.words, read.score)
-        : [];
-    if (!read.problems.length && !unsung.length) return read.score;
-    problems = [
-      ...read.problems,
-      ...unsung.map((l) => `"${l}" is to be sung as it is written, and is not.`),
-    ];
+    const held = sung && asked.words && !asked.note && !read.problems.length;
+    if (held) {
+      read.problems.push(
+        ...unsungIn(asked.words, read.score).map(
+          (l) => `"${l}" is to be sung as it is written, in its place, and is not.`,
+        ),
+        ...addedIn(asked.words, read.score).map((l) => `"${l}" is sung and is not in the lyrics.`),
+      );
+    }
+    if (!read.problems.length) return read.score;
+    problems = read.problems;
   }
   throw new Error(`The score did not hold: ${problems.join(" ")}`);
 }
@@ -249,7 +270,7 @@ export async function mendSection(
   const old = score.sections[at] as Section;
   const prompt = [
     instructions,
-    sound === FREESTYLE ? "" : soundText(sound).trim(),
+    sound === FREESTYLE ? "" : soundText(sound, old.words.length > 0).trim(),
     `The score\n${JSON.stringify(score)}`,
     `One section is recorded again, "${old.name}" (section ${
       at + 1
@@ -263,7 +284,7 @@ export async function mendSection(
   const answer = await claude(request(prompt, SUNG_SECTION), tally);
   const reply = readJson(answer.text);
   const section = { ...readSection(reply), seconds: old.seconds };
-  const sung = sungIn(reply, sound, old.words.length > 0);
+  const sung = sungIn(reply, old.words.length > 0);
   const problems = problemsIn(section, sung);
   if (sung && !section.words.length) {
     problems.push("it is sung, and has no words.");

@@ -444,8 +444,7 @@ The dashboard's frame for it is `apps/web/app/dashboard/_frame/flow/`
 
 - **Line** is the one place a person says what they want, in their own words. `placement="head"`
   is a card that opens a section and makes a thing, with `children` for what it can be said with, a
-  `note` of what was heard so far and an `accessory` for the other way in. Where another way in leads
-  the page, `leads={false}` leaves its button plain. `placement="foot"` floats
+  `note` of what was heard so far and an `accessory` for the other way in. `placement="foot"` floats
   over the page and changes it, or asks for the word that was pressed (`sheet` is the same row in a sheet's
   footer, over its actions, for what the sheet shows); `about` names the part it
   speaks of, `whenEmpty` what sending nothing does and `icon` the glyph before its button's words. At the head the field is a wash two lines deep in the `statement` role, with

@@ -1,7 +1,7 @@
 // What Music's pages share with the browser and its tests: what a typed line plainly says, where a
 // track stands in a word, its words among its score's parts, and the values said in the Line.
 
-import { changedParts } from "@ws/db/contract";
+import { changedParts, type Voice } from "@ws/db/contract";
 import { formatRef, inSura, isRange, parseVerseKey } from "@ws/quran";
 
 /** Where takes and samples are kept, private to the team. */
@@ -11,6 +11,8 @@ export interface Settings {
   /** Empty, it is named for them. */
   title: string;
   sung: boolean;
+  /** Who sings it; null leaves it to the draft. */
+  voice: Voice | null;
   /** The lyrics, sung word for word; empty, they are written for them. */
   words: string;
   /** How long it runs; null leaves it to the piece itself. */
@@ -20,9 +22,35 @@ export interface Settings {
 export const FRESH: Settings = {
   title: "",
   sung: false,
+  voice: null,
   words: "",
   seconds: null,
 };
+
+/** Who sings, as a row of choices names it. */
+export const VOICE_NAMES: Record<Voice, string> = { female: "Female", male: "Male", both: "Both" };
+/** Who sings, within a sentence. */
+export const sungBy = (voice: Voice | null | undefined) =>
+  !voice ? "vocals" : voice === "both" ? "female and male voices" : `a ${voice} voice`;
+
+const VOICE_OF = (who: string) =>
+  new RegExp(
+    `\\b${who}\\b[^.,;\\n]{0,24}\\b(?:voices?|vocals?|vocalists?|singers?|singing|sings?)\\b|\\b(?:sung|voiced) by (?:an? )?${who}\\b`,
+    "iu",
+  );
+const HERS = VOICE_OF("(?:female|wom[ae]n(?:'s)?)");
+const HIS = VOICE_OF("(?:male|m[ae]n(?:'s)?)");
+const UNWANTED =
+  /\b(?:not|no|without|never|instead of|rather than)\s+(?:an?\s+)?(?:fe)?(?:male|m[ae]n|wom[ae]n)\b[^.,;\n]*/giu;
+/** Who a prompt plainly asks to sing it, or null where it does not say. */
+export function voiceIn(text: string): Voice | null {
+  const said = text.replace(UNWANTED, "");
+  const [hers, his] = [
+    HERS.test(said) || /\bduet\b/iu.test(said),
+    HIS.test(said) || /\bduet\b/iu.test(said),
+  ];
+  return hers && his ? "both" : hers ? "female" : his ? "male" : null;
+}
 
 /** Whose work a sound follows, and which of it; none is all of it. */
 export interface Follows {
@@ -83,6 +111,8 @@ export interface Score {
   idea: string;
   key: string;
   tempo: number;
+  /** Who sings it; absent where no one does, and from scores written before it was said. */
+  voice?: Voice;
   sections: Section[];
 }
 
@@ -189,7 +219,7 @@ export function saidIn(typed: string, lyrics = ""): Said | { error: string } {
     said,
     title: titleIn(said, passage),
     passage,
-    sung: words ? true : PLAIN.test(said) ? false : SUNG.test(said) ? true : null,
+    sung: words ? true : PLAIN.test(said) ? false : SUNG.test(said) || voiceIn(said) ? true : null,
     words,
   };
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import type { Voice } from "@ws/db/contract";
 import {
   Artwork,
   Button,
@@ -26,7 +27,14 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useFlow, useRecording } from "../../_frame/flow";
 import { remake } from "./actions";
 import { soundPage } from "./links";
-import { FREESTYLE, lengthsWith, passageOf, type Settings, variantName } from "./music";
+import {
+  FREESTYLE,
+  lengthsWith,
+  passageOf,
+  type Settings,
+  VOICE_NAMES,
+  variantName,
+} from "./music";
 import type { Piece, SoundLine, Take, TrackRecord } from "./reads";
 
 /** The sounds of one artist, itself among them. */
@@ -135,10 +143,13 @@ const SoundPicture = ({ sound }: { sound: Pick<SoundLine, "id" | "drawing" | "pi
   <Artwork src={sound.picture} seed={sound.id} drawing={sound.drawing} size="fill" portrait />
 );
 
-const VOCALS = [
-  { value: "sung", label: "Vocals" },
-  { value: "plain", label: "Instrumental" },
-] as const;
+/** Who sings, for a track that is sung; Auto leaves it to the draft. */
+const VOICES: ReadonlyArray<{ value: Voice | "auto"; label: string }> = [
+  { value: "auto", label: "Auto" },
+  { value: "female", label: VOICE_NAMES.female },
+  { value: "male", label: VOICE_NAMES.male },
+  { value: "both", label: VOICE_NAMES.both },
+];
 /** What an inspired prompt says of the lyrics, so it is plain whether any will be written. */
 const WRITTEN = [
   { value: "sung", label: "Written for it" },
@@ -224,12 +235,26 @@ export function MakeSettings({
           placeholder={`Named from the ${from}`}
         />
       ) : null}
-      <Unfold open={from !== "lyrics"}>
+      <Unfold open={from === "prompt"}>
         <SetupChoice
-          label={from ? "Lyrics" : "Voice"}
+          label="Lyrics"
           value={value.sung ? "sung" : "plain"}
-          options={from ? WRITTEN : VOCALS}
+          options={WRITTEN}
           onChange={(v) => onChange({ sung: v === "sung" })}
+        />
+      </Unfold>
+      <Unfold open={!from || from === "lyrics" || value.sung}>
+        <SetupChoice<Voice | "auto" | "none">
+          label="Voice"
+          value={from || value.sung ? (value.voice ?? "auto") : "none"}
+          // A new track is made instrumental by its lyrics; a take there is, here.
+          options={from ? VOICES : [...VOICES, { value: "none", label: "None" }]}
+          onChange={(v) =>
+            onChange({
+              ...(from ? {} : { sung: v !== "none" }),
+              voice: v === "auto" || v === "none" ? null : v,
+            })
+          }
         />
       </Unfold>
       <Unfold open={!from && value.sung}>
@@ -260,6 +285,7 @@ export const lyricsOf = ({ lyrics, piece }: TrackRecord, chosen: Take | undefine
 export const settingsOf = (track: TrackRecord, piece: Piece, take: Take | undefined): Settings => ({
   title: "",
   sung: piece.given !== "" || (take ? take.words !== "" : piece.sung === true),
+  voice: take ? take.voice : piece.voice,
   words: lyricsOf(track, take),
   // One left to the piece stays so; a length someone set is the take's own.
   seconds:
@@ -322,11 +348,11 @@ export function EditTake({
             onChange={(change) => setSettings((s) => ({ ...s, ...change }))}
           >
             <SetupText
-              label="Change"
+              label="Notes"
               lines
               value={note}
               onChange={setNote}
-              placeholder="Anything else to change, such as slower or fewer drums"
+              placeholder="What else to change, such as slower, fewer drums"
             />
             {piece.from ? (
               <SetupText

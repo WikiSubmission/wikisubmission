@@ -4,7 +4,7 @@
 // the limits. Each answers null once it is kept, or the reason a person reads.
 
 import { isUuid } from "@ws/db";
-import { slug } from "@ws/db/contract";
+import { isVoice, slug } from "@ws/db/contract";
 import { GEOMETRY_KINDS, GEOMETRY_TONES, geometryFor } from "@ws/ui";
 import { revalidatePath } from "next/cache";
 import { NOT_SAVED_SHORT } from "../../../../content/errors";
@@ -136,12 +136,14 @@ function settingsIn(asked: Settings): Settings | { error: string } {
   const sung = words(asked.words, 4000, null);
   if (typeof sung !== "string") return sung;
   const sings = asked.sung === true;
-  const { seconds } = asked;
+  const { seconds, voice } = asked;
+  if (voice !== null && !isVoice(voice)) return { error: NOT_SAVED_SHORT };
   if (seconds !== null && (!Number.isInteger(seconds) || seconds < 30 || seconds > 600))
     return { error: "From 30 seconds to 10 minutes." };
   return {
     title,
     sung: sings,
+    voice: sings ? voice : null,
     words: sings ? sung : "",
     seconds,
   };
@@ -176,6 +178,7 @@ export async function startTrack(
     ...(said.passage ? { p_from: said.passage.from, p_to: said.passage.to } : {}),
     p_sung: said.words ? true : set.sung,
     p_words: said.words,
+    ...(set.voice ? { p_voice: set.voice } : {}),
     ...(set.seconds === null ? {} : { p_seconds: set.seconds }),
   });
   const failed = ended(started.error);
@@ -446,7 +449,7 @@ export async function remake(
   const [{ data: piece }, { data: take }] = await Promise.all([
     db
       .from("music_pieces")
-      .select("sound_id, passage_from, passage_to, score")
+      .select("sound_id, passage_from, passage_to, voice, score")
       .eq("track_id", track)
       .maybeSingle(),
     from
@@ -456,9 +459,12 @@ export async function remake(
   if (!piece || (from && !take)) return "Gone since the page was drawn.";
   const score = (take?.score ?? piece.score) as unknown as Score | null;
   const was = wordsOf(score);
+  // One the draft settled by itself is not kept as chosen until it is changed.
+  const resung = set.sung && set.voice !== ((score ? score.voice : piece.voice) ?? null);
   const stands =
     score !== null &&
     !note &&
+    !resung &&
     asked.sound === piece.sound_id &&
     (!verses || (verses.from === piece.passage_from && verses.to === piece.passage_to)) &&
     set.sung === (was !== "") &&
@@ -470,14 +476,19 @@ export async function remake(
       : set.words
         ? singing(score, set.words)
         : null;
+  // The voice chosen stands in the score it is written again from.
+  const { voice: _, ...unvoiced } = score ?? ({} as Score);
+  const before =
+    score && resung ? { ...unvoiced, ...(set.voice ? { voice: set.voice } : {}) } : score;
   const failed = await savePiece(track, {
     sound_id: asked.sound,
+    ...(resung ? { voice: set.voice } : {}),
     ...(verses ? { passage_from: verses.from, passage_to: verses.to } : {}),
     sung: set.sung,
     // The score's own words left as they are were not given by anyone to be held to.
     ...(!set.sung || set.words !== was ? { words: set.words } : {}),
     seconds: set.seconds,
-    ...(kept || score ? { score: kept ?? score } : {}),
+    ...(kept || before ? { score: kept ?? before } : {}),
   });
   if (failed) return failed;
   if (!kept)
@@ -536,6 +547,23 @@ export async function setPart(
   if (!draft?.piece.score) return "Gone since the page was drawn.";
   const score = partSet(draft.piece.score as unknown as Score, at, field, text);
   return "error" in score ? score.error : putScore(track, score, draft);
+}
+
+/**
+ * The lyrics of a whole draft, written by a person: put where its parts sing them, or, where they no
+ * longer fall into those parts, held to as the draft is written again around them.
+ */
+export async function setDraftWords(track: string, typed: string): Promise<Why> {
+  await gate();
+  const text = words(typed, 4000, "To have no one sing, ask for an instrumental below.");
+  if (!isUuid(track)) return NOT_SAVED_SHORT;
+  if (typeof text !== "string") return text.error;
+  const draft = await draftOf(track);
+  if (!draft?.piece.score) return "Gone since the page was drawn.";
+  const score = singing(draft.piece.score as unknown as Score, text);
+  if (score) return putScore(track, score, draft);
+  const failed = await savePiece(track, { words: text, sung: true });
+  return failed ?? request(track, { kind: "score", note: "" });
 }
 
 /** A draft let go: the track goes by the score of the take chosen, or of its latest. */

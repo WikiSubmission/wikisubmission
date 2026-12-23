@@ -204,9 +204,9 @@ The pages are One flow's (`docs/Features/dashboard.md`), for contributors with t
   still counts, since it was paid for. Then Add recording, the way most tracks begin: a finished file, chosen or dropped, becomes a track and
   opens its page. A new track, brought or made, is by WikiSubmission until someone else is chosen. Beneath it the Line, named Prompt and marked Experimental. One prompt is one
   track, however long it is, and it is filled one of two ways. Inspire says what the track is about, a verse, a
-  moment or a feeling, and leaves the rest open. Provide lyrics takes the words to sing, and Direction beneath
-  says how, or is left to be read from the lyrics. Text pasted in that holds lyrics, after "Lyrics:" or as
-  several short lines, goes to Provide lyrics by itself, with what was said about them as the Direction, and
+  moment or a feeling, and leaves the rest open. Provide lyrics takes the words to sing, and Notes beneath
+  say how it should sound, or are left empty for the lyrics to settle. Text pasted in that holds lyrics, after "Lyrics:" or as
+  several short lines, goes to Provide lyrics by itself, with what was said about them as the Notes, and
   Inspire puts it back as it was. Verses are read from the prompt and said back
   beneath as they are typed. It is made in Freestyle, which is the prompt and nothing beside it, unless a
   preset is pressed. A preset is a tile for each artist whose work a track may follow, known by their picture, and an artist
@@ -215,23 +215,24 @@ The pages are One flow's (`docs/Features/dashboard.md`), for contributors with t
   preset without playing it, as Manage preset does for the one pressed,
   and Add preset asks whose music it should follow, one film or album after a colon, and opens it. Once
   there is a prompt or a tile is pressed, how it is made opens beneath: Title,
-  Lyrics (Written for it or Instrumental, under Inspire) and Minutes. The prompt leads: it says what the track is, and a
+  Lyrics (Written for it or Instrumental, under Inspire), Voice where it is sung (Auto, Female, Male or
+  Both, set by itself where the prompt or the Notes name one) and Minutes. The prompt leads: it says what the track is, and a
   title only names it. A title left empty is written from the prompt or the lyrics, and
   says so with a check, as settled. It starts instrumental, at Auto, and with lyrics written for it where the
   prompt asks for singing. Draft it opens the track's page, where the draft is written and waits to be read. What is typed under Inspire also finds a live
   track by name. Beneath: In the making, where a bin on a cover removes that track once it is
   confirmed, and Live.
 - **A draft** is what is written before anything is recorded, and is read in a sheet over the track,
-  which opens as it is written; closed, it waits on the page as a card with Review draft. It has its idea,
-  its key, tempo and length, then each part with its lyrics and one clipped line of what the music does,
-  whose name opens the whole direction. Both are changed where they stand, or the whole of it by saying
-  what to change at the sheet's foot. Record it makes one take, and the track's first cover with it.
-  Where the draft is the chosen take with some parts changed, it says how many are recorded again and
-  leaves out what was already heard: a part that stays as recorded is its name alone, and one with only
-  other words shows no line of its music. Record changes keeps the rest exactly. Every change to a track
+  which opens as it is written; closed, it waits on the page as a card with Review draft. Its head says who
+  sings, its length, key and tempo. Lyrics is the whole song as it is read, and Music is the idea and then
+  what is heard in each part; an instrumental has no Lyrics and no tabs. Both are changed where they stand,
+  or the whole of it by saying what to change at the sheet's foot. That records nothing: the sheet stays
+  open while the draft is written again, then shows the new one. Record it makes one take, and the track's
+  first cover with it. Where the draft is the chosen take with some parts changed, it says how many are
+  recorded again, and each tab shows only the parts that differ. Record changes keeps the rest exactly. Every change to a track
   that needs new writing or new lyrics stops here too, and Let go puts back the score of the take there was.
-- **A track's page** says the track as a sentence: who it is by, its preset, its verses, whether it
-  is sung, its genre and its day. A word is pressed to change it; what it still needs before it can
+- **A track's page** says the track as a sentence: who it is by, its preset, its verses, who
+  sings it, its genre and its day. Without a genre it says Choose a genre, which a track may go live without. A word is pressed to change it; what it still needs before it can
   be live is a word asking. Beneath are its takes, the newest first, the chosen one large with its parts named. Any of
   them plays from a press on it, and Choose makes it the one; neither moves it. A part
   pressed is pointed at, and what is said in the Line is then about that part: it comes back as a draft
@@ -244,7 +245,7 @@ The pages are One flow's (`docs/Features/dashboard.md`), for contributors with t
   the take and changed where they stand. On a track not yet live, lyrics that still fall into its parts,
   verse for verse or line for line, open the draft at once with only the parts they touch to be sung again. Where the take sings others, or none of them, the page says so over
   them, and Draft new take there, or Another take in the Line, drafts one that sings them as they now are. The
-  selected take wears a check, Selected version, which on a live track opens it as listeners have it; no other
+  selected take wears a pill with a check, Selected version, which on a live track opens it as listeners have it; no other
   act wears one.
 - **Make live** copies the chosen take to the public bucket. A live track has Take down, Remove track and a star
   for Featured, with Open in music beneath them; Undo puts back both. A take made after a track is live changes nothing listeners
@@ -269,7 +270,10 @@ The pages are One flow's (`docs/Features/dashboard.md`), for contributors with t
   not genres: a track has one, and those cut across them all.
 
 A voice or words asked for in the Line are followed however the track stood, and the track is then
-sung. Lyrics a person gave are held to (`music_pieces.words`): a score that leaves out, changes, moves or
+sung. A voice someone chose (`music_pieces.voice`: `female`, `male` or `both`) is the only one the score is
+written for: a sung part that names another is written again, and the recording is asked for that voice and
+refused the other. On Auto the score chooses, and says which. Another voice over a take records every sung
+part again. Lyrics a person gave are held to (`music_pieces.words`): a score that leaves out, changes, moves or
 adds a line is written again, and never recorded. A line may return, and one in brackets ("[Chorus]")
 names a part and is not sung. A preset's samples are instrumental, and a track in it is sung wherever it
 has lyrics: the score says what voice belongs to that sound.
@@ -350,7 +354,7 @@ The studio is the site's dashboard alone; the apps have no dashboard.
   (only while published). `music_track_artists`: track_id, artist_id, position. Content: rows
   live in production, logged in `content_changes`, and copied down by `pnpm db sync`.
 - The studio, runtime data behind the tracks and never copied down: `music_pieces` (a track's line,
-  sound, verses, words given, length, score and chosen take), `music_takes`, `music_samples` (what a
+  sound, verses, voice, words given, length, score and chosen take), `music_takes`, `music_samples` (what a
   sound is trained on), `music_covers` and `music_jobs`. Its
   settings are content, logged in `content_changes`: `music_sounds` and `music_studio` (the month's
   limit on writing). Contributors read them; the site writes through functions that check the role and the
@@ -380,6 +384,11 @@ site's search dock; the site map, whose Music link it makes live; the sitemaps a
 
 ## Decisions
 
+- 2026-12-22: The owner wanted a female voice and got a male one: the score had picked it, and nothing on
+  the page asked. Voice is now a choice, and what is typed about the sound reaches the score as it was said.
+- 2026-12-22: The owner found the draft confusing to read, part by part with lyrics and music mixed. It is
+  now the song under Lyrics and the sound under Music. The sheet had also closed as a change was sent, which
+  looked as if it had been recorded, so it stays open and shows the revised draft.
 - 2026-12-22: At the owner's request a track's menu has a glyph before each choice and Download, on every
   platform, and stands on the dashboard's live tracks too.
 - 2026-12-22: At the owner's request a take can be downloaded, letting one go is in the danger ink, and

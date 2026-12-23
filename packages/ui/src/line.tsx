@@ -42,8 +42,6 @@ export interface LineProps {
   action?: string;
   /** A glyph before the words on its button: at the head its `action`, at the foot `whenEmpty`. */
   icon?: ReactNode;
-  /** At the head, whether its button leads the page; where another way in leads, it does not. */
-  leads?: boolean;
   /** What sending does while nothing is typed, as the button's words: "Another take". */
   whenEmpty?: string | undefined;
   /** What the line speaks about while it is not the whole page: a part pointed at. */
@@ -82,7 +80,6 @@ export function Line({
   onSend,
   action = UI_COPY.send,
   icon,
-  leads = true,
   whenEmpty,
   about,
   onEscape,
@@ -118,7 +115,7 @@ export function Line({
       {words ?? <ArrowGlyph aria-hidden className="-rotate-90" />}
     </button>
   ) : (
-    <Button type="submit" variant={leads ? "primary" : "bordered"} disabled={!open}>
+    <Button type="submit" variant="primary" disabled={!open}>
       {icon}
       {action}
     </Button>

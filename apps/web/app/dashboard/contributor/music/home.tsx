@@ -40,7 +40,16 @@ import {
   startTrack,
 } from "./actions";
 import { artistPage, genrePage, soundPage, trackPage } from "./links";
-import { FRESH, followsIn, heardAs, lyricsIn, type Month, type Settings, saidIn } from "./music";
+import {
+  FRESH,
+  followsIn,
+  heardAs,
+  lyricsIn,
+  type Month,
+  type Settings,
+  saidIn,
+  voiceIn,
+} from "./music";
 import type { ArtistLine, GenreLine, SoundLine, TrackLine } from "./reads";
 import { TrackRows } from "./rows";
 import { MakeSettings, SoundPicks } from "./settings";
@@ -347,7 +356,12 @@ function MakeLine({
   const [settings, setSettings] = useState<Partial<Settings>>({});
   const said = saidIn(draft);
   // What the prompt plainly says stands until it is set.
-  const set: Settings = { ...FRESH, sung: "sung" in said && said.sung === true, ...settings };
+  const set: Settings = {
+    ...FRESH,
+    sung: "sung" in said && said.sung === true,
+    voice: voiceIn(draft),
+    ...settings,
+  };
   const [busy, setBusy] = useState(false);
   const field = useRef<HTMLTextAreaElement>(null);
   // Lyrics put away for the other way, and what was pasted before it was parted.
@@ -452,15 +466,12 @@ function MakeLine({
         ) : null
       }
       lines={adding === null && gives}
-      leads={false}
       placeholder={
         adding !== null
           ? "Whose music? For one film or album, add it after a colon"
           : gives
             ? "Paste or write the lyrics, with a blank line between verses"
-            : sound
-              ? "What is it about? A verse, a moment, a feeling"
-              : "What is it about, and how should it sound?"
+            : "What is it about, and how should it sound?"
       }
       value={adding ?? lyrics ?? draft}
       onChange={type}
@@ -520,11 +531,11 @@ function MakeLine({
         >
           <Unfold open={gives}>
             <SetupText
-              label="Direction"
-              settled
+              label="Notes"
+              lines
               value={draft}
               onChange={setDraft}
-              placeholder="Read from the lyrics"
+              placeholder="How it should sound, such as slow and hushed, no drums"
             />
           </Unfold>
         </MakeSettings>

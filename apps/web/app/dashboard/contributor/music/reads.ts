@@ -1,6 +1,6 @@
 import "server-only";
 
-import { changedParts, playedAlike } from "@ws/db/contract";
+import { changedParts, isVoice, playedAlike } from "@ws/db/contract";
 import type { GeometryKind, GeometryTone } from "@ws/ui";
 import { supabaseEnv } from "../../../../lib/auth/env";
 import { authClient } from "../../../../lib/auth/server";
@@ -15,6 +15,7 @@ import {
   sameMusic,
   soundName,
   standingOf,
+  sungAlike,
   TAKES_BUCKET,
   wordsOf,
 } from "./music";
@@ -196,6 +197,8 @@ export async function trackRecord(id: string) {
           from: piece.passage_from,
           to: piece.passage_to,
           sung: piece.sung,
+          // Once there is a score it says who sings.
+          voice: score ? (score.voice ?? null) : isVoice(piece.voice) ? piece.voice : null,
           words: wordsOf(score),
           // What a person gave to be sung, and how long they asked for.
           given: piece.words,
@@ -234,6 +237,15 @@ export async function trackRecord(id: string) {
                       score?.sections[i] as (typeof parts)[number],
                     ),
                 ),
+                // And those that sing other words.
+                reworded: (changes ?? []).filter(
+                  (i) =>
+                    !sungAlike(
+                      parts[i]?.words.join("\n") ?? "",
+                      score?.sections[i]?.words.join("\n") ?? "",
+                    ),
+                ),
+                voice: (t.score as unknown as Score).voice ?? null,
                 words: wordsOf(t.score as unknown as Score),
                 src: src.get(t.audio_path) ?? null,
               };

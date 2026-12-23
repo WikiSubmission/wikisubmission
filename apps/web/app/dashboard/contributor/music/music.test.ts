@@ -28,8 +28,10 @@ import {
   standingOf,
   stylesIn,
   sungAlike,
+  sungBy,
   tempoIn,
   variantName,
+  voiceIn,
   wordsOf,
 } from "./music.ts";
 
@@ -350,4 +352,20 @@ test("a draft's parts are written by hand, and one is new only where it would be
   assert.ok("error" in partSet(score, 0, "sound", " ; "));
   assert.ok("error" in partSet(score, 0, "words", "la\n".repeat(30)));
   assert.ok("error" in partSet(score, 2, "words", "la"));
+});
+
+test("who sings is read from a prompt only where it plainly says", () => {
+  assert.equal(voiceIn("Patience, with a soft female voice"), "female");
+  assert.equal(voiceIn("a woman singing alone"), "female");
+  assert.equal(voiceIn("sung by a man, low and close"), "male");
+  assert.equal(voiceIn("male vocals and a female singer behind"), "both");
+  assert.equal(voiceIn("a duet at dawn"), "both");
+  assert.equal(voiceIn("a female voice, not a male one"), "female");
+  assert.equal(voiceIn("the woman at the well"), null);
+  assert.equal(voiceIn("slow, no drums"), null);
+  // A voice asked for is a track that is sung.
+  const said = saidIn("Rain, with a female voice");
+  assert.equal("sung" in said && said.sung, true);
+  assert.equal(sungBy("female"), "a female voice");
+  assert.equal(sungBy(null), "vocals");
 });

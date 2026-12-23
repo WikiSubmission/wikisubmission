@@ -9,14 +9,11 @@ import {
   ButtonLink,
   Card,
   CheckGlyph,
-  ChevronGlyph,
   ComposeGlyph,
   clock,
-  cn,
   DownloadGlyph,
   EditGlyph,
   EyeGlyph,
-  focusRing,
   GlyphButton,
   HStack,
   InPlaceText,
@@ -25,14 +22,17 @@ import {
   PickAdd,
   PickTile,
   PickTiles,
+  Pill,
   PlusGlyph,
   RefreshGlyph,
+  Segmented,
+  SegmentedItem,
   Sheet,
   StarGlyph,
   StopGlyph,
   Text,
+  ThinkingStar,
   TrashGlyph,
-  Unfold,
   useToast,
   VStack,
   Waveform,
@@ -65,6 +65,7 @@ import {
   removeTrack,
   request,
   setBy,
+  setDraftWords,
   setFeatured,
   setHeard,
   setPart,
@@ -84,11 +85,14 @@ import {
   isRunning,
   type Month,
   makingOf,
+  newsOf,
   passageOf,
   renamedIn,
   type Score,
   stagesOf,
   sungAlike,
+  sungBy,
+  wordsOf,
 } from "./music";
 import type { ArtistLine, GenreLine, Piece, SoundLine, Take, TrackRecord } from "./reads";
 import { EditTake, lyricsOf, settingsOf } from "./settings";
@@ -143,12 +147,17 @@ export function TrackPage(props: TrackProps) {
   const [reading, setReading] = useState(false);
   const written = piece?.draft ? JSON.stringify(piece.draft) : null;
   const before = useRef({ written, last: written });
+  // Written again from the sheet, the draft stays in sight until the new one takes its place.
+  const writing = track.jobs.find((j) => isLive(j) && j.kind === "score");
+  const stood = useRef(piece?.draft ?? null);
+  if (piece?.draft) stood.current = piece.draft;
+  const draft = piece?.draft ?? (reading && writing ? stood.current : null);
   useEffect(() => {
     const was = before.current;
     if (written && !was.written && written !== was.last) setReading(true);
-    if (!written) setReading(false);
+    if (!written && !writing) setReading(false);
     before.current = { written, last: written ?? was.last };
-  }, [written]);
+  }, [written, writing]);
 
   const edit = (on: boolean) => {
     setPointed(null);
@@ -234,15 +243,17 @@ export function TrackPage(props: TrackProps) {
           <OwnRecording track={track} />
         )}
         {/* A draft holds its own, a part at a time. */}
-        {piece?.draft ? (
+        {draft ? (
           <DraftSheet
             open={reading}
             onClose={() => setReading(false)}
             track={track}
-            piece={piece}
-            score={piece.draft}
+            score={draft}
             from={chosen}
-            again={unwritten?.note ?? null}
+            writing={
+              writing ? writing.note || (piece?.given ? "Fitting it to the lyrics" : "") : null
+            }
+            failed={unwritten ? { note: unwritten.note, why: newsOf(unwritten, Date.now()) } : null}
           />
         ) : (
           <Lyrics track={track} chosen={chosen} editing={editing} />
@@ -293,8 +304,9 @@ function wordsFor({
   };
   const genre: FlowWord = {
     key: "genre",
-    text: track.genre?.name ?? "which genre",
-    // Listeners browse by genre, but a track is heard without one.
+    text: track.genre?.name ?? "choose a genre",
+    // Listeners browse by genre, so it is asked for, though a track may go live without one.
+    missing: !track.genre,
     value: track.genre?.id,
     choices: genres.map((g) => ({ value: g.id, label: g.name })),
     save: set("genre"),
@@ -331,7 +343,7 @@ function wordsFor({
     const sound = made("sound", piece.sound?.name ?? FREESTYLE);
     const passage = piece.from ? passageOf(piece.from, piece.to) : null;
     const verses = made("verses", `Sura ${passage}`);
-    const sung = made("sung", piece.sung ? "with vocals" : "instrumental");
+    const sung = made("sung", piece.sung ? `with ${sungBy(piece.voice)}` : "instrumental");
     return [
       "By ",
       by,
@@ -339,9 +351,7 @@ function wordsFor({
       sound,
       ...(passage ? [", from ", verses] : []),
       ...(piece.sung === null ? [] : [", ", sung]),
-      ".",
-      " Filed under ",
-      genre,
+      ...(track.genre ? [". Filed under ", genre] : [", ", genre]),
       ".",
       ...out,
     ];
@@ -374,7 +384,7 @@ function wordsFor({
   return [
     "By ",
     by,
-    ", filed under ",
+    track.genre ? ", filed under " : ", ",
     genre,
     ", ",
     why,
@@ -721,14 +731,14 @@ function Takes({
               mark={
                 heard ? (
                   <ButtonLink href={trackHref(track.slug)} target="_blank" rel="noreferrer">
-                    <CheckGlyph aria-hidden />
+                    <CheckGlyph aria-hidden filled />
                     Selected version
                   </ButtonLink>
                 ) : !track.live && piece.takes.length > 1 && t.id === piece.take ? (
-                  <HStack spacing="xs">
-                    <CheckGlyph aria-hidden />
-                    <Text font="label-sm">Selected version</Text>
-                  </HStack>
+                  <Pill>
+                    <CheckGlyph aria-hidden filled />
+                    Selected version
+                  </Pill>
                 ) : null
               }
             >
@@ -792,81 +802,146 @@ function Takes({
 /** The parts of a take a draft changes, or null where it is written anew. */
 const changesOf = (from: Take | undefined) => (from?.changes?.length ? from.changes : null);
 
-/** What recording a draft comes to, in a line. */
+const isSung = (score: Score) => score.sections.some((s) => s.words.length);
+
+/** What a draft is, or what recording it comes to, in a line. */
 function draftSaid(score: Score, from: Take | undefined): string {
   const all = score.sections.length;
   const changes = changesOf(from)?.length;
-  if (!changes)
-    return `${all} ${all === 1 ? "part" : "parts"}, ${clock(score.sections.reduce((sum, s) => sum + s.seconds, 0))}, not recorded yet.`;
-  if (changes === all) return "Every part is recorded again, close to how it was played.";
-  return `${changes} of ${all} parts ${changes === 1 ? "is" : "are"} recorded again. The rest stays as you heard it.`;
+  if (!changes) {
+    const by = isSung(score) ? sungBy(score.voice) : "instrumental";
+    return [
+      `${by[0]?.toUpperCase()}${by.slice(1)}`,
+      clock(score.sections.reduce((sum, s) => sum + s.seconds, 0)),
+      score.key,
+      `${score.tempo} BPM`,
+    ].join(", ");
+  }
+  const now =
+    score.voice && from?.voice && score.voice !== from.voice
+      ? `Now with ${sungBy(score.voice)}. `
+      : "";
+  if (changes === all) return `${now}Every part is recorded again.`;
+  return `${now}${changes} of ${all} parts ${changes === 1 ? "is" : "are"} recorded again. The rest stays as you heard it.`;
 }
 
+type View = "lyrics" | "music";
+const VIEWS = [
+  { value: "lyrics", label: "Lyrics" },
+  { value: "music", label: "Music" },
+] as const;
+
 /**
- * What is written and not yet recorded, read in a sheet over the track: each part with its lyrics and
- * its direction, changed where they stand, or the whole of it by saying so at the foot. Of a take
- * changed in some parts, those that stay as recorded are only named. Nothing is recorded until a
- * person says so here.
+ * What is written and not yet recorded, read in a sheet over the track: its lyrics as a song is read,
+ * and, a press away, what the music does in each part. Of a take changed in some parts, each shows
+ * only those that differ. All of it is changed where it stands, or by saying so at the foot, which
+ * writes the draft again while the sheet stays open to show it. Nothing is recorded until a person
+ * says so here.
  */
 function DraftSheet({
   open,
   onClose,
   track,
-  piece,
   score,
   from,
-  again,
+  writing,
+  failed,
 }: {
   open: boolean;
   onClose: () => void;
   track: TrackRecord;
-  piece: Piece;
   score: Score;
   /** The take it changes, where it changes one. */
   from: Take | undefined;
-  /** What was last asked of it and could not be written, to be asked again as it was. */
-  again: string | null;
+  /** What it is being written again for, or null while it stands. */
+  writing: string | null;
+  /** What was last asked of it and could not be written, to be asked again as it was, and why. */
+  failed: { note: string; why: string | null } | null;
 }) {
   const { editable, run } = useFlow();
   // The page's own toast is beneath the sheet, so what is refused here is said here.
   const { toast, show } = useToast({ inline: true });
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");
+  const [picked, setPicked] = useState<View | null>(null);
+  const why = failed?.why ?? null;
+  useEffect(() => {
+    if (open && why) show(why, "danger");
+  }, [open, why, show]);
+
   const changes = changesOf(from);
-  const sung = score.sections.some((s) => s.words.length);
+  const every = score.sections.map((_, i) => i);
+  const sings = isSung(score);
+  const reworded = changes ? (from?.reworded ?? []) : [];
+  const replayed = changes ? (from?.replayed ?? []) : every;
+  // Another voice over the same words and music leaves neither changed, so the song is read whole.
+  const whole = !changes || (!reworded.length && !replayed.length);
+  const views = VIEWS.filter((v) =>
+    v.value === "lyrics" ? sings && (whole || reworded.length) : replayed.length,
+  );
+  const view = views.find((v) => v.value === picked)?.value ?? views[0]?.value;
+  const changeable = editable && writing === null;
+
   const act = async (save: Promise<string | null>, said?: string) => {
     setBusy(true);
-    const why = await tried(save);
+    const refused = await tried(save);
     setBusy(false);
-    if (why) return show(why, "danger");
-    setNote("");
+    if (refused) return show(refused, "danger");
     onClose();
     if (said) void run(Promise.resolve(null), said);
   };
-  const set = (at: number, field: "words" | "sound") =>
-    editable
+  const revise = async () => {
+    setBusy(true);
+    const refused = await tried(
+      request(track.id, { kind: "score", note: note.trim() || (failed?.note ?? "") }),
+    );
+    setBusy(false);
+    if (refused) return show(refused, "danger");
+    setNote("");
+  };
+  const saves = (save: (typed: string) => Promise<string | null>) =>
+    changeable
       ? async (typed: string) => {
-          const why = await tried(setPart(track.id, at, field, typed));
-          if (why) show(why, "danger");
-          return why;
+          const refused = await tried(save(typed));
+          if (refused) show(refused, "danger");
+          return refused;
         }
       : undefined;
+  const parts = (at: readonly number[], field: "words" | "sound") =>
+    at.map((i) => {
+      const part = score.sections[i];
+      return part ? (
+        <DraftPart
+          key={`${field}${i}`}
+          part={part}
+          field={field}
+          save={saves((typed) => setPart(track.id, i, field, typed))}
+        />
+      ) : null;
+    });
+
   return (
     <Sheet
       open={open}
       onClose={onClose}
       title="Draft"
-      note={
-        changes
-          ? draftSaid(score, from)
-          : [
-              score.key,
-              `${score.tempo} beats a minute`,
-              clock(score.sections.reduce((all, s) => all + s.seconds, 0)),
-            ].join(", ")
-      }
+      note={draftSaid(score, from)}
       footer={
-        editable ? (
+        !editable ? undefined : writing !== null ? (
+          <HStack spacing="md" className="w-full">
+            <ThinkingStar size="large" announce={false} />
+            <VStack className="min-w-0 flex-1">
+              <Text font="heading" role="status">
+                Revising the draft
+              </Text>
+              {writing ? (
+                <Text font="subhead" color="tertiary" className="truncate">
+                  {writing}
+                </Text>
+              ) : null}
+            </VStack>
+          </HStack>
+        ) : (
           <>
             <Line
               placement="sheet"
@@ -874,13 +949,11 @@ function DraftSheet({
               placeholder="Say what to change"
               value={note}
               onChange={setNote}
-              whenEmpty={again === null ? undefined : "Try again"}
-              onSend={() =>
-                void act(request(track.id, { kind: "score", note: note.trim() || (again ?? "") }))
-              }
+              whenEmpty={failed ? "Try again" : undefined}
+              onSend={() => void revise()}
               busy={busy}
             />
-            {piece.takes.length ? (
+            {track.piece?.takes.length ? (
               <Button
                 destructive
                 disabled={busy}
@@ -891,7 +964,8 @@ function DraftSheet({
             ) : null}
             <Button
               variant="primary"
-              disabled={busy}
+              // What is typed and not sent would be left out of the recording.
+              disabled={busy || note.trim() !== ""}
               onClick={() =>
                 void act(request(track.id, { kind: "take", from: changes ? from?.id : undefined }))
               }
@@ -899,117 +973,82 @@ function DraftSheet({
               {changes ? "Record changes" : "Record it"}
             </Button>
           </>
-        ) : undefined
+        )
       }
     >
-      <VStack spacing="md">
-        {/* A take changed is a piece already heard: only what becomes of it is news. */}
-        {changes || !score.idea ? null : (
-          <Text font="subhead" color="secondary">
-            {score.idea}
-          </Text>
-        )}
-        {score.sections.map((s, i) => (
-          <DraftPart
-            // biome-ignore lint/suspicious/noArrayIndexKey: a part is its place, and names repeat
-            key={i}
-            part={s}
-            sung={sung}
-            stands={
-              !changes
-                ? null
-                : !changes.includes(i)
-                  ? "kept"
-                  : from?.replayed.includes(i)
-                    ? null
-                    : "music"
-            }
-            save={(field) => set(i, field)}
-          />
-        ))}
+      <VStack spacing="lg">
+        {views.length > 1 ? (
+          <Segmented aria-label="Draft" className="self-start">
+            {views.map((v) => (
+              <SegmentedItem
+                key={v.value}
+                as="button"
+                selected={v.value === view}
+                onClick={() => setPicked(v.value)}
+              >
+                {v.label}
+              </SegmentedItem>
+            ))}
+          </Segmented>
+        ) : null}
+        {view === "lyrics" ? (
+          whole ? (
+            <InPlaceText
+              label="Lyrics"
+              font="body"
+              multiline
+              among
+              value={wordsOf(score)}
+              onSave={saves((typed) => setDraftWords(track.id, typed))}
+            />
+          ) : (
+            parts(reworded, "words")
+          )
+        ) : null}
+        {view === "music" ? (
+          <>
+            {/* A take changed is a piece already heard: only what becomes of it is news. */}
+            {changes || !score.idea ? null : <Text>{score.idea}</Text>}
+            {parts(replayed, "sound")}
+          </>
+        ) : null}
       </VStack>
       {toast}
     </Sheet>
   );
 }
 
-/**
- * One part of a draft, skimmed: its lyrics, and in a line what the music does where that is new. A part
- * that stays as recorded is its name alone. The name opens the whole of it, with lyrics to be written
- * where it has none.
- */
+/** One part of a draft, its name and length over its lyrics or over what is heard in it. */
 function DraftPart({
   part,
-  sung,
-  stands,
+  field,
   save,
 }: {
   part: Score["sections"][number];
-  sung: boolean;
-  /** What stays of the take it changes: all of it, its music under other words, or nothing. */
-  stands: "kept" | "music" | null;
-  save: (field: "words" | "sound") => ((typed: string) => Promise<string | null>) | undefined;
+  field: "words" | "sound";
+  save: ((typed: string) => Promise<string | null>) | undefined;
 }) {
-  const [open, setOpen] = useState(false);
-  const words = (
-    <InPlaceText
-      label={`Lyrics of ${part.name}`}
-      font="body"
-      multiline
-      among
-      value={part.words.join("\n")}
-      placeholder="Add lyrics"
-      onSave={save("words")}
-    />
-  );
-  const direction = directionOf(part.sound);
-  const kept = stands === "kept";
+  const words = field === "words";
   return (
     <VStack as="section" aria-label={part.name} spacing="xs">
-      <button
-        type="button"
-        aria-expanded={open}
-        aria-label={`${part.name}${kept ? ", as recorded" : ""}`}
-        onClick={() => setOpen(!open)}
-        className={cn("hover-wash -mx-xs rounded-control px-xs text-start", focusRing)}
-      >
-        <HStack as="span" spacing="xs">
-          <Text
-            as="span"
-            font="label-sm"
-            color={kept ? "tertiary" : "secondary"}
-            className="min-w-0 flex-1"
-          >
-            {part.name}
-          </Text>
-          <Text as="span" font="subhead" color="tertiary" className="tabular-nums">
-            {clock(part.seconds)}
-          </Text>
-          <ChevronGlyph direction={open ? "down" : "right"} color="tertiary" aria-hidden />
-        </HStack>
-      </button>
-      {part.words.length && !kept ? words : null}
-      {stands ? null : (
-        <Unfold open={!open}>
-          <Text font="subhead" color="tertiary" className="truncate">
-            {direction}
-          </Text>
-        </Unfold>
-      )}
-      <Unfold open={open}>
-        <VStack spacing="xs" alignment="leading">
-          {kept || (sung && !part.words.length) ? words : null}
-          <InPlaceText
-            label={`What is heard in ${part.name}`}
-            font="subhead"
-            color="secondary"
-            multiline
-            among
-            value={direction}
-            onSave={save("sound")}
-          />
-        </VStack>
-      </Unfold>
+      <HStack spacing="sm">
+        <Text as="h3" font="label-sm" className="min-w-0 flex-1">
+          {part.name}
+        </Text>
+        <Text as="span" font="subhead" color="tertiary" className="tabular-nums">
+          {clock(part.seconds)}
+        </Text>
+      </HStack>
+      <InPlaceText
+        label={words ? `Lyrics of ${part.name}` : `What is heard in ${part.name}`}
+        font={words ? "body" : "subhead"}
+        color={words ? "primary" : "secondary"}
+        multiline
+        among
+        value={words ? part.words.join("\n") : directionOf(part.sound)}
+        placeholder={words ? "Add lyrics" : "Say what is heard"}
+        onSave={save}
+      />
     </VStack>
   );
 }

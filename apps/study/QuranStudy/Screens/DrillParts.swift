@@ -32,30 +32,62 @@ struct DeckOptions: View {
   }
 }
 
-/// A drill's column: where the run stands, the word's card, and what is done with it beneath.
-struct DrillColumn<Card: View, Foot: View>: View {
-  let run: Run
-  @ViewBuilder var card: Card
-  @ViewBuilder var foot: Foot
-
-  var body: some View {
-    VStack(spacing: WSTokens.Space.md) {
-      Text("\(run.place + 1) of \(run.cards.count)")
-        .role(WSTokens.Role.caption)
-        .foregroundStyle(WSTokens.Color.ink3)
-        .monospacedDigit()
-      card
-      foot
+extension View {
+  /// A drill's ground: the page, opening on the folds of light the WikiSubmission app's chat
+  /// opens on (`Backdrop`, the flourish), which settle into the page behind the card.
+  func drillGround() -> some View {
+    background(alignment: .top) {
+      Backdrop(drawing: .flourish)
+        .frame(height: WSTokens.Figure.hero)
+        .ignoresSafeArea(edges: .top)
     }
-    .frame(maxWidth: WSTokens.Screen.sheet)
-    .frame(maxWidth: .infinity)
-    .pageGutter()
-    .padding(.vertical, WSTokens.Space.md)
+    .background(WSTokens.Color.page.ignoresSafeArea())
+  }
+
+  /// A drill's column: the width a card reads at, centered, inside the page's margin.
+  func drillColumn() -> some View {
+    frame(maxWidth: WSTokens.Screen.sheet)
+      .frame(maxWidth: .infinity)
+      .pageGutter()
+      .padding(.top, WSTokens.Space.sm)
+      .padding(.bottom, WSTokens.Space.md)
   }
 }
 
-/// A drill with nothing in hand: no words to deal, or a run gone through, with its count and the
-/// way to go again.
+/// Where a run stands: a hairline track filled as far as the run has gone, and the count after
+/// it.
+struct DrillProgress: View {
+  let run: Run
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+  private var share: CGFloat {
+    run.cards.isEmpty ? 0 : CGFloat(run.place) / CGFloat(run.cards.count)
+  }
+
+  var body: some View {
+    HStack(spacing: WSTokens.Space.sm) {
+      Capsule()
+        .fill(WSTokens.Color.hairline1)
+        .frame(height: WSTokens.hairline * 4)
+        .overlay(alignment: .leading) {
+          GeometryReader { track in
+            Capsule().fill(WSTokens.Color.ink1).frame(width: track.size.width * share)
+          }
+        }
+        .clipShape(Capsule())
+      Text("\(min(run.place + 1, run.cards.count)) of \(run.cards.count)")
+        .role(WSTokens.Role.caption)
+        .foregroundStyle(WSTokens.Color.ink3)
+        .monospacedDigit()
+    }
+    .animation(reduceMotion ? nil : .spring(duration: WSTokens.Motion.page, bounce: 0.12), value: run.place)
+    .accessibilityElement()
+    .accessibilityLabel(Text("Word \(min(run.place + 1, run.cards.count)) of \(run.cards.count)"))
+  }
+}
+
+/// A drill with nothing in hand: no words to deal, or a run gone through, with what it came to
+/// and the way to go again.
 struct DrillRest: View {
   @Environment(Study.self) private var study
   let run: Run
@@ -65,51 +97,49 @@ struct DrillRest: View {
     Group {
       if run.isEmpty {
         EmptyState(study.deck.starredOnly ? "No starred words in this passage." : "No words in this passage.")
+          .frame(maxWidth: WSTokens.Screen.status)
       } else {
-        EmptyState("\(run.known) of \(run.cards.count) known") {
-          Button("Start over", action: restart).glassAction(size: .small)
+        VStack(spacing: WSTokens.Space.xs) {
+          Text("\(run.known) of \(run.cards.count)")
+            .role(WSTokens.Role.numeral)
+            .foregroundStyle(WSTokens.Color.ink1)
+            .monospacedDigit()
+          Text("known")
+            .role(WSTokens.Role.lead)
+            .foregroundStyle(WSTokens.Color.ink2)
+          Button(action: restart) {
+            Label("Start over", systemImage: "arrow.counterclockwise")
+          }
+          .primaryAction()
+          .padding(.top, WSTokens.Space.lg)
         }
+        .accessibilityElement(children: .contain)
       }
     }
-    .frame(maxWidth: WSTokens.Screen.status)
     .frame(maxWidth: .infinity, maxHeight: .infinity)
     .pageGutter()
   }
 }
 
-/// The word a drill asks about, on a card: its Arabic large, its transliteration, and its
-/// meaning and root once they are shown. The meaning keeps its room while hidden, so nothing
-/// moves as it appears.
-struct WordCard: View {
+/// The word a drill asks about, large: its Arabic and its transliteration.
+struct WordFace: View {
   let word: StudyWord
-  var meaning: Bool
 
   var body: some View {
     VStack(spacing: WSTokens.Space.sm) {
       Text(word.arabic)
-        .font(.custom(WSTokens.quranFace, size: WSTokens.Role.arabic.size * 2, relativeTo: .largeTitle))
+        .font(.custom(WSTokens.quranFace, size: WSTokens.Role.arabic.size * 2.5, relativeTo: .largeTitle))
         .foregroundStyle(WSTokens.Color.ink1)
         .lineLimit(1)
-        .minimumScaleFactor(0.5)
-      Text(word.transliteration)
-        .role(WSTokens.Role.subhead)
-        .foregroundStyle(WSTokens.Color.ink3)
-      VStack(spacing: WSTokens.Space.xs) {
-        Text(word.gloss)
-          .role(WSTokens.Role.heading)
-          .foregroundStyle(WSTokens.Color.ink1)
-          .multilineTextAlignment(.center)
-        if let root = word.root, !root.isEmpty {
-          Text("Root \(root)").role(WSTokens.Role.caption).foregroundStyle(WSTokens.Color.ink2)
-        }
+        .minimumScaleFactor(0.4)
+      if !word.transliteration.isEmpty {
+        Text(word.transliteration)
+          .role(WSTokens.Role.lead)
+          .foregroundStyle(WSTokens.Color.ink3)
+          .lineLimit(1)
+          .minimumScaleFactor(0.7)
       }
-      .opacity(meaning ? 1 : 0)
-      .accessibilityHidden(!meaning)
-      .animation(.easeOut(duration: WSTokens.Motion.fast), value: meaning)
     }
-    .padding(WSTokens.Space.lg)
-    .frame(maxWidth: .infinity, maxHeight: .infinity)
-    .glassSurface()
   }
 }
 

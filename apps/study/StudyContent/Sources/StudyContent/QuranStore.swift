@@ -183,6 +183,25 @@ public struct QuranStore: Sendable {
     }
   }
 
+  /// The verses at the addresses given, in the Quran's order, as the verses a person bookmarked
+  /// are read: their text alone, with no subtitle or footnote. An address the copy has no verse
+  /// at is left out.
+  public func verses(at refs: some Collection<VerseRef>) async throws -> [StudyVerse] {
+    let ordered = Set(refs).sorted()
+    var found: [StudyVerse] = []
+    for start in stride(from: 0, to: ordered.count, by: Self.asked) {
+      let part = ordered[start..<min(start + Self.asked, ordered.count)]
+      let places = Array(repeating: "(?, ?)", count: part.count).joined(separator: ", ")
+      let rows = try await reader.rows(
+        "select chapter_number, verse_number, arabic, transliterated, english from quran_verses "
+          + "where (chapter_number, verse_number) in (values \(places)) order by chapter_number, verse_number",
+        part.flatMap { [.integer(Int64($0.chapter)), .integer(Int64($0.verse))] }
+      )
+      found += rows.compactMap(Self.verse)
+    }
+    return found
+  }
+
   /// A table's English text by verse number, for the verses the filter takes.
   private func notes(from table: String, _ filter: String, _ range: [ContentDatabase.Value]) async -> [Int: String] {
     guard let rows = try? await reader.rows("select verse_number, english from \(table) \(filter)", range) else { return [:] }

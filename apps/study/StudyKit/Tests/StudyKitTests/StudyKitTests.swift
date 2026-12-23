@@ -374,3 +374,20 @@ struct SupporterTests {
   }
 }
 
+@Suite struct VerseTextTests {
+  @Test func aVerseReadsWithoutItsFootnoteMarks() {
+    let verse = StudyVerse(ref: VerseRef("2:2")!, arabic: "", english: "This scripture is infallible;± a beacon.±")
+    #expect(verse.plainEnglish == "This scripture is infallible; a beacon.")
+  }
+
+  @Test func aFootnoteReadsWithoutItsMarkAndItsKey() {
+    #expect(StudyVerse.note("±2:255 The throne.") == "The throne.")
+    #expect(StudyVerse.note("45:6-7 Two verses.") == "Two verses.")
+    // A first word that only holds a colon is kept.
+    #expect(StudyVerse.note("Say: it is so.") == "Say: it is so.")
+    #expect(StudyVerse.note("±Plain note") == "Plain note")
+    #expect(StudyVerse(ref: VerseRef("1:1")!, arabic: "", footnote: "±1:1 ").note == nil)
+    #expect(StudyVerse(ref: VerseRef("1:1")!, arabic: "").note == nil)
+  }
+}
+

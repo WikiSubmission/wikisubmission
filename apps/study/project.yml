@@ -46,7 +46,8 @@ targets:
     sources:
       - QuranStudy
       # The WikiSubmission app's own primitives, compiled here as they are, so both apps draw one
-      # glass, one empty state and one wait. A change to one of these files is a change to both apps.
+      # glass, one backdrop, one empty state and one wait. A change to one of these files is a
+      # change to both apps.
       - path: ../ios/WikiSubmission/Design/Glass.swift
         group: Shared
       - path: ../ios/WikiSubmission/Design/Haptics.swift
@@ -64,6 +65,24 @@ targets:
       - path: ../ios/WikiSubmission/Design/EmptyState.swift
         group: Shared
       - path: ../ios/WikiSubmission/Design/AccentToggle.swift
+        group: Shared
+      - path: ../ios/WikiSubmission/Design/Backdrop.swift
+        group: Shared
+      - path: ../ios/WikiSubmission/Design/Drawing.metal
+        group: Shared
+      - path: ../ios/WikiSubmission/Design/Globe.metal
+        group: Shared
+      - path: ../ios/WikiSubmission/Features/Onboarding/OnboardingBackdrop.swift
+        group: Shared
+      - path: ../ios/WikiSubmission/Design/FaceTurn.swift
+        group: Shared
+      - path: ../ios/WikiSubmission/Design/Margins.swift
+        group: Shared
+      - path: ../ios/WikiSubmission/Design/RowChips.swift
+        group: Shared
+      - path: ../ios/WikiSubmission/Design/Segmented.swift
+        group: Shared
+      - path: ../ios/WikiSubmission/Design/TileLayout.swift
         group: Shared
       # The Arabic scripture face, the site's own file.
       - path: ../web/app/fonts/AmiriQuran-Regular.ttf

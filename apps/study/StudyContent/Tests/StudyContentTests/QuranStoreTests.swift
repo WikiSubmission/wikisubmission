@@ -158,6 +158,11 @@ struct QuranStoreTests {
         StudyChapter(number: 2, verses: 286, arabic: "البقرة", transliteration: "Al-Baqarah", english: "The Heifer"),
       ])
 
+      // Verses by address, as bookmarks are read: in order, each once, one not held left out.
+      let marked = try await store.verses(at: ["2:3", "1:1", "9:9", "2:3"].compactMap(VerseRef.init))
+      #expect(marked.map(\.ref.description) == ["1:1", "2:3"])
+      #expect(marked.last?.english == "who believe in the unseen")
+
       let verses = try await store.verses(in: Passage(chapter: 2, verses: 1...3))
       #expect(verses.map(\.ref.description) == ["2:1", "2:2", "2:3"])
       #expect(verses[0] == StudyVerse(

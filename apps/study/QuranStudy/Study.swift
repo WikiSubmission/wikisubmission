@@ -16,11 +16,24 @@ final class Study {
     case ready
   }
 
+  /// The app's tabs.
+  enum Tab: Hashable {
+    case read, flashcards, choices, saved, scores
+  }
+
   private(set) var stage: Stage = .waiting
+  var tab: Tab = .read
   private(set) var chapters: [StudyChapter] = []
   private(set) var passage: Passage
-  /// The passage's words, in the Quran's order.
+  /// The passage's verses and its words, in the Quran's order.
+  private(set) var verses: [StudyVerse] = []
   private(set) var words: [StudyWord] = []
+  /// A verse Read is to land on, set by whatever opens one and cleared once it stands there.
+  var landing: VerseRef?
+  /// How Read sets the passage: its verses as text, or their words in a grid.
+  var layout: TileLayout {
+    didSet { defaults.set(layout.rawValue, forKey: Self.layoutKey) }
+  }
   /// Counts each change of `words`, so a drill under way knows to deal again.
   private(set) var reading = 0
   private(set) var progress = StudyProgress()
@@ -47,6 +60,7 @@ final class Study {
   private static let passageKey = "study.passage"
   private static let deckKey = "study.deck"
   private static let welcomedKey = "study.welcomed"
+  private static let layoutKey = "study.layout"
 
   init(site: URL, defaults: UserDefaults = .standard) {
     store = QuranStore(site: site)
@@ -54,6 +68,7 @@ final class Study {
     passage = Self.kept(Passage.self, from: defaults, as: Self.passageKey) ?? Passage(chapter: 1, verses: 1...7)
     deck = Self.kept(Deck.Options.self, from: defaults, as: Self.deckKey) ?? Deck.Options()
     welcomed = defaults.bool(forKey: Self.welcomedKey)
+    layout = defaults.string(forKey: Self.layoutKey).flatMap(TileLayout.init(rawValue:)) ?? .list
   }
 
   /// The sura the passage is in.
@@ -117,6 +132,7 @@ final class Study {
         .passage(from: passage.verses.lowerBound, to: passage.verses.upperBound)
       let passage = kept ?? first
       let fresh = try await store.words(in: passage)
+      verses = try await store.verses(in: passage)
       self.passage = passage
       // Words that came back the same leave a drill under way as it is.
       if fresh != words || reading == 0 {
@@ -135,8 +151,11 @@ final class Study {
     guard passage != self.passage else { return }
     asked += 1
     let mine = asked
-    guard let fresh = try? await store.words(in: passage), mine == asked else { return }
+    guard let fresh = try? await store.words(in: passage),
+      let verses = try? await store.verses(in: passage), mine == asked
+    else { return }
     self.passage = passage
+    self.verses = verses
     words = fresh
     reading += 1
     keep(passage, as: Self.passageKey)
@@ -158,6 +177,36 @@ final class Study {
       progress.starred.insert(word)
     }
     changed()
+  }
+
+  /// The sura before the passage's and the one after it, where there is one.
+  func neighbor(_ step: Int) -> StudyChapter? {
+    chapters.first { $0.number == passage.chapter + step }
+  }
+
+  /// Opens a verse in Read: its sura whole, landed on the verse.
+  func open(_ verse: VerseRef) async {
+    if let whole = chapters.first(where: { $0.number == verse.chapter })?.passage { await choose(whole) }
+    landing = verse
+    tab = .read
+  }
+
+  func isBookmarked(_ verse: VerseRef) -> Bool { progress.bookmarks[verse] != nil }
+
+  func toggleBookmark(_ verse: VerseRef) {
+    if progress.bookmarks[verse] == nil {
+      progress.bookmarks[verse] = .now
+    } else {
+      progress.bookmarks[verse] = nil
+    }
+    changed()
+  }
+
+  /// The verses a person bookmarked, the latest first.
+  func bookmarkedVerses() async -> [StudyVerse] {
+    let marks = progress.bookmarks
+    let verses = (try? await store.verses(at: marks.keys)) ?? []
+    return verses.sorted { (marks[$0.ref] ?? .distantPast, $1.ref) > (marks[$1.ref] ?? .distantPast, $0.ref) }
   }
 
   /// The words a person starred, anywhere in the Quran, in its order.

@@ -105,3 +105,39 @@ public struct StudyVerse: Hashable, Identifiable, Sendable {
     self.footnote = footnote
   }
 }
+
+extension StudyVerse {
+  /// The mark a stored text carries where a footnote hangs, which the site and the WikiSubmission
+  /// app strip the same way (`stripSentinels` in `packages/quran`).
+  static let mark: Character = "±"
+
+  /// Text without its footnote marks.
+  public static func plain(_ text: String) -> String {
+    text.filter { $0 != mark }.trimmingCharacters(in: .whitespacesAndNewlines)
+  }
+
+  /// A footnote as stored ("±2:255 The text") without its mark and the key it leads with. Only a
+  /// key is taken off ("2:255", "45:6-7"), never a first word that happens to hold a colon.
+  public static func note(_ raw: String) -> String {
+    var text = Substring(raw.trimmingCharacters(in: .whitespacesAndNewlines))
+    if text.first == mark { text = text.dropFirst() }
+    // The key is the text up to the first space, or all of it where the note is a key alone.
+    let end = text.firstIndex(of: " ") ?? text.endIndex
+    let parts = text[..<end].split(separator: ":", omittingEmptySubsequences: false)
+    let isKey = parts.count == 2
+      && !parts[0].isEmpty && parts[0].allSatisfy(\.isNumber)
+      && !parts[1].isEmpty && parts[1].allSatisfy { $0.isNumber || $0 == "-" }
+    if isKey { text = text[end...] }
+    return plain(String(text))
+  }
+
+  /// The verse's English as it is read, without its footnote marks.
+  public var plainEnglish: String { Self.plain(english) }
+
+  /// The footnote as it is read, or nil where the verse has none.
+  public var note: String? {
+    guard let footnote else { return nil }
+    let text = Self.note(footnote)
+    return text.isEmpty ? nil : text
+  }
+}

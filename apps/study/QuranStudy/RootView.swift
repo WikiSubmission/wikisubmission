@@ -41,21 +41,30 @@ struct RootView: View {
   }
 }
 
-/// The three ways to study the passage, then the words starred and the passage's scores, each its
-/// own tab.
+/// The passage read, the two drills over it, what the person saved, and the passage's scores, each
+/// its own tab, felt as a selection as the tab changes.
 private struct StudyTabs: View {
+  @Environment(Study.self) private var study
+
   var body: some View {
-    TabView {
-      NavigationStack { WordsScreen() }
-        .tabItem { Label("Words", systemImage: "square.grid.2x2") }
+    @Bindable var study = study
+    TabView(selection: $study.tab) {
+      NavigationStack { ReadScreen() }
+        .tabItem { Label("Read", systemImage: "book") }
+        .tag(Study.Tab.read)
       NavigationStack { FlashcardsScreen() }
         .tabItem { Label("Flashcards", systemImage: "rectangle.on.rectangle") }
+        .tag(Study.Tab.flashcards)
       NavigationStack { ChoicesScreen() }
         .tabItem { Label("Choices", systemImage: "checklist") }
-      NavigationStack { StarredScreen() }
-        .tabItem { Label("Starred", systemImage: "star") }
+        .tag(Study.Tab.choices)
+      NavigationStack { SavedScreen() }
+        .tabItem { Label("Saved", systemImage: "bookmark") }
+        .tag(Study.Tab.saved)
       NavigationStack { ScoresScreen() }
         .tabItem { Label("Scores", systemImage: "chart.bar") }
+        .tag(Study.Tab.scores)
     }
+    .haptic(.selection, trigger: study.tab)
   }
 }

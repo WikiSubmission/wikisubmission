@@ -26,6 +26,7 @@ import {
 } from "../elevenlabs.ts";
 import { Tally } from "../write/common.ts";
 import {
+  asRecorded,
   FREESTYLE,
   ledAnew,
   namesInPlan,
@@ -291,7 +292,7 @@ export async function runJob(
       secondsOf(score),
       "ElevenLabs gave no id for this take, so its parts cannot be changed.",
     );
-    return done({ ...made, score }, more);
+    return done({ ...made, score: asRecorded(score) }, more);
   } catch (error) {
     return {
       status: "failed",

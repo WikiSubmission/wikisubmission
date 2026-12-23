@@ -19,6 +19,7 @@ import {
   type Follows,
   isField,
   partAgain,
+  partFrom,
   partSet,
   passageIn,
   putBack,
@@ -610,6 +611,26 @@ export async function recordAgain(track: string, take: string, at: number): Prom
   await gate();
   if (!isUuid(track) || !isUuid(take) || !Number.isInteger(at)) return NOT_SAVED_SHORT;
   return changeTake(track, take, (base) => partAgain(base, at, Date.now()));
+}
+
+/**
+ * One part of a take to be recorded again from a place in it, with what comes before kept as it is.
+ * `lines` is how many of its lines are sung by then, or null to go by where the place is.
+ */
+export async function recordFrom(
+  track: string,
+  take: string,
+  at: number,
+  seconds: number,
+  lines: number | null,
+): Promise<Why> {
+  await gate();
+  if (!isUuid(track) || !isUuid(take) || !Number.isInteger(at) || !Number.isFinite(seconds))
+    return NOT_SAVED_SHORT;
+  if (lines !== null && !Number.isInteger(lines)) return NOT_SAVED_SHORT;
+  return changeTake(track, take, (base, from) =>
+    partFrom(base, from, at, seconds, lines, Date.now()),
+  );
 }
 
 /** A take changed into a draft, or the draft there is of it changed further. */

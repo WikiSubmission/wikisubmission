@@ -259,7 +259,9 @@ The pages are One flow's (`docs/Features/dashboard.md`), for contributors with t
   Fit offers the length that keeps their pace (`fitOf`). Any part is changed there, one after another, and the draft
   they make opens as it is closed. Each part plays alone from its card, and the take's own player stays at the
   sheet's foot. Re-record on a card puts that part in the draft as it is written, and Keep original in its
-  place takes the part out again, whatever was changed in it; nothing is recorded until the draft is. Download saves the chosen take's recording under the track's name. Edit, or the
+  place takes the part out again, whatever was changed in it; nothing is recorded until the draft is. At
+  the foot, Re-record from the place being heard keeps what comes before it in that part, and Line before and Line after say
+  which line it is sung from. Download saves the chosen take's recording under the track's name. Edit, or the
   preset, the verses or the voice in the sentence, opens the settings the take was made with and a
   line for anything else to change; what comes of it is a draft, and the take stays. Where only the lyrics changed, line
   for line, the draft is the same score with them and nothing is written again. While something is
@@ -342,7 +344,10 @@ which the page and the service share, compares the two scores part by part, and 
 `score.ts` keeps every part that is the same from ElevenLabs' stored copy, unchanged. An instrumental part given words, or another length, over the same direction is made again held closely to how it was
 played (`condition_strength` high, thirty seconds of it at most), so its music stays close and is not identical. A part
 that sang other words, one asked for again as it is written (`again` in its section) and one with another direction are
-made from their direction alone: held to the recording, they would sing it again as it was, old words included. Another key, tempo or number of parts is another piece and
+made from their direction alone: held to the recording, they would sing it again as it was, old words included. One
+whose start is right keeps it (`kept`, its seconds and the lines sung in them): that much is the recording, and only
+the rest is made, in the same order. The stretches are never joined by us: ElevenLabs plays a track as one
+piece, so what is new follows the rest of it. Another key, tempo or number of parts is another piece and
 is recorded whole. The month's seconds count the whole length either way.
 
 A sample is half a minute of the sound in a piece of its own (`sampleOf` in `score.ts`): its melody,
@@ -414,6 +419,9 @@ site's search dock; the site map, whose Music link it makes live; the sitemaps a
 - 2026-12-22: A rewrite of three parts had to be pasted a field at a time. One paste now fills every part it
   names, and the text asks for the answer in that shape. Its buttons gave way to the text itself, a view
   of the sheet beside the cards.
+- 2026-12-22: A verse right but for its end had to be sung again whole. A part now keeps its start. Recording
+  only a part and joining it ourselves would spend less, and the owner declined it: the
+  music is made as a whole, so a track's full length is counted however little of it changes.
 - 2026-12-22: Lyrics added to a part were rushed into the length it had. Its length is now changed where it
   stands, and one that fits the lyrics is offered; it is not set unasked, since a person may mean the pace.
 - 2026-12-22: A renamed track still showed its first name in its address, which had been kept so that links

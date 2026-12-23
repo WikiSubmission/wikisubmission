@@ -7,6 +7,7 @@ import { compose, hear, paint, Refused, refusalIn } from "../elevenlabs.ts";
 import type { Tally } from "../write/common.ts";
 import { learnedOf, type MusicJob, runJob, type Studio, workStudio } from "./runner.ts";
 import {
+  asRecorded,
   CORE,
   FREESTYLE,
   ledAnew,
@@ -191,6 +192,36 @@ Deno.test("a take is changed only where its score is, and the rest kept as it wa
   );
   // A recording that ended too soon is not asked for past its end.
   assertEquals(revisePlan(long, after(0, words), sound, "song", 40_000).chunks.length, 1);
+});
+
+Deno.test("a part whose start was right keeps it, and only the rest of it is made", () => {
+  const [well, egypt] = score.sections as [Score["sections"][0], Score["sections"][0]];
+  const verse = { ...egypt, seconds: 30, words: ["One", "Two", "Three"], again: 1 };
+  const before = { ...score, sections: [{ ...well, seconds: 20 }, verse, well] };
+  const from = (change: Partial<Score["sections"][0]>): Score => ({
+    ...before,
+    sections: before.sections.map((s, i) => (i === 1 ? { ...s, ...change } : s)),
+  });
+  const kept = { seconds: 18.5, lines: 2 };
+  const { chunks } = revisePlan(before, from({ again: 2, kept }), sound, "song", 90_000);
+  assertEquals(chunks[0], { song_id: "song", range: { start_ms: 0, end_ms: 38_500 } });
+  const rest = chunks[1] as { text: string; duration_ms: number; conditioning_ref?: unknown };
+  assertEquals([rest.text, rest.duration_ms], [`[${verse.name}]\nThree`, 11_500]);
+  assert(!rest.conditioning_ref);
+  assertEquals(chunks[2], { song_id: "song", range: { start_ms: 50_000, end_ms: 90_000 } });
+  // Other words in what was kept, too little left, or a recording already made of it: whole.
+  for (const whole of [
+    from({ again: 2, kept, words: ["New", "Two", "Three"] }),
+    from({ again: 2, kept: { seconds: 28, lines: 2 } }),
+    from({ kept, sound: ["choir"] }),
+  ]) {
+    const made = revisePlan(before, whole, sound, "song", 90_000).chunks[1] as typeof rest;
+    assertEquals(made.duration_ms, 30_000);
+  }
+  assertEquals(asRecorded(from({ again: 2, kept })), from({ again: 2 }));
+  // Longer than it was, what is added is sung after what is kept.
+  const longer = revisePlan(before, from({ again: 2, kept, seconds: 40 }), sound, "song", 90_000);
+  assertEquals((longer.chunks[1] as typeof rest).duration_ms, 21_500);
 });
 
 Deno.test("the prompt carries what came of earlier takes and asks for no words where none are sung", () => {

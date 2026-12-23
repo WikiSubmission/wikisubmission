@@ -13,6 +13,13 @@ interface Part {
   words: readonly string[];
   /** When it was asked to be recorded again as it is written, for one sung or played wrong. */
   again?: number | undefined;
+  /** How much of its start stays as it was recorded when it is. */
+  kept?: Kept | undefined;
+}
+/** The start of a part that is right as it was recorded: how long it is, and the lines sung in it. */
+export interface Kept {
+  seconds: number;
+  lines: number;
 }
 interface Scored {
   key: string;
@@ -39,6 +46,25 @@ export const singsAlike = (a: Part, b: Part) => heard(a.words) === heard(b.words
 
 /** Whether a part was asked for again since the other was recorded. */
 export const isAgain = (before: Part, after: Part) => !!after.again && after.again !== before.again;
+
+/** The shortest a part, or what is left of one, may be recorded. */
+export const LEAST_SECONDS = 3;
+
+/**
+ * What stays of a part's start as it was recorded, or null where nothing can: the part has to be asked
+ * for again since that recording, and what is kept has to be there in it, sing what is still written,
+ * and leave enough after it to record.
+ */
+export function keptOf(was: Part, is: Part): Kept | null {
+  const { kept } = is;
+  if (!kept || !isAgain(was, is) || !(kept.seconds >= LEAST_SECONDS)) return null;
+  if (!Number.isInteger(kept.lines) || kept.lines < 0) return null;
+  if (kept.seconds > was.seconds || kept.seconds > is.seconds - LEAST_SECONDS) return null;
+  const sung = (p: Part) => heard(p.words.slice(0, kept.lines));
+  return kept.lines <= Math.min(was.words.length, is.words.length) && sung(was) === sung(is)
+    ? kept
+    : null;
+}
 
 /** Whether someone else sings; a score that does not say who is changed by its directions alone. */
 export const isResung = (before: Pick<Scored, "voice">, after: Pick<Scored, "voice">) =>

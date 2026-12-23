@@ -1,10 +1,10 @@
 "use client";
 
-import { isResung, playedAlike, singsAlike } from "@ws/db/contract";
+import { isResung, keptOf, LEAST_SECONDS, playedAlike, singsAlike } from "@ws/db/contract";
 import { Button, clock, HStack, InPlaceText, PlayButton, Text, VStack } from "@ws/ui";
 import { tried } from "../../../../lib/dashboard/refusals";
 import { useFlow, useRecording } from "../../_frame/flow";
-import { keepRecorded, recordAgain, setTakePart } from "./actions";
+import { keepRecorded, recordAgain, recordFrom, setTakePart } from "./actions";
 import { directionOf, type Field, fitOf, type Section, stretchOf } from "./music";
 import type { Piece, Take, TrackRecord } from "./reads";
 
@@ -21,6 +21,90 @@ export function PlayPart({ take, at }: { take: Take; at: number }) {
       label={`${name} as recorded`}
       variant="ink"
     />
+  );
+}
+
+/**
+ * Records the part being heard again from the place it is at, keeping what comes before. It stands
+ * where it is as a take plays, and can be pressed only where there is enough on either side.
+ */
+export function AgainFrom({
+  take,
+  at,
+  busy = false,
+  onFrom,
+}: {
+  take: Take;
+  /** The one part it is for, or whichever is heard. */
+  at?: number;
+  busy?: boolean;
+  /** So many seconds into that part. */
+  onFrom: (part: number, seconds: number) => void;
+}) {
+  const { at: now } = useRecording(take.src ? { id: take.id, src: take.src } : null);
+  const heard = take.parts.findIndex((_, i) => {
+    const { from, to } = stretchOf(take.parts, i, take.seconds);
+    return now >= from + LEAST_SECONDS && now <= to - LEAST_SECONDS;
+  });
+  const part = at === undefined || at === heard ? take.parts[heard] : undefined;
+  return (
+    <Button
+      size="small"
+      className="tabular-nums"
+      disabled={busy || !part}
+      aria-label={`Re-record ${part?.name ?? "a part"} from ${clock(now)}`}
+      onClick={() => onFrom(heard, now - stretchOf(take.parts, heard, take.seconds).from)}
+    >
+      Re-record from {clock(now)}
+    </Button>
+  );
+}
+
+/** Where a part is recorded again from, and the line it is sung from there, a line at a time. */
+export function KeptStart({
+  part,
+  take,
+  at,
+  busy = false,
+  onLines,
+}: {
+  part: Section;
+  take: Take;
+  at: number;
+  busy?: boolean;
+  onLines?: ((seconds: number, lines: number) => void) | undefined;
+}) {
+  const was = take.parts[at];
+  const kept = was && take.changes?.includes(at) ? keptOf(was, part) : null;
+  if (!was || !kept) return null;
+  const place = clock(stretchOf(take.parts, at, take.seconds).from + kept.seconds);
+  const line = part.words[kept.lines];
+  // A line kept has to be sung as it was recorded.
+  const later = keptOf(was, { ...part, kept: { ...kept, lines: kept.lines + 1 } });
+  return (
+    <HStack spacing="xs" wrap>
+      <Text as="span" font="subhead" color="secondary" className="min-w-1/2 flex-1">
+        {line ? `Kept to ${place}, then sung from \u201c${line}\u201d` : `Kept to ${place}`}
+      </Text>
+      {onLines && part.words.length > 0 ? (
+        <HStack spacing="xs">
+          <Button
+            size="small"
+            disabled={busy || kept.lines === 0}
+            onClick={() => onLines(kept.seconds, kept.lines - 1)}
+          >
+            Line before
+          </Button>
+          <Button
+            size="small"
+            disabled={busy || !later}
+            onClick={() => onLines(kept.seconds, kept.lines + 1)}
+          >
+            Line after
+          </Button>
+        </HStack>
+      ) : null}
+    </HStack>
   );
 }
 
@@ -124,6 +208,10 @@ export function TakePart({
       ) : null}
     </HStack>
   );
+  const again = (seconds: number, lines: number | null) =>
+    void run(recordFrom(track.id, take.id, at, seconds, lines)).then((kept) => {
+      if (kept && lines === null) onDrafted();
+    });
   const waits = piece.draft && take.changes?.includes(at);
   const sings = part.words.length > 0 || take.words !== "";
   return (
@@ -160,6 +248,12 @@ export function TakePart({
           </Button>
         ) : null}
       </HStack>
+      {take.keeps ? (
+        <HStack spacing="xs">
+          <AgainFrom take={take} at={at} onFrom={(_, seconds) => again(seconds, null)} />
+        </HStack>
+      ) : null}
+      <KeptStart part={{ verses: [], ...part }} take={take} at={at} onLines={again} />
       {sings ? (
         <VStack spacing="xs">
           {heading("words", "Lyrics")}

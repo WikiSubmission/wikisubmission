@@ -102,7 +102,7 @@ import {
   unchangedOf,
   wordsOf,
 } from "./music";
-import { PartLength, PlayPart, TakePart } from "./part";
+import { KeptStart, PartLength, PlayPart, TakePart } from "./part";
 import type { ArtistLine, GenreLine, Piece, SoundLine, Take, TrackRecord } from "./reads";
 import { EditTake, lyricsOf, settingsOf } from "./settings";
 import { accepting, PICTURES, RECORDINGS, recordingLength, refusal, sendFile } from "./upload";
@@ -1043,6 +1043,7 @@ function DraftSheet({
               onSave={saves((typed) => setPart(track.id, i, "seconds", typed))}
             />
           }
+          kept={changes && from ? <KeptStart part={part} take={from} at={i} /> : null}
           play={changes && from ? <PlayPart take={from} at={i} /> : null}
           onKeep={take ? () => void keep(take, field, i) : undefined}
           changes={take ? linesChanged(from?.parts[i]?.[field] ?? [], lines) : []}
@@ -1170,6 +1171,7 @@ function DraftPart({
   field,
   save,
   length,
+  kept,
   play,
   onKeep,
   changes,
@@ -1181,6 +1183,8 @@ function DraftPart({
   save: ((typed: string) => Promise<string | null>) | undefined;
   /** How long it runs, changed where it stands. */
   length: ReactNode;
+  /** Where it is recorded again from, where its start stays. */
+  kept: ReactNode;
   /** Hears the part as it was recorded, where it changes a take. */
   play: ReactNode;
   /** Leaves this part's lyrics or music as they were recorded, where it changes a take. */
@@ -1210,6 +1214,7 @@ function DraftPart({
           </Button>
         ) : null}
       </HStack>
+      {kept}
       <InPlaceText
         label={words ? `Lyrics of ${part.name}` : `What is heard in ${part.name}`}
         font={words ? "body" : "subhead"}

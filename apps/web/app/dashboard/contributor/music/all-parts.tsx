@@ -20,7 +20,7 @@ import {
 import { useEffect, useRef, useState } from "react";
 import { tried } from "../../../../lib/dashboard/refusals";
 import { useFlow } from "../../_frame/flow";
-import { keepRecorded, pasteParts, recordAgain, setTakePart } from "./actions";
+import { keepRecorded, pasteParts, recordAgain, recordFrom, setTakePart } from "./actions";
 import {
   directionOf,
   type Field,
@@ -31,7 +31,7 @@ import {
   scoreText,
   stretchOf,
 } from "./music";
-import { PartLength, PlayPart } from "./part";
+import { AgainFrom, KeptStart, PartLength, PlayPart } from "./part";
 import type { Piece, Take } from "./reads";
 import { TakeWave } from "./wave";
 
@@ -73,6 +73,7 @@ export function AllParts({
   const shown = useRef(open);
   shown.current = open;
   const changed = useRef(false);
+  const cards = useRef<Array<HTMLElement | null>>([]);
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState<number | null>(null);
   const { toast, show } = useToast({ inline: true });
@@ -155,6 +156,13 @@ export function AllParts({
     if (refused) show(refused, "danger");
     else changed.current = true;
   };
+  const from = async (at: number, seconds: number, lines: number | null) => {
+    setBusy(true);
+    const refused = await tried(recordFrom(track, take.id, at, seconds, lines));
+    setBusy(false);
+    if (refused) show(refused, "danger");
+    else changed.current = true;
+  };
   // In another voice every sung part is recorded again, and none can be kept back.
   const resung = drafted !== null && isResung(take, drafted);
   const close = () => {
@@ -179,6 +187,17 @@ export function AllParts({
             <div className="w-full">
               <TakeWave take={take} title={title} flush />
             </div>
+            {changeable && take.keeps && view === "parts" && !resung ? (
+              <AgainFrom
+                take={take}
+                busy={busy}
+                onFrom={(at, seconds) => {
+                  void from(at, seconds, null);
+                  // What is kept is said on its card, which may be out of sight.
+                  cards.current[at]?.scrollIntoView({ block: "nearest" });
+                }}
+              />
+            ) : null}
             {drafted || edited ? (
               <Button
                 variant="primary"
@@ -222,10 +241,17 @@ export function AllParts({
             {score.sections.map((part, i) => {
               const sings = part.words.length > 0 || !!take.parts[i]?.words.length;
               // Where it is heard in the recording, whatever length a draft would give it.
-              const { from, to } = stretchOf(take.parts, i, take.seconds);
+              const { from: begins, to: ends } = stretchOf(take.parts, i, take.seconds);
               const waits = drafted !== null && !!take.changes?.includes(i);
               return (
-                <Card key={from} role="group" aria-label={part.name}>
+                <Card
+                  key={begins}
+                  ref={(el: HTMLElement | null) => {
+                    cards.current[i] = el;
+                  }}
+                  role="group"
+                  aria-label={part.name}
+                >
                   <HStack spacing="sm" wrap className="pb-md">
                     <PlayPart take={take} at={i} />
                     {/* On a phone the acts go beneath, or the name breaks a word a line. */}
@@ -235,7 +261,7 @@ export function AllParts({
                       </Text>
                       <HStack spacing="sm" wrap>
                         <Text as="span" font="subhead" color="tertiary" className="tabular-nums">
-                          {clock(from)} to {clock(to)}
+                          {clock(begins)} to {clock(ends)}
                         </Text>
                         <PartLength
                           part={part}
@@ -270,6 +296,17 @@ export function AllParts({
                   </HStack>
                   {/* Far enough apart that the wash of one never meets the other's. */}
                   <VStack spacing="md">
+                    {drafted ? (
+                      <KeptStart
+                        part={part}
+                        take={take}
+                        at={i}
+                        busy={busy}
+                        onLines={
+                          changeable ? (seconds, lines) => void from(i, seconds, lines) : undefined
+                        }
+                      />
+                    ) : null}
                     {sings ? (
                       <InPlaceText
                         label={`Lyrics of ${part.name}`}

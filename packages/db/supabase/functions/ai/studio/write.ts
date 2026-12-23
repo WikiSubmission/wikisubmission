@@ -246,14 +246,14 @@ function meantBy(note: string, score: Score): number[] {
 }
 
 /**
- * A score written again, with the parts already waiting to be recorded again still waiting; and where
- * it came back as it was, the parts that were meant asked for again.
+ * A score written again, with the parts already waiting to be recorded again still waiting, from where
+ * they were to be; and where it came back as it was, the parts that were meant asked for again.
  */
 export function askedAgain(score: Score, { before, note }: Asked, now = Date.now()): Score {
   if (!before || score.sections.length !== before.sections.length) return score;
   const sections = score.sections.map((s, i) => {
-    const again = before.sections[i]?.again;
-    return again ? { ...s, again } : s;
+    const { again, kept } = before.sections[i] ?? {};
+    return again ? { ...s, again, ...(kept ? { kept } : {}) } : s;
   });
   const kept = { ...score, sections };
   if (!note || changedParts(before, kept)?.length !== 0) return kept;

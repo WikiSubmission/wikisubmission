@@ -23,6 +23,7 @@ import {
   namedSamples,
   newsOf,
   partAgain,
+  partFrom,
   partSet,
   passageIn,
   putBack,
@@ -517,6 +518,41 @@ test("a part of a draft goes back to how it was recorded, and what else changed 
   assert.equal(partAgain(take, 3, 7), null);
   // In another key it is another piece, with no part to go back to.
   assert.equal(putBack({ ...draft, key: "E minor" }, take, "sound", 0), null);
+});
+
+test("a part is recorded again from a place in it, and its start stays", () => {
+  const part = (name: string, seconds: number, words: string[]) => ({
+    name,
+    seconds,
+    sound: ["oud"],
+    words,
+    verses: [],
+  });
+  const take: Score = {
+    idea: "",
+    key: "D minor",
+    tempo: 72,
+    sections: [part("Verse 1", 20, ["a", "b", "c", "d"]), part("Break", 10, [])],
+  };
+  const from = (...[score, at, seconds, lines]: [Score, number, number, number | null]) =>
+    partFrom(score, take, at, seconds, lines, 7);
+  const half = from(take, 0, 10.06, null) as Score;
+  assert.deepEqual(half.sections[0]?.kept, { seconds: 10, lines: 2 });
+  assert.equal(half.sections[0]?.again, 7);
+  assert.ok(!sameMusic(take, half));
+  // A person says the line, and one with nothing sung has none.
+  assert.equal((from(take, 0, 10, 3) as Score).sections[0]?.kept?.lines, 3);
+  assert.equal((from(take, 1, 5, null) as Score).sections[1]?.kept?.lines, 0);
+  // Too near either end there is nothing to keep, or nothing to record.
+  for (const seconds of [1, 18]) assert.ok("error" in from(take, 0, seconds, null));
+  // Lines sung before it stay as they were sung; those after it may be others.
+  const said = (words: string[]) => ({ ...take, sections: [part("Verse 1", 20, words)] });
+  assert.ok("error" in from(said(["x", "b", "c", "d"]), 0, 10, null));
+  assert.ok(!("error" in from(said(["a", "b", "x"]), 0, 10, null)));
+  // Asked for whole, or put back, its start is kept no longer; another part's is.
+  assert.equal(partAgain(half, 0, 9)?.sections[0]?.kept, undefined);
+  assert.deepEqual(partAgain(half, 1, 9)?.sections[0]?.kept, { seconds: 10, lines: 2 });
+  assert.deepEqual(putBack(half, take, "words", 0), take);
 });
 
 test("one change among a part's lines is taken back and the others stay", () => {

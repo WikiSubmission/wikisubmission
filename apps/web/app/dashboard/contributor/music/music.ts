@@ -1,7 +1,16 @@
 // What Music's pages share with the browser and its tests: what a typed line plainly says, where a
 // track stands in a word, its words among its score's parts, and the values said in the Line.
 
-import { changedParts, isAgain, playedAlike, singsAlike, type Voice } from "@ws/db/contract";
+import {
+  changedParts,
+  isAgain,
+  type Kept,
+  keptOf,
+  LEAST_SECONDS,
+  playedAlike,
+  singsAlike,
+  type Voice,
+} from "@ws/db/contract";
 import { formatRef, inSura, isRange, parseVerseKey } from "@ws/quran";
 
 /** Where takes and samples are kept, private to the team. */
@@ -108,6 +117,8 @@ export interface Section {
   verses: string[];
   /** When it was asked to be recorded again as it is written. */
   again?: number;
+  /** How much of its start stays as it was recorded when it is. */
+  kept?: Kept;
 }
 export interface Score {
   idea: string;
@@ -523,7 +534,7 @@ export const isField = (v: unknown): v is Field =>
   v === "words" || v === "sound" || v === "seconds";
 
 /** How short and how long a part may be recorded, and a whole track. */
-const PART_SECONDS = [3, 120] as const;
+const PART_SECONDS = [LEAST_SECONDS, 120] as const;
 const MOST_SECONDS = 600;
 
 /** A length as it is typed, "0:33", "33" or "33 seconds", in seconds; null where it is none. */
@@ -593,9 +604,43 @@ export const partAgain = (score: Score, at: number, now: number): Score | null =
   score.sections[at]
     ? {
         ...score,
-        sections: score.sections.map((s, i) => (i === at ? { ...s, again: now } : s)),
+        sections: score.sections.map((s, i) => {
+          if (i !== at) return s;
+          const { kept: _, ...whole } = s;
+          return { ...whole, again: now };
+        }),
       }
     : null;
+
+/**
+ * A score with one part recorded again from `seconds` into it, and what is before that kept as it was.
+ * The line it is sung from is the one that stands about there until a person says which.
+ */
+export function partFrom(
+  score: Score,
+  take: Score,
+  at: number,
+  seconds: number,
+  lines: number | null,
+  now: number,
+): Score | { error: string } {
+  const [was, is] = [take.sections[at], score.sections[at]];
+  if (!was || !is) return { error: "Gone since the page was drawn." };
+  const sung = Math.round((was.words.length * seconds) / was.seconds);
+  const kept = {
+    seconds: Math.floor(seconds * 10) / 10,
+    lines: lines ?? Math.max(0, Math.min(sung, is.words.length - 1)),
+  };
+  const next = { ...is, again: now, kept };
+  if (!keptOf(was, next))
+    return {
+      error:
+        was.words.slice(0, kept.lines).join() !== is.words.slice(0, kept.lines).join()
+          ? "The lines before it were changed, so it has to be recorded whole."
+          : `Leave at least ${LEAST_SECONDS} seconds of it to record.`,
+    };
+  return { ...score, sections: score.sections.map((s, i) => (i === at ? next : s)) };
+}
 
 /** Whether a part is recorded again only because it was asked for, with nothing in it changed. */
 export const isAsWritten = (was: Section, is: Section) =>
@@ -621,7 +666,7 @@ export function putBack(
       const was = take.sections[i];
       if (!was || (at !== null && i !== at)) return s;
       if (field === "sound") {
-        const { again: _, ...rest } = s;
+        const { again: _, kept: __, ...rest } = s;
         const again = was.again ? { again: was.again } : {};
         return { ...rest, ...again, sound: was.sound, seconds: was.seconds };
       }

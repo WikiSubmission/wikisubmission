@@ -7,6 +7,8 @@ import {
   isAgain,
   isResung,
   isVoice,
+  type Kept,
+  keptOf,
   playedAlike,
   singsAlike,
   type Voice,
@@ -22,6 +24,8 @@ export interface Section {
   verses: string[];
   /** When it was asked to be recorded again as it is written. */
   again?: number;
+  /** How much of its start stays as it was recorded when it is. */
+  kept?: Kept;
 }
 
 export interface Score {
@@ -288,7 +292,7 @@ function made(score: Score, section: Section, sound: Sound, traits = CORE): Made
     other && score.voice && !hearsOther(section, score.voice) ? [`${other} vocals`] : [];
   return {
     text: [`[${section.name}]`, ...section.words].join("\n"),
-    duration_ms: section.seconds * 1000,
+    duration_ms: Math.round(section.seconds * 1000),
     positive_styles: [...new Set(styles)].slice(0, 50),
     negative_styles: [
       ...new Set(
@@ -409,7 +413,9 @@ const KEPT_AT_MOST_MS = 120_000;
 /**
  * A take changed only where its score is: what is the same is kept as it was recorded, in stretches as
  * long as they run, and a section with the same music is held closely to how it was played, but for one
- * that sings other words or was sung wrong: held to that recording, it sings the old words again. What the recording ended too soon to hold is left out rather than asked for past its end.
+ * that sings other words or was sung wrong: held to that recording, it sings the old words again. One
+ * whose start was right keeps that start, and only the rest of it is made. What the recording ended too
+ * soon to hold is left out rather than asked for past its end.
  */
 export function revisePlan(
   before: Score,
@@ -421,6 +427,18 @@ export function revisePlan(
   const changed = changedParts(before, after) ?? after.sections.map((_, i) => i);
   const chunks: Plan["chunks"] = [];
   let from = 0;
+  const keep = (start: number, end: number) => {
+    if (end - start < KEPT_MS) return;
+    const last = chunks.at(-1);
+    if (
+      last &&
+      "song_id" in last &&
+      last.range.end_ms === start &&
+      end - last.range.start_ms <= KEPT_AT_MOST_MS
+    )
+      last.range.end_ms = end;
+    else chunks.push({ song_id: song, range: { start_ms: start, end_ms: end } });
+  };
   after.sections.forEach((s, i) => {
     const was = before.sections[i];
     const start = from;
@@ -428,10 +446,23 @@ export function revisePlan(
     const end = Math.min(from, ms);
     const recorded = end - start >= KEPT_MS;
     if (changed.includes(i)) {
+      const resung = s.words.length > 0 && isResung(before, after);
+      const sofar = was && !resung ? keptOf(was, s) : null;
+      const stays = sofar ? Math.round(sofar.seconds * 1000) : 0;
+      if (sofar && start + stays <= end) {
+        keep(start, start + stays);
+        chunks.push(
+          made(
+            after,
+            { ...s, seconds: s.seconds - stays / 1000, words: s.words.slice(sofar.lines) },
+            sound,
+          ),
+        );
+        return;
+      }
       const again = made(after, s, sound);
       // Held to how it was played, the voice and the words of the one before would come out again.
       const echoes = was && ((was.words.length > 0 && !singsAlike(was, s)) || isAgain(was, s));
-      const resung = s.words.length > 0 && isResung(before, after);
       if (recorded && was && playedAlike(was, s) && !echoes && !resung) {
         again.conditioning_ref = {
           song_id: song,
@@ -442,19 +473,16 @@ export function revisePlan(
       chunks.push(again);
       return;
     }
-    if (!recorded) return;
-    const last = chunks.at(-1);
-    if (
-      last &&
-      "song_id" in last &&
-      last.range.end_ms === start &&
-      end - last.range.start_ms <= KEPT_AT_MOST_MS
-    )
-      last.range.end_ms = end;
-    else chunks.push({ song_id: song, range: { start_ms: start, end_ms: end } });
+    keep(start, end);
   });
   return { chunks };
 }
+
+/** A score as a recording has it: what was kept to make it is kept no longer. */
+export const asRecorded = (score: Score): Score => ({
+  ...score,
+  sections: score.sections.map(({ kept: _, ...s }) => s),
+});
 
 /** What a drafted sound replaces of a sound's row. */
 export type SoundDraft = Pick<

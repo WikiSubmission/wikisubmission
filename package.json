@@ -22,6 +22,7 @@
     "contract": "node scripts/contract.mjs",
     "ios": "pnpm --filter @ws/ios run",
     "android": "pnpm --filter @ws/android run",
+    "study": "pnpm --filter @ws/study run",
     "env:check": "node scripts/env-check.mjs",
     "auth:apple-secret": "node scripts/ops.mjs auth:apple-secret",
     "covers": "node scripts/covers.mjs",

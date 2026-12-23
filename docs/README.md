@@ -51,6 +51,6 @@ and the feature's own entry below. Before handing it over, use the
   [legal policies](Features/legal-policies.md), [transparency](Features/transparency.md),
   [donate](Features/donate.md), [contact](Features/contact.md), [apps](Features/apps.md),
   [iOS app](Features/ios-app.md), [Android app](Features/android-app.md),
-  [offline](Features/offline.md)
+  [Quran Study](Features/quran-study.md), [offline](Features/offline.md)
 
 - Design: [artwork catalog](Design/ARTWORK_CATALOG.md) (generated)

@@ -1,0 +1,13 @@
+{
+  "name": "@ws/study",
+  "version": "0.0.0",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "scripts": {
+    "generate": "xcodegen generate --quiet",
+    "open": "xcodegen generate --quiet && open QuranStudy.xcodeproj",
+    "unit": "cd StudyKit && xcrun swift test",
+    "unit:legacy": "cd StudyLegacy && xcrun swift test"
+  }
+}

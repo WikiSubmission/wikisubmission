@@ -49,6 +49,8 @@ pnpm notify:keys            # a web push key pair for the notify worker
 pnpm ios open               # the iOS app: env from .env, generate the Xcode project, open it
 pnpm android launch         # the Android app: env from .env, build, start it on a running emulator
 pnpm android unit           # the Android app's unit tests
+pnpm study open             # Quran Study for iOS: generate the Xcode project, open it
+pnpm study unit             # Quran Study's study logic, tested on a Mac
 ```
 
 One `.env` at the repository root feeds every tool; `.env.example` holds the local values.
@@ -95,6 +97,10 @@ One `.env` at the repository root feeds every tool; `.env.example` holds the loc
   the reference for what a person can do on a phone; Android's conventions decide how a control
   behaves (`docs/Rules/android.md`). Never commit `env.properties`. See
   `docs/Features/android-app.md`.
+- Quran Study: `apps/study`, the word by word study app's rebuild for iOS, a project of its own
+  under the old app's bundle id, drawn from the same tokens and rules as the iOS app. Its logic is
+  the Swift package `apps/study/StudyKit`; Realm is linked only in `apps/study/StudyLegacy`, to
+  read the old app's file once. See `docs/Features/quran-study.md`.
 - Docs: `docs/README.md` says where a document belongs. One document per feature in
   `docs/Features`, from `TEMPLATE.md`, updated in the same change. A feature document's Decisions
   keep 14 days; an older entry is removed once the sections above say what it decided.

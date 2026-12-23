@@ -35,6 +35,8 @@ importers:
 
   apps/ios: {}
 
+  apps/study: {}
+
   apps/web:
     dependencies:
       '@fontsource/inter':

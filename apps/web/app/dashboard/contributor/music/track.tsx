@@ -143,6 +143,15 @@ export function TrackPage(props: TrackProps) {
   const takes = piece?.takes ?? [];
   const chosen =
     takes.find((t) => t.id === trying) ?? takes.find((t) => t.id === piece?.take) ?? takes[0];
+  // A take just recorded is the one to hear, though a live track's listeners keep theirs until it is
+  // used. One brought back by Undo was here before, and settings being typed are not taken away.
+  const newest = piece?.takes[0]?.id;
+  const met = useRef(new Set(takes.map((t) => t.id)));
+  useEffect(() => {
+    if (!newest || met.current.has(newest)) return;
+    met.current.add(newest);
+    if (!editing) setTrying(newest);
+  }, [newest, editing]);
   const part = pointed && pointed !== "cover" && chosen?.parts[pointed.part] ? pointed.part : null;
 
   // A draft that could not be written leaves nothing to press, so the Line asks for it again.

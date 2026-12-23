@@ -258,7 +258,7 @@ The pages are One flow's (`docs/Features/dashboard.md`), for contributors with t
   act wears one.
 - **Make live** copies the chosen take to the public bucket. A live track has Take down, Remove track and a star
   for Featured, with Open in music beneath them; Undo puts back both. A take made after a track is live changes nothing listeners
-  hear until Use this take.
+  hear until Use this take. Live or not, a take is the one shown large as soon as it is recorded.
 - **A preset's page** is an artist's: their picture and name at the head, then a card for each variant
   with what it waits for ("2 to hear"), and Add variant last. The page holds every variant, so a card
   goes to its own at once, and the address keeps which (`?variant=`). What follows is the chosen one's,

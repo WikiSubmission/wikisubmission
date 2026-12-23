@@ -328,7 +328,7 @@ test("a draft's parts are written by hand, and one is new only where it would be
   ]);
   assert.ok(sameMusic(score, set(0, "words", "five in a room")));
   assert.ok(!sameMusic(score, sung));
-  assert.equal(directionOf(["solo voice, close", "rain."]), "Solo voice, close. Rain.");
+  assert.equal(directionOf(["New: solo voice, close", "rain."]), "Solo voice, close. Rain.");
   assert.ok(sameMusic(score, set(0, "sound", "Solo voice, close.")));
   assert.ok("error" in partSet(score, 0, "sound", " ; "));
   assert.ok("error" in partSet(score, 0, "words", "la\n".repeat(30)));

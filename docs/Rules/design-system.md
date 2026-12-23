@@ -425,6 +425,8 @@ same change.
   carries a chevron instead (`InPlaceText`, `Statement`, `FlowPicture`). On a sheet where every line can be
   changed the pencils stand alone and the wash waits for the pointer, or the page is boxes of every width
   (`among`).
+- Something long to review is skimmed before it is read: on the page with no card, at the size of text, a line
+  for what each part holds and the rest behind a press. All of it at once, in a reading size, is heavy.
 - What is answered for the person reads as answered: full ink and a green filled check, not a gray invitation
   with a pencil. It can still be typed over (`SetupText`'s `settled`).
 - The chosen one of a set is told at a glance on the white page and on the black: white on white says

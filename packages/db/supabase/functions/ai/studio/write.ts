@@ -198,7 +198,7 @@ export function scorePrompt(instructions: string, a: Asked): string {
       a.note
         ? `${stands} That gives way to what is asked for this time: true where it asks for a voice, words, lyrics, singing or a chant, false where it asks for none, and otherwise as it stands. Where it is true, at least one section has words`
         : `${a.sung}`
-    }. idea: one or two sentences for the team. key: such as "D minor". tempo: a whole number. sections: 3 to 12 in order, each with a name of a few words, its seconds (3 to 120), its sound (3 to 8 short phrases, each under 200 characters, the first of them what is new since the section before), its words (${
+    }. idea: one or two sentences for the team. key: such as "D minor". tempo: a whole number. sections: 3 to 12 in order, each with a name of a few words, its seconds (3 to 120), its sound (3 to 8 short phrases, each under 200 characters, the first of them what is new since the section before, with no label), its words (${
       a.sung || a.note
         ? "one string a line, empty where nothing is sung"
         : "always empty: this piece is not sung"

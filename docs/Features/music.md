@@ -220,7 +220,8 @@ The pages are One flow's (`docs/Features/dashboard.md`), for contributors with t
   confirmed, and Live.
 - **A draft** is what is written before anything is recorded: its idea, its key, tempo and length, then
   each part with its lyrics and its direction, changed where they stand or, for the whole of it, in the
-  Line. It reads as one sheet, the parts named down the side. Record it makes one take, and the track's first
+  Line. It is skimmed first: on the page itself with no card, the lyrics at the size of text, and one clipped
+  line of what the music does in each part, whose name opens the whole direction. Record it makes one take, and the track's first
   cover with it. Every change to a track that needs new writing or new lyrics stops here too, and Let go
   puts back the score of the take there was.
 - **A track's page** says the track as a sentence: who it is by, its preset, its verses, whether it

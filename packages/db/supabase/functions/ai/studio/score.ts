@@ -155,7 +155,7 @@ export function readSection(raw: unknown): Section {
     // The provider reads a section's name between brackets.
     name: text(s.name, 100).replace(/[[\]{}]/gu, ""),
     seconds: Math.round(Number(s.seconds)) || 0,
-    sound: texts(s.sound, 12),
+    sound: texts(s.sound, 12).map((t) => t.replace(/^new:\s*/iu, "")),
     words: texts(s.words, 29),
     verses: texts(s.verses, 20).filter((k) => /^\d{1,3}:\d{1,3}(-\d{1,3})?$/u.test(k)),
   };

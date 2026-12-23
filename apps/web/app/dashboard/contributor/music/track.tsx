@@ -6,8 +6,11 @@ import {
   Avatar,
   Button,
   Card,
+  ChevronGlyph,
   Chip,
   clock,
+  cn,
+  focusRing,
   GlyphButton,
   Grid,
   HStack,
@@ -17,6 +20,7 @@ import {
   PickTiles,
   StarGlyph,
   Text,
+  Unfold,
   VStack,
   Waveform,
 } from "@ws/ui";
@@ -709,73 +713,116 @@ function Draft({ track, piece, score }: { track: TrackRecord; piece: Piece; scor
         }
       : undefined;
   return (
-    <Card className="enter">
-      <VStack spacing="lg">
-        <VStack spacing="sm">
+    <VStack as="section" aria-label="Draft" spacing="lg" className="enter">
+      <VStack spacing="md">
+        <VStack spacing="xs">
           <Text as="h2" font="heading">
             Draft
           </Text>
-          <Text>{score.idea}</Text>
+          <Text font="subhead" color="secondary">
+            {score.idea}
+          </Text>
           <Text font="subhead" color="tertiary">
             {[
-              withWhat({ ...piece, sung, given: "" }),
               score.key,
               `${score.tempo} beats a minute`,
-              `about ${clock(score.sections.reduce((all, s) => all + s.seconds, 0))}`,
+              clock(score.sections.reduce((all, s) => all + s.seconds, 0)),
             ].join(", ")}
           </Text>
-          {editable ? (
-            <HStack spacing="sm" wrap>
-              <Button
-                variant="primary"
-                disabled={busy}
-                onClick={() => void act(request(track.id, { kind: "take" }))}
-              >
-                Record it
-              </Button>
-              {piece.takes.length ? (
-                <Chip disabled={busy} onClick={() => void act(dropDraft(track.id), "Draft let go")}>
-                  Let go
-                </Chip>
-              ) : null}
-            </HStack>
-          ) : null}
         </VStack>
-        {score.sections.map((s, i) => (
-          // biome-ignore lint/suspicious/noArrayIndexKey: a part is its place, and names repeat
-          <Grid key={i} as="section" aria-label={s.name} cols={3} spacing="sm" alignment="baseline">
-            <HStack spacing="sm">
-              <Text font="label">{s.name}</Text>
-              <Text font="subhead" color="tertiary">
-                {clock(s.seconds)}
-              </Text>
-            </HStack>
-            <VStack spacing="sm" alignment="leading" className="@wide:col-span-2">
-              {sung ? (
-                <InPlaceText
-                  label={`Lyrics of ${s.name}`}
-                  font="reading"
-                  multiline
-                  among
-                  value={s.words.join("\n")}
-                  placeholder="No lyrics here"
-                  onSave={set(i, "words")}
-                />
-              ) : null}
-              <InPlaceText
-                label={`Direction of ${s.name}`}
-                font="subhead"
-                color="secondary"
-                multiline
-                among
-                value={directionOf(s.sound)}
-                onSave={set(i, "sound")}
-              />
-            </VStack>
-          </Grid>
-        ))}
+        {editable ? (
+          <HStack spacing="sm" wrap>
+            <Button
+              variant="primary"
+              disabled={busy}
+              onClick={() => void act(request(track.id, { kind: "take" }))}
+            >
+              Record it
+            </Button>
+            {piece.takes.length ? (
+              <Chip disabled={busy} onClick={() => void act(dropDraft(track.id), "Draft let go")}>
+                Let go
+              </Chip>
+            ) : null}
+          </HStack>
+        ) : null}
       </VStack>
-    </Card>
+      {score.sections.map((s, i) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: a part is its place, and names repeat
+        <DraftPart key={i} part={s} sung={sung} save={(field) => set(i, field)} />
+      ))}
+    </VStack>
+  );
+}
+
+/**
+ * One part of a draft, skimmed: its lyrics, and in a line what the music does. Its name opens the
+ * whole direction, and lyrics to be written where it has none.
+ */
+function DraftPart({
+  part,
+  sung,
+  save,
+}: {
+  part: Score["sections"][number];
+  sung: boolean;
+  save: (field: "words" | "sound") => ((typed: string) => Promise<string | null>) | undefined;
+}) {
+  const [open, setOpen] = useState(false);
+  const words = (
+    <InPlaceText
+      label={`Lyrics of ${part.name}`}
+      font="body"
+      multiline
+      among
+      value={part.words.join("\n")}
+      placeholder="Add lyrics"
+      onSave={save("words")}
+    />
+  );
+  const direction = directionOf(part.sound);
+  return (
+    <Grid as="section" aria-label={part.name} cols={4} spacing="xs" alignment="baseline">
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-label={`Direction of ${part.name}`}
+        onClick={() => setOpen(!open)}
+        className={cn("hover-wash -mx-xs w-fit rounded-control px-xs text-start", focusRing)}
+      >
+        <HStack as="span" spacing="xs">
+          <Text as="span" font="label-sm" color="secondary">
+            {part.name}
+          </Text>
+          <Text as="span" font="subhead" color="tertiary">
+            {clock(part.seconds)}
+          </Text>
+          <ChevronGlyph direction={open ? "down" : "right"} color="tertiary" aria-hidden />
+        </HStack>
+      </button>
+      <VStack className="min-w-0 @wide:col-span-3">
+        {part.words.length ? words : null}
+        <Unfold open={!open}>
+          <Text font="subhead" color="tertiary" className="truncate">
+            {direction}
+          </Text>
+        </Unfold>
+        <Unfold open={open}>
+          <VStack spacing="xs" alignment="leading">
+            {sung && !part.words.length ? words : null}
+            <InPlaceText
+              label={`What is heard in ${part.name}`}
+              font="subhead"
+              color="secondary"
+              multiline
+              among
+              value={direction}
+              onSave={save("sound")}
+            />
+          </VStack>
+        </Unfold>
+      </VStack>
+    </Grid>
   );
 }
 

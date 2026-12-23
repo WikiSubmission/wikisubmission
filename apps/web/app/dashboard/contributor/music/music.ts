@@ -488,7 +488,11 @@ export function partSet(
 }
 /** What is heard in a part, as it is read and typed: a sentence for each thing. */
 export const directionOf = (sound: readonly string[]) =>
-  sound.map((s) => `${s.charAt(0).toUpperCase()}${s.slice(1).replace(/\.$/u, "")}.`).join(" ");
+  sound
+    // Some are labeled as what is new in the part, which their place already says.
+    .map((s) => s.replace(/^new:\s*/iu, ""))
+    .map((s) => `${s.charAt(0).toUpperCase()}${s.slice(1).replace(/\.$/u, "")}.`)
+    .join(" ");
 
 /* Values said in the Line */
 

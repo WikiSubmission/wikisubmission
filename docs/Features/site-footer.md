@@ -20,7 +20,7 @@ the monitor's credit.
   `site.appStore`, `site.discord`, `socials`, `calls`). Nothing in the footer names a link or a
   sentence on its own.
 - Marks: `BrandGlyph` in `packages/ui`, drawing simple-icons paths in the current ink.
-- Badges: Apple's and Google's own artwork in `packages/ui/assets/badges`, wrapped by
+- Badges: Apple's and Google's artwork in `packages/ui/assets/badges`, one shape, wrapped by
   `apps/web/components/store-badges.tsx`.
 
 ## How it works

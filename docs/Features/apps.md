@@ -39,8 +39,8 @@ The Library group in the footer and on the landing page, the pages sitemap and t
 
 ## Decisions
 
-- 2026-12-22: As Sarim asked, the Discord button takes the store badges' frame and size, without
-  its arrow.
+- 2026-12-22: As Sarim asked, the Discord button takes the store badges' frame and size, its
+  lettering matched to Apple's, with an arrow after "Add to server".
 - 2026-12-22: As Sarim asked, the two store badges match in width and height, Apple's frame widened.
 - 2026-12-22: As Sarim asked, Android has Google's own badge in place of a button of ours, and
   the App Store badge stays black in dark mode, so the two match in both appearances.

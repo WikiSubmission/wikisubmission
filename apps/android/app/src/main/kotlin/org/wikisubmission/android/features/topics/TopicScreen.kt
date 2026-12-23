@@ -58,6 +58,7 @@ import org.wikisubmission.android.features.assistant.AiBlocks
 import org.wikisubmission.android.features.assistant.AiText
 import org.wikisubmission.android.features.assistant.WayCard
 import org.wikisubmission.android.features.assistant.aiText
+import org.wikisubmission.android.features.library.WorkRow
 import org.wikisubmission.android.features.quran.Bookmarks
 import org.wikisubmission.android.features.quran.Catalog
 import org.wikisubmission.android.features.quran.Citations
@@ -77,8 +78,9 @@ import org.wikisubmission.tokens.style
  * Library teaches where an admin approved an entry, then the way into SubmissionAI (`onAsk`).
  * Library: the statements its works make on it, a card a work under its title, each
  * statement the line that matters with its quotes numbered as notes beneath, each note ending in
- * where it is in the work, the way there. Works: every work filed under it. Library and Works
- * narrow by kind of work from the bar's menu, All by default. A work opens on the site (`onSite`).
+ * where it is in the work, the way there, under one line that they are to be verified. Works:
+ * every work filed under it, the ones most about it first, each with what it has to do with the
+ * topic. Library and Works narrow by kind of work from the bar's menu, All by default. A work opens on the site (`onSite`).
  */
 @Composable
 fun TopicScreen(
@@ -194,6 +196,10 @@ private fun TopicParts(
         item(key = "ask") { WayCard(stringResource(R.string.ask_submission_ai), Modifier.padding(horizontal = margin, vertical = WSTokens.Space.xs), onClick = onAsk) }
       }
       TopicPage.Part.Library -> {
+        // What the statements may get wrong, once over them all, in the site's words (`AI_CAVEAT`).
+        item(key = "caveat") {
+          RoleText(stringResource(R.string.ai_caveat), WSTokens.Role.subhead, Modifier.padding(horizontal = margin), tone = WSTokens.Color.ink2)
+        }
         for (work in page.works.filter { kind == null || it.format == kind }) {
           item(key = "w${work.id}") {
             Column(Modifier.padding(horizontal = margin), verticalArrangement = Arrangement.spacedBy(WSTokens.Space.xs)) {
@@ -213,12 +219,7 @@ private fun TopicParts(
       }
       TopicPage.Part.Works -> {
         items(page.filed.filter { kind == null || it.format == kind }, key = { it.id }) { work ->
-          Column(
-            Modifier.fillMaxWidth().heightIn(min = WSTokens.Space.hit).rowPress { onSite("/library/work/${work.slug}") }.padding(horizontal = margin, vertical = WSTokens.Space.xs),
-          ) {
-            RoleText(work.title, WSTokens.Role.label)
-            if (work.author.isNotEmpty()) RoleText(work.author, WSTokens.Role.subhead, tone = WSTokens.Color.ink3)
-          }
+          WorkRow(work.title, work.made, work.about, onClick = { onSite("/library/work/${work.slug}") }, Modifier.heightIn(min = WSTokens.Space.hit))
         }
       }
       null -> {}

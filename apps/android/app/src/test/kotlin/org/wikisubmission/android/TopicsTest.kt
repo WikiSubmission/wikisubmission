@@ -85,7 +85,9 @@ class TopicsTest {
        {"id":"s3","statement":"Nothing quoted","quotes":null,"work":{"id":"w2","slug":"n","title":"News","format":"newsletter","author":""}},
        {"id":"s4","statement":"Heard","quotes":[{"quote":"C","location":"","part":3}],"work":{"id":"w3","slug":"talk","title":"Talk","format":"recording","author":""}}
      ],
-     "works":[{"id":"w1","slug":"quran","title":"Quran","format":"book","author":"Rashad Khalifa"},{"id":"w2","slug":"n","title":"News","format":"newsletter","author":""}]}
+     "works":[{"id":"w2","slug":"n","title":"News, March 1990","format":"newsletter","author":"Editors","published_on":"1990-03-01","about":"Moses leads the issue."},
+       {"id":"w4","slug":"moses","title":"Moses","format":"article","author":"A blog","published_on":"2017-01-30","about":"God sends Moses."},
+       {"id":"w1","slug":"quran","title":"Quran","format":"book","author":"Rashad Khalifa"}]}
     """.trimIndent()
 
   @Test fun readsATopicsPage() {
@@ -97,6 +99,15 @@ class TopicsTest {
     assertEquals(listOf("Quran", "Talk"), page.works.map { it.title })
     assertEquals(listOf("Aaron", "Zeal"), page.works.first().statements.map { it.statement })
     assertEquals(listOf(TopicPage.Kind("book", 2), TopicPage.Kind("recording", 1)), page.statementKinds)
+  }
+
+  @Test fun aFiledWorkSaysWhatItHasToDoWithTheTopic() {
+    // As the server orders them, the ones most about the topic first, never by title here.
+    val filed = TopicPage.from(Json.parseToJsonElement(answer))!!.filed
+    assertEquals(listOf("w2", "w4", "w1"), filed.map { it.id })
+    assertEquals(listOf("Moses leads the issue.", "God sends Moses.", ""), filed.map { it.about })
+    // An issue's title says whose it is and when; a work with no date says who made it.
+    assertEquals(listOf("", "A blog, January 30, 2017", "Rashad Khalifa"), filed.map { it.made })
   }
 
   @Test fun aQuoteSaysWhereItIs() {

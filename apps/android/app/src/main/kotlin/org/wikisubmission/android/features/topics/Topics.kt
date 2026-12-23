@@ -14,6 +14,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import org.wikisubmission.android.app.LocalStore
 import org.wikisubmission.android.backend.Tables
+import org.wikisubmission.android.features.library.Work as LibraryWork
 import org.wikisubmission.tokens.Tone
 import org.wikisubmission.tokens.WSTokens
 
@@ -84,7 +85,23 @@ data class TopicPage(
 
   data class Work(val id: String, val slug: String, val title: String, val format: String, val author: String, val statements: List<Statement>)
 
-  data class Filed(val id: String, val slug: String, val title: String, val author: String, val format: String)
+  /**
+   * A work filed under the topic. `about` is what it has to do with the topic, in a sentence; empty
+   * where the server does not say.
+   */
+  data class Filed(
+    val id: String,
+    val slug: String,
+    val title: String,
+    val author: String,
+    val format: String,
+    val publishedOn: String? = null,
+    val about: String = "",
+  ) {
+    /** Who made it and when; empty for an issue, whose title says both. */
+    val made: String
+      get() = if (format == "newsletter") "" else listOf(author, LibraryWork.date(publishedOn, format)).filter { it.isNotEmpty() }.joinToString(", ")
+  }
 
   data class Kind(val format: String, val count: Int)
 
@@ -116,7 +133,11 @@ data class TopicPage(
     fun from(answer: JsonElement): TopicPage? {
       val row = answer as? JsonObject ?: return null
       val slug = row.text("slug") ?: return null
-      fun work(o: JsonObject) = Filed(o.text("id").orEmpty(), o.text("slug").orEmpty(), o.text("title").orEmpty(), o.text("author").orEmpty(), o.text("format").orEmpty())
+      fun work(o: JsonObject) =
+        Filed(
+          o.text("id").orEmpty(), o.text("slug").orEmpty(), o.text("title").orEmpty(), o.text("author").orEmpty(), o.text("format").orEmpty(),
+          o.text("published_on"), o.text("about").orEmpty(),
+        )
       // The statements by the work they come from; a statement with no quote left is not shown.
       val said = row.list("statements").mapNotNull { it as? JsonObject }.mapNotNull { s ->
         val quotes = s.list("quotes").mapNotNull { it as? JsonObject }.map { Quote(it.text("quote").orEmpty(), it.text("location").orEmpty(), it.int("part")) }

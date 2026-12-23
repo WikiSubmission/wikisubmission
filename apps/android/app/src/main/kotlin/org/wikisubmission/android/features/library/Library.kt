@@ -173,17 +173,7 @@ data class Work(
    * is the month, a year's first day the year, an article's date always its day, and an issue's or
    * a recording's January 1 the month.
    */
-  val date: String
-    get() {
-      val text = publishedOn?.take(10) ?: return ""
-      val day = runCatching { LocalDate.parse(text) }.getOrNull() ?: return publishedOn.take(4)
-      if (format != "article" && text.endsWith("-01")) {
-        val byMonth = format == "newsletter" || format == "recording"
-        if (!byMonth && text.substring(5).startsWith("01-")) return text.take(4)
-        return day.format(MONTH)
-      }
-      return day.format(DAY)
-    }
+  val date: String get() = date(publishedOn, format)
 
   /** An address on the site for it. */
   val address: String get() = "${AppConfig.siteUrl.trimEnd('/')}/library/work/$slug"
@@ -193,6 +183,18 @@ data class Work(
 
     private val MONTH = DateTimeFormatter.ofPattern("MMMM yyyy", Locale.US)
     private val DAY = DateTimeFormatter.ofPattern("MMMM d, yyyy", Locale.US)
+
+    /** A day of publication as `date` says it, for a kind of work. */
+    fun date(publishedOn: String?, format: String?): String {
+      val text = publishedOn?.take(10) ?: return ""
+      val day = runCatching { LocalDate.parse(text) }.getOrNull() ?: return publishedOn.take(4)
+      if (format != "article" && text.endsWith("-01")) {
+        val byMonth = format == "newsletter" || format == "recording"
+        if (!byMonth && text.substring(5).startsWith("01-")) return text.take(4)
+        return day.format(MONTH)
+      }
+      return day.format(DAY)
+    }
 
     fun from(row: JsonObject): Work? {
       val id = row.text("id") ?: return null

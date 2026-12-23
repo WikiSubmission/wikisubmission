@@ -208,18 +208,34 @@ private fun WorkMenu(work: Work, contents: List<String>, open: Boolean, onClose:
 /** A work in a list: its title, its credit and date, and what it is about in up to five lines. */
 @Composable
 fun WorkRow(work: Work, onClick: () -> Unit, modifier: Modifier = Modifier, about: Boolean = true) {
-  val line = listOf(work.credit(), work.date).filter { it.isNotEmpty() }.joinToString(", ")
+  WorkRow(
+    work.title,
+    listOf(work.credit(), work.date).filter { it.isNotEmpty() }.joinToString(", "),
+    if (about) work.description.orEmpty() else "",
+    onClick,
+    modifier,
+    most = 5,
+  )
+}
+
+/**
+ * A work's row in its words: its title, who made it and when (`line`, empty where the title says
+ * both), and what it is `about`, in as many lines as `most` allows. A topic's Works says there
+ * what the work has to do with the topic, whole.
+ */
+@Composable
+fun WorkRow(title: String, line: String, about: String, onClick: () -> Unit, modifier: Modifier = Modifier, most: Int = Int.MAX_VALUE) {
   Column(
     modifier.fillMaxWidth().rowPress(onClick = onClick).padding(horizontal = WSTokens.Space.pageMargin, vertical = WSTokens.Space.xs)
       .clearAndSetSemantics {
-        contentDescription = listOf(work.title, line).joinToString(", ")
+        contentDescription = listOf(title, line, about).filter { it.isNotEmpty() }.joinToString(", ")
         role = Role.Button
         onClick { onClick(); true }
       },
     verticalArrangement = Arrangement.spacedBy(WSTokens.Space.xs / 3),
   ) {
-    RoleText(work.title, WSTokens.Role.label)
+    RoleText(title, WSTokens.Role.label)
     if (line.isNotEmpty()) RoleText(line, WSTokens.Role.subhead, tone = WSTokens.Color.ink3, maxLines = 2)
-    if (about) work.description?.ifEmpty { null }?.let { RoleText(it, WSTokens.Role.subhead, tone = WSTokens.Color.ink2, maxLines = 5) }
+    if (about.isNotEmpty()) RoleText(about, WSTokens.Role.subhead, tone = WSTokens.Color.ink2, maxLines = most)
   }
 }

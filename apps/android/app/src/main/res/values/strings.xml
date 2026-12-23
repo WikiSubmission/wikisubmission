@@ -367,6 +367,7 @@
   <string name="newsletters">Newsletters</string>
   <string name="articles">Articles</string>
   <string name="scripture">Scripture</string>
+  <string name="ai_caveat">SubmissionAI can make mistakes. Verify each statement in the work it cites.</string>
   <string name="no_such_topic">There is no such topic.</string>
   <string name="part_number">Part %1$d</string>
   <string name="moment_hours">%1$dh %2$dm %3$ds</string>

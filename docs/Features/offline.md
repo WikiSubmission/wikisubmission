@@ -101,7 +101,7 @@ app implements the same thing against the same server.
   `Content-Encoding: gzip` tells it to), each table into `<table>__new` in batches, then swapped in with its
   indexes, its Boolean and JSON columns noted in `pack_columns` and its version in `packs`, all
   in one transaction.
-- What a pack must be before it is kept (`PackReader` in `Packs.swift`): the header of this app's
+- What a pack must be before it is kept (`PackReader` in `PackImport.swift`): the header of this app's
   format, naming the pack and the version the manifest named; each table one the pack carries
   (`PACK_TABLES`), once, its columns each named once; each row exactly as wide as its columns;
   then the end, whose counts match the rows read and whose tables are every one the pack carries,
@@ -123,6 +123,10 @@ app implements the same thing against the same server.
   Quran, the Library, the Library's texts and the communities, each On this phone, Downloading,
   Waiting for Wi-Fi or not here yet, with what always needs a connection beneath. Where the Library's texts
   wait for Wi-Fi, Download now takes them on cellular (`Packs.refreshNow(anyNetwork:)`).
+- Shared with Quran Study: `PackImport.swift` (the contract's format and tables, the import and
+  `PackReader`) and `ContentDatabase.swift` are also compiled into `apps/study/StudyContent`,
+  which keeps the `quran` pack alone in a file of its own (`docs/Features/quran-study.md`). They
+  name nothing of this app's: its address, its preferences and its sync stay in `Packs.swift`.
 - The store (`ContentDatabase.swift`): one SQLite file, a reader for the screens and a writer for
   imports. `ContentDatabase.local` answers a read from it where the pack is held and gives way to
   the network where it is not (a first launch before the sync) or the read fails.
@@ -220,6 +224,9 @@ contacts of people stay out of the packs altogether, read online as the public r
 
 ## Decisions
 
+- 2026-12-23: The pack's import and `PackReader` moved out of `Packs.swift` into
+  `PackImport.swift`, and the store takes the file it opens, so Quran Study compiles the same two
+  files and no second importer is written. Nothing of what the app does changed.
 - 2026-12-14: Measured before changing how packs are served: production's packs are 17.2 MB
   gzipped (Quran), 1.17 MB (Library), 7.7 KB and 1 KB, with 0.7 to 2.2 seconds to the first byte;
   undoing the kept gzip and compressing again per request runs at about 239 MB/s of text, so it is

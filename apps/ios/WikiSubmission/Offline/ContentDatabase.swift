@@ -28,13 +28,19 @@ actor ContentDatabase {
     let description: String
   }
 
+  /// The file this connection opens: the app's own unless another is named, as Quran Study's
+  /// copy and a test's are.
+  private let url: URL
   private var db: OpaquePointer?
   /// Each table's columns that hold true or false, or JSON, read once a table is asked for.
   private var kinds: [String: [String: Kind]] = [:]
 
+  init(at url: URL = ContentDatabase.fileURL) {
+    self.url = url
+  }
+
   private func open() throws -> OpaquePointer {
     if let db { return db }
-    let url = Self.fileURL
     try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
     var handle: OpaquePointer?
     let flags = SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE | SQLITE_OPEN_NOMUTEX
@@ -47,17 +53,17 @@ actor ContentDatabase {
     try exec("pragma synchronous = normal")
     try exec("create table if not exists packs (id text primary key, version text not null, imported_at text not null)")
     try exec("create table if not exists pack_columns (table_name text not null, column_name text not null, kind text not null, primary key (table_name, column_name))")
-    Self.excludeFromBackup()
+    Self.excludeFromBackup(url)
     return handle
   }
 
   /// The copy is the server's and comes down again at will, so it stays out of the phone's
   /// backups: the file and its write-ahead log and index, which SQLite makes as it opens.
-  private static func excludeFromBackup() {
+  private static func excludeFromBackup(_ file: URL) {
     var values = URLResourceValues()
     values.isExcludedFromBackup = true
     for suffix in ["", "-wal", "-shm"] {
-      var url = URL(fileURLWithPath: fileURL.path + suffix)
+      var url = URL(fileURLWithPath: file.path + suffix)
       try? url.setResourceValues(values)
     }
   }

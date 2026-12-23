@@ -194,12 +194,7 @@ struct Work: Decodable, Identifiable, Hashable {
   /// first day is the month ("October 1989"), a year's first day the year ("1982"), and an
   /// article's date always its day. An issue or a recording is dated by its month, so its January
   /// 1 is the month too ("January 1990").
-  var date: String { LibraryAPI.date(publishedOn, format: format) }
-}
-
-extension LibraryAPI {
-  /// A day of publication as `Work.date` says it, for a kind of work.
-  static func date(_ publishedOn: String?, format: String?) -> String {
+  var date: String {
     guard let publishedOn else { return "" }
     let f = DateFormatter()
     f.calendar = Calendar(identifier: .iso8601)

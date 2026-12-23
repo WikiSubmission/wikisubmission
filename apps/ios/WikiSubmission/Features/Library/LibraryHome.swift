@@ -402,8 +402,8 @@ private struct LibrarySectionView: View {
 /// the words say what it is. A topic's Works says there what the work has to do with the topic, whole.
 struct WorkRow: View {
   let title: String
-  /// Who made it and when; empty where its title says both.
-  let line: String
+  /// Who made it and when, where the list says so.
+  var line = ""
   let about: String
   /// The most lines `about` takes, or every one.
   var most: Int?

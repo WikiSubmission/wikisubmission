@@ -135,10 +135,12 @@ struct TopicView: View {
   /// (`glassSurface`), as the prayer times stand on. A work with no statement to show is left out.
   @ViewBuilder
   private func library(_ topic: TopicAPI.Topic) -> some View {
-    // What the statements may get wrong, once over them all, in the site's words (`AI_CAVEAT`).
-    Text("SubmissionAI can make mistakes. Verify each statement in the work it cites.")
-      .role(WSTokens.Role.subhead)
+    // Whose words the statements are, once over them all, in the site's words (`AI_CAVEAT`), its
+    // verse opening in its sheet.
+    Text(AiText.rendered(String(localized: "Statements by SubmissionAI, not the works' own words. Verify for yourself (17:36).")))
+      .role(WSTokens.Role.caption)
       .foregroundStyle(WSTokens.Color.ink2)
+      .modifier(CitationLinks(openVerse: { about = $0 }, openDocument: { router.show($0) }))
       .frame(maxWidth: .infinity, alignment: .leading)
       .listRowInsets(EdgeInsets(top: WSTokens.Space.xs, leading: margin, bottom: WSTokens.Space.xs, trailing: margin))
       .listRowBackground(Color.clear)
@@ -205,14 +207,14 @@ struct TopicView: View {
     .modifier(CitationLinks(openVerse: { about = $0 }, openDocument: { router.show($0) }))
   }
 
-  /// The works filed under it, a row each (`WorkRow`), the way to it: its title, who made it and
-  /// when, and what it has to do with the topic. An issue's title says whose it is and when.
+  /// The works filed under it, a row each (`WorkRow`), the way to it: its title, and what it
+  /// has to do with the topic.
   @ViewBuilder
   private func works(_ topic: TopicAPI.Topic) -> some View {
     Section {
       ForEach(topic.filed.filter { kind == nil || $0.format == kind }) { work in
         Button { router.show(.work(work.slug)) } label: {
-          WorkRow(title: work.title, line: work.made, about: work.about)
+          WorkRow(title: work.title, about: work.about)
             .frame(minHeight: WSTokens.Space.hit)
         }
         .buttonStyle(.plain)
@@ -336,15 +338,9 @@ enum TopicAPI {
     let title: String
     let author: String
     let format: String
-    let publishedOn: String?
     /// What it has to do with the topic, in a sentence; empty where the page was kept before the
     /// server said it.
     let about: String
-    /// Who made it and when.
-    var made: String {
-      if format == "newsletter" { return "" }
-      return [author, LibraryAPI.date(publishedOn, format: format)].filter { !$0.isEmpty }.joined(separator: ", ")
-    }
   }
 
   struct Kind: Hashable {
@@ -428,13 +424,7 @@ enum TopicAPI {
       let title: String
       let format: String?
       let author: String?
-      let publishedOn: String?
       let about: String?
-
-      enum CodingKeys: String, CodingKey {
-        case id, slug, title, format, author, about
-        case publishedOn = "published_on"
-      }
     }
     struct QuoteRow: Decodable {
       let quote: String
@@ -494,7 +484,7 @@ enum TopicAPI {
       filed: read.works.map {
         Filed(
           id: $0.id, slug: $0.slug, title: $0.title, author: $0.author ?? "", format: $0.format ?? "",
-          publishedOn: $0.publishedOn, about: $0.about ?? ""
+          about: $0.about ?? ""
         )
       }
     )

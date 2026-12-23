@@ -5,6 +5,7 @@ import {
   dayIn,
   directionOf,
   failedOf,
+  fitOf,
   followsIn,
   gapOf,
   heardAs,
@@ -31,6 +32,7 @@ import {
   sameMusic,
   scorePasted,
   scoreText,
+  secondsIn,
   singing,
   soundName,
   stagesOf,
@@ -546,4 +548,50 @@ test("a part stands at its share of the recording, which runs near what was aske
   const parts = [{ seconds: 10 }, { seconds: 30 }, { seconds: 20 }];
   assert.deepEqual(stretchOf(parts, 1, 120), { from: 20, to: 80 });
   assert.deepEqual(stretchOf(parts, 2, 60), { from: 40, to: 60 });
+});
+
+test("a part's length is typed as it is said, and offered where its lyrics grew or shrank", () => {
+  for (const [typed, seconds] of [
+    ["33", 33],
+    ["0:33", 33],
+    ["1:05", 65],
+    [" 33 seconds ", 33],
+    ["33s", 33],
+    ["soon", null],
+    ["", null],
+  ] as const)
+    assert.equal(secondsIn(typed), seconds, typed);
+  const score: Score = {
+    idea: "",
+    key: "E minor",
+    tempo: 132,
+    sections: ["Verse", "Chorus"].map((name) => ({
+      name,
+      seconds: 18,
+      sound: ["drums"],
+      words: ["one", "two", "three", "four"],
+      verses: [],
+    })),
+  };
+  const longer = partSet(score, 0, "seconds", "0:28");
+  assert.ok(!("error" in longer));
+  assert.deepEqual(
+    longer.sections.map((s) => s.seconds),
+    [28, 18],
+  );
+  for (const typed of ["2", "121", "long"])
+    assert.ok("error" in partSet(score, 0, "seconds", typed));
+
+  const [was] = score.sections as [Score["sections"][number]];
+  const sung = (lines: number, seconds: number) => ({
+    seconds,
+    words: Array.from({ length: lines }, () => "la"),
+  });
+  // Seven lines at the pace of four in eighteen seconds.
+  assert.equal(fitOf(was, sung(7, 18)), 32);
+  assert.equal(fitOf(was, sung(2, 18)), 9);
+  assert.equal(fitOf(was, sung(7, 31)), null);
+  assert.equal(fitOf(was, sung(4, 30)), null);
+  assert.equal(fitOf({ seconds: 12, words: [] }, sung(4, 12)), null);
+  assert.equal(fitOf(was, sung(29, 18)), 120);
 });

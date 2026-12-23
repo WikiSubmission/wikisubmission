@@ -4,15 +4,14 @@ import { isResung } from "@ws/db/contract";
 import {
   Button,
   Card,
-  CheckGlyph,
-  CopyGlyph,
   clock,
   cn,
-  GlyphButton,
+  GrowingText,
   HStack,
   InPlaceText,
   ListGlyph,
-  PasteGlyph,
+  Segmented,
+  SegmentedItem,
   Sheet,
   Text,
   useToast,
@@ -24,6 +23,7 @@ import { useFlow } from "../../_frame/flow";
 import { keepRecorded, pasteParts, recordAgain, setTakePart } from "./actions";
 import {
   directionOf,
+  type Field,
   isScoreText,
   partText,
   type Score,
@@ -31,14 +31,20 @@ import {
   scoreText,
   stretchOf,
 } from "./music";
-import { PlayPart } from "./part";
+import { PartLength, PlayPart } from "./part";
 import type { Piece, Take } from "./reads";
 import { TakeWave } from "./wave";
 
+type View = "parts" | "text";
+const VIEWS = [
+  { value: "parts", label: "Parts" },
+  { value: "text", label: "Text" },
+] as const;
+
 /**
- * A take read whole, every part's lyrics and music in order, heard from here, and copied as one text to
- * be worked on elsewhere, or a part at a time. What comes back is pasted once, whatever parts it holds,
- * and the draft it makes opens. A draft of the take is what is read, as it is where a part is pointed at. Each
+ * A take read whole, every part's lyrics and music in order, heard from here: a card for each, or all
+ * of it as one text, to be typed in, taken elsewhere and brought back. A text of parts pasted over the
+ * cards is read the same way, whatever parts it holds, and the draft it makes opens. A draft of the take is what is read, as it is where a part is pointed at. Each
  * is changed where it stands or asked for again as it is, as many as are wanted, and the draft they make
  * opens once this is closed.
  */
@@ -68,11 +74,18 @@ export function AllParts({
   shown.current = open;
   const changed = useRef(false);
   const [busy, setBusy] = useState(false);
-  const [copied, setCopied] = useState<number | "all" | null>(null);
+  const [copied, setCopied] = useState<number | null>(null);
   const { toast, show } = useToast({ inline: true });
   const drafted = piece.draft && take.changes ? piece.draft : null;
   const score: Score = drafted ?? take.score;
-  const copy = (what: number | "all", text: string) =>
+  const seconds = drafted ? drafted.sections.reduce((sum, s) => sum + s.seconds, 0) : take.seconds;
+  const [view, setView] = useState<View>("parts");
+  const text = scoreText(title, score, seconds);
+  // What was typed over a text that has since changed would put the older one back.
+  const [draft, setDraft] = useState<{ over: string; typed: string } | null>(null);
+  const typed = draft?.over === text ? draft.typed : text;
+  const edited = view === "text" && typed.trim() !== text;
+  const copy = (what: number, text: string) =>
     void navigator.clipboard.writeText(text).then(
       () => {
         setCopied(what);
@@ -82,21 +95,28 @@ export function AllParts({
     );
   // A field left for this is saved first, or each would write over the other.
   const saving = useRef<Promise<unknown>>(Promise.resolve());
-  const paste = async (text: string) => {
+  const review = () => {
+    changed.current = false;
+    onOpen(false);
+    onRead();
+  };
+  /** Reads a text of parts into the draft, which then opens, or stays with the cards. */
+  const apply = async (text: string, stay = false) => {
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
     await saving.current;
     setBusy(true);
     const refused = await tried(pasteParts(track, take.id, text));
     setBusy(false);
     if (refused) return show(refused, "danger");
-    changed.current = false;
-    onOpen(false);
-    onRead();
+    setDraft(null);
+    if (!stay) return review();
+    changed.current = true;
+    setView("parts");
   };
-  const pasting = useRef(paste);
-  pasting.current = paste;
-  const takes = open && changeable;
-  // From the keyboard too, wherever the focus is: a text of parts is never one field's.
+  const pasting = useRef(apply);
+  pasting.current = apply;
+  const takes = open && changeable && view === "parts";
+  // Wherever the focus is among the cards: a text of parts is never one field's.
   useEffect(() => {
     if (!takes) return;
     const heard = (e: ClipboardEvent) => {
@@ -108,7 +128,7 @@ export function AllParts({
     document.addEventListener("paste", heard);
     return () => document.removeEventListener("paste", heard);
   }, [takes]);
-  const save = (at: number, field: "words" | "sound") =>
+  const save = (at: number, field: Field) =>
     changeable
       ? async (typed: string) => {
           setBusy(true);
@@ -152,127 +172,133 @@ export function AllParts({
         open={open}
         onClose={close}
         title="All parts"
-        note={`${scoreFacts(score, take.seconds).join(", ")}${drafted ? ". With the draft\u2019s changes." : ""}`}
+        note={`${scoreFacts(score, seconds).join(", ")}${drafted ? ". With the draft\u2019s changes." : ""}`}
         footer={
           // Pressed from a field, either would go by the words before it was saved.
           <>
             <div className="w-full">
               <TakeWave take={take} title={title} flush />
             </div>
-            {changeable ? (
-              <Button
-                disabled={busy}
-                onClick={() =>
-                  void navigator.clipboard.readText().then(paste, () =>
-                    // Refused, or a browser that lets only the keyboard paste.
-                    show(
-                      "The browser did not allow it. Paste from the keyboard instead.",
-                      "danger",
-                    ),
-                  )
-                }
-              >
-                <PasteGlyph aria-hidden />
-                Paste
-              </Button>
-            ) : null}
-            <Button
-              variant={drafted ? "bordered" : "primary"}
-              disabled={busy}
-              onClick={() => copy("all", scoreText(title, score, take.seconds))}
-            >
-              {copied === "all" ? <CheckGlyph aria-hidden /> : <CopyGlyph aria-hidden />}
-              {copied === "all" ? "Copied" : "Copy all"}
-            </Button>
-            {drafted ? (
+            {drafted || edited ? (
               <Button
                 variant="primary"
                 disabled={busy}
-                onClick={() => {
-                  changed.current = false;
-                  onOpen(false);
-                  onRead();
-                }}
+                onClick={() => (edited ? void apply(typed) : review())}
               >
-                Review draft
+                {edited ? "Save to draft" : "Review draft"}
               </Button>
             ) : null}
           </>
         }
       >
-        {/* A card for each, so where one part ends and the next begins is seen before it is read. */}
-        <VStack spacing="sm">
-          {score.sections.map((part, i) => {
-            const sings = part.words.length > 0 || !!take.parts[i]?.words.length;
-            // Where it is heard in the recording, whatever length a draft would give it.
-            const { from, to } = stretchOf(take.parts, i, take.seconds);
-            const waits = drafted !== null && !!take.changes?.includes(i);
-            return (
-              <Card key={from} role="group" aria-label={part.name}>
-                <HStack spacing="sm" wrap className="pb-md">
-                  <PlayPart take={take} at={i} />
-                  {/* On a phone the acts go beneath, or the name breaks a word a line. */}
-                  <div className="min-w-1/2 flex-1">
-                    <Text as="h3" font="heading">
-                      {part.name}
-                    </Text>
-                    <Text font="subhead" color="tertiary" className="tabular-nums">
-                      {clock(from)} to {clock(to)}
-                    </Text>
-                  </div>
-                  <HStack spacing="sm" className="ms-auto">
-                    <GlyphButton
-                      aria-label={copied === i ? `Copied ${part.name}` : `Copy ${part.name}`}
-                      title="Copy"
-                      disabled={busy}
-                      onClick={() => copy(i, partText(part))}
-                    >
-                      {copied === i ? <CheckGlyph aria-hidden /> : <CopyGlyph aria-hidden />}
-                    </GlyphButton>
-                    {changeable && take.keeps && !(waits && resung) ? (
+        <Segmented aria-label="All parts" className="mb-md">
+          {VIEWS.map((v) => (
+            <SegmentedItem
+              key={v.value}
+              as="button"
+              disabled={busy}
+              selected={v.value === view}
+              // Left as a field is, the text is saved.
+              onClick={() => (edited ? void apply(typed, true) : setView(v.value))}
+            >
+              {v.label}
+            </SegmentedItem>
+          ))}
+        </Segmented>
+        {view === "text" ? (
+          <Card>
+            <Text as="div" font="subhead">
+              <GrowingText
+                aria-label="All parts as text"
+                dir="auto"
+                value={typed}
+                onChange={(typed) => changeable && setDraft({ over: text, typed })}
+              />
+            </Text>
+          </Card>
+        ) : (
+          // A card for each, so where one part ends and the next begins is seen before it is read.
+          <VStack spacing="sm">
+            {score.sections.map((part, i) => {
+              const sings = part.words.length > 0 || !!take.parts[i]?.words.length;
+              // Where it is heard in the recording, whatever length a draft would give it.
+              const { from, to } = stretchOf(take.parts, i, take.seconds);
+              const waits = drafted !== null && !!take.changes?.includes(i);
+              return (
+                <Card key={from} role="group" aria-label={part.name}>
+                  <HStack spacing="sm" wrap className="pb-md">
+                    <PlayPart take={take} at={i} />
+                    {/* On a phone the acts go beneath, or the name breaks a word a line. */}
+                    <div className="min-w-1/2 flex-1">
+                      <Text as="h3" font="heading">
+                        {part.name}
+                      </Text>
+                      <HStack spacing="sm" wrap>
+                        <Text as="span" font="subhead" color="tertiary" className="tabular-nums">
+                          {clock(from)} to {clock(to)}
+                        </Text>
+                        <PartLength
+                          part={part}
+                          was={take.parts[i]}
+                          busy={busy}
+                          onSave={save(i, "seconds")}
+                        />
+                      </HStack>
+                    </div>
+                    <HStack spacing="xs" className="ms-auto">
                       <Button
                         size="small"
+                        aria-label={copied === i ? `Copied ${part.name}` : `Copy ${part.name}`}
                         disabled={busy}
-                        aria-label={
-                          waits ? `Keep ${part.name} as recorded` : `Re-record ${part.name}`
-                        }
-                        onClick={() => void again(i, waits)}
+                        onClick={() => copy(i, partText(part))}
                       >
-                        {waits ? "Keep original" : "Re-record"}
+                        {copied === i ? "Copied" : "Copy"}
                       </Button>
-                    ) : null}
+                      {changeable && take.keeps && !(waits && resung) ? (
+                        <Button
+                          size="small"
+                          disabled={busy}
+                          aria-label={
+                            waits ? `Keep ${part.name} as recorded` : `Re-record ${part.name}`
+                          }
+                          onClick={() => void again(i, waits)}
+                        >
+                          {waits ? "Keep original" : "Re-record"}
+                        </Button>
+                      ) : null}
+                    </HStack>
                   </HStack>
-                </HStack>
-                {/* Far enough apart that the wash of one never meets the other's. */}
-                <VStack spacing="md">
-                  {sings ? (
-                    <InPlaceText
-                      label={`Lyrics of ${part.name}`}
-                      font="body"
-                      multiline
-                      among
-                      value={part.words.join("\n")}
-                      placeholder="Add lyrics"
-                      onSave={save(i, "words")}
-                    />
-                  ) : null}
-                  <div className={cn(sings && "border-t border-hairline-1 pt-md")}>
-                    <InPlaceText
-                      label={`What is heard in ${part.name}`}
-                      font="subhead"
-                      color="secondary"
-                      multiline
-                      among
-                      value={directionOf(part.sound)}
-                      placeholder="Say what is heard"
-                      onSave={save(i, "sound")}
-                    />
-                  </div>
-                </VStack>
-              </Card>
-            );
-          })}
-        </VStack>
+                  {/* Far enough apart that the wash of one never meets the other's. */}
+                  <VStack spacing="md">
+                    {sings ? (
+                      <InPlaceText
+                        label={`Lyrics of ${part.name}`}
+                        font="body"
+                        multiline
+                        among
+                        value={part.words.join("\n")}
+                        placeholder="Add lyrics"
+                        onSave={save(i, "words")}
+                      />
+                    ) : null}
+                    <div className={cn(sings && "border-t border-hairline-1 pt-md")}>
+                      <InPlaceText
+                        label={`What is heard in ${part.name}`}
+                        font="subhead"
+                        color="secondary"
+                        multiline
+                        among
+                        value={directionOf(part.sound)}
+                        placeholder="Say what is heard"
+                        onSave={save(i, "sound")}
+                      />
+                    </div>
+                  </VStack>
+                </Card>
+              );
+            })}
+          </VStack>
+        )}
         {toast}
       </Sheet>
     </>

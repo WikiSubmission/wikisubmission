@@ -247,6 +247,12 @@ export async function trackRecord(id: string) {
                   const [was, is] = pair(i);
                   return was.seconds !== is.seconds || !playedAlike(was, is) || isAgain(was, is);
                 }),
+                // Of those, the ones told to play something else, and the ones of another length.
+                redirected: (changes ?? []).filter((i) => !playedAlike(...pair(i))),
+                retimed: (changes ?? []).filter((i) => {
+                  const [was, is] = pair(i);
+                  return was.seconds !== is.seconds;
+                }),
                 // And those that sing other words, or are sung again.
                 reworded: (changes ?? []).filter((i) => {
                   const [was, is] = pair(i);

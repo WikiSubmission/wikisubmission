@@ -517,19 +517,64 @@ export function singing(score: Score, words: string): Score | null {
 /** Whether two scores ask for the same music, so that one recorded is the other recorded. */
 export const sameMusic = (a: Score, b: Score) => changedParts(a, b)?.length === 0;
 
-/** A part of a score with its lyrics or its direction written by a person, or what is wrong with it. */
+/** What of a part a person changes: its lyrics, what is heard in it, or how long it runs. */
+export type Field = "words" | "sound" | "seconds";
+export const isField = (v: unknown): v is Field =>
+  v === "words" || v === "sound" || v === "seconds";
+
+/** How short and how long a part may be recorded, and a whole track. */
+const PART_SECONDS = [3, 120] as const;
+const MOST_SECONDS = 600;
+
+/** A length as it is typed, "0:33", "33" or "33 seconds", in seconds; null where it is none. */
+export function secondsIn(typed: string): number | null {
+  const m = /^\s*(?:(\d{1,2}):)?(\d{1,3})\s*(?:s|secs?|seconds?)?\s*$/iu.exec(typed);
+  return m ? Number(m[1] ?? 0) * 60 + Number(m[2]) : null;
+}
+
+/** A score with one part as long as it is asked to be, or why it cannot. */
+function partTimed(score: Score, at: number, seconds: number | null): Score | { error: string } {
+  const [least, most] = PART_SECONDS;
+  if (seconds === null || seconds < least || seconds > most)
+    return { error: `A part runs ${least} to ${most} seconds.` };
+  const next = {
+    ...score,
+    sections: score.sections.map((s, i) => (i === at ? { ...s, seconds } : s)),
+  };
+  return next.sections.reduce((sum, s) => sum + s.seconds, 0) > MOST_SECONDS
+    ? { error: "At most 10 minutes in all." }
+    : next;
+}
+
+/**
+ * How long a part would run at the pace it was sung before, where it has more lines now or fewer: at
+ * the length it had, they are rushed or drawn out. Null where it fits as it is.
+ */
+export function fitOf(
+  was: Pick<Section, "words" | "seconds"> | undefined,
+  is: Pick<Section, "words" | "seconds">,
+): number | null {
+  if (!was?.words.length || !is.words.length || was.words.length === is.words.length) return null;
+  const [least, most] = PART_SECONDS;
+  const paced = Math.round((was.seconds / was.words.length) * is.words.length);
+  const seconds = Math.min(most, Math.max(least, paced));
+  return Math.abs(seconds - is.seconds) < 2 ? null : seconds;
+}
+
+/** A part of a score with one thing of it set by a person, or what is wrong with it. */
 export function partSet(
   score: Score,
   at: number,
-  field: "words" | "sound",
+  field: Field,
   typed: string,
 ): Score | { error: string } {
+  if (!score.sections[at]) return { error: "Gone since the page was drawn." };
+  if (field === "seconds") return partTimed(score, at, secondsIn(typed));
   const lines = typed
     .split(field === "words" ? /\n/u : /[;\n]|\.(?=\s|$)/u)
     // Pasted as a list, as the whole score is copied, a line begins with a mark that is not its own.
     .map((l) => (field === "words" ? l : l.replace(/^\s*[-*\u2022]\s+/u, "")).trim())
     .filter(Boolean);
-  if (!score.sections[at]) return { error: "Gone since the page was drawn." };
   if (field === "sound" && !lines.length) return { error: "Say what is heard in it." };
   const most = field === "words" ? 29 : 12;
   if (lines.length > most)
@@ -786,14 +831,11 @@ export function scorePasted(text: string, score: Score): Score | { error: string
       if (one === "words" || !playedAlike(was, set.sections[at] as typeof was)) next = set;
     }
     if (part.seconds !== null && part.seconds !== Math.round(was.seconds)) {
-      if (part.seconds < 3 || part.seconds > 120)
-        return { error: `${was.name}: from 3 to 120 seconds.` };
-      const { seconds } = part;
-      next = { ...next, sections: next.sections.map((s, i) => (i === at ? { ...s, seconds } : s)) };
+      const timed = partTimed(next, at, part.seconds);
+      if ("error" in timed) return { error: `${was.name}: ${timed.error}` };
+      next = timed;
     }
   }
-  if (next.sections.reduce((sum, s) => sum + s.seconds, 0) > 600)
-    return { error: "At most 10 minutes in all." };
   return next;
 }
 

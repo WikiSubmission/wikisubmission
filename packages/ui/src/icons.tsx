@@ -27,7 +27,6 @@ import {
   ChevronLeftIcon as ChevronLeftIconDrawn,
   ChevronRightIcon as ChevronRightIconDrawn,
   ChevronUpDownIcon as ChevronUpDownIconDrawn,
-  ClipboardIcon as ClipboardIconDrawn,
   ClockIcon as ClockIconDrawn,
   Cog6ToothIcon as Cog6ToothIconDrawn,
   DocumentDuplicateIcon as DocumentDuplicateIconDrawn,
@@ -158,7 +157,6 @@ const ChevronDownIcon = sprite("chevron-down", ChevronDownIconDrawn);
 const ChevronLeftIcon = sprite("chevron-left", ChevronLeftIconDrawn);
 const ChevronRightIcon = sprite("chevron-right", ChevronRightIconDrawn);
 const ChevronUpDownIcon = sprite("chevron-up-down", ChevronUpDownIconDrawn);
-const ClipboardIcon = sprite("clipboard", ClipboardIconDrawn);
 const ClockIcon = sprite("clock", ClockIconDrawn);
 const Cog6ToothIcon = sprite("cog-6-tooth", Cog6ToothIconDrawn);
 const DocumentDuplicateIcon = sprite("document-duplicate", DocumentDuplicateIconDrawn);
@@ -733,13 +731,6 @@ export function TabsGlyph({ color, className, ...props }: GlyphProps) {
       height={SIZE}
       {...props}
     />
-  );
-}
-
-/** A clipboard: put in what was copied. */
-export function PasteGlyph({ color, className, ...props }: GlyphProps) {
-  return (
-    <ClipboardIcon className={colorClass(color, className)} width={SIZE} height={SIZE} {...props} />
   );
 }
 

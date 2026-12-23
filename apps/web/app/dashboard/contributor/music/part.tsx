@@ -5,7 +5,7 @@ import { Button, clock, HStack, InPlaceText, PlayButton, Text, VStack } from "@w
 import { tried } from "../../../../lib/dashboard/refusals";
 import { useFlow, useRecording } from "../../_frame/flow";
 import { keepRecorded, recordAgain, setTakePart } from "./actions";
-import { directionOf, stretchOf } from "./music";
+import { directionOf, type Field, fitOf, type Section, stretchOf } from "./music";
 import type { Piece, Take, TrackRecord } from "./reads";
 
 /** Hears one part of a take alone, wherever its words stand. */
@@ -21,6 +21,51 @@ export function PlayPart({ take, at }: { take: Take; at: number }) {
       label={`${name} as recorded`}
       variant="ink"
     />
+  );
+}
+
+/**
+ * How long a part is to run, changed where it stands. With more lyrics or fewer than it was recorded
+ * with, it offers the length that keeps their pace.
+ */
+export function PartLength({
+  part,
+  was,
+  short = false,
+  busy = false,
+  onSave,
+}: {
+  part: Section;
+  /** The part as it was recorded, where it was. */
+  was: Section | Take["parts"][number] | undefined;
+  /** Said as a clock does, where the name it follows needs the room. */
+  short?: boolean;
+  busy?: boolean;
+  onSave: ((typed: string) => Promise<string | null>) | undefined;
+}) {
+  const fit = onSave ? fitOf(was, part) : null;
+  return (
+    <HStack as="span" spacing="sm" wrap>
+      <InPlaceText
+        label={`Length of ${part.name}`}
+        font="subhead"
+        color="secondary"
+        among
+        className="w-fit tabular-nums"
+        value={short ? clock(part.seconds) : `${Math.round(part.seconds)} seconds`}
+        onSave={onSave}
+      />
+      {fit ? (
+        <Button
+          size="small"
+          disabled={busy}
+          aria-label={`Fit ${part.name} to its lyrics, ${fit} seconds`}
+          onClick={() => void onSave?.(String(fit))}
+        >
+          Fit to {clock(fit)}
+        </Button>
+      ) : null}
+    </HStack>
   );
 }
 
@@ -48,7 +93,7 @@ export function TakePart({
   const part = piece.draft?.sections[at] ?? take.parts[at];
   if (!part) return null;
   const { from, to } = stretchOf(take.parts, at, take.seconds);
-  const save = (field: "words" | "sound") => async (typed: string) => {
+  const save = (field: Field) => async (typed: string) => {
     const refused = await tried(setTakePart(track.id, take.id, at, field, typed));
     if (refused) say(refused, "danger");
     else onDrafted();
@@ -61,7 +106,7 @@ export function TakePart({
     if (!draft || !take.changes || !taken) return false;
     return field === "words"
       ? !singsAlike(taken, part)
-      : !playedAlike(taken, part) && !isResung(take, draft);
+      : (!playedAlike(taken, part) || taken.seconds !== part.seconds) && !isResung(take, draft);
   };
   const heading = (field: "words" | "sound", name: string) => (
     <HStack spacing="sm" className="min-h-hit-sm">
@@ -90,9 +135,12 @@ export function TakePart({
           <Text as="h3" font="heading">
             {part.name}
           </Text>
-          <Text font="subhead" color="tertiary" className="tabular-nums">
-            {clock(from)} to {clock(to)}
-          </Text>
+          <HStack spacing="sm" wrap>
+            <Text as="span" font="subhead" color="tertiary" className="tabular-nums">
+              {clock(from)} to {clock(to)}
+            </Text>
+            <PartLength part={{ verses: [], ...part }} was={taken} onSave={save("seconds")} />
+          </HStack>
         </div>
         {waits ? (
           <Button size="small" onClick={onDrafted}>

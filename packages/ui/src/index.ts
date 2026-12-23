@@ -59,6 +59,7 @@ export {
 } from "./geometry-seed.ts";
 export { useGlance } from "./glance.ts";
 export { GlassLight } from "./glass-light.tsx";
+export { GrowingText } from "./growing-text.tsx";
 export { Help, Hint } from "./help.tsx";
 export {
   AddGlyph,
@@ -105,7 +106,6 @@ export {
   MoonGlyph,
   MusicGlyph,
   OrganizationGlyph,
-  PasteGlyph,
   PauseGlyph,
   PeopleGlyph,
   PersonGlyph,

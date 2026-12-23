@@ -102,7 +102,7 @@ import {
   unchangedOf,
   wordsOf,
 } from "./music";
-import { PlayPart, TakePart } from "./part";
+import { PartLength, PlayPart, TakePart } from "./part";
 import type { ArtistLine, GenreLine, Piece, SoundLine, Take, TrackRecord } from "./reads";
 import { EditTake, lyricsOf, settingsOf } from "./settings";
 import { accepting, PICTURES, RECORDINGS, recordingLength, refusal, sendFile } from "./upload";
@@ -855,17 +855,25 @@ const changesOf = (from: Take | undefined) => (from?.changes?.length ? from.chan
 
 const isSung = (score: Score) => score.sections.some((s) => s.words.length);
 
-/** What is new in the parts a draft changes, its lyrics and its music told apart. */
+/** What is new in the parts a draft changes, its lyrics, its music and its lengths told apart. */
 function newIn(from: Take, changed: readonly number[]): string {
-  const real = (parts: readonly number[]) =>
-    parts.filter((i) => !from.asWritten.includes(i)).length;
-  const [lyrics, music] = [real(from.reworded), real(from.replayed)];
-  if (!lyrics && !music) return from.asWritten.length === changed.length ? ", as written" : "";
+  const lyrics = from.reworded.filter((i) => !from.asWritten.includes(i)).length;
+  const [music, length] = [from.redirected.length, from.retimed.length];
+  if (!lyrics && !music && !length)
+    return from.asWritten.length === changed.length ? ", as written" : "";
   if (changed.length === 1)
-    return `, with new ${[lyrics && "lyrics", music && "music"].filter(Boolean).join(" and ")}`;
+    return `, with ${namesOf(
+      [lyrics && "new lyrics", music && "new music", length && "a new length"].filter(
+        (what) => what !== 0,
+      ),
+    )}`;
   const counted = (n: number, what: string) =>
-    n ? `${n} ${what} change${n === 1 ? "" : "s"}` : "";
-  return `, with ${[counted(lyrics, "lyric"), counted(music, "music")].filter(Boolean).join(" and ")}`;
+    n ? [`${n} ${what} change${n === 1 ? "" : "s"}`] : [];
+  return `, with ${namesOf([
+    ...counted(lyrics, "lyric"),
+    ...counted(music, "music"),
+    ...counted(length, "length"),
+  ])}`;
 }
 
 /**
@@ -1026,6 +1034,15 @@ function DraftSheet({
               ? keepRecorded(track.id, take, field, i)
               : setPart(track.id, i, field, typed),
           )}
+          length={
+            <PartLength
+              part={part}
+              was={from?.parts[i]}
+              short
+              busy={busy}
+              onSave={saves((typed) => setPart(track.id, i, "seconds", typed))}
+            />
+          }
           play={changes && from ? <PlayPart take={from} at={i} /> : null}
           onKeep={take ? () => void keep(take, field, i) : undefined}
           changes={take ? linesChanged(from?.parts[i]?.[field] ?? [], lines) : []}
@@ -1152,6 +1169,7 @@ function DraftPart({
   part,
   field,
   save,
+  length,
   play,
   onKeep,
   changes,
@@ -1161,6 +1179,8 @@ function DraftPart({
   part: Score["sections"][number];
   field: "words" | "sound";
   save: ((typed: string) => Promise<string | null>) | undefined;
+  /** How long it runs, changed where it stands. */
+  length: ReactNode;
   /** Hears the part as it was recorded, where it changes a take. */
   play: ReactNode;
   /** Leaves this part's lyrics or music as they were recorded, where it changes a take. */
@@ -1178,9 +1198,7 @@ function DraftPart({
         <Text as="h3" font="label-sm" className="min-w-0 flex-1">
           {part.name}
         </Text>
-        <Text as="span" font="subhead" color="tertiary" className="tabular-nums">
-          {clock(part.seconds)}
-        </Text>
+        {length}
         {onKeep ? (
           <Button
             size="small"

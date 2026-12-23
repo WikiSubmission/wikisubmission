@@ -15,7 +15,9 @@ import { MUSIC_BUCKET, RIGHTS } from "../../../../lib/music";
 import {
   amountIn,
   dayIn,
+  type Field,
   type Follows,
+  isField,
   partAgain,
   partSet,
   passageIn,
@@ -553,17 +555,16 @@ async function putScore(
   return saved("save_music_track", track, { lyrics: "" });
 }
 
-/** The lyrics or the direction of one part of a draft, written by a person. */
+/** The lyrics, the direction or the length of one part of a draft, set by a person. */
 export async function setPart(
   track: string,
   at: number,
-  field: "words" | "sound",
+  field: Field,
   typed: string,
 ): Promise<Why> {
   await gate();
   const text = words(typed, 8000, null);
-  if (!isUuid(track) || (field !== "words" && field !== "sound") || !Number.isInteger(at))
-    return NOT_SAVED_SHORT;
+  if (!isUuid(track) || !isField(field) || !Number.isInteger(at)) return NOT_SAVED_SHORT;
   if (typeof text !== "string") return text.error;
   const draft = await draftOf(track);
   if (!draft?.piece.score) return "Gone since the page was drawn.";
@@ -572,7 +573,7 @@ export async function setPart(
 }
 
 /**
- * The lyrics or the direction of one part of a take, changed beside its recording. What comes of it is
+ * The lyrics, the direction or the length of one part of a take, changed beside its recording. What comes of it is
  * a draft of that take with every other part as it was, or the draft there is with this in it. Music
  * left empty goes back to the take's.
  */
@@ -580,13 +581,12 @@ export async function setTakePart(
   track: string,
   take: string,
   at: number,
-  field: "words" | "sound",
+  field: Field,
   typed: string,
 ): Promise<Why> {
   await gate();
   const text = words(typed, 8000, null);
-  if (!isUuid(track) || !isUuid(take) || (field !== "words" && field !== "sound"))
-    return NOT_SAVED_SHORT;
+  if (!isUuid(track) || !isUuid(take) || !isField(field)) return NOT_SAVED_SHORT;
   if (typeof text !== "string") return text.error;
   return changeTake(track, take, (base, from) =>
     field === "sound" && !text ? putBack(base, from, field, at) : partSet(base, at, field, text),

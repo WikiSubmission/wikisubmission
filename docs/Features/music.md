@@ -248,11 +248,15 @@ The pages are One flow's (`docs/Features/dashboard.md`), for contributors with t
   different, and Re-record does so with the part as it is written, for one sung or played wrong. Each change saves as its field is left, or on Command Enter, and opens the draft, one already there included. A part
   in the draft has Review draft in place of Re-record, and Keep original over what was changed. What is said in the Line is about that part too, and leaves every other as it was. Where the score already says what was asked, the part
   pointed at, or whose lyrics were quoted, is put in the draft to be recorded again; with no part to tell, the page
-  says that nothing changed. Nothing typed makes another take of the same score. All parts reads the chosen take whole, or its draft, each part's lyrics and music in order, and Copy all
-  takes it as one text to work on elsewhere, with the limits a part has; a card's own copy takes that part.
-  What comes back is pasted once, by Paste or from the keyboard, whole or only the parts rewritten: each goes
-  to the part its name in brackets says, its length too, and the draft opens. A name the track lacks
-  refuses it all, so no part is lost unsaid. Any of them is changed there, one after another, and the draft
+  says that nothing changed. Nothing typed makes another take of the same score. All parts reads the chosen take whole, or its draft, each part's lyrics and music in order, and a card's
+  Copy takes that part as text. Text, beside Parts at the sheet's head, is all of it as one text, with the
+  limits a part has, to be typed in, taken elsewhere and pasted back, whole or only the parts rewritten:
+  each goes to the part its name in brackets says, its length too. It is saved to the draft by the button
+  or by going back to Parts, and a text of parts pasted over the cards is read the same way. A name the
+  track lacks refuses it all and leaves what was typed, so no part is lost unsaid.
+  A part keeps its length whatever is written in it, and its length is typed where it stands, in the
+  cards, on the timeline and in the draft. Where it has more lyrics or fewer than it was recorded with,
+  Fit offers the length that keeps their pace (`fitOf`). Any part is changed there, one after another, and the draft
   they make opens as it is closed. Each part plays alone from its card, and the take's own player stays at the
   sheet's foot. Re-record on a card puts that part in the draft as it is written, and Keep original in its
   place takes the part out again, whatever was changed in it; nothing is recorded until the draft is. Download saves the chosen take's recording under the track's name. Edit, or the
@@ -408,7 +412,10 @@ site's search dock; the site map, whose Music link it makes live; the sitemaps a
 ## Decisions
 
 - 2026-12-22: A rewrite of three parts had to be pasted a field at a time. One paste now fills every part it
-  names, and Copy all asks for the answer in that shape.
+  names, and the text asks for the answer in that shape. Its buttons gave way to the text itself, a view
+  of the sheet beside the cards.
+- 2026-12-22: Lyrics added to a part were rushed into the length it had. Its length is now changed where it
+  stands, and one that fits the lyrics is offered; it is not set unasked, since a person may mean the pace.
 - 2026-12-22: A renamed track still showed its first name in its address, which had been kept so that links
   shared would hold. The address now goes by the name, and the old one leads to it, so both are true.
 - 2026-12-22: The owner pasted new music into a part and no draft opened. It opened only where there was none

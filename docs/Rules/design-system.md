@@ -443,6 +443,9 @@ same change.
 - Where a card is for saying something, the field leads it: a heading over it, words a step larger than
   the rows beneath, and a wash that shows where to type (`Line`). A row's own words are never larger than
   the choices beside them.
+- Among takes, the one in use is told apart from the newest at a glance, whichever is open: what each is stands
+  in a `Pill` in the same place on its card, never a loose line of gray words.
+- What chooses a sheet's view stays in sight while the content scrolls (`Sheet`'s `bar`).
 - The way back is a trail, Music and then the name (`BarTrail`), never a chevron alone.
 - What scrolls sideways beside a sidebar stops at its own column, never over the sidebar.
 - On a phone the trail over a record stands close under the bar; its row already brings room.

@@ -30,22 +30,26 @@ export function TakeWave({
   onPart?: ((part: number | null) => void) | undefined;
   /** What it is among the others, where no note of its own says how it came to be. */
   standing?: string | undefined;
-  /** At the leading end of its acts: that it is the one selected. */
+  /**
+   * At the leading end of its acts: whether it is the one selected. A small one with it has its acts
+   * beneath, as a large one does, so neither is squeezed.
+   */
   mark?: ReactNode;
   children?: ReactNode;
 }) {
   const { on, at, toggle, seek, stretch } = useRecording(
     take.src ? { id: take.id, src: take.src } : null,
   );
+  const set = large || !!mark;
   return (
-    <VStack spacing="xs" className={cn(!large && !flush && "px-md")}>
+    <VStack spacing="xs" className={cn(!set && !flush && "px-md")}>
       <div className="flex min-w-0 items-start gap-md">
         <PlayButton
           playing={on}
           onClick={toggle}
           label={title}
           size={large ? "large" : "regular"}
-          variant={large || flush ? "ink" : "quiet"}
+          variant={set || flush ? "ink" : "quiet"}
           className={cn(large && "mt-md")}
         />
         <Waveform
@@ -78,9 +82,9 @@ export function TakeWave({
         >
           {clock(at || take.seconds)}
         </Text>
-        {large || flush ? null : <div className="self-center">{children}</div>}
+        {set || flush ? null : <div className="self-center">{children}</div>}
       </div>
-      {large && (take.note || standing || mark || Children.toArray(children).length) ? (
+      {set && (take.note || standing || mark || Children.toArray(children).length) ? (
         <HStack spacing="sm" wrap className="min-h-hit-sm">
           {mark}
           {take.note || standing ? (

@@ -197,6 +197,23 @@ export function AllParts({
         onClose={close}
         title={name}
         note={`${scoreFacts(score, seconds).join(", ")}${drafted ? ". With the draft\u2019s changes." : ""}`}
+        view={view}
+        bar={
+          <Segmented aria-label="View" className="self-start">
+            {VIEWS.map((v) => (
+              <SegmentedItem
+                key={v.value}
+                as="button"
+                disabled={busy}
+                selected={v.value === view}
+                // Left as a field is, the text is saved.
+                onClick={() => (edited ? void apply(typed, true) : setView(v.value))}
+              >
+                {v.label}
+              </SegmentedItem>
+            ))}
+          </Segmented>
+        }
         footer={
           // Pressed from a field, either would go by the words before it was saved.
           <>
@@ -226,20 +243,6 @@ export function AllParts({
           </>
         }
       >
-        <Segmented aria-label="View" className="mb-md">
-          {VIEWS.map((v) => (
-            <SegmentedItem
-              key={v.value}
-              as="button"
-              disabled={busy}
-              selected={v.value === view}
-              // Left as a field is, the text is saved.
-              onClick={() => (edited ? void apply(typed, true) : setView(v.value))}
-            >
-              {v.label}
-            </SegmentedItem>
-          ))}
-        </Segmented>
         {view === "text" ? (
           <Card>
             <Text as="div" font="subhead">

@@ -696,6 +696,20 @@ function Takes({
   const recording = track.jobs.some((j) => isRunning(j) && j.kind === "take");
   const asked = track.jobs.find((j) => isLive(j) && j.kind !== "cover")?.note;
   const heard = track.live && chosen?.id === piece.take;
+  // The take listeners hear, or will: said of it whether it is open or stands small beside another.
+  const mark = (
+    <>
+      <CheckGlyph aria-hidden filled color="success" />
+      Selected version
+    </>
+  );
+  const selected = track.live ? (
+    <ButtonLink href={trackHref(track.slug)} target="_blank" rel="noreferrer">
+      {mark}
+    </ButtonLink>
+  ) : piece.takes.length > 1 ? (
+    <Pill>{mark}</Pill>
+  ) : null;
   // A draft in other parts than the take's has none of them to point at.
   const pointable = editable && !making && (!piece.draft || !!chosen?.changes);
   return (
@@ -767,17 +781,12 @@ function Takes({
                 large
                 part={part}
                 onPart={pointable ? onPart : undefined}
+                // Beside the one selected, a newer take open to be heard is easily taken for it.
                 mark={
-                  heard ? (
-                    <ButtonLink href={trackHref(track.slug)} target="_blank" rel="noreferrer">
-                      <CheckGlyph aria-hidden filled color="success" />
-                      Selected version
-                    </ButtonLink>
-                  ) : !track.live && piece.takes.length > 1 && t.id === piece.take ? (
-                    <Pill>
-                      <CheckGlyph aria-hidden filled color="success" />
-                      Selected version
-                    </Pill>
+                  t.id === piece.take ? (
+                    selected
+                  ) : track.live ? (
+                    <Pill>{t.id === piece.takes[0]?.id ? "Newest, not live" : "Not live"}</Pill>
                   ) : null
                 }
               >
@@ -834,6 +843,15 @@ function Takes({
                 />
               </Unfold>
             </Card>
+          ) : t.id === piece.take ? (
+            <Card key={t.id}>
+              <TakeWave take={t} title={track.title} mark={selected}>
+                <Button onClick={() => onChoose(t.id)}>
+                  <EyeGlyph aria-hidden />
+                  View
+                </Button>
+              </TakeWave>
+            </Card>
           ) : (
             <TakeWave key={t.id} take={t} title={track.title}>
               {editable ? (
@@ -846,9 +864,13 @@ function Takes({
                       void run(chooseTake(track.id, t.id)).then(() => onChoose(null));
                   }}
                 >
-                  {/* The check is the selected take's; this one would move up to be it. */}
-                  <ArrowGlyph aria-hidden className="-rotate-90" />
-                  Choose
+                  {/* On a live track this only opens it; Use this take changes what is heard. */}
+                  {track.live ? (
+                    <EyeGlyph aria-hidden />
+                  ) : (
+                    <ArrowGlyph aria-hidden className="-rotate-90" />
+                  )}
+                  {track.live ? "View" : "Choose"}
                 </Button>
               ) : null}
             </TakeWave>
@@ -1075,6 +1097,36 @@ function DraftSheet({
       onClose={onClose}
       title="Draft"
       note={draftSaid(score, from)}
+      view={view}
+      bar={
+        views.length > 1 || keepsAll ? (
+          <HStack spacing="sm" wrap>
+            {views.length > 1 ? (
+              <Segmented aria-label="Draft">
+                {views.map((v) => (
+                  <SegmentedItem
+                    key={v.value}
+                    as="button"
+                    selected={v.value === view}
+                    onClick={() => setPicked(v.value)}
+                  >
+                    {v.label}
+                  </SegmentedItem>
+                ))}
+              </Segmented>
+            ) : null}
+            {keepsAll ? (
+              <Button
+                className="ms-auto"
+                disabled={busy}
+                onClick={() => void keep(keepsAll, "sound", null)}
+              >
+                Keep all original
+              </Button>
+            ) : null}
+          </HStack>
+        ) : null
+      }
       footer={
         !editable ? undefined : writing !== null ? (
           <HStack spacing="md" className="w-full">
@@ -1126,33 +1178,6 @@ function DraftSheet({
       }
     >
       <VStack spacing="lg">
-        {views.length > 1 || keepsAll ? (
-          <HStack spacing="sm" wrap>
-            {views.length > 1 ? (
-              <Segmented aria-label="Draft">
-                {views.map((v) => (
-                  <SegmentedItem
-                    key={v.value}
-                    as="button"
-                    selected={v.value === view}
-                    onClick={() => setPicked(v.value)}
-                  >
-                    {v.label}
-                  </SegmentedItem>
-                ))}
-              </Segmented>
-            ) : null}
-            {keepsAll ? (
-              <Button
-                className="ms-auto"
-                disabled={busy}
-                onClick={() => void keep(keepsAll, "sound", null)}
-              >
-                Keep all original
-              </Button>
-            ) : null}
-          </HStack>
-        ) : null}
         {view === "lyrics" ? (
           whole ? (
             <InPlaceText

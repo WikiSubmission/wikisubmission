@@ -245,7 +245,8 @@ The pages are One flow's (`docs/Features/dashboard.md`), for contributors with t
 - **A track's page** says the track as a sentence: who it is by, its preset, its verses, who
   sings it, its genre and its day. Without a genre it says Choose a genre, which a track may go live without. A word is pressed to change it; what it still needs before it can
   be live is a word asking. Beneath are its takes, the selected version first and then the newest, the one shown large with its parts named. Any of
-  them plays from a press on it, and Choose makes it the one, which puts it first. A part
+  them plays from a press on it, and Choose makes it the one, which puts it first; on a live track View opens it and
+  changes nothing listeners hear. A part
   pressed on the timeline is pointed at and plays alone, and opens beneath with its place in the recording, its
   lyrics and what it was told to play. Either is changed there and opens the draft with that part alone
   different, and Re-record does so with the part as it is written, for one sung or played wrong. Each change saves as its field is left, or on Command Enter, and opens the draft, one already there included. A part
@@ -277,7 +278,9 @@ The pages are One flow's (`docs/Features/dashboard.md`), for contributors with t
   verse for verse or line for line, open the draft at once with only the parts they touch to be sung again. Where the take sings others, or none of them, the page says so over
   them, and Draft new take there, or Another take in the Line, drafts one that sings them as they now are. The
   selected take wears a pill with a green check, Selected version, which on a live track opens it as listeners have it; no other
-  act wears one.
+  act wears one. It keeps the pill, and a card of its own, while another take is open beneath it, and on a live track that
+  other wears a plain pill, Newest, not live or Not live. The picker of a sheet's views, Parts and Text or Lyrics and Music, stays under its
+  heading while the content scrolls.
 - **Make live** copies the chosen take to the public bucket. A live track has Take down, Remove track and a star
   for Featured, with Open in music beneath them; Undo puts back both. A take made after a track is live changes nothing listeners
   hear until Use this take. Live or not, a take is the one shown large as soon as it is recorded.

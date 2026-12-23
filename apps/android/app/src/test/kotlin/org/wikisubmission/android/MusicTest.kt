@@ -16,6 +16,13 @@ class MusicTest {
     assertEquals("Yusuf, Sami & Zain", Track.creditLine(listOf("Yusuf", "Sami", "Zain")))
   }
 
+  @Test fun `an address from before a rename still names its track`() {
+    val renamed = track(null).copy(slug = "now", formerSlugs = listOf("before"))
+    assertTrue(renamed.answersTo("now"))
+    assertTrue(renamed.answersTo("before"))
+    assertFalse(renamed.answersTo("other"))
+  }
+
   @Test fun `a track is new for a week from its release`() {
     val today = LocalDate.parse("2026-12-11")
     assertTrue(track("2026-12-11").isNew(today))

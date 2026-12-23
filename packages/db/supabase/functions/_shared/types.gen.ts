@@ -1305,14 +1305,14 @@ isOneToOne: false
                   ]
                 },"music_tracks": {
                   Row: {
-                    "audio_path": string | null,"cover_path": string | null,"created_at": string,"duration": number | null,"featured": boolean,"genre_id": string | null,"id": string,"lyrics": string,"published": boolean,"released": string | null,"rights": string | null,"rights_note": string,"slug": string,"title": string,"updated_at": string
+                    "audio_path": string | null,"cover_path": string | null,"created_at": string,"duration": number | null,"featured": boolean,"former_slugs": (string)[],"genre_id": string | null,"id": string,"lyrics": string,"published": boolean,"released": string | null,"rights": string | null,"rights_note": string,"slug": string,"title": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "audio_path"?: string | null,"cover_path"?: string | null,"created_at"?: string,"duration"?: number | null,"featured"?: boolean,"genre_id"?: string | null,"id"?: string,"lyrics"?: string,"published"?: boolean,"released"?: string | null,"rights"?: string | null,"rights_note"?: string,"slug": string,"title": string,"updated_at"?: string
+                    "audio_path"?: string | null,"cover_path"?: string | null,"created_at"?: string,"duration"?: number | null,"featured"?: boolean,"former_slugs"?: (string)[],"genre_id"?: string | null,"id"?: string,"lyrics"?: string,"published"?: boolean,"released"?: string | null,"rights"?: string | null,"rights_note"?: string,"slug": string,"title": string,"updated_at"?: string
                   }
                   Update: {
-                    "audio_path"?: string | null,"cover_path"?: string | null,"created_at"?: string,"duration"?: number | null,"featured"?: boolean,"genre_id"?: string | null,"id"?: string,"lyrics"?: string,"published"?: boolean,"released"?: string | null,"rights"?: string | null,"rights_note"?: string,"slug"?: string,"title"?: string,"updated_at"?: string
+                    "audio_path"?: string | null,"cover_path"?: string | null,"created_at"?: string,"duration"?: number | null,"featured"?: boolean,"former_slugs"?: (string)[],"genre_id"?: string | null,"id"?: string,"lyrics"?: string,"published"?: boolean,"released"?: string | null,"rights"?: string | null,"rights_note"?: string,"slug"?: string,"title"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -2572,7 +2572,7 @@ isOneToOne: false
 { Args: { "p_body": string,"p_path": string,"p_title": string,"p_user": string }; Returns: undefined
                            },
 "music_free_slug":
-{ Args: { "p_slug": string,"p_table": string }; Returns: string
+{ Args: { "p_own"?: string,"p_slug": string,"p_table": string }; Returns: string
                            },
 "music_patch_check":
 { Args: { "p_fields": (string)[],"p_patch": Json }; Returns: undefined

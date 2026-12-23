@@ -939,7 +939,7 @@ private fun MusicRoom(app: WikiSubmissionApp, pending: Route?, again: Int, onSho
       is Route.Track -> {
         app.music.load()
         val all = (app.music.tracks.value as? Load.Ready)?.value ?: return@LaunchedEffect
-        val track = all.firstOrNull { it.slug == route.slug } ?: return@LaunchedEffect
+        val track = all.firstOrNull { it.answersTo(route.slug) } ?: return@LaunchedEffect
         if (app.player.now.value.current?.id != track.id) place.play(track, all)
         if (app.player.now.value.current?.id == track.id) onNowPlaying()
       }

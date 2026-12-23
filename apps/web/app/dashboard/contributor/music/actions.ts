@@ -208,7 +208,8 @@ export async function addTrack(title: unknown): Promise<Made<{ id: string }>> {
 const TRACK_FACTS: Record<string, (value: string) => Patch | string> = {
   title: (v) => {
     const t = words(v, 200, "A track needs a title.");
-    return typeof t === "string" ? { title: t } : t.error;
+    // Its address goes by its name, and the one it had still leads to it.
+    return typeof t === "string" ? { title: t, slug: slug(t) || "track" } : t.error;
   },
   genre: (v) => (isUuid(v) ? { genre_id: v } : "Choose a genre."),
   released: (v) => {

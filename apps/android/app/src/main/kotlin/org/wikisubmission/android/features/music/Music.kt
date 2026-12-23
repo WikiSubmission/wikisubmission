@@ -15,6 +15,7 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.doubleOrNull
@@ -55,7 +56,12 @@ data class Track(
   val genre: Genre?,
   /** Who it is by, in its order; the first leads. */
   val artists: List<Artist>,
+  /** The addresses it had before it was renamed. */
+  val formerSlugs: List<String> = emptyList(),
 ) {
+  /** Whether an address names it, its own or one from before it was renamed. */
+  fun answersTo(address: String): Boolean = slug == address || address in formerSlugs
+
   /** "Yusuf", "Yusuf & Sami", "Yusuf, Sami & Zain", as the site's `creditLine`. */
   val credit: String get() = creditLine(artists.map { it.name })
 
@@ -217,12 +223,13 @@ class MusicCatalog(private val tables: Tables, private val storage: String, priv
       lyrics = o.text("lyrics").orEmpty(),
       genre = (o["genre"] as? JsonObject)?.let(::genre),
       artists = credits,
+      formerSlugs = (o["former_slugs"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.contentOrNull },
     )
   }
 
   companion object {
     private const val COLUMNS =
-      "id,slug,title,released,featured,audio_path,cover_path,duration,lyrics,genre:music_genres(id,slug,name),credits:music_track_artists(position,artist:music_artists(id,slug,name,bio,image_path))"
+      "id,slug,former_slugs,title,released,featured,audio_path,cover_path,duration,lyrics,genre:music_genres(id,slug,name),credits:music_track_artists(position,artist:music_artists(id,slug,name,bio,image_path))"
   }
 }
 

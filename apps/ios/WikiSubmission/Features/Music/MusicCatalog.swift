@@ -19,6 +19,8 @@ struct Track: Decodable, Identifiable, Hashable {
 
   let id: String
   let slug: String
+  /// The addresses it had before it was renamed; none in a copy kept by an earlier build.
+  let formerSlugs: [String]?
   let title: String
   let released: String?
   let featured: Bool
@@ -72,9 +74,13 @@ struct Track: Decodable, Identifiable, Hashable {
 
   enum CodingKeys: String, CodingKey {
     case id, slug, title, released, featured, duration, lyrics, genre, credits
+    case formerSlugs = "former_slugs"
     case audioPath = "audio_path"
     case coverPath = "cover_path"
   }
+
+  /// Whether an address names it, its own or one from before it was renamed.
+  func answers(to address: String) -> Bool { slug == address || formerSlugs?.contains(address) == true }
 }
 
 /// A genre as Music's page offers it: with how many tracks it holds.
@@ -114,7 +120,7 @@ final class Music {
   private(set) var genres: [Track.Genre] = []
   private(set) var artists: [Artist] = []
 
-  private static let columns = "id, slug, title, released, featured, audio_path, cover_path, duration, lyrics, genre:music_genres(id, slug, name), credits:music_track_artists(position, artist:music_artists(id, slug, name, bio, image_path))"
+  private static let columns = "id, slug, former_slugs, title, released, featured, audio_path, cover_path, duration, lyrics, genre:music_genres(id, slug, name), credits:music_track_artists(position, artist:music_artists(id, slug, name, bio, image_path))"
 
   /// Whether a read again is under way, so two never run at once.
   private var readingAgain = false

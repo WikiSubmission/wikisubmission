@@ -177,7 +177,10 @@ if none are featured. The iOS Explore page keeps its list choices.
 
 ### Links
 
-A track's address is `/music/track/<slug>`, made from its title once and kept through a rename.
+A track's address is `/music/track/<slug>`, made from its title and changed with it.
+The addresses a track had before (`former_slugs`) still lead to it: the site goes on to the one it has
+now, and the apps open the track. An address is kept once the track has been out, and no other track can
+take it; a draft renamed lets its own go. An app from before this opens Music without the track.
 It is all of Music opened on the track (`OpenTrack`): the track in the player with the list
 after it, the full player open over the page, and the track's row brought into view. A browser
 that will not play before a press leaves it paused. An address opens its track once: its history
@@ -366,7 +369,7 @@ The studio is the site's dashboard alone; the apps have no dashboard.
 
 - `music_artists`: slug, name, bio, image_path, position. `music_genres`: slug, name, position
   (no genre may be `artist`, `track` or `favorites`, the pages beside it). `music_tracks`: slug,
-  title, genre_id, released, lyrics, audio_path, duration (whole seconds), cover_path, rights
+  former_slugs, title, genre_id, released, lyrics, audio_path, duration (whole seconds), cover_path, rights
   (`original`, `permission`, `licensed`, `public_domain`), rights_note, published, featured
   (only while published). `music_track_artists`: track_id, artist_id, position. Content: rows
   live in production, logged in `content_changes`, and copied down by `pnpm db sync`.
@@ -401,6 +404,8 @@ site's search dock; the site map, whose Music link it makes live; the sitemaps a
 
 ## Decisions
 
+- 2026-12-22: A renamed track still showed its first name in its address, which had been kept so that links
+  shared would hold. The address now goes by the name, and the old one leads to it, so both are true.
 - 2026-12-22: The owner pasted new music into a part and no draft opened. It opened only where there was none
   before, so a change to a draft already waiting showed nothing. A change on the timeline now always opens it, and the part
   itself leads back to it. One line of several can be undone alone.

@@ -75,6 +75,26 @@ begin
   exception when raise_exception then refused := true; end;
   if not refused then raise exception 'a track shared by permission was published with the permission unnamed'; end if;
   perform public.save_music_track(track, '{"rights_note": "By the artist, in writing", "published": true, "featured": true}');
+  -- Renamed, a track heard takes its new name's address and keeps the old for itself; a draft lets go.
+  perform public.save_music_track(track, '{"title": "Check renamed", "slug": "check-renamed"}');
+  if (select slug || former_slugs::text from public.music_tracks where id = track)
+    <> 'check-renamed{check-track}' then
+    raise exception 'a renamed track did not take a new address and keep the old';
+  end if;
+  perform public.save_music_track(draft, '{"title": "Check", "slug": "check-track"}');
+  if (select slug || former_slugs::text from public.music_tracks where id = draft) <> 'check-track-2{}' then
+    raise exception 'a draft took an address another track had, or kept one no one was given';
+  end if;
+  perform public.save_music_track(track, '{"title": "Check", "slug": "check-track"}');
+  if (select slug || former_slugs::text from public.music_tracks where id = track)
+    <> 'check-track{check-renamed}' then
+    raise exception 'a track named back did not get its first address again';
+  end if;
+  refused := false;
+  begin perform public.save_music_track(track, '{"slug": "check-other"}');
+  exception when raise_exception then refused := true; end;
+  if not refused then raise exception 'an address was changed without its title'; end if;
+
   refused := false;
   begin perform public.remove_music_track(track);
   exception when raise_exception then refused := true; end;

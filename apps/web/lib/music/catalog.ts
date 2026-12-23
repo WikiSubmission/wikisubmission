@@ -156,15 +156,24 @@ export async function artist(slug: string): Promise<Artist | null> {
   return data ? artistOf(supabaseEnv().url, data) : null;
 }
 
-/** A published track with its words, why it may be shared, and its artists in full, or null. */
+/**
+ * A published track with its words, why it may be shared, and its artists in full, or null. An address
+ * it had before it was renamed finds it too, and its `slug` says the one it has now.
+ */
 export async function track(slug: string) {
-  const { data, error } = await publicLibrary()
-    .from("music_tracks")
-    .select(`${TRACK}, rights, rights_note`)
-    .eq("published", true)
-    .eq("slug", slug)
-    .maybeSingle();
-  if (error) throw error;
+  const named = () =>
+    publicLibrary()
+      .from("music_tracks")
+      .select(`${TRACK}, rights, rights_note`)
+      .eq("published", true);
+  const now = await named().eq("slug", slug).maybeSingle();
+  if (now.error) throw now.error;
+  const before =
+    now.data || !/^[a-z0-9-]+$/u.test(slug)
+      ? null
+      : await named().contains("former_slugs", [slug]).limit(1).maybeSingle();
+  if (before?.error) throw before.error;
+  const data = now.data ?? before?.data;
   if (!data) return null;
   const backend = supabaseEnv().url;
   return {

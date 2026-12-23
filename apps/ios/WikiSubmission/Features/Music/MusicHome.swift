@@ -78,7 +78,7 @@ struct MusicHome: View {
     router.pendingMusic = nil
     query = ""
     router.musicSearching = false
-    guard case .track(let slug) = route, let track = all.first(where: { $0.slug == slug }) else { return }
+    guard case .track(let slug) = route, let track = all.first(where: { $0.answers(to: slug) }) else { return }
     if player.current?.id != track.id { Music.play(track, in: all, on: player) }
     if player.current?.id == track.id { player.showsNowPlaying = true }
   }

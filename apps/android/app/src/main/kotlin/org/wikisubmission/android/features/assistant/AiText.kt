@@ -305,10 +305,11 @@ fun AiBlocks(text: String, modifier: Modifier = Modifier, sources: List<Assistan
   val open = LocalCitations.current
   val weight = FontWeight.Normal
   val blocks = AiText.blocks(if (cards == AiText.Cards.Writing) AiText.withoutOpenCard(text) else text)
-  // An answer that was being written when it was first drawn: each verse it shows is read as its key
-  // arrives, and what follows a card waits until the card has its words.
+  // Each verse the text shows is read as its key arrives, and what follows a card waits until the
+  // card has its words, so no card stands empty, in an answer being written or a page kept whole.
+  // Only one that was being written when first drawn comes in with the fade.
   val arriving = remember { cards == AiText.Cards.Writing && quran != null }
-  val read = if (arriving && quran != null) readCards(AiText.cardsIn(blocks), quran) else null
+  val read = if (cards != null && quran != null) readCards(AiText.cardsIn(blocks), quran) else null
   Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(WSTokens.Space.md)) {
     for (block in if (read != null) AiText.upToUnreadCard(blocks, read.keys) else blocks) {
       val shown = if (cards != null && quran != null && block is AiText.Block.Paragraph) AiText.verseCards(block.text) else null

@@ -655,6 +655,9 @@ function Takes({
   const { editable, run } = useFlow();
   const { piece } = track;
   useFailure(track.jobs);
+  // The part last pointed at stays to be seen folding away.
+  const last = useRef(0);
+  if (part !== null) last.current = part;
   if (!piece) return null;
   const making = makingOf(track.jobs, month);
   const waits = track.jobs.some((j) => j.status === "queued" && j.kind !== "cover");
@@ -780,7 +783,7 @@ function Takes({
               ) : null}
             </TakeWave>
             <Unfold open={pointable && part !== null}>
-              {part === null ? null : <TakePart track={track} piece={piece} take={t} at={part} />}
+              <TakePart track={track} piece={piece} take={t} at={last.current} />
             </Unfold>
           </Card>
         ) : (

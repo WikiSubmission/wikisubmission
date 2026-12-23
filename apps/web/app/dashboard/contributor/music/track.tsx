@@ -163,6 +163,10 @@ export function TrackPage(props: TrackProps) {
   // A draft opens to be read as it is written. One put back as it was, after a recording that failed,
   // waits to be opened, and so does one there when the page is.
   const [reading, setReading] = useState(false);
+  // Parts changed one after another in All parts are read together, once it is closed.
+  const [whole, setWhole] = useState(false);
+  const gathering = useRef(whole);
+  gathering.current = whole;
   const written = piece?.draft ? JSON.stringify(piece.draft) : null;
   const before = useRef({ written, last: written });
   // Written again from the sheet, the draft stays in sight until the new one takes its place.
@@ -172,7 +176,7 @@ export function TrackPage(props: TrackProps) {
   const draft = piece?.draft ?? (reading && writing ? stood.current : null);
   useEffect(() => {
     const was = before.current;
-    if (written && !was.written && written !== was.last) setReading(true);
+    if (written && !was.written && written !== was.last && !gathering.current) setReading(true);
     if (!written && !writing) setReading(false);
     before.current = { written, last: written ?? was.last };
   }, [written, writing]);
@@ -248,6 +252,8 @@ export function TrackPage(props: TrackProps) {
             editing={editing}
             onEdit={edit}
             onRead={() => setReading(true)}
+            whole={whole}
+            onWhole={setWhole}
             onPart={(i) => {
               setEditing(false);
               setPointed(i === null ? null : { part: i });
@@ -656,6 +662,8 @@ function Takes({
   editing,
   onEdit,
   onRead,
+  whole,
+  onWhole,
   onPart,
   onChoose,
 }: TrackProps & {
@@ -664,6 +672,9 @@ function Takes({
   editing: boolean;
   onEdit: (on: boolean) => void;
   onRead: () => void;
+  /** Whether every part is open to be read. */
+  whole: boolean;
+  onWhole: (open: boolean) => void;
   onPart: (part: number | null) => void;
   onChoose: (take: string | null) => void;
 }) {
@@ -788,7 +799,16 @@ function Takes({
                   Edit
                 </Button>
               ) : null}
-              <AllParts title={track.title} piece={piece} take={t} />
+              <AllParts
+                track={track.id}
+                title={track.title}
+                piece={piece}
+                take={t}
+                changeable={pointable && !editing}
+                open={whole}
+                onOpen={onWhole}
+                onRead={onRead}
+              />
               <SaveRecording src={t.src} title={track.title} />
               {editable && piece.takes.length > 1 && !heard ? (
                 <Button

@@ -21,7 +21,7 @@ import {
   type Sound,
   sampleOf,
 } from "./score.ts";
-import { type AskClaude, addedIn, scorePrompt, unsungIn } from "./write.ts";
+import { type AskClaude, addedIn, keptIn, scorePrompt, unsungIn } from "./write.ts";
 
 const sound: Sound = {
   artist: "Ana Lindqvist",
@@ -900,4 +900,38 @@ Deno.test("lyrics a person changes are sung as they now are, and the old ones ne
   const same = scorePrompt("", { ...asked, words: "He was there\nThe well was dry\nHe was there" });
   assert(same.includes("unless what is asked for this time changes them"));
   assertEquals(addedIn("God alone\n(day and night)", sings(["God alone", "(day and night)"])), []);
+});
+
+Deno.test("what no one asked about is left as it was recorded, however it comes back", async () => {
+  const { asked } = await studioOf([]).studio.piece("");
+  const before = score;
+  const words = "He was gone";
+  // Every part played another way, and longer, where only words were to change.
+  const back: Score = {
+    ...score,
+    key: "E minor",
+    sections: [
+      { ...score.sections[0], sound: ["solo oud"], seconds: 35 },
+      { ...score.sections[1], sound: ["toms"], seconds: 55, words: [words] },
+    ] as Score["sections"],
+  };
+  const given = { ...asked, sung: true, seconds: null, before, words, note: "" };
+  const lyrics = keptIn(back, given).score;
+  assertEquals(changedParts(before, lyrics), [1]);
+  assertEquals(lyrics.sections[1]?.sound, before.sections[1]?.sound);
+  assertEquals(lyrics.sections[1]?.words, [words]);
+  // Of one part pointed at, only that part.
+  const only = { ...given, words: "", note: "Only part 1, The well: slower" };
+  assertEquals(changedParts(before, keptIn(back, only).score), [0]);
+  const short = { ...back, sections: back.sections.slice(0, 1) };
+  assert(keptIn(short, only).problems.length === 1);
+  // Of anything else asked, what comes back stands.
+  assertEquals(keptIn(back, { ...given, words: "", note: "Slower" }).score, back);
+  // A voice chosen anew is not given the directions of the one before.
+  const hers = {
+    ...before,
+    sections: before.sections.map((s) => ({ ...s, sound: ["a female voice"] })),
+  };
+  const his = keptIn({ ...back, voice: "male" }, { ...given, before: hers }).score;
+  assertEquals(his.sections[1]?.sound, ["toms"]);
 });

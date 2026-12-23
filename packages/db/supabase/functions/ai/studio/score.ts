@@ -180,7 +180,7 @@ const SAID = {
   male: /\b(?:male|m[ae]n|tenor|baritone)\b/iu,
 };
 /** Whether a section asks for the voice the piece is not sung by. */
-const hearsOther = (s: Pick<Section, "sound">, voice: Voice) =>
+export const hearsOther = (s: Pick<Section, "sound">, voice: Voice) =>
   voice !== "both" && s.sound.some((t) => SAID[voice === "female" ? "male" : "female"].test(t));
 
 function readSection(raw: unknown): Section {

@@ -8,6 +8,7 @@ import { ask, readJson, type Tally, WRITER } from "../write/common.ts";
 import {
   CORE,
   FREESTYLE,
+  hearsOther,
   type Named,
   namesIn,
   readScore,
@@ -186,6 +187,49 @@ function without(words: string, before: Score): { score: Score; emptied: number[
   };
 }
 
+/** A request about one part alone, as a track's page words it: "Only part 3, Chorus: ...". */
+const ONLY = /^Only part (\d+),/u;
+
+/**
+ * A score written again with every part no one asked about as it stood, which a model told to leave it
+ * alone may still reword, and each rewording is a part recorded again. Where only the lyrics were
+ * changed that is all of its music; where one part was pointed at, every other part.
+ */
+export function keptIn(score: Score, asked: Asked): { score: Score; problems: string[] } {
+  const { before, note, seconds } = asked;
+  const only = Number(ONLY.exec(note)?.[1] ?? 0);
+  if (!before || !(only || (!note && reworded(asked)))) return { score, problems: [] };
+  const all = before.sections.length;
+  if (score.sections.length !== all)
+    // Lyrics much longer or shorter may need another shape; one part asked about does not.
+    return {
+      score,
+      problems: only
+        ? [`Only section ${only} was to change, so give back the same ${all} sections.`]
+        : [],
+    };
+  const length = before.sections.reduce((sum, s) => sum + s.seconds, 0);
+  if (!only && seconds !== null && seconds !== length) return { score, problems: [] };
+  const { voice } = score;
+  const newWords = reworded(asked);
+  return {
+    score: {
+      ...score,
+      key: before.key,
+      tempo: before.tempo,
+      sections: score.sections.map((s, i) => {
+        const was = before.sections[i];
+        // What is said of a part that sings does not suit one that no longer does, nor another voice.
+        const suits =
+          was && was.words.length > 0 === s.words.length > 0 && !(voice && hearsOther(was, voice));
+        if (!was || i === only - 1 || (newWords && !suits)) return s;
+        return newWords ? { ...was, words: s.words } : was;
+      }),
+    },
+    problems: [],
+  };
+}
+
 /** How long it is to be: what a person set, or as long as the piece itself asks. */
 const lengthText = (a: Asked) =>
   a.seconds !== null
@@ -252,7 +296,7 @@ export function scorePrompt(instructions: string, a: Asked): string {
   if (a.note) parts.push(`This time, also: ${a.note}`);
   if (a.before && (a.note || a.words || a.alone)) {
     parts.push(
-      "It is the same piece, changed, and what is the same is kept as it was recorded. Where what is asked for touches only part of it, keep the key, the tempo and the number of sections, and give every other section back exactly as it stands, word for word and as long as it was. Where only the words to be sung differ from those in the score, change nothing but words: put them into the sections that sing, as their verses fall, and leave every section's sound and seconds as they stand. Where only who sings differs, change only what the sung sections say of the voice. Change the whole only where the whole is asked for, as with another preset, another length or a voice where there was none.",
+      "It is the same piece, changed, and what is the same is kept as it was recorded. Where what is asked for touches only part of it, keep the key, the tempo and the number of sections, and give every other section back exactly as it stands, word for word and as long as it was. Where only the words to be sung differ from those in the score, change nothing but words: put them into the sections that sing, as their verses fall, and leave every section's sound and seconds as they stand. Where only who sings differs, change only what the sung sections say of the voice. Change as few sections as what is asked for needs: where it names a part or a moment, that one alone, and never improve in passing what no one asked about, since every section that reads differently is recorded again. Change the whole only where the whole is asked for, as with another preset, another length or a voice where there was none.",
     );
   }
   // What is asked for this time may be the voice itself, or its silence.
@@ -317,6 +361,9 @@ export async function writeScore(
     // Who sings may be what is asked for this time, unless it says nothing of a voice.
     const voice = asked.note && VOICED.test(asked.note) ? null : asked.voice;
     const read = readScore(reply, { ...asked, sung, voice });
+    const kept = keptIn(read.score, asked);
+    read.score = kept.score;
+    read.problems.push(...kept.problems);
     // What is asked for this time may be other words, but not where a person has just written them.
     const held = sung && asked.words && (!asked.note || reworded(asked)) && !read.problems.length;
     if (held) {

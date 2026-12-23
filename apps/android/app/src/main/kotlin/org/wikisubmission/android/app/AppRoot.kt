@@ -36,7 +36,14 @@ import org.wikisubmission.android.features.history.route
 import org.wikisubmission.android.features.history.sitePath
 import org.wikisubmission.android.features.history.verses
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.AnimatedContentTransitionScope.SlideDirection
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.runtime.derivedStateOf
+import androidx.navigation.NavHostController
+import org.wikisubmission.android.design.motionReduced
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -283,8 +290,9 @@ fun AppRoot(app: WikiSubmissionApp, links: Flow<Route>, announced: kotlinx.corou
   var again by remember { mutableIntStateOf(0) }
   // Counted at each Reset, which builds every room afresh.
   var fresh by remember { mutableIntStateOf(0) }
-  val now by app.player.now.collectAsStateWithLifecycle()
-  val playing = now.current != null
+  // The player draws its own progress. Only a change in visibility affects the room's insets.
+  val playback = app.player.now.collectAsStateWithLifecycle()
+  val playing by remember(playback) { derivedStateOf { playback.value.current != null } }
   var nowPlaying by rememberSaveable { mutableStateOf(false) }
   // A screen choosing verses has the tab bar and what plays step aside.
   var barsHidden by remember { mutableStateOf(false) }
@@ -330,8 +338,10 @@ fun AppRoot(app: WikiSubmissionApp, links: Flow<Route>, announced: kotlinx.corou
       AnimatedVisibility(
         !barsHidden,
         Modifier.align(Alignment.BottomCenter),
-        enter = fadeIn() + slideInVertically { it },
-        exit = fadeOut() + slideOutVertically { it },
+        enter = fadeIn(tween(WSTokens.Motion.Duration.snap)) +
+          slideInVertically(tween(WSTokens.Motion.Duration.settle, easing = WSTokens.Motion.Curve.standard)) { it },
+        exit = fadeOut(tween(WSTokens.Motion.Duration.snap)) +
+          slideOutVertically(tween(WSTokens.Motion.Duration.settle, easing = WSTokens.Motion.Curve.standard)) { it },
       ) {
         Column {
           // What plays floats over the tab bar, as the iOS 26 bar's accessory does.
@@ -459,6 +469,35 @@ fun AppRoot(app: WikiSubmissionApp, links: Flow<Route>, announced: kotlinx.corou
   }
 }
 
+/** A short horizontal move between related pages. The title travels with its page.
+ * The tab bar stays outside the stack and Navigation owns predictive Back.
+ */
+@Composable
+private fun RoomStack(nav: NavHostController, startDestination: Any, content: NavGraphBuilder.() -> Unit) {
+  val still = motionReduced()
+  val duration = WSTokens.Motion.Duration.settle
+  val curve = WSTokens.Motion.Curve.standard
+  fun AnimatedContentTransitionScope<*>.arrive(direction: SlideDirection): EnterTransition =
+    if (still) EnterTransition.None else
+      slideIntoContainer(direction, tween(duration, easing = curve)) { it / 8 } +
+        fadeIn(tween(duration, easing = curve))
+
+  fun AnimatedContentTransitionScope<*>.leave(direction: SlideDirection): ExitTransition =
+    if (still) ExitTransition.None else
+      slideOutOfContainer(direction, tween(duration, easing = curve)) { it / 8 } +
+        fadeOut(tween(duration, easing = curve))
+
+  NavHost(
+    navController = nav,
+    startDestination = startDestination,
+    enterTransition = { arrive(SlideDirection.Start) },
+    exitTransition = { leave(SlideDirection.Start) },
+    popEnterTransition = { arrive(SlideDirection.End) },
+    popExitTransition = { leave(SlideDirection.End) },
+    builder = content,
+  )
+}
+
 /**
  * The Quran room: its screens on one stack with the front at its foot, so Back steps to where
  * the reader came from and, from a sura a link opened, to the front.
@@ -477,7 +516,7 @@ private fun QuranRoom(app: WikiSubmissionApp, pending: Route?, again: Int, onSho
   }
 
   ProvideOpen(nav) {
-  NavHost(nav, startDestination = QuranFront) {
+  RoomStack(nav, startDestination = QuranFront) {
     composable<QuranFront> {
       EngagesPacks(app)
       QuranHome(
@@ -518,7 +557,7 @@ private fun ExploreRoom(app: WikiSubmissionApp, again: Int, onQuran: () -> Unit)
   val frame = LocalFrame.current
   ToStartAgain(again) { nav.popBackStack(ExploreFront, inclusive = false) }
   ProvideOpen(nav) {
-  NavHost(nav, startDestination = ExploreFront) {
+  RoomStack(nav, startDestination = ExploreFront) {
     composable<ExploreFront> {
       EngagesPacks(app)
       ExploreHome(
@@ -802,7 +841,7 @@ private fun SearchRoom(app: WikiSubmissionApp, again: Int, asked: String?, onAsk
   // A search asked from elsewhere runs on Search's front.
   LaunchedEffect(asked) { if (asked != null) nav.popBackStack(SearchFront, inclusive = false) }
   ProvideOpen(nav) {
-  NavHost(nav, startDestination = SearchFront) {
+  RoomStack(nav, startDestination = SearchFront) {
     composable<SearchFront> {
       // A verse the overview cites opens its sheet over Search.
       VerseHost(app, nav) { onCite ->
@@ -947,7 +986,7 @@ private fun MusicRoom(app: WikiSubmissionApp, pending: Route?, again: Int, onSho
     }
   }
   CompositionLocalProvider(LocalMusic provides place) {
-    NavHost(nav, startDestination = MusicFront) {
+    RoomStack(nav, startDestination = MusicFront) {
       composable<MusicFront> { MusicHome() }
       composable<TrackList> { TracksScreen(onBack = { nav.popBackStack() }) }
       composable<ArtistList> { ArtistsScreen(onBack = { nav.popBackStack() }) }
@@ -974,7 +1013,7 @@ private fun PracticesRoom(app: WikiSubmissionApp, again: Int, fasting: Boolean, 
     }
   }
   ProvideOpen(nav) {
-    NavHost(nav, startDestination = PracticesFront) {
+    RoomStack(nav, startDestination = PracticesFront) {
       composable<PracticesFront> {
         PracticesHome(
           app.communities,

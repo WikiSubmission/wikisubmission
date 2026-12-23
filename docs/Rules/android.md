@@ -26,6 +26,9 @@ is rewritten as its screens are.
 - The rooms stand behind the iOS app's tab bar, in its order, Explore first. Each room keeps its
   own stack, the room's front at its foot. The system's Back steps to where the reader came
   from, then from another room's front to Explore, then out of the app.
+- Each room uses `RoomStack`. A page and its top bar move together toward the start of the
+  line, reversing on Back. Switching tabs changes the selection in place. Keep the bottom bar
+  outside the stack and leave the Back gesture to Android.
 - A sura opened over a sura takes its place, so a run of next suras, or a link that arrives
   while one is open, leaves the reader in one Back.
 - A room's bar is its title large at the leading end and the avatar at the trailing end, which

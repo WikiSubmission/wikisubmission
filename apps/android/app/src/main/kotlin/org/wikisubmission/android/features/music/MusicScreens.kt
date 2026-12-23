@@ -8,9 +8,8 @@ import org.wikisubmission.android.design.BarSearchField
 import org.wikisubmission.android.features.communities.shareLink
 import org.wikisubmission.android.design.BarSearchGlyph
 import org.wikisubmission.android.design.rememberBarSearch
-import org.wikisubmission.android.design.DRAWN_GONE
 import org.wikisubmission.android.design.pictureFrame
-import org.wikisubmission.android.design.risenOf
+import org.wikisubmission.android.design.rememberHeaderScroll
 import org.wikisubmission.android.design.drawnHead
 import org.wikisubmission.android.design.Drawing
 import org.wikisubmission.android.design.Backdrop
@@ -121,7 +120,7 @@ fun MusicHome() {
   val list = rememberLazyListState()
   val search = rememberBarSearch { list.requestScrollToItem(0) }
   val words = search.words
-  val risen by risenOf(list)
+  val headerScroll = rememberHeaderScroll(list)
   // Read again each time the front comes onto the screen, so a track published since shows.
   LaunchedEffect(Unit) { music.catalog.engaged() }
   val drawn = words.isEmpty()
@@ -130,17 +129,17 @@ fun MusicHome() {
       RoomBar(
         stringResource(R.string.music),
         actions = if (search.open) null else ({ BarSearchGlyph(search, stringResource(R.string.search_music)) }),
-        ground = !drawn || risen > 0f,
+        ground = !drawn || headerScroll.scrolled,
         below = if (!search.open) null else ({ BarSearchField(search, stringResource(R.string.tracks_and_artists)) }),
       )
     },
   ) { bars ->
     // The echo in the room's rose behind its opening, as the iOS app's `drawnHead`: reaching up
     // under the bar and the title, staying behind at half speed and fading as the room scrolls.
-    if (drawn && risen < DRAWN_GONE) {
+    if (drawn && headerScroll.visible) {
       Backdrop(
         Drawing.Echo,
-        Modifier.fillMaxWidth().height(WSTokens.Figure.hero * 1.2f).drawnHead(bars.calculateTopPadding(), WSTokens.Figure.hero * 0.46f) { risen },
+        Modifier.fillMaxWidth().height(WSTokens.Figure.hero * 1.2f).drawnHead(bars.calculateTopPadding(), WSTokens.Figure.hero * 0.46f, headerScroll),
         hue = WSTokens.Color.tileRose,
         prominence = 1.5f,
       )

@@ -40,7 +40,6 @@ import org.wikisubmission.android.design.Backdrop
 import org.wikisubmission.android.design.BarGlyph
 import org.wikisubmission.android.design.CardShelf
 import org.wikisubmission.android.design.CoverThumb
-import org.wikisubmission.android.design.DRAWN_GONE
 import org.wikisubmission.android.design.Drawing
 import org.wikisubmission.android.design.GlassAction
 import org.wikisubmission.android.design.LoadView
@@ -53,7 +52,7 @@ import org.wikisubmission.android.design.RowShelf
 import org.wikisubmission.android.design.SectionHeader
 import org.wikisubmission.android.design.TABULAR
 import org.wikisubmission.android.design.drawnHead
-import org.wikisubmission.android.design.risenOf
+import org.wikisubmission.android.design.rememberHeaderScroll
 import org.wikisubmission.android.design.glassSurface
 import org.wikisubmission.android.design.rowPress
 import org.wikisubmission.android.features.assistant.AskSection
@@ -111,7 +110,7 @@ fun QuranHome(
   }
 
   val scroll = rememberLazyListState()
-  val risen by risenOf(scroll)
+  val headerScroll = rememberHeaderScroll(scroll)
   RoomScaffold(
     bar = {
       RoomBar(
@@ -121,17 +120,17 @@ fun QuranHome(
           // What was read and searched, as the iPhone app's bar carries it in the rooms of reading and searching.
           BarGlyph(R.drawable.clock_glyph, stringResource(R.string.history), onClick = onHistory)
         },
-        ground = risen > 0f,
+        ground = headerScroll.scrolled,
         notices = true,
       )
     },
   ) { bars ->
     // The flourish the site's Quran front opens on, reaching up under the title and the status
     // bar, and staying behind at half speed, fading, as the page scrolls.
-    if (risen < DRAWN_GONE) {
+    if (headerScroll.visible) {
       Backdrop(
         Drawing.Flourish,
-        Modifier.fillMaxWidth().height(WSTokens.Figure.hero * 1.6f).drawnHead(bars.calculateTopPadding(), WSTokens.Figure.hero * 0.9f) { risen },
+        Modifier.fillMaxWidth().height(WSTokens.Figure.hero * 1.6f).drawnHead(bars.calculateTopPadding(), WSTokens.Figure.hero * 0.9f, headerScroll),
         prominence = 1.5f,
       )
     }

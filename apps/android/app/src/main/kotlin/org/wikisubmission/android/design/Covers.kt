@@ -15,7 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -44,10 +44,12 @@ object Covers {
 
   private fun file(visual: String) = "cover-$visual-1200x1600.webp"
 
+  fun cached(visual: String, pixels: Int): ImageBitmap? = kept.get("$visual-$pixels")
+
   /** The cover for a visual, such as `sura-2`, at least `pixels` on its long side, or null where none is bundled. */
   suspend fun image(assets: AssetManager, visual: String, pixels: Int): ImageBitmap? {
     val key = "$visual-$pixels"
-    kept.get(key)?.let { return it }
+    cached(visual, pixels)?.let { return it }
     val image =
       withContext(Dispatchers.IO) {
         runCatching {
@@ -77,8 +79,12 @@ object Covers {
 @Composable
 fun rememberCover(visual: String, pixels: Int): ImageBitmap? {
   val assets = LocalContext.current.assets
-  val image by produceState<ImageBitmap?>(null, visual, pixels) { value = Covers.image(assets, visual, pixels) }
-  return image
+  // Draw a returning shelf with its paintings on the first frame. A recycled slot must never
+  // show the previous painting while the next one loads.
+  return key(visual, pixels) {
+    val cached = remember { Covers.cached(visual, pixels) }
+    cached ?: produceState<ImageBitmap?>(null) { value = Covers.image(assets, visual, pixels) }.value
+  }
 }
 
 /**

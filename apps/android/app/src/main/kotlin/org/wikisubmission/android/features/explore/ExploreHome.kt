@@ -25,7 +25,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
@@ -63,7 +62,6 @@ import org.wikisubmission.android.design.Backdrop
 import org.wikisubmission.android.design.BarGlyph
 import org.wikisubmission.android.design.CardShelf
 import org.wikisubmission.android.design.Chip
-import org.wikisubmission.android.design.DRAWN_GONE
 import org.wikisubmission.android.design.Drawing
 import org.wikisubmission.android.design.GlassAction
 import org.wikisubmission.android.design.GlobeBackdrop
@@ -78,7 +76,7 @@ import org.wikisubmission.android.design.SectionHeader
 import org.wikisubmission.android.design.SectionLede
 import org.wikisubmission.android.design.drawnHead
 import org.wikisubmission.android.design.motionReduced
-import org.wikisubmission.android.design.risenOf
+import org.wikisubmission.android.design.rememberHeaderScroll
 import org.wikisubmission.android.design.rowPress
 import org.wikisubmission.android.features.assistant.AskSection
 import org.wikisubmission.android.features.communities.CommunitiesSection
@@ -177,9 +175,7 @@ fun ExploreHome(
   val chapters by catalog.chapters.collectAsStateWithLifecycle()
   val places by recent.all.collectAsStateWithLifecycle()
   val list = rememberLazyListState()
-  val risen = risenOf(list)
-  val scrolled by remember(risen) { derivedStateOf { risen.value > 0f } }
-  val showGlobe by remember(risen) { derivedStateOf { risen.value < DRAWN_GONE } }
+  val headerScroll = rememberHeaderScroll(list)
   val greeting = rememberGreeting()
   val still = motionReduced()
   var typed by remember { mutableIntStateOf(if (ExploreEntrance.entered) greeting.text.length else 0) }
@@ -212,15 +208,15 @@ fun ExploreHome(
   RoomScaffold(
     bar = {
       // No title: the greeting is the page's heading.
-      RoomBar(null, actions = { BarGlyph(R.drawable.search, stringResource(R.string.search), onClick = frame.openSearch) }, ground = scrolled, notices = true)
+      RoomBar(null, actions = { BarGlyph(R.drawable.search, stringResource(R.string.search), onClick = frame.openSearch) }, ground = headerScroll.scrolled, notices = true)
     },
   ) { bars ->
     // The globe stays behind as the page scrolls, at half its speed, fading as the opening leaves;
     // taller than the opening, so its fade runs on past the greeting, and reaching up under the bar
     // and the status bar, so it runs off the top of the screen.
-    if (showGlobe) {
+    if (headerScroll.visible) {
       GlobeBackdrop(
-        Modifier.fillMaxWidth().height(WSTokens.Figure.hero * 2).drawnHead(bars.calculateTopPadding(), WSTokens.Figure.hero * 0.6f) { risen.value },
+        Modifier.fillMaxWidth().height(WSTokens.Figure.hero * 2).drawnHead(bars.calculateTopPadding(), WSTokens.Figure.hero * 0.6f, headerScroll),
         prominence = 1.6f,
         pace = if (typing) TYPING_PACE else 1f,
         formed = ExploreEntrance.entered,

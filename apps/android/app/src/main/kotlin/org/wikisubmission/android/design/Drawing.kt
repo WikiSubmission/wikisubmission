@@ -8,6 +8,7 @@ import kotlin.math.PI
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.foundation.lazy.LazyListState
 import android.graphics.RuntimeShader
 import android.os.Build
@@ -645,16 +646,20 @@ private fun Modifier.globe(ink: Color, prominence: Float, time: State<Float>, tu
     }
   }
 
-/**
- * How far a room's list has risen past its opening, in points, up to where a drawing behind the
- * opening has gone.
- */
-@Composable
-fun risenOf(list: LazyListState): State<Float> {
-  val points = LocalDensity.current
-  return remember(list) {
-    derivedStateOf { if (list.firstVisibleItemIndex > 0) DRAWN_GONE else with(points) { list.firstVisibleItemScrollOffset.toDp().value }.coerceAtMost(DRAWN_GONE) }
+/** Only the drawing's layer follows every pixel. The bar and page change at the two edges. */
+class HeaderScroll(list: LazyListState, density: androidx.compose.ui.unit.Density) {
+  val offset by derivedStateOf {
+    if (list.firstVisibleItemIndex > 0) DRAWN_GONE
+    else with(density) { list.firstVisibleItemScrollOffset.toDp().value }.coerceAtMost(DRAWN_GONE)
   }
+  val scrolled by derivedStateOf { offset > 0f }
+  val visible by derivedStateOf { offset < DRAWN_GONE }
+}
+
+@Composable
+fun rememberHeaderScroll(list: LazyListState): HeaderScroll {
+  val density = LocalDensity.current
+  return remember(list, density) { HeaderScroll(list, density) }
 }
 
 /**
@@ -662,14 +667,14 @@ fun risenOf(list: LazyListState): State<Float> {
  * opening starts) lifted by `lift`, reaching up under the bar and the title, staying behind at half
  * speed and fading as the room scrolls.
  */
-fun Modifier.drawnHead(top: Dp, lift: Dp, risen: () -> Float): Modifier =
+fun Modifier.drawnHead(top: Dp, lift: Dp, scroll: HeaderScroll): Modifier =
   graphicsLayer {
-    translationY = (top - lift).toPx() - risen() * 0.5f * density
-    alpha = 1f - risen() / DRAWN_GONE
+    translationY = (top - lift).toPx() - scroll.offset * 0.5f * density
+    alpha = 1f - scroll.offset / DRAWN_GONE
   }
 
 /** Where a drawing behind an opening has scrolled away, in points. */
-const val DRAWN_GONE = 360f
+private const val DRAWN_GONE = 360f
 
 /** A channel in the linear light the shaders mix in. */
 internal fun linear(c: Float): Float = if (c <= 0.04045f) c / 12.92f else ((c + 0.055f) / 1.055f).pow(2.4f)

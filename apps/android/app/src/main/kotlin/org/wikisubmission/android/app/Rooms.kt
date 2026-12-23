@@ -2,7 +2,9 @@ package org.wikisubmission.android.app
 
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
-import androidx.compose.foundation.background
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -99,9 +101,15 @@ fun TabBar(current: Room, onRoom: (Room) -> Unit, modifier: Modifier = Modifier)
 private fun Tab(room: Room, selected: Boolean, modifier: Modifier, named: Boolean = true, onClick: () -> Unit) {
   val tone = if (selected) WSTokens.Color.accent else WSTokens.Color.ink1
   val title = stringResource(room.title)
+  val fill = WSTokens.Color.fill.color
+  val highlight = animateFloatAsState(
+    if (selected) 1f else 0f,
+    tween(WSTokens.Motion.Duration.fast, easing = WSTokens.Motion.Curve.standard),
+    label = "tab selection",
+  )
   Column(
     modifier.clip(CircleShape)
-      .then(if (selected) Modifier.background(WSTokens.Color.fill.color) else Modifier)
+      .drawBehind { drawRect(fill, alpha = highlight.value) }
       .selectable(selected = selected, role = Role.Tab, onClick = onClick),
     verticalArrangement = Arrangement.Center,
     horizontalAlignment = Alignment.CenterHorizontally,

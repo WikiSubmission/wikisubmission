@@ -129,6 +129,11 @@ site's own file, `apps/web/app/fonts/AmiriQuran-Regular.ttf`, bundled as an asse
   the reader and Bookmarks on one stack with the front at its foot. A sura opened over a sura
   takes its place as a new entry, so it reads its own text and lands on its own verse. A link
   opens the Quran room and takes its place on that stack.
+  All five rooms use Compose Navigation through `RoomStack`. Pages and their titles slide a
+  short way and fade together over `settle`, reversing on Back. With animations off, the page
+  changes immediately. The tab bar stays put and its selection fades over `fast`. Only the
+  visible room draws. On return, Explore and Quran show the same day's reading while it
+  refreshes, and covers still in memory appear on the first frame.
 - **The Quran's front.** The head stands on the page, Chapters on the band, as the iOS app
   alternates them. The Daily reading's card leads the row where a day is written for the phone's
   own date (`features/daily/Daily.kt`); Learn raises the day's study (`StudySheet.kt`), its text

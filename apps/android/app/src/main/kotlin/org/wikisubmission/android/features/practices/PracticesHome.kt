@@ -77,7 +77,6 @@ import kotlinx.coroutines.launch
 import org.wikisubmission.android.R
 import org.wikisubmission.android.app.Route
 import org.wikisubmission.android.design.Backdrop
-import org.wikisubmission.android.design.DRAWN_GONE
 import org.wikisubmission.android.design.Drawing
 import org.wikisubmission.android.design.EmptyState
 import org.wikisubmission.android.design.GlassAction
@@ -92,7 +91,7 @@ import org.wikisubmission.android.design.RoomScaffold
 import org.wikisubmission.android.design.drawnHead
 import org.wikisubmission.android.design.glassSurface
 import org.wikisubmission.android.design.motionReduced
-import org.wikisubmission.android.design.risenOf
+import org.wikisubmission.android.design.rememberHeaderScroll
 import org.wikisubmission.android.features.account.CommunitySheet
 import org.wikisubmission.android.features.account.LocalAccount
 import org.wikisubmission.android.features.communities.Community
@@ -129,17 +128,17 @@ fun PracticesHome(reads: CommunityReads, ways: PracticesWays) {
   val place by city.place.collectAsStateWithLifecycle()
   var choosing by rememberSaveable { mutableStateOf(false) }
   val list = rememberLazyListState()
-  val risen by risenOf(list)
+  val headerScroll = rememberHeaderScroll(list)
   rememberClockSetting()
   // Looking at the prayers is when a followed city matters, so it is checked as Practices opens
   // or comes back to the front, whenever the last look was: opening it is the person asking.
   val lifecycle = LocalLifecycleOwner.current.lifecycle
   LaunchedEffect(lifecycle) { lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { account.followPlace(now = true) } }
-  RoomScaffold(bar = { RoomBar(stringResource(R.string.practices), ground = risen > 0f, notices = true) }) { bars ->
-    if (risen < DRAWN_GONE) {
+  RoomScaffold(bar = { RoomBar(stringResource(R.string.practices), ground = headerScroll.scrolled, notices = true) }) { bars ->
+    if (headerScroll.visible) {
       Backdrop(
         Drawing.Dawn,
-        Modifier.fillMaxWidth().height(WSTokens.Figure.hero * 1.2f).drawnHead(bars.calculateTopPadding(), WSTokens.Figure.hero * 0.46f) { risen },
+        Modifier.fillMaxWidth().height(WSTokens.Figure.hero * 1.2f).drawnHead(bars.calculateTopPadding(), WSTokens.Figure.hero * 0.46f, headerScroll),
         hue = WSTokens.Color.tileAmber,
         prominence = 1.5f,
       )

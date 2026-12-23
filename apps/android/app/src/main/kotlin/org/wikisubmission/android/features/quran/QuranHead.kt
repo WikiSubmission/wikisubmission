@@ -1,6 +1,8 @@
 package org.wikisubmission.android.features.quran
 
 import androidx.compose.runtime.LaunchedEffect
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.wikisubmission.android.features.history.title
 import org.wikisubmission.android.features.history.Visit
@@ -105,6 +107,11 @@ fun QuranHead(
   }
 }
 
+/** Keep the leading card in place when returning to Explore or Quran while today's row refreshes. */
+private class TodayCards : ViewModel() {
+  var reading: QuranDay? = null
+}
+
 /**
  * The day's row with the sheets its cards raise (Learn's study, Flashcards' deck): the Quran tab's
  * head, and Explore's book section, `compact` there, a little lower, as the iOS app's `TodayRow`.
@@ -185,8 +192,19 @@ private fun TodayRow(
   onCards: (QuranDay) -> Unit,
   compact: Boolean = false,
 ) {
-  // Read each time the row is composed anew; a read that fails or finds no day leaves no card.
-  val today by produceState<QuranDay?>(null, daily) { value = runCatching { daily.day(DailyReads.today()) }.getOrNull() }
+  val cards = viewModel { TodayCards() }
+  val date = remember { DailyReads.today() }
+  val today by produceState(cards.reading?.takeIf { it.date == date }, daily, date) {
+    try {
+      val refreshed = daily.day(date)
+      cards.reading = refreshed
+      value = refreshed
+    } catch (cancelled: kotlinx.coroutines.CancellationException) {
+      throw cancelled
+    } catch (_: Exception) {
+      // A missed refresh leaves the same day's reading in place.
+    }
+  }
   val margin = WSTokens.Space.pageMargin
   BoxWithConstraints(Modifier.fillMaxWidth()) {
     val width = maxWidth - margin * 2 - WSTokens.Space.lg

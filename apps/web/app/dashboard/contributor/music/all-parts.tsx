@@ -2,9 +2,11 @@
 
 import {
   Button,
+  Card,
   CheckGlyph,
   CopyGlyph,
   clock,
+  cn,
   HStack,
   InPlaceText,
   ListGlyph,
@@ -117,13 +119,15 @@ export function AllParts({
           </>
         }
       >
-        <VStack spacing="lg">
+        {/* A card for each, so where one part ends and the next begins is seen before it is read. */}
+        <VStack spacing="sm">
           {score.sections.map((part, i) => {
+            const sings = part.words.length > 0 || !!take.parts[i]?.words.length;
             const { from, to } = stretchOf(score.sections, i, take.seconds);
             return (
-              <VStack key={from} as="section" aria-label={part.name} spacing="sm">
-                <HStack spacing="sm">
-                  <Text as="h3" font="label-sm" className="min-w-0 flex-1">
+              <Card key={from} role="group" aria-label={part.name}>
+                <HStack spacing="sm" className="pb-md">
+                  <Text as="h3" font="heading" className="min-w-0 flex-1">
                     {part.name}
                   </Text>
                   <Text as="span" font="subhead" color="tertiary" className="tabular-nums">
@@ -132,7 +136,7 @@ export function AllParts({
                 </HStack>
                 {/* Far enough apart that the wash of one never meets the other's. */}
                 <VStack spacing="md">
-                  {part.words.length || take.parts[i]?.words.length ? (
+                  {sings ? (
                     <InPlaceText
                       label={`Lyrics of ${part.name}`}
                       font="body"
@@ -143,18 +147,20 @@ export function AllParts({
                       onSave={save(i, "words")}
                     />
                   ) : null}
-                  <InPlaceText
-                    label={`What is heard in ${part.name}`}
-                    font="subhead"
-                    color="secondary"
-                    multiline
-                    among
-                    value={directionOf(part.sound)}
-                    placeholder="Say what is heard"
-                    onSave={save(i, "sound")}
-                  />
+                  <div className={cn(sings && "border-t border-hairline-1 pt-md")}>
+                    <InPlaceText
+                      label={`What is heard in ${part.name}`}
+                      font="subhead"
+                      color="secondary"
+                      multiline
+                      among
+                      value={directionOf(part.sound)}
+                      placeholder="Say what is heard"
+                      onSave={save(i, "sound")}
+                    />
+                  </div>
                 </VStack>
-              </VStack>
+              </Card>
             );
           })}
         </VStack>

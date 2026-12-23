@@ -230,7 +230,7 @@ The pages are One flow's (`docs/Features/dashboard.md`), for contributors with t
   or the whole of it by saying what to change at the sheet's foot. That records nothing: the sheet stays
   open while the draft is written again, then shows the new one. Record it makes one take, and the track's
   first cover with it. Where the draft is the chosen take with some parts changed, it names the parts
-  recorded again, or counts them past three, and each tab shows only the parts that differ. Record changes keeps the rest exactly. Each part shown plays as it was
+  recorded again, or counts them past three, with lyric and music changes counted apart, and each tab shows only the parts that differ. Record changes keeps the rest exactly. Each part shown plays as it was
   recorded, and Keep original puts its lyrics or its music back, so it is not recorded again. Where several
   lines of a part differ and the rest stand, each says what it was, with Undo for that one alone. Keep all original does
   so for the music of every part, and what is sung stays. Music left empty goes back too. With nothing left to

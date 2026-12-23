@@ -855,19 +855,22 @@ const changesOf = (from: Take | undefined) => (from?.changes?.length ? from.chan
 
 const isSung = (score: Score) => score.sections.some((s) => s.words.length);
 
-/** What is new in the one part a draft changes. */
-function newIn(from: Take, at: number): string {
-  if (from.asWritten.includes(at)) return ", as it is written";
-  const what = [
-    from.reworded.includes(at) ? "lyrics" : null,
-    from.replayed.includes(at) ? "music" : null,
-  ].filter(Boolean);
-  return what.length ? `, with new ${what.join(" and ")}` : "";
+/** What is new in the parts a draft changes, its lyrics and its music told apart. */
+function newIn(from: Take, changed: readonly number[]): string {
+  const real = (parts: readonly number[]) =>
+    parts.filter((i) => !from.asWritten.includes(i)).length;
+  const [lyrics, music] = [real(from.reworded), real(from.replayed)];
+  if (!lyrics && !music) return from.asWritten.length === changed.length ? ", as written" : "";
+  if (changed.length === 1)
+    return `, with new ${[lyrics && "lyrics", music && "music"].filter(Boolean).join(" and ")}`;
+  const counted = (n: number, what: string) =>
+    n ? `${n} ${what} change${n === 1 ? "" : "s"}` : "";
+  return `, with ${[counted(lyrics, "lyric"), counted(music, "music")].filter(Boolean).join(" and ")}`;
 }
 
 /**
- * What a draft is, or what recording it comes to, in a line. A few parts are named: counted, a second
- * change to the same part looked as if it had not been taken.
+ * What a draft is, or what recording it comes to, in a line. A few parts are named, and
+ * lyrics and music told apart: counted by part alone, a second change to one looked as if it was lost.
  */
 function draftSaid(score: Score, from: Take | undefined): string {
   const all = score.sections.length;
@@ -886,14 +889,12 @@ function draftSaid(score: Score, from: Take | undefined): string {
     score.voice && from?.voice && score.voice !== from.voice
       ? `Now with ${sungBy(score.voice)}. `
       : "";
-  if (changes === all) return `${now}Every part is recorded again.`;
+  const what = newIn(from, changed);
+  if (changes === all) return `${now}Every part is recorded again${what}.`;
   const names = changed.map((i) => score.sections[i]?.name ?? "");
-  if (changes <= 3 && new Set(names).size === changes) {
-    const [only] = changed;
-    const what = changes === 1 && only !== undefined ? newIn(from, only) : "";
-    return `${now}${namesOf(names)} ${changes === 1 ? "is" : "are"} recorded again${what}. The rest stays as you heard it.`;
-  }
-  return `${now}${changes} of ${all} parts ${changes === 1 ? "is" : "are"} recorded again. The rest stays as you heard it.`;
+  const which =
+    changes <= 3 && new Set(names).size === changes ? namesOf(names) : `${changes} of ${all} parts`;
+  return `${now}${which} ${changes === 1 ? "is" : "are"} recorded again${what}. The rest stays as you heard it.`;
 }
 
 type View = "lyrics" | "music";

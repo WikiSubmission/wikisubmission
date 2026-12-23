@@ -1151,7 +1151,7 @@ function DraftPart({
 }) {
   const words = field === "words";
   return (
-    <VStack as="section" aria-label={part.name} spacing="xs">
+    <VStack as="section" aria-label={part.name} spacing="sm">
       <HStack spacing="sm">
         {play}
         <Text as="h3" font="label-sm" className="min-w-0 flex-1">

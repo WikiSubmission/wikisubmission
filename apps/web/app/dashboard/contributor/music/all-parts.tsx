@@ -121,7 +121,7 @@ export function AllParts({
           {score.sections.map((part, i) => {
             const { from, to } = stretchOf(score.sections, i, take.seconds);
             return (
-              <VStack key={from} as="section" aria-label={part.name} spacing="xs">
+              <VStack key={from} as="section" aria-label={part.name} spacing="sm">
                 <HStack spacing="sm">
                   <Text as="h3" font="label-sm" className="min-w-0 flex-1">
                     {part.name}
@@ -130,27 +130,30 @@ export function AllParts({
                     {clock(from)} to {clock(to)}
                   </Text>
                 </HStack>
-                {part.words.length || take.parts[i]?.words.length ? (
+                {/* Far enough apart that the wash of one never meets the other's. */}
+                <VStack spacing="md">
+                  {part.words.length || take.parts[i]?.words.length ? (
+                    <InPlaceText
+                      label={`Lyrics of ${part.name}`}
+                      font="body"
+                      multiline
+                      among
+                      value={part.words.join("\n")}
+                      placeholder="Add lyrics"
+                      onSave={save(i, "words")}
+                    />
+                  ) : null}
                   <InPlaceText
-                    label={`Lyrics of ${part.name}`}
-                    font="body"
+                    label={`What is heard in ${part.name}`}
+                    font="subhead"
+                    color="secondary"
                     multiline
                     among
-                    value={part.words.join("\n")}
-                    placeholder="Add lyrics"
-                    onSave={save(i, "words")}
+                    value={directionOf(part.sound)}
+                    placeholder="Say what is heard"
+                    onSave={save(i, "sound")}
                   />
-                ) : null}
-                <InPlaceText
-                  label={`What is heard in ${part.name}`}
-                  font="subhead"
-                  color="secondary"
-                  multiline
-                  among
-                  value={directionOf(part.sound)}
-                  placeholder="Say what is heard"
-                  onSave={save(i, "sound")}
-                />
+                </VStack>
               </VStack>
             );
           })}

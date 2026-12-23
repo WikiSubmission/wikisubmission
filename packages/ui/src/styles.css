@@ -1074,9 +1074,11 @@
       background-color var(--duration-fast) var(--ease-standard),
       outline-color var(--duration-fast) var(--ease-standard);
   }
-  /* One of many: a wash under each would be a page of boxes. */
+  /* One of many: a wash under each would be a page of boxes. Each fills its column, so the washes of
+     a short verse and a long direction line up as the pointer goes down them. */
   .in-place-among {
     --wash: transparent;
+    width: 100%;
   }
   .in-place-text > textarea {
     width: 0;

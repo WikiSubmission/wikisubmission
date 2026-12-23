@@ -96,12 +96,15 @@ export function TakePart({
     <VStack as="section" aria-label={part.name} spacing="md" className="pt-md">
       <HStack spacing="sm">
         <PlayPart take={take} at={at} />
-        <Text as="h3" font="heading" className="min-w-0 flex-1">
-          {part.name}
-        </Text>
-        <Text as="span" font="subhead" color="tertiary" className="tabular-nums">
-          {clock(from)} to {clock(to)}
-        </Text>
+        {/* The time beneath, or beside the button it leaves the name a word a line on a phone. */}
+        <div className="min-w-0 flex-1">
+          <Text as="h3" font="heading">
+            {part.name}
+          </Text>
+          <Text font="subhead" color="tertiary" className="tabular-nums">
+            {clock(from)} to {clock(to)}
+          </Text>
+        </div>
         {waits ? (
           <Button size="small" onClick={onDrafted}>
             Review draft

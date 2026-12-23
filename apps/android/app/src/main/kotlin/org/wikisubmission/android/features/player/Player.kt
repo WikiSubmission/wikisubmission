@@ -177,6 +177,15 @@ class Player(private val context: Context) {
     connect()
     val from = start.coerceIn(list.indices)
     shuffle?.let { this.shuffle = it }
+    // The song playing, chosen again, goes back to its start in the file it has, with the list it was
+    // chosen from now around it, as on iOS.
+    val playing = items.getOrNull(engine.currentMediaItemIndex)
+    if (then == null && next == null && playing?.id == list[from].id && engine.playbackState != Engine.STATE_IDLE) {
+      base = list
+      arrange(if (this.shuffle) shuffled(list, playing) else list, playing)
+      engine.seekTo(0)
+      return resume()
+    }
     if (then != null) this.shuffle = false
     base = list
     val order = if (this.shuffle) shuffled(list, list[from]) else list

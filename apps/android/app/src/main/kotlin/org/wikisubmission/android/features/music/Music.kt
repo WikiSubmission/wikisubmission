@@ -28,10 +28,9 @@ import org.wikisubmission.tokens.Tone
 import org.wikisubmission.tokens.WSTokens
 
 /** A genre a track is filed under. */
-data class Genre(val id: String, val slug: String, val name: String)
-
-/** A genre as Music offers it: with how many tracks it holds. */
-data class GenreCount(val genre: Genre, val tracks: Int)
+data class Genre(val id: String, val slug: String, val name: String) {
+  fun siteUrl(site: String): String = "${site.trimEnd('/')}/music/$slug"
+}
 
 /** An artist, with a picture and a bio and a page of their own, as the iOS app's `Artist`. */
 data class Artist(val id: String, val slug: String, val name: String, val bio: String, val picture: String?) {
@@ -191,8 +190,10 @@ class MusicCatalog(private val tables: Tables, private val storage: String, priv
   }
 
   /** The genres of a list of tracks, in the contributors' order, each with how many it holds. */
-  fun genres(list: List<Track>): List<GenreCount> =
-    genres.value.mapNotNull { genre -> list.count { it.genre?.id == genre.id }.takeIf { it > 0 }?.let { GenreCount(genre, it) } }
+  fun genres(list: List<Track>): List<Genre> {
+    val held = list.mapNotNullTo(HashSet()) { it.genre?.id }
+    return genres.value.filter { it.id in held }
+  }
 
   private fun public(path: String?): String? = path?.let { "${storage.trimEnd('/')}/storage/v1/object/public/music/$it" }
 

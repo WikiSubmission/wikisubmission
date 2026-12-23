@@ -17,10 +17,17 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.paint
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
@@ -51,12 +58,36 @@ fun DailyArt(day: QuranDay, modifier: Modifier = Modifier, pixels: Int = 1200, s
   val image = chapter?.let { rememberCover("sura-$it", pixels) }
   val ground = if (chapter != null) WSTokens.Color.fill.color else ChapterTone.tone(seed(day.date)).color
   Box(modifier.background(ground)) {
-    if (image != null) Box(Modifier.matchParentSize().paint(BitmapPainter(image), sizeToIntrinsics = false, contentScale = ContentScale.Crop))
+    if (image != null) {
+      val painting = Modifier.paint(BitmapPainter(image), sizeToIntrinsics = false, contentScale = ContentScale.Crop, colorFilter = if (shade == Shade.Foot) Held else null)
+      Box(Modifier.matchParentSize().then(painting))
+      // Under words at its foot the painting goes out of focus, since it is as busy there as
+      // anywhere, as the site's day card and the iOS app's. Before Android 12 there is no blur, and
+      // the shade alone settles it.
+      if (shade == Shade.Foot) {
+        Box(
+          Modifier.matchParentSize()
+            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+            .drawWithContent {
+              drawContent()
+              drawRect(Brush.verticalGradient(0.25f to Color.Transparent, 0.7f to Color.Black), blendMode = BlendMode.DstIn)
+            }
+            .blur(WSTokens.Space.md)
+            .then(painting),
+        )
+      }
+    }
     when (shade) {
       Shade.Foot ->
         Box(
           Modifier.matchParentSize().background(
-            Brush.verticalGradient(0.3f to Color.Transparent, 0.55f to Color.Black.copy(alpha = 0.35f), 1f to Color.Black.copy(alpha = 0.85f)),
+            Brush.verticalGradient(
+              0f to Color.Black.copy(alpha = 0.12f),
+              0.25f to Color.Black.copy(alpha = 0.18f),
+              0.5f to Color.Black.copy(alpha = 0.42f),
+              0.75f to Color.Black.copy(alpha = 0.68f),
+              1f to Color.Black.copy(alpha = 0.82f),
+            ),
           ),
         )
       Shade.Both ->
@@ -69,6 +100,9 @@ fun DailyArt(day: QuranDay, modifier: Modifier = Modifier, pixels: Int = 1200, s
     }
   }
 }
+
+/** A painting's colors held back, as the site's day card holds them. */
+private val Held = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0.8f) })
 
 /** A sura's number to seed a tile's tone from a date, so a day keeps its tone. */
 private fun seed(date: String): Int = (date.hashCode().mod(114)) + 1

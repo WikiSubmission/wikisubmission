@@ -132,21 +132,20 @@ fun SectionHeader(
 /**
  * Rows in columns that scroll sideways freely, a swipe stopping where it stops, filled a column at
  * a time in the order given, as the iOS app's `RowShelf`: `rows` to a column, a
- * column one and two thirds to a phone, so the next one's edge invites the swipe; `wide` columns,
- * for longer titles, nearly the phone's width with a card's gap between them (`ShelfSize.cards`).
+ * column one and two thirds to a phone, so the next one's edge invites the swipe.
  * The rows stand flush, each padded to its own height (`SuraRow`, `TrackRow`): the shelf adds no
  * padding of its own, which laid over a row's stood them twice as far apart as the site's.
  * `tiles` sets tiles instead, at the same share of a phone, the same gap between the rows as
  * between the columns (the iOS app's `ShelfSize.compactTiles`).
  */
 @Composable
-fun <T> RowShelf(items: List<T>, key: (T) -> Any, rows: Int = 4, wide: Boolean = false, tiles: Boolean = false, row: @Composable (T) -> Unit) {
+fun <T> RowShelf(items: List<T>, key: (T) -> Any, rows: Int = 4, tiles: Boolean = false, row: @Composable (T) -> Unit) {
   val columns = items.chunked(rows.coerceAtLeast(1))
   val list = rememberLazyListState()
   val margin = WSTokens.Space.pageMargin
-  val gap = if (wide) WSTokens.Space.md else WSTokens.Space.sm
+  val gap = WSTokens.Space.sm
   BoxWithConstraints(Modifier.fillMaxWidth()) {
-    val width = columnWidth(maxWidth - margin * 2, gap, if (wide) CARDS_SHARE else TILES_SHARE)
+    val width = columnWidth(maxWidth - margin * 2, gap, TILES_SHARE)
     LazyRow(
       state = list,
       contentPadding = PaddingValues(horizontal = margin),

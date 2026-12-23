@@ -1,6 +1,8 @@
 package org.wikisubmission.android.features.music
 
+import org.wikisubmission.android.design.BarGlyph
 import org.wikisubmission.android.design.BarSearchField
+import org.wikisubmission.android.features.communities.shareLink
 import org.wikisubmission.android.design.BarSearchGlyph
 import org.wikisubmission.android.design.rememberBarSearch
 import org.wikisubmission.android.design.DRAWN_GONE
@@ -38,6 +40,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -82,9 +85,17 @@ private fun Page(bars: PaddingValues, state: LazyListState = rememberLazyListSta
 }
 
 @Composable
-private fun Pushed(title: String, onBack: () -> Unit, content: @Composable (PaddingValues) -> Unit) {
+private fun Pushed(title: String, onBack: () -> Unit, address: String? = null, content: @Composable (PaddingValues) -> Unit) {
+  val context = LocalContext.current
   RoomScaffold(
-    bar = { StackBar(onBack, title = { RoleText(title, WSTokens.Role.label, Modifier.semantics { heading() }, maxLines = 1) }) },
+    bar = {
+      StackBar(
+        onBack,
+        title = { RoleText(title, WSTokens.Role.label, Modifier.semantics { heading() }, maxLines = 1) },
+        // An artist's or a genre's address on the site, shared as a community's page shares its own.
+        actions = address?.let { { BarGlyph(R.drawable.share, stringResource(R.string.share)) { context.shareLink(it, title) } } },
+      )
+    },
     content = content,
   )
 }
@@ -97,8 +108,8 @@ private fun Quiet(text: String, tone: org.wikisubmission.tokens.Tone = WSTokens.
 
 /**
  * Music, as the iOS app's `MusicHome`: the featured tracks as cards with Favorites and Shuffle
- * beneath; Tracks, the newest first, eight to a column; Genres; and Artists, the sections
- * alternating between the page and the band. The search in its bar finds tracks and artists
+ * beneath; Genres and Artists, a row each; and last, since it is as long as the room, every track
+ * as a list, the newest first; the sections alternating between the page and the band. The search in its bar finds tracks and artists
  * across the catalog, each word typed somewhere in them.
  */
 @Composable
@@ -139,20 +150,18 @@ fun MusicHome() {
           words.isNotEmpty() -> found(all, words, music, search.query)
           all.isEmpty() -> item { Quiet(stringResource(R.string.nothing_published)) }
           else -> {
-            val counts = music.catalog.genres(all).takeIf { genres.isNotEmpty() }.orEmpty()
+            val held = music.catalog.genres(all).takeIf { genres.isNotEmpty() }.orEmpty()
             val credited = music.catalog.artists(all).takeIf { artists.isNotEmpty() }.orEmpty()
             item(key = "head") { PageSection(band = false) { MusicHead(all.filter { it.featured }, all) } }
-            item(key = "tracks") {
-              PageSection(band = true) { MusicSection(stringResource(R.string.tracks), more = music.onTracks) { TrackShelf(all) } }
-            }
-            if (counts.isNotEmpty()) {
-              item(key = "genres") { PageSection(band = false) { MusicSection(stringResource(R.string.genres)) { GenreRows(counts) } } }
+            if (held.isNotEmpty()) {
+              item(key = "genres") { PageSection(band = true) { MusicSection(stringResource(R.string.genres)) { GenreRow(held) } } }
             }
             if (credited.isNotEmpty()) {
               item(key = "artists") {
-                PageSection(band = counts.isNotEmpty()) { MusicSection(stringResource(R.string.artists), more = music.onArtists) { ArtistShelf(credited) } }
+                PageSection(band = held.isEmpty()) { MusicSection(stringResource(R.string.artists), more = music.onArtists) { ArtistShelf(credited) } }
               }
             }
+            trackSection(all, band = held.isEmpty() == credited.isEmpty())
           }
         }
       }
@@ -173,9 +182,7 @@ private fun LazyListScope.found(all: List<Track>, words: List<String>, music: Mu
     item(key = "found-artists") { PageSection(band = false) { MusicSection(stringResource(R.string.artists)) { ArtistShelf(artists) } } }
   }
   if (tracks.isNotEmpty()) {
-    item(key = "found-tracks") {
-      PageSection(band = artists.isNotEmpty()) { MusicSection(stringResource(R.string.tracks), aside = { PlayActions(tracks) }) { TrackList(tracks) } }
-    }
+    trackSection(tracks, band = artists.isNotEmpty(), actions = true)
   }
 }
 
@@ -195,9 +202,7 @@ private fun NoResults(query: String) {
 fun TracksScreen(onBack: () -> Unit) {
   Pushed(stringResource(R.string.tracks), onBack) { bars ->
     Catalog { all ->
-      Page(bars) {
-        item { Column(Modifier.padding(vertical = WSTokens.Space.md)) { MusicSection(stringResource(R.string.tracks), aside = { PlayActions(all) }) { TrackList(all) } } }
-      }
+      Page(bars) { trackSection(all, band = false, actions = true) }
     }
   }
 }
@@ -235,7 +240,7 @@ fun ArtistScreen(slug: String, onBack: () -> Unit) {
   val music = LocalMusic.current
   val artists by music.catalog.artists.collectAsStateWithLifecycle()
   val artist = artists.firstOrNull { it.slug == slug }
-  Pushed(artist?.name.orEmpty(), onBack) { bars ->
+  Pushed(artist?.name.orEmpty(), onBack, artist?.siteUrl(music.site)) { bars ->
     Catalog { all ->
       if (artist == null) {
         Page(bars) { item { Quiet(stringResource(R.string.no_such_artist)) } }
@@ -284,13 +289,13 @@ private fun ArtistHead(artist: Artist, list: List<Track>) {
   }
 }
 
-/** One genre, laid out as all of Music is: its featured cards with Shuffle beneath, Tracks, and Artists. */
+/** One genre, laid out as all of Music is: its featured cards with Shuffle beneath, Artists, and Tracks as a list. */
 @Composable
 fun GenreScreen(slug: String, onBack: () -> Unit) {
   val music = LocalMusic.current
   val genres by music.catalog.genres.collectAsStateWithLifecycle()
   val genre = genres.firstOrNull { it.slug == slug }
-  Pushed(genre?.name.orEmpty(), onBack) { bars ->
+  Pushed(genre?.name.orEmpty(), onBack, genre?.siteUrl(music.site)) { bars ->
     Catalog { all ->
       if (genre == null) {
         Page(bars) { item { Quiet(stringResource(R.string.no_such_genre)) } }
@@ -300,8 +305,8 @@ fun GenreScreen(slug: String, onBack: () -> Unit) {
       val artists = music.catalog.artists(list)
       Page(bars) {
         item(key = "head") { Box(Modifier.padding(top = WSTokens.Space.md)) { MusicHead(list.filter { it.featured }, list, favorites = false) } }
-        item(key = "tracks") { Spaced { MusicSection(stringResource(R.string.tracks)) { TrackShelf(list) } } }
         if (artists.isNotEmpty()) item(key = "artists") { Spaced { MusicSection(stringResource(R.string.artists)) { ArtistShelf(artists) } } }
+        trackSection(list, band = false)
       }
     }
   }

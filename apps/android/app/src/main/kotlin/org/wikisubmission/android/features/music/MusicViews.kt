@@ -1,12 +1,12 @@
 package org.wikisubmission.android.features.music
 
 import android.content.Context
-import android.content.Intent
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -19,11 +19,14 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -47,7 +50,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -66,9 +68,12 @@ import org.wikisubmission.android.design.MenuWidth
 import org.wikisubmission.android.design.Popover
 import org.wikisubmission.android.design.Remote
 import org.wikisubmission.android.design.RoleText
-import org.wikisubmission.android.design.RowShelf
 import org.wikisubmission.android.design.SectionHeader
 import org.wikisubmission.android.design.rememberRemoteImage
+import org.wikisubmission.android.features.account.AvatarArt
+import org.wikisubmission.android.features.account.AvatarTone
+import org.wikisubmission.android.features.account.monogram
+import org.wikisubmission.android.features.communities.shareLink
 import org.wikisubmission.android.features.player.Player
 import org.wikisubmission.android.features.player.PlayState
 import org.wikisubmission.android.features.player.clock
@@ -95,11 +100,6 @@ class MusicPlace(
     val start = items.indexOfFirst { it.id == track.id }
     if (start < 0) return
     player.play(items, start, shuffle = shuffle)
-  }
-
-  /** A press on a track: the one playing plays or pauses, another plays with the list on from it. */
-  fun press(track: Track, list: List<Track>) {
-    if (player.now.value.current?.id == track.id) player.toggle() else play(track, list)
   }
 }
 
@@ -153,11 +153,10 @@ fun Artwork(track: Track, size: Dp = WSTokens.Space.hit) {
 /**
  * A track in a list, as Apple Music lists one: artwork, its title (NEW beside it for a week from
  * its release) with who it is by beneath, and its length; the track in the player is lit.
- * `compact`, in a shelf's column, keeps the title on one line and leaves the length out, so the
- * columns' rows stand level. On an artist's page (`artist`) the line is the year and whoever else.
+ * On an artist's page (`artist`) the line is the year and whoever else.
  */
 @Composable
-fun TrackRow(track: Track, compact: Boolean = false, artist: Artist? = null, menuRoom: Boolean = false) {
+fun TrackRow(track: Track, artist: Artist? = null, menuRoom: Boolean = false) {
   val live = playingId() == track.id
   val shape = RoundedCornerShape(WSTokens.Radius.control)
   Row(
@@ -166,7 +165,7 @@ fun TrackRow(track: Track, compact: Boolean = false, artist: Artist? = null, men
       .background(if (live) WSTokens.Color.accentWash.color else Color.Transparent)
       .semantics(mergeDescendants = true) { selected = live }
       .padding(vertical = WSTokens.Space.xs),
-    horizontalArrangement = Arrangement.spacedBy(if (compact) WSTokens.Space.sm else WSTokens.Space.md),
+    horizontalArrangement = Arrangement.spacedBy(WSTokens.Space.md),
     verticalAlignment = Alignment.CenterVertically,
   ) {
     Artwork(track)
@@ -186,10 +185,8 @@ fun TrackRow(track: Track, compact: Boolean = false, artist: Artist? = null, men
       }
       RoleText(line(track, artist), WSTokens.Role.subhead, tone = WSTokens.Color.ink3, maxLines = 1)
     }
-    if (!compact) {
-      track.duration?.let { RoleText(clock(it), WSTokens.Role.subhead, tone = if (live) WSTokens.Color.accent else WSTokens.Color.ink3, maxLines = 1) }
-      if (menuRoom) Spacer(Modifier.width(WSTokens.Space.hitSm))
-    }
+    track.duration?.let { RoleText(clock(it), WSTokens.Role.subhead, tone = if (live) WSTokens.Color.accent else WSTokens.Color.ink3, maxLines = 1) }
+    if (menuRoom) Spacer(Modifier.width(WSTokens.Space.hitSm))
   }
 }
 
@@ -247,12 +244,7 @@ fun TrackMenu(track: Track, open: Boolean, onClose: () -> Unit, trailing: Boolea
   }
 }
 
-private fun Context.shareLink(url: String, subject: String) {
-  val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_SUBJECT, subject).putExtra(Intent.EXTRA_TEXT, url)
-  startActivity(Intent.createChooser(send, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-}
-
-/** A track's press: a tap plays it (or plays and pauses the one playing), held it offers its menu. */
+/** A track's press: a tap plays it from its start, the one playing too, as on iOS; held, it offers its menu. */
 @Composable
 private fun TrackPress(track: Track, list: List<Track>, content: @Composable () -> Unit) {
   val music = LocalMusic.current
@@ -261,7 +253,7 @@ private fun TrackPress(track: Track, list: List<Track>, content: @Composable () 
     Modifier.combinedClickable(
       role = Role.Button,
       onLongClick = { menu = true },
-      onClick = { music.press(track, list) },
+      onClick = { music.play(track, list) },
     ),
   ) {
     content()
@@ -269,41 +261,19 @@ private fun TrackPress(track: Track, list: List<Track>, content: @Composable () 
   }
 }
 
-/**
- * Tracks as compact rows in columns, six to a column, that scroll a column at a time, as the iOS
- * app's `TrackShelf`.
- */
+/** Genres as one row of glass, each the way to its page, as the iOS app's `GenreRow`. */
 @Composable
-fun TrackShelf(tracks: List<Track>) {
-  RowShelf(tracks, key = { it.id }, rows = SHELF_ROWS, wide = true) { track ->
-    TrackPress(track, tracks) { TrackRow(track, compact = true) }
-  }
-}
-
-/**
- * Genres as the tracks above them are set, four to a column: a small tile on its tone, its name
- * and how many tracks it holds, the way to its page.
- */
-@Composable
-fun GenreRows(genres: List<GenreCount>) {
+fun GenreRow(genres: List<Genre>) {
   val music = LocalMusic.current
-  RowShelf(genres, key = { it.genre.id }, rows = 4, wide = true) { item ->
-    Row(
-      Modifier.fillMaxWidth().clickable(role = Role.Button) { music.onGenre(item.genre.slug) }.padding(vertical = WSTokens.Space.xs),
-      horizontalArrangement = Arrangement.spacedBy(WSTokens.Space.sm),
-      verticalAlignment = Alignment.CenterVertically,
-    ) {
-      val shape = RoundedCornerShape(WSTokens.Radius.control)
-      MediaArt(null, item.genre.id, Modifier.size(WSTokens.Space.hit).clip(shape).border(WSTokens.hairline, WSTokens.Color.hairline1.color, shape))
-      Column(Modifier.weight(1f)) {
-        RoleText(item.genre.name, WSTokens.Role.label, maxLines = 1)
-        RoleText(pluralStringResource(R.plurals.track_count, item.tracks, item.tracks), WSTokens.Role.subhead, tone = WSTokens.Color.ink3, maxLines = 1)
-      }
-    }
+  Row(
+    Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = WSTokens.Space.pageMargin),
+    horizontalArrangement = Arrangement.spacedBy(WSTokens.Space.sm),
+  ) {
+    for (genre in genres) GlassAction(genre.name, null, { music.onGenre(genre.slug) })
   }
 }
 
-/** An artist: their picture round, else their initial on their tone, their name beneath. */
+/** An artist: their picture round, else the monogram the site draws for them (`AvatarArt`), their name beneath. */
 @Composable
 fun ArtistTile(artist: Artist, modifier: Modifier = Modifier) {
   val music = LocalMusic.current
@@ -313,12 +283,20 @@ fun ArtistTile(artist: Artist, modifier: Modifier = Modifier) {
     horizontalAlignment = Alignment.CenterHorizontally,
     verticalArrangement = Arrangement.spacedBy(WSTokens.Space.xs),
   ) {
-    Box(Modifier.size(size).clip(CircleShape).background(seedTone(artist.id).color), contentAlignment = Alignment.Center) {
+    Box(Modifier.size(size).clip(CircleShape), contentAlignment = Alignment.Center) {
       val image by rememberRemoteImage(artist.picture)
+      AvatarArt(AvatarTone.picked(artist.name), monogram(artist.name), size)
       (image as? Remote.Loaded)?.let { Image(it.image, contentDescription = null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
-      if (artist.picture == null) RoleText(artist.name.take(1), WSTokens.Role.title, tone = WSTokens.Color.accentInk, weight = FontWeight.SemiBold)
     }
-    RoleText(artist.name, WSTokens.Role.subhead, align = TextAlign.Center, maxLines = 2)
+    // A name of one word keeps to one line and reaches into the gap on either side: held to the
+    // picture's width, a long one broke in the middle of the word.
+    RoleText(
+      artist.name,
+      WSTokens.Role.subhead,
+      Modifier.requiredWidth(size + WSTokens.Space.xs * 2),
+      align = TextAlign.Center,
+      maxLines = if (' ' in artist.name) 2 else 1,
+    )
   }
 }
 
@@ -379,26 +357,49 @@ fun MusicSection(title: String, more: (() -> Unit)? = null, aside: (@Composable 
 @Composable
 fun TrackList(tracks: List<Track>, artist: Artist? = null) {
   Column(Modifier.padding(horizontal = WSTokens.Space.pageMargin)) {
-    tracks.forEachIndexed { index, track ->
-      var menu by remember { mutableStateOf(false) }
-      Box {
-        TrackPress(track, tracks) { TrackRow(track, artist = artist, menuRoom = true) }
-        Box(Modifier.align(Alignment.CenterEnd)) {
-          Box(
-            Modifier.size(WSTokens.Space.hitSm, WSTokens.Space.hit).clickable(role = Role.Button) { menu = true },
-            contentAlignment = Alignment.Center,
-          ) {
-            Icon(painterResource(R.drawable.more_horiz), contentDescription = stringResource(R.string.more_for, track.title), Modifier.size(WSTokens.Icon.sm), tint = WSTokens.Color.ink3.color)
-          }
-          TrackMenu(track, menu, onClose = { menu = false }, trailing = true)
-        }
-        if (index < tracks.lastIndex) {
-          Box(
-            Modifier.align(Alignment.BottomStart).padding(start = WSTokens.Space.hit + WSTokens.Space.md)
-              .fillMaxWidth().height(WSTokens.hairline).background(WSTokens.Color.hairline2.color),
-          )
-        }
+    for (track in tracks) ListedTrack(track, tracks, artist)
+  }
+}
+
+/**
+ * Tracks under their title as items of a page's own list, a row to an item, for a list as long as
+ * all of Music, where only the rows on screen are drawn: on the band where `band` asks, as a
+ * `PageSection` stands.
+ */
+fun LazyListScope.trackSection(tracks: List<Track>, band: Boolean, actions: Boolean = false) {
+  @Composable
+  fun ground() = if (band) Modifier.background(WSTokens.Color.band.color) else Modifier
+  item(key = "tracks") {
+    Box(ground().padding(top = WSTokens.Space.lg, bottom = WSTokens.Space.md)) {
+      SectionHeader(stringResource(R.string.tracks), trailing = if (actions) ({ PlayActions(tracks) }) else null)
+    }
+  }
+  items(tracks, key = { "track-${it.id}" }) { track ->
+    Box(ground().padding(horizontal = WSTokens.Space.pageMargin)) { ListedTrack(track, tracks) }
+  }
+  item(key = "tracks-foot") { Spacer(ground().fillMaxWidth().height(WSTokens.Space.lg)) }
+}
+
+/** A track in a list: its row, its menu over the trailing end, and a hairline to the one after. */
+@Composable
+private fun ListedTrack(track: Track, tracks: List<Track>, artist: Artist? = null) {
+  var menu by remember { mutableStateOf(false) }
+  Box {
+    TrackPress(track, tracks) { TrackRow(track, artist = artist, menuRoom = true) }
+    Box(Modifier.align(Alignment.CenterEnd)) {
+      Box(
+        Modifier.size(WSTokens.Space.hitSm, WSTokens.Space.hit).clickable(role = Role.Button) { menu = true },
+        contentAlignment = Alignment.Center,
+      ) {
+        Icon(painterResource(R.drawable.more_horiz), contentDescription = stringResource(R.string.more_for, track.title), Modifier.size(WSTokens.Icon.sm), tint = WSTokens.Color.ink3.color)
       }
+      TrackMenu(track, menu, onClose = { menu = false }, trailing = true)
+    }
+    if (track.id != tracks.last().id) {
+      Box(
+        Modifier.align(Alignment.BottomStart).padding(start = WSTokens.Space.hit + WSTokens.Space.md)
+          .fillMaxWidth().height(WSTokens.hairline).background(WSTokens.Color.hairline2.color),
+      )
     }
   }
 }
@@ -468,7 +469,7 @@ fun MusicHead(featured: List<Track>, tracks: List<Track>, favorites: Boolean = t
  * A featured track on its card, as the iOS app's `FeaturedCard`: its artwork fills the card, shaded
  * toward its foot; a card without artwork is its tone, unshaded, a note at its top trailing corner.
  * The title and who it is by, under a clear capsule reading Playing while it plays. The card plays
- * the featured tracks on from it, or plays and pauses the one playing; held, it offers its menu.
+ * the featured tracks on from it, the one playing from its start again; held, it offers its menu.
  */
 @Composable
 private fun FeaturedCard(track: Track, list: List<Track>, modifier: Modifier) {
@@ -482,7 +483,7 @@ private fun FeaturedCard(track: Track, list: List<Track>, modifier: Modifier) {
   CompositionLocalProvider(LocalDarkAppearance provides true) {
     Box(
       modifier.height(WSTokens.Figure.hero).clip(shape)
-        .combinedClickable(role = Role.Button, onLongClick = { menu = true }, onClick = { music.press(track, list) }),
+        .combinedClickable(role = Role.Button, onLongClick = { menu = true }, onClick = { music.play(track, list) }),
     ) {
       MediaArt(track.artwork, track.id, Modifier.matchParentSize())
       if (track.artwork != null) {
@@ -523,9 +524,6 @@ private fun FeaturedCard(track: Track, list: List<Track>, modifier: Modifier) {
 
 /** The note's share of a small artwork's side. */
 private const val NOTE_SHARE = 0.4f
-
-/** Rows to a column of tracks on a shelf, as the iOS app's `TrackShelf`. */
-private const val SHELF_ROWS = 6
 
 /** An artwork tile's width against the section figure, as the iOS app's tiles stand. */
 private const val TILE_SHARE = 0.8f

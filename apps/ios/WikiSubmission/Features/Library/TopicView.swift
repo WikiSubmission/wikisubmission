@@ -9,8 +9,9 @@ import WSTokens
 /// SubmissionAI. Library: the
 /// statements its works make on it, a card a work under its title, pinned as it scrolls (the way to it), each
 /// statement the line that matters with its quotes numbered as notes beneath, each note the way to
-/// its place in the work. Works: every work filed under it. Library and Works narrow by kind of
-/// work from the toolbar's menu, All by default. The toolbar's list button opens every topic as
+/// its place in the work, under one line that they are to be verified. Works: every work filed
+/// under it, the ones most about it first, each with what it has to do with the topic. Library and
+/// Works narrow by kind of work from the toolbar's menu, All by default. The toolbar's list button opens every topic as
 /// rows, as Explore's heading does, to go on to another.
 struct TopicView: View {
   let slug: String
@@ -134,6 +135,14 @@ struct TopicView: View {
   /// (`glassSurface`), as the prayer times stand on. A work with no statement to show is left out.
   @ViewBuilder
   private func library(_ topic: TopicAPI.Topic) -> some View {
+    // What the statements may get wrong, once over them all, in the site's words (`AI_CAVEAT`).
+    Text("SubmissionAI can make mistakes. Verify each statement in the work it cites.")
+      .role(WSTokens.Role.subhead)
+      .foregroundStyle(WSTokens.Color.ink2)
+      .frame(maxWidth: .infinity, alignment: .leading)
+      .listRowInsets(EdgeInsets(top: WSTokens.Space.xs, leading: margin, bottom: WSTokens.Space.xs, trailing: margin))
+      .listRowBackground(Color.clear)
+      .listRowSeparator(.hidden)
     ForEach(topic.works.filter { (kind == nil || $0.format == kind) && !$0.positions.isEmpty }) { work in
       Section {
         VStack(alignment: .leading, spacing: 0) {
@@ -196,20 +205,15 @@ struct TopicView: View {
     .modifier(CitationLinks(openVerse: { about = $0 }, openDocument: { router.show($0) }))
   }
 
-  /// The works filed under it, a row each, the way to it.
+  /// The works filed under it, a row each (`WorkRow`), the way to it: its title, who made it and
+  /// when, and what it has to do with the topic. An issue's title says whose it is and when.
   @ViewBuilder
   private func works(_ topic: TopicAPI.Topic) -> some View {
     Section {
       ForEach(topic.filed.filter { kind == nil || $0.format == kind }) { work in
         Button { router.show(.work(work.slug)) } label: {
-          VStack(alignment: .leading, spacing: 2) {
-            Text(work.title).role(WSTokens.Role.label).foregroundStyle(WSTokens.Color.ink1)
-            if !work.author.isEmpty {
-              Text(work.author).role(WSTokens.Role.subhead).foregroundStyle(WSTokens.Color.ink3)
-            }
-          }
-          .frame(maxWidth: .infinity, minHeight: WSTokens.Space.hit, alignment: .leading)
-          .contentShape(Rectangle())
+          WorkRow(title: work.title, line: work.made, about: work.about)
+            .frame(minHeight: WSTokens.Space.hit)
         }
         .buttonStyle(.plain)
         .listRowBackground(WSTokens.Color.page)
@@ -332,6 +336,15 @@ enum TopicAPI {
     let title: String
     let author: String
     let format: String
+    let publishedOn: String?
+    /// What it has to do with the topic, in a sentence; empty where the page was kept before the
+    /// server said it.
+    let about: String
+    /// Who made it and when.
+    var made: String {
+      if format == "newsletter" { return "" }
+      return [author, LibraryAPI.date(publishedOn, format: format)].filter { !$0.isEmpty }.joined(separator: ", ")
+    }
   }
 
   struct Kind: Hashable {
@@ -415,6 +428,13 @@ enum TopicAPI {
       let title: String
       let format: String?
       let author: String?
+      let publishedOn: String?
+      let about: String?
+
+      enum CodingKeys: String, CodingKey {
+        case id, slug, title, format, author, about
+        case publishedOn = "published_on"
+      }
     }
     struct QuoteRow: Decodable {
       let quote: String
@@ -472,7 +492,10 @@ enum TopicAPI {
       entry: read.entry,
       works: ordered,
       filed: read.works.map {
-        Filed(id: $0.id, slug: $0.slug, title: $0.title, author: $0.author ?? "", format: $0.format ?? "")
+        Filed(
+          id: $0.id, slug: $0.slug, title: $0.title, author: $0.author ?? "", format: $0.format ?? "",
+          publishedOn: $0.publishedOn, about: $0.about ?? ""
+        )
       }
     )
   }

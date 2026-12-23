@@ -399,18 +399,24 @@ private struct LibrarySectionView: View {
 
 /// A work in a list: its title, credit and date, and what it is about where the Library says, up
 /// to five lines, since a list has the room a card lacks, so a row says enough to choose by. No glyph for its kind: the shelf and
-/// the words say what it is.
-private struct WorkRow: View {
-  let work: Work
+/// the words say what it is. A topic's Works says there what the work has to do with the topic, whole.
+struct WorkRow: View {
+  let title: String
+  /// Who made it and when; empty where its title says both.
+  let line: String
+  let about: String
+  /// The most lines `about` takes, or every one.
+  var most: Int?
 
   var body: some View {
     HStack(alignment: .top, spacing: WSTokens.Space.md) {
       VStack(alignment: .leading, spacing: 2) {
-        Text(work.title).role(WSTokens.Role.label).foregroundStyle(WSTokens.Color.ink1)
-        Text([work.credit, work.date].filter { !$0.isEmpty }.joined(separator: ", "))
-          .role(WSTokens.Role.subhead).foregroundStyle(WSTokens.Color.ink3).lineLimit(2)
-        if let about = work.description, !about.isEmpty {
-          Text(about).role(WSTokens.Role.subhead).foregroundStyle(WSTokens.Color.ink2).lineLimit(5)
+        Text(title).role(WSTokens.Role.label).foregroundStyle(WSTokens.Color.ink1)
+        if !line.isEmpty {
+          Text(line).role(WSTokens.Role.subhead).foregroundStyle(WSTokens.Color.ink3).lineLimit(2)
+        }
+        if !about.isEmpty {
+          Text(about).role(WSTokens.Role.subhead).foregroundStyle(WSTokens.Color.ink2).lineLimit(most)
         }
       }
       Spacer(minLength: 0)
@@ -418,6 +424,17 @@ private struct WorkRow: View {
     }
     .padding(.vertical, WSTokens.Space.xs)
     .contentShape(Rectangle())
+  }
+}
+
+extension WorkRow {
+  init(work: Work) {
+    self.init(
+      title: work.title,
+      line: [work.credit, work.date].filter { !$0.isEmpty }.joined(separator: ", "),
+      about: work.description ?? "",
+      most: 5
+    )
   }
 }
 

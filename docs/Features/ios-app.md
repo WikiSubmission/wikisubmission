@@ -307,7 +307,9 @@ in its own room.
 - A work's Ask opens the chat with answers drawn from that work alone (`Route.chat` with `work`).
 - A topic's page is one read, the site's (`library_topic`). Its account draws a verse cited on a
   line of its own as its card (`OverviewSection` with `cards`), and the Overview ends on the
-  way into SubmissionAI where the topic's passages once stood.
+  way into SubmissionAI where the topic's passages once stood. Library opens on the site's line
+  about verifying what SubmissionAI wrote, and Works are the Library's rows (`WorkRow`), each with
+  what it has to do with the topic; a page kept from before that read has the title alone.
 
 ### Communities
 
@@ -524,6 +526,8 @@ Not tried on a device:
 
 ## Decisions
 
+- 2026-12-22: At the owner's request, as on the site, a topic's Library asks for each statement to be
+  verified in its work, and its Works say what each has to do with the topic.
 - 2026-12-17: At the owner's request, the topics directory opens as a grid, with the site's choice of
   grid or list in its bar, and its search is a button there. The field had gone away with the scroll,
   and words that named no topic left an empty page; they go on to SubmissionAI, as on the site. The

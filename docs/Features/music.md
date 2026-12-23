@@ -65,7 +65,8 @@ beside the length (`apps/web/components/music/track-menu.tsx`, `TrackMenu` in th
 heart, its artists' pages, Download and Share, each led by its glyph. Download saves the recording under
 the track's name: in the browser, to Android's Downloads, and on iOS through the share sheet once it is
 fetched, the menu offering to stop it meanwhile. The dashboard's lists carry the same menu on a live track,
-with Open, to the track in Music, in place of Play Next.
+with Open, to the track in Music, in place of Play Next, and Download track beside Download artwork,
+which is there where it has a cover of its own; its pages open in a new tab.
 
 The mini player (`DockMiniPlayer`) is one capsule of the dock's floating glass above the dock:
 artwork, title and artists, then the track before (on a desk), play or pause and the track

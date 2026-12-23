@@ -110,6 +110,7 @@ export async function trackLines(
       title: t.title,
       live: t.published,
       created: t.created_at,
+      cover: address(t.cover_path),
       artwork: address(t.cover_path ?? artists[0]?.image_path),
       drawing: drawingOf(t.piece?.sound),
       sound: t.piece?.sound?.id ?? null,

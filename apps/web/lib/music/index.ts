@@ -67,7 +67,7 @@ export const TRACKS_HREF = `${MUSIC_PATH}/tracks`;
 /** The link a track is shared by: its address, which opens Music on it in the player. */
 export const trackLink = (origin: string, slug: string) => `${origin}${trackHref(slug)}`;
 
-/** The address that saves a recording to the device, named after its track. */
+/** The address that saves a track's recording or its cover to the device, named after the track. */
 export function saveHref(src: string, title: string): string {
   const url = new URL(src);
   const ending = url.pathname.match(/\.[a-z0-9]+$/iu)?.[0] ?? "";

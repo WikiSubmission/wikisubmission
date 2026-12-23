@@ -185,6 +185,8 @@ expect 307 /dashboard/contributor/communities/physical/la
 expect 307 /dashboard/contributor/communities/physical/la/changes
 expect 307 /dashboard/contributor/library/positions
 expect 307 /dashboard/contributor/music
+expect 307 /dashboard/contributor/music/artists
+expect 307 /dashboard/contributor/music/genres
 expect 307 /dashboard/contributor/communities/physical/la/contacts
 expect 307 /dashboard/contributor/communities/physical/la/locations
 expect 307 /dashboard/contributor/communities/physical/la/contacts/0192a3b4-c5d6-7e8f-9a0b-1c2d3e4f5a6b

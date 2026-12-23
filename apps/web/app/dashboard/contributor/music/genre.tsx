@@ -7,7 +7,7 @@ import { PublicPage } from "../../_frame/public-page";
 import { RemoveRecord } from "../../_frame/remove-record";
 import { removeGenre, setGenre } from "./actions";
 import { placeWord } from "./artist";
-import { musicHome } from "./links";
+import { genresHome } from "./links";
 import type { GenreLine, TrackLine } from "./reads";
 import { TrackRows } from "./rows";
 
@@ -46,7 +46,7 @@ export function GenrePage({
                     : "This cannot be undone."
                 }
                 remove={() => removeGenre(genre.id)}
-                back={musicHome}
+                back={genresHome}
                 size="large"
               />
             </>

@@ -296,7 +296,9 @@ function Panel({ tool, children }: { tool: Tool | undefined; children: ReactNode
               <nav aria-label="Breadcrumb" className="flex min-w-0 flex-1">
                 <BarTrail
                   steps={[
-                    { label: tool.title, href: tool.href },
+                    // The section's own page goes by the section's name, as its address does.
+                    { label: tab.title, href: tab.href },
+                    ...(tool.root ? [] : [{ label: tool.title, href: tool.href }]),
                     ...(record ? [{ label: record.title }] : []),
                   ]}
                 />

@@ -18,7 +18,7 @@ import { PublicPage } from "../../_frame/public-page";
 import { RemoveRecord } from "../../_frame/remove-record";
 import { removeArtist, reorder, setArtist, setArtistPicture } from "./actions";
 import { useBringPicture } from "./bring-picture";
-import { musicHome } from "./links";
+import { artistsHome } from "./links";
 import type { ArtistLine, TrackLine } from "./reads";
 import { TrackRows } from "./rows";
 
@@ -77,7 +77,7 @@ export function ArtistPage({
                   label="Remove artist"
                   note="This cannot be undone."
                   remove={() => removeArtist(artist.id)}
-                  back={musicHome}
+                  back={artistsHome}
                   size="large"
                 />
               )}

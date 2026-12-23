@@ -21,7 +21,7 @@ export async function generateMetadata({ params }: Params) {
 
 export default async function Genre({ params }: Params) {
   const { id } = await params;
-  await requireTool("music", genrePage(id));
+  await requireTool("music-genres", genrePage(id));
   if (!isUuid(id)) notFound();
   const [genres, tracks] = await Promise.all([genreLines(), trackLines({ genre: id })]);
   const genre = genres.find((g) => g.id === id);

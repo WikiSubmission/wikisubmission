@@ -2,7 +2,6 @@
 
 import {
   Artwork,
-  Avatar,
   Button,
   ButtonLink,
   Card,
@@ -28,18 +27,10 @@ import {
 import { useRouter } from "next/navigation";
 import { useDeferredValue, useEffect, useRef, useState } from "react";
 import { tried } from "../../../../lib/dashboard/refusals";
-import { Flow, FlowBody, FlowPart, type FlowWord, FlowWords, useFlow } from "../../_frame/flow";
+import { Flow, FlowBody, FlowPart, FlowWords, useFlow } from "../../_frame/flow";
 import { RemoveDialog } from "../../_frame/remove-record";
-import {
-  addNamed,
-  addSound,
-  addTrack,
-  removeTrack,
-  setLimit,
-  setTrackFile,
-  startTrack,
-} from "./actions";
-import { artistPage, genrePage, soundPage, trackPage } from "./links";
+import { addSound, addTrack, removeTrack, setLimit, setTrackFile, startTrack } from "./actions";
+import { soundPage, trackPage } from "./links";
 import {
   FRESH,
   followsIn,
@@ -50,7 +41,7 @@ import {
   saidIn,
   voiceIn,
 } from "./music";
-import type { ArtistLine, GenreLine, SoundLine, TrackLine } from "./reads";
+import type { SoundLine, TrackLine } from "./reads";
 import { TrackRows } from "./rows";
 import { MakeSettings, SoundPicks } from "./settings";
 import { accepting, RECORDINGS, recordingLength, refusal, sendFile } from "./upload";
@@ -58,8 +49,6 @@ import { accepting, RECORDINGS, recordingLength, refusal, sendFile } from "./upl
 interface HomeProps {
   tracks: TrackLine[];
   sounds: SoundLine[];
-  artists: ArtistLine[];
-  genres: GenreLine[];
   month: Month;
   /** Whether the viewer sets the month's limit on writing. */
   sets: boolean;
@@ -80,9 +69,8 @@ export function MusicHome(props: HomeProps) {
   );
 }
 
-function Home({ tracks, sounds, artists, genres, month, sets, sound }: HomeProps) {
+function Home({ tracks, sounds, month, sets, sound }: HomeProps) {
   const { editable, say } = useFlow();
-  const router = useRouter();
   const [draft, setDraft] = useState("");
   // Lyrics given for the next track; null while the prompt is to inspire them.
   const [lyrics, setLyrics] = useState<string | null>(null);
@@ -101,42 +89,6 @@ function Home({ tracks, sounds, artists, genres, month, sets, sound }: HomeProps
     : live;
   const open = tracks.filter((t) => !t.live).sort((a, b) => b.created.localeCompare(a.created));
 
-  const goes = (to: (id: string) => string) => async (id: string) => {
-    router.push(to(id));
-    return null;
-  };
-  const adds = (kind: "artist" | "genre", to: (id: string) => string) => async (name: string) => {
-    const made = await addNamed(kind, name);
-    if ("error" in made) return made.error;
-    router.push(to(made.id));
-    return null;
-  };
-  const browse: FlowWord[] = [
-    {
-      key: "genres",
-      leads: true,
-      text: `${genres.length} ${genres.length === 1 ? "genre" : "genres"}`,
-      choices: genres.map((g) => ({ value: g.id, label: g.name })),
-      ...(editable
-        ? { ask: { prompt: "What should the new genre be called?", more: "Add genre" } }
-        : {}),
-      save: (v, said) => (said ? adds("genre", genrePage) : goes(genrePage))(v),
-    },
-    {
-      key: "artists",
-      leads: true,
-      text: `${artists.length} ${artists.length === 1 ? "artist" : "artists"}`,
-      choices: artists.map((a) => ({
-        value: a.id,
-        label: a.name,
-        picture: <Avatar name={a.name} src={a.picture} size="fill" />,
-      })),
-      ...(editable
-        ? { ask: { prompt: "What is the new artist's name?", more: "Add artist" } }
-        : {}),
-      save: (v, said) => (said ? adds("artist", artistPage) : goes(artistPage))(v),
-    },
-  ];
   const made = Math.round(month.used.seconds / 60);
   const { covers } = month.used;
   return (
@@ -155,11 +107,7 @@ function Home({ tracks, sounds, artists, genres, month, sets, sound }: HomeProps
                 save: setLimit,
               }
             : `$${month.dollars}`,
-          " spent on writing. Listeners browse ",
-          browse[0] as FlowWord,
-          " and ",
-          browse[1] as FlowWord,
-          ".",
+          " spent on writing.",
         ]}
       />
       {editable ? (

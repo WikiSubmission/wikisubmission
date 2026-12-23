@@ -204,7 +204,7 @@ One track, one path, whether it is made here or sent in: say it, hear it, change
 The pages are One flow's (`docs/Features/dashboard.md`), for contributors with the music grant.
 
 - **Music's page** opens on what the month has made and spent (minutes, covers, and what
-  Claude cost against its limit, which an admin sets there), and the way to the genres and artists. A track removed
+  Claude cost against its limit, which an admin sets there). A track removed
   still counts, since it was paid for. Then Add recording, the way most tracks begin: a finished file, chosen or dropped, becomes a track and
   opens its page. A new track, brought or made, is by WikiSubmission until someone else is chosen. Beneath it the Line, named Prompt and marked Experimental. One prompt is one
   track, however long it is, and it is filled one of two ways. Inspire says what the track is about, a verse, a
@@ -226,6 +226,9 @@ The pages are One flow's (`docs/Features/dashboard.md`), for contributors with t
   prompt asks for singing. Draft it opens the track's page, where the draft is written and waits to be read. What is typed under Inspire also finds a live
   track by name. Beneath: In the making, where a bin on a cover removes that track once it is
   confirmed, and Live.
+- **Artists** and **Genres** are Music's other pages, in the sidebar and at its head: each lists its own in the order
+  listeners browse them, with how many tracks each has, adds one by its name, and opens on its page, where it is
+  renamed, moved and removed.
 - **A draft** is what is written before anything is recorded, and is read in a sheet over the track,
   which opens as it is written; closed, it waits on the page as a card with Review draft. Its head says who
   sings, its length, key and tempo. Lyrics is the whole song as it is read, and Music is the idea and then
@@ -241,8 +244,8 @@ The pages are One flow's (`docs/Features/dashboard.md`), for contributors with t
   that needs new writing or new lyrics stops here too, and Let go puts back the score of the take there was.
 - **A track's page** says the track as a sentence: who it is by, its preset, its verses, who
   sings it, its genre and its day. Without a genre it says Choose a genre, which a track may go live without. A word is pressed to change it; what it still needs before it can
-  be live is a word asking. Beneath are its takes, the newest first, the chosen one large with its parts named. Any of
-  them plays from a press on it, and Choose makes it the one; neither moves it. A part
+  be live is a word asking. Beneath are its takes, the selected version first and then the newest, the one shown large with its parts named. Any of
+  them plays from a press on it, and Choose makes it the one, which puts it first. A part
   pressed on the timeline is pointed at and plays alone, and opens beneath with its place in the recording, its
   lyrics and what it was told to play. Either is changed there and opens the draft with that part alone
   different, and Re-record does so with the part as it is written, for one sung or played wrong. Each change saves as its field is left, or on Command Enter, and opens the draft, one already there included. A part

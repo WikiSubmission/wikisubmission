@@ -334,9 +334,29 @@ export const TOOLS = [
     href: tabById("music").href,
     root: true,
     records: "page",
-    title: "Music",
+    title: "Tracks",
     description:
       "The music on WikiSubmission: make a track from a line, add a recording, hear what is being made, and choose what listeners hear.",
+    tab: "music",
+    minimum: "contributor",
+  },
+  {
+    id: "music-artists",
+    href: at("music", "artists"),
+    records: "page",
+    title: "Artists",
+    description:
+      "Who the music on WikiSubmission is credited to, in the order listeners browse them: add an artist, or open one to change it.",
+    tab: "music",
+    minimum: "contributor",
+  },
+  {
+    id: "music-genres",
+    href: at("music", "genres"),
+    records: "page",
+    title: "Genres",
+    description:
+      "What the music on WikiSubmission is filed under, in the order listeners browse it: add a genre, or open one to change it.",
     tab: "music",
     minimum: "contributor",
   },

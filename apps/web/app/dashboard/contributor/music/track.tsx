@@ -755,96 +755,105 @@ function Takes({
           </HStack>
         </Card>
       ) : null}
-      {/* Each stays where it was made, the newest first, so choosing one moves nothing. */}
-      {piece.takes.map((t) =>
-        t.id === chosen?.id ? (
-          <Card key={t.id}>
-            <TakeWave
-              take={t}
-              title={track.title}
-              large
-              part={part}
-              onPart={pointable ? onPart : undefined}
-              mark={
-                heard ? (
-                  <ButtonLink href={trackHref(track.slug)} target="_blank" rel="noreferrer">
-                    <CheckGlyph aria-hidden filled color="success" />
-                    Selected version
-                  </ButtonLink>
-                ) : !track.live && piece.takes.length > 1 && t.id === piece.take ? (
-                  <Pill>
-                    <CheckGlyph aria-hidden filled color="success" />
-                    Selected version
-                  </Pill>
-                ) : null
-              }
-            >
-              {/* Listeners hear a live track's own take until another is used in its place. */}
-              {editable && track.live && !heard ? (
-                <Button
-                  onClick={() =>
-                    void run(makeLive(track.id, t.id), "Listeners now hear this take", () =>
-                      makeLive(track.id, piece.take),
-                    )
-                  }
-                >
-                  <ArrowGlyph aria-hidden className="-rotate-90" />
-                  Use this take
-                </Button>
-              ) : null}
-              <AllParts
-                track={track.id}
-                title={track.title}
-                piece={piece}
+      {/* The selected version stands first, whatever was made since; the rest are the newest first. */}
+      {piece.takes
+        .toSorted((a, b) => Number(b.id === piece.take) - Number(a.id === piece.take))
+        .map((t) =>
+          t.id === chosen?.id ? (
+            <Card key={t.id}>
+              <TakeWave
                 take={t}
-                changeable={pointable && !editing}
-                open={whole}
-                onOpen={onWhole}
-                onRead={onRead}
-              />
-              {editable && !making && !editing ? (
-                <Button onClick={() => onEdit(true)}>
-                  <ComposeGlyph aria-hidden />
-                  New take
-                </Button>
-              ) : null}
-              <SaveRecording src={t.src} title={track.title} />
-              {editable && piece.takes.length > 1 && !heard ? (
+                title={track.title}
+                large
+                part={part}
+                onPart={pointable ? onPart : undefined}
+                mark={
+                  heard ? (
+                    <ButtonLink href={trackHref(track.slug)} target="_blank" rel="noreferrer">
+                      <CheckGlyph aria-hidden filled color="success" />
+                      Selected version
+                    </ButtonLink>
+                  ) : !track.live && piece.takes.length > 1 && t.id === piece.take ? (
+                    <Pill>
+                      <CheckGlyph aria-hidden filled color="success" />
+                      Selected version
+                    </Pill>
+                  ) : null
+                }
+              >
+                {/* Listeners hear a live track's own take until another is used in its place. */}
+                {editable && track.live && !heard ? (
+                  <Button
+                    onClick={() =>
+                      void run(makeLive(track.id, t.id), "Listeners now hear this take", () =>
+                        makeLive(track.id, piece.take),
+                      )
+                    }
+                  >
+                    <ArrowGlyph aria-hidden className="-rotate-90" />
+                    Use this take
+                  </Button>
+                ) : null}
+                <AllParts
+                  track={track.id}
+                  title={track.title}
+                  piece={piece}
+                  take={t}
+                  changeable={pointable && !editing}
+                  open={whole}
+                  onOpen={onWhole}
+                  onRead={onRead}
+                />
+                {editable && !making && !editing ? (
+                  <Button onClick={() => onEdit(true)}>
+                    <ComposeGlyph aria-hidden />
+                    New take
+                  </Button>
+                ) : null}
+                <SaveRecording src={t.src} title={track.title} />
+                {editable && piece.takes.length > 1 && !heard ? (
+                  <Button
+                    destructive
+                    onClick={() => {
+                      onChoose(null);
+                      void run(letGo(t.id, true), "Take let go", () => letGo(t.id, false));
+                    }}
+                  >
+                    <TrashGlyph aria-hidden />
+                    Let go
+                  </Button>
+                ) : null}
+              </TakeWave>
+              <Unfold open={pointable && part !== null}>
+                <TakePart
+                  track={track}
+                  piece={piece}
+                  take={t}
+                  at={last.current}
+                  onDrafted={onRead}
+                />
+              </Unfold>
+            </Card>
+          ) : (
+            <TakeWave key={t.id} take={t} title={track.title}>
+              {editable ? (
                 <Button
-                  destructive
                   onClick={() => {
-                    onChoose(null);
-                    void run(letGo(t.id, true), "Take let go", () => letGo(t.id, false));
+                    onChoose(t.id);
+                    // A track not yet live goes by the take chosen, and by the next one made; a live
+                    // one keeps what is heard.
+                    if (!track.live)
+                      void run(chooseTake(track.id, t.id)).then(() => onChoose(null));
                   }}
                 >
-                  <TrashGlyph aria-hidden />
-                  Let go
+                  {/* The check is the selected take's; this one would move up to be it. */}
+                  <ArrowGlyph aria-hidden className="-rotate-90" />
+                  Choose
                 </Button>
               ) : null}
             </TakeWave>
-            <Unfold open={pointable && part !== null}>
-              <TakePart track={track} piece={piece} take={t} at={last.current} onDrafted={onRead} />
-            </Unfold>
-          </Card>
-        ) : (
-          <TakeWave key={t.id} take={t} title={track.title}>
-            {editable ? (
-              <Button
-                onClick={() => {
-                  onChoose(t.id);
-                  // A track not yet live goes by the take chosen, and by the next one made; a live
-                  // one keeps what is heard.
-                  if (!track.live) void run(chooseTake(track.id, t.id)).then(() => onChoose(null));
-                }}
-              >
-                {/* The check is the selected take's; this one would move up to be it. */}
-                <ArrowGlyph aria-hidden className="-rotate-90" />
-                Choose
-              </Button>
-            ) : null}
-          </TakeWave>
-        ),
-      )}
+          ),
+        )}
     </VStack>
   );
 }

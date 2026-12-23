@@ -526,7 +526,8 @@ export function partSet(
 ): Score | { error: string } {
   const lines = typed
     .split(field === "words" ? /\n/u : /[;\n]|\.(?=\s|$)/u)
-    .map((l) => l.trim())
+    // Pasted as a list, as the whole score is copied, a line begins with a mark that is not its own.
+    .map((l) => (field === "words" ? l : l.replace(/^\s*[-*\u2022]\s+/u, "")).trim())
     .filter(Boolean);
   if (!score.sections[at]) return { error: "Gone since the page was drawn." };
   if (field === "sound" && !lines.length) return { error: "Say what is heard in it." };
@@ -671,6 +672,33 @@ export const directionOf = (sound: readonly string[]) =>
     .map((s) => s.replace(/^new:\s*/iu, ""))
     .map((s) => `${s.charAt(0).toUpperCase()}${s.slice(1).replace(/\.$/u, "")}.`)
     .join(" ");
+
+/** What a whole score is, a fact at a time: its length, its key, its pace and who sings. */
+export const scoreFacts = (score: Score, seconds: number) => [
+  `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`,
+  score.key,
+  `${score.tempo} BPM`,
+  sungParts(score).length ? sungBy(score.voice) : "instrumental",
+];
+
+/**
+ * A score as one text, to be worked on elsewhere: each part under its name with its lyrics and a line
+ * for each thing heard. It ends with what a part may hold, so what comes back can be pasted in. Whose
+ * work the preset follows is not said.
+ */
+export const scoreText = (title: string, score: Score, seconds: number) =>
+  [
+    [title, scoreFacts(score, seconds).join(", "), score.idea].filter(Boolean).join("\n"),
+    ...score.sections.map((s) =>
+      [
+        `[${s.name}] ${Math.round(s.seconds)} seconds`,
+        ...(s.words.length ? ["Lyrics:", ...s.words] : []),
+        "Music:",
+        ...s.sound.map((heard) => `- ${directionOf([heard])}`),
+      ].join("\n"),
+    ),
+    "If this is rewritten: keep the parts, their names and their order. A part has at most 29 lines of lyrics and 12 lines of music, each under 200 characters. Never name an artist or a song.",
+  ].join("\n\n");
 
 /* Values said in the Line */
 

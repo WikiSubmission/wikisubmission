@@ -28,6 +28,7 @@ import {
   type Score,
   saidIn,
   sameMusic,
+  scoreText,
   singing,
   soundName,
   stagesOf,
@@ -364,6 +365,10 @@ test("a draft's parts are written by hand, and one is new only where it would be
   assert.ok(!sameMusic(score, sung));
   assert.equal(directionOf(["New: solo voice, close", "rain."]), "Solo voice, close. Rain.");
   assert.ok(sameMusic(score, set(0, "sound", "Solo voice, close.")));
+  assert.deepEqual(set(0, "sound", "- Low drone.\n- Soft drum.").sections[0]?.sound, [
+    "Low drone",
+    "Soft drum",
+  ]);
   assert.ok("error" in partSet(score, 0, "sound", " ; "));
   assert.ok("error" in partSet(score, 0, "words", "la\n".repeat(30)));
   assert.ok("error" in partSet(score, 2, "words", "la"));
@@ -383,6 +388,34 @@ test("who sings is read from a prompt only where it plainly says", () => {
   assert.equal("sung" in said && said.sung, true);
   assert.equal(sungBy("female"), "a female voice");
   assert.equal(sungBy(null), "vocals");
+});
+
+test("a whole score is one text, each part with its lyrics and what is heard", () => {
+  const part = { seconds: 20, verses: [] };
+  const text = scoreText(
+    "Rain",
+    {
+      idea: "Slow rain.",
+      key: "D minor",
+      tempo: 70,
+      voice: "female",
+      sections: [
+        { ...part, name: "Intro", sound: ["New: low drone"], words: [] },
+        { ...part, name: "Verse 1", sound: ["ney enters", "Soft drum."], words: ["One", "Two"] },
+      ],
+    },
+    40.6,
+  );
+  assert.ok(
+    text.startsWith(
+      [
+        "Rain\n0:40, D minor, 70 BPM, a female voice\nSlow rain.",
+        "[Intro] 20 seconds\nMusic:\n- Low drone.",
+        "[Verse 1] 20 seconds\nLyrics:\nOne\nTwo\nMusic:\n- Ney enters.\n- Soft drum.",
+        "If this is rewritten",
+      ].join("\n\n"),
+    ),
+  );
 });
 
 test("a part of a draft goes back to how it was recorded, and what else changed stays", () => {

@@ -229,6 +229,8 @@ export async function trackRecord(id: string) {
                 id: t.id,
                 seconds: Number(t.seconds),
                 peaks: t.peaks,
+                // The whole of what it was played from, to be read at once.
+                score: t.score as unknown as Score,
                 parts: parts.map(({ name, seconds, sound, words }) => ({
                   name,
                   seconds,

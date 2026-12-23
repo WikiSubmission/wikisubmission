@@ -77,6 +77,7 @@ import {
   setTrackWords,
   stopMaking,
 } from "./actions";
+import { AllParts } from "./all-parts";
 import { musicHome } from "./links";
 import {
   directionOf,
@@ -787,6 +788,7 @@ function Takes({
                   Edit
                 </Button>
               ) : null}
+              <AllParts title={track.title} piece={piece} take={t} />
               <SaveRecording src={t.src} title={track.title} />
               {editable && piece.takes.length > 1 && !heard ? (
                 <Button

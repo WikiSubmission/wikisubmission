@@ -28,7 +28,7 @@ android {
     minSdk = 26
     targetSdk = 36
     versionCode = env("WS_VERSION_CODE").toInt()
-    versionName = "1.2"
+    versionName = "1.3"
     buildConfigField("String", "SUPABASE_URL", "\"${env("WS_SUPABASE_URL")}\"")
     buildConfigField("String", "SUPABASE_ANON_KEY", "\"${env("WS_SUPABASE_ANON_KEY")}\"")
     buildConfigField("String", "SITE_URL", "\"${env("WS_SITE_URL")}\"")

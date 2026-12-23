@@ -7,7 +7,6 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.intOrNull
@@ -15,7 +14,6 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import org.wikisubmission.android.app.LocalStore
 import org.wikisubmission.android.backend.Tables
-import org.wikisubmission.android.features.search.SearchQuery
 import org.wikisubmission.tokens.Tone
 import org.wikisubmission.tokens.WSTokens
 
@@ -53,7 +51,6 @@ data class TopicPage(
   val account: String?,
   /** What the Library teaches, where an admin approved an entry and there is no account. */
   val entry: String?,
-  val passages: List<SearchQuery.Reference>,
   /** The works the statements come from, by kind of work then title, as the site orders them. */
   val works: List<Work>,
   /** Every work filed under it, by title. */
@@ -96,7 +93,7 @@ data class TopicPage(
   /** The parts that hold something, in their order. */
   val parts: List<Part>
     get() = listOfNotNull(
-      Part.Overview.takeIf { account != null || entry != null || passages.isNotEmpty() },
+      Part.Overview.takeIf { account != null || entry != null },
       Part.Library.takeIf { statements > 0 },
       Part.Works.takeIf { filed.isNotEmpty() },
     )
@@ -137,7 +134,6 @@ data class TopicPage(
         kind = SubjectKind.of(row.text("kind")),
         account = account,
         entry = (row["entry"] as? JsonObject)?.text("entry")?.takeIf { it.isNotBlank() },
-        passages = row.list("passages").mapNotNull { (it as? JsonPrimitive)?.contentOrNull?.let(SearchQuery::reference) },
         works = works,
         filed = row.list("works").mapNotNull { (it as? JsonObject)?.let(::work) },
       )

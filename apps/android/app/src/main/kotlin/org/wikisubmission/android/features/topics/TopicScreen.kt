@@ -1,7 +1,6 @@
 package org.wikisubmission.android.features.topics
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -20,7 +19,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -52,23 +50,20 @@ import org.wikisubmission.android.design.Popover
 import org.wikisubmission.android.design.PopoverWidth
 import org.wikisubmission.android.design.RoleText
 import org.wikisubmission.android.design.RoomScaffold
-import org.wikisubmission.android.design.SectionTitle
 import org.wikisubmission.android.design.StackBar
 import org.wikisubmission.android.design.TABULAR
 import org.wikisubmission.android.design.glassSurface
 import org.wikisubmission.android.design.rowPress
 import org.wikisubmission.android.features.assistant.AiBlocks
+import org.wikisubmission.android.features.assistant.AiText
+import org.wikisubmission.android.features.assistant.WayCard
 import org.wikisubmission.android.features.assistant.aiText
 import org.wikisubmission.android.features.quran.Bookmarks
 import org.wikisubmission.android.features.quran.Catalog
 import org.wikisubmission.android.features.quran.Citations
-import org.wikisubmission.android.features.quran.LocalReaderSettings
 import org.wikisubmission.android.features.quran.QuranSource
-import org.wikisubmission.android.features.quran.Verse
-import org.wikisubmission.android.features.quran.VerseBody
 import org.wikisubmission.android.features.quran.VerseKey
 import org.wikisubmission.android.features.quran.VerseSheet
-import org.wikisubmission.android.features.search.SearchQuery
 import org.wikisubmission.tokens.WSTokens
 import org.wikisubmission.tokens.color
 import org.wikisubmission.tokens.style
@@ -77,9 +72,10 @@ import org.wikisubmission.tokens.style
  * A topic's page, as the site's (`/topics/<slug>`) and the iOS app's `TopicView` set it, one
  * page for a Library topic, a theme and a figure: its title large, its parts as chips under it,
  * each only where it holds something, each with its glyph and how much it holds ("Library 332"),
- * a switch opening the part at its top. The bar's list button opens every topic (`onTopics`). Overview: a theme's or a figure's account, or what the Library teaches where
- * an admin approved an entry, then its passages, each verse on the reader's card, a tap opening
- * its sheet. Library: the statements its works make on it, a card a work under its title, each
+ * a switch opening the part at its top. The bar's list button opens every topic (`onTopics`). Overview: the topic's account, a verse it
+ * cites on a line of its own standing there as its card (a tap opening its sheet), or what the
+ * Library teaches where an admin approved an entry, then the way into SubmissionAI (`onAsk`).
+ * Library: the statements its works make on it, a card a work under its title, each
  * statement the line that matters with its quotes numbered as notes beneath, each note ending in
  * where it is in the work, the way there. Works: every work filed under it. Library and Works
  * narrow by kind of work from the bar's menu, All by default. A work opens on the site (`onSite`).
@@ -95,6 +91,7 @@ fun TopicScreen(
   onVerse: (VerseKey) -> Unit,
   onSite: (String) -> Unit,
   onTopics: () -> Unit,
+  onAsk: () -> Unit,
 ) {
   var tries by remember { mutableIntStateOf(0) }
   val load by produceState<Load<TopicPage?>>(Load.Waiting, slug, tries) { value = Load.of { topics.page(slug) } }
@@ -108,7 +105,7 @@ fun TopicScreen(
   val page = (load as? Load.Ready)?.value
   val shown = part ?: page?.parts?.firstOrNull()
   LaunchedEffect(shown) { kind = null }
-  // The suras' names for the passages' headings, which this page may be the first to ask for.
+  // The suras, which a verse's sheet steps through, and which this page may be the first to ask for.
   LaunchedEffect(Unit) { catalog.load() }
 
   RoomScaffold(
@@ -147,7 +144,7 @@ fun TopicScreen(
         return@LoadView
       }
       Citations(onVerse = { about = it }) {
-        TopicParts(found, shown, kind, quran, catalog, bars, list, onPart = { part = it }, onVerse = { about = it }, onSite = onSite)
+        TopicParts(found, shown, kind, bars, list, onPart = { part = it }, onAsk = onAsk, onSite = onSite)
       }
     }
   }
@@ -161,26 +158,13 @@ private fun TopicParts(
   page: TopicPage,
   part: TopicPage.Part?,
   kind: String?,
-  quran: QuranSource,
-  catalog: Catalog,
   bars: PaddingValues,
   list: LazyListState,
   onPart: (TopicPage.Part) -> Unit,
-  onVerse: (VerseKey) -> Unit,
+  onAsk: () -> Unit,
   onSite: (String) -> Unit,
 ) {
   val margin = WSTokens.Space.pageMargin
-  val choices by LocalReaderSettings.current.choices.collectAsState()
-  val translation = choices.primary
-  // The passages' verses in the reader's language, read once the overview is shown.
-  val passages by produceState(emptyList<Pair<SearchQuery.Reference, List<Verse>>>(), page, translation, part) {
-    if (part == TopicPage.Part.Overview) {
-      value = page.passages.mapNotNull { ref ->
-        runCatching { quran.passage(ref.chapter, ref.first, minOf(ref.last, VerseKey.count(ref.chapter)), translation) }.getOrNull()
-          ?.takeIf { it.isNotEmpty() }?.let { ref to it }
-      }
-    }
-  }
   LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = bars, verticalArrangement = Arrangement.spacedBy(WSTokens.Space.sm)) {
     item(key = "title") {
       RoleText(page.title, WSTokens.Role.title, Modifier.padding(horizontal = margin).semantics { heading() })
@@ -199,17 +183,15 @@ private fun TopicParts(
       TopicPage.Part.Overview -> {
         // The entry only where the topic has no account: the account is read from the whole
         // library, the entry from its reviewed statements alone.
-        (page.account ?: page.entry)?.let { text ->
+        // The account's verses stand in it as cards, as a chat's answer shows them; the entry is
+        // set plainly.
+        page.account?.let { text ->
+          item(key = "account") { AiBlocks(text, Modifier.padding(horizontal = margin, vertical = WSTokens.Space.sm), cards = AiText.Cards.Whole) }
+        } ?: page.entry?.let { text ->
           item(key = "account") { AiBlocks(text, Modifier.padding(horizontal = margin, vertical = WSTokens.Space.sm)) }
         }
-        for ((ref, verses) in passages) {
-          item(key = "h${ref.label}") {
-            SectionTitle(listOfNotNull(catalog.chapter(ref.chapter)?.title(translation), ref.label).joinToString(" "), modifier = Modifier.padding(horizontal = margin))
-          }
-          items(verses, key = { "${ref.label}-${it.number}" }) { verse ->
-            VerseBody(verse, Modifier.padding(horizontal = margin).fillMaxWidth().glassSurface().clickable { onVerse(verse.key) }.padding(WSTokens.Space.md))
-          }
-        }
+        // The way to ask further, where the topic's passages once stood.
+        item(key = "ask") { WayCard(stringResource(R.string.ask_submission_ai), Modifier.padding(horizontal = margin, vertical = WSTokens.Space.xs), onClick = onAsk) }
       }
       TopicPage.Part.Library -> {
         for (work in page.works.filter { kind == null || it.format == kind }) {

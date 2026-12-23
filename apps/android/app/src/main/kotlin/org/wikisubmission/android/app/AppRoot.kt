@@ -688,6 +688,7 @@ private fun androidx.navigation.NavGraphBuilder.topics(app: WikiSubmissionApp, n
       onVerse = { nav.show(Route.Sura(it.chapter, it.verse)) },
       onSite = { path -> Route.of(path)?.let { route -> open?.invoke(route) ?: nav.show(route) } ?: context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(AppConfig.siteUrl.trimEnd('/') + path))) },
       onTopics = { nav.show(Route.Topics) },
+      onAsk = { nav.show(Route.Chat()) },
     )
   }
   library(app, nav)

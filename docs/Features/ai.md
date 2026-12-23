@@ -511,8 +511,8 @@ repository.
 - 2026-12-22: The owner read the looser pages and asked for three things: fewer citation marks
   (a page carried about 45, four a paragraph), the verses shown where the account speaks of
   them as a chat shows them, with the list of verses that closed the Overview retired and the
-  way into SubmissionAI in its place, and bold. The `topic` prompt and the site's page follow;
-  the apps' pages are to follow before anything is pushed.
+  way into SubmissionAI in its place, and bold. The `topic` prompt follows, and the topic's
+  page on the site and in both apps.
 - 2026-12-22: The twelve themes were written first, one draft a page. Of 350 quoted stretches
   three were not their verse's words (a word changed to fit the sentence twice, a sentence
   left out once), so the writer now reads a quotation against the verse cited beside it and

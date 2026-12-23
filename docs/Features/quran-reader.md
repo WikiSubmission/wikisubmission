@@ -364,8 +364,8 @@ changed. Words that name no topic are offered to SubmissionAI as a question (`as
   stands there as its card, with the words the account points at marked, as in a chat's answer
   (`AiText` with `cards`); the list of passages that once closed the part is gone, since the
   verses are read where the account speaks of them. `ai.md` says how the account is written.
-  The apps still close the part with the passages and show a card's line as a line of text
-  until their own change lands.
+  The apps set the Overview the same way. A build of the app from before this shows a card's
+  line as a line of text, `(2:255) "the words"`, and still closes the part with the passages.
 - Library: the statements its works make on it (`topics/[slug]/positions.tsx`), a card for each
   work, each statement with its quotes as numbered notes and where it is in the work. A moment
   is written as a time ("33m 51s"), never "33:51", which reads as a verse. Fifty a page, stepped

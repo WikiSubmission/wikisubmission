@@ -6,7 +6,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
-import org.wikisubmission.android.features.search.SearchQuery
 import org.wikisubmission.android.features.topics.ExploreDraw
 import org.wikisubmission.android.features.topics.FrontSubjects
 import org.wikisubmission.android.features.topics.Subject
@@ -93,7 +92,6 @@ class TopicsTest {
     val page = TopicPage.from(Json.parseToJsonElement(answer))!!
     assertEquals(SubjectKind.Figure, page.kind)
     assertEquals(listOf(TopicPage.Part.Overview, TopicPage.Part.Library, TopicPage.Part.Works), page.parts)
-    assertEquals(listOf(SearchQuery.Reference(28, 7, 28), SearchQuery.Reference(20, 9, 9)), page.passages)
     // A statement with no quote is left out; a work's statements stand by their words.
     assertEquals(3, page.statements)
     assertEquals(listOf("Quran", "Talk"), page.works.map { it.title })

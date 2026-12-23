@@ -26,7 +26,7 @@ const PLAYS_FOR = 8 * 60 * 60;
 
 type Credited = {
   position: number;
-  artist: { id: string; name: string; image_path: string | null } | null;
+  artist: { id: string; slug: string; name: string; image_path: string | null } | null;
 };
 
 /** A track's artists, in its order. */
@@ -63,7 +63,8 @@ async function stalled(db: Awaited<ReturnType<typeof authClient>>, jobs: Job[]) 
   return isStalled(jobs, count ?? 1, Date.now());
 }
 
-const CREDITS = "credits:music_track_artists(position, artist:music_artists(id, name, image_path))";
+const CREDITS =
+  "credits:music_track_artists(position, artist:music_artists(id, slug, name, image_path))";
 const LINE =
   `id, slug, title, duration, published, audio_path, cover_path, rights, rights_note, created_at, released, genre:music_genres(id, name), ${CREDITS}, piece:music_pieces(track_id, idea:score->>idea, sound:music_sounds(id, artist, work, pattern, tone), takes:music_takes!music_takes_track_id_fkey(let_go)), jobs:music_jobs(kind, status, created_at)` as const;
 
@@ -111,7 +112,8 @@ export async function trackLines(
       artwork: address(t.cover_path ?? artists[0]?.image_path),
       drawing: drawingOf(t.piece?.sound),
       sound: t.piece?.sound?.id ?? null,
-      by: artists.map((a) => a.name),
+      slug: t.slug,
+      artists: artists.map(({ slug, name }) => ({ slug, name })),
       under: t.piece?.sound ? soundName(t.piece.sound) : (t.genre?.name ?? null),
       src: address(t.audio_path),
       duration: t.duration,

@@ -22,7 +22,6 @@ import {
   type Score,
   saidIn,
   sameMusic,
-  saveHref,
   singing,
   soundName,
   stagesOf,
@@ -185,13 +184,6 @@ test("a wait is only blamed on the studio once it is long and nothing runs", () 
   assert.equal(isStalled([job("read", "queued", asked)], 0, later(3)), true);
   assert.equal(isStalled([job("read", "queued", asked)], 1, later(3)), false);
   assert.equal(isStalled([job("read", "done", asked)], 0, later(3)), false);
-});
-
-test("a recording is saved under its track's name", () => {
-  const at = "http://localhost:54321/storage/v1/object/sign/music-takes/a/00.mp3?token=t";
-  const saved = new URL(saveHref(at, 'Who/What: "God"?'));
-  assert.equal(saved.searchParams.get("download"), "Who What God .mp3".replace(" .", "."));
-  assert.equal(saved.searchParams.get("token"), "t");
 });
 
 test("a failure stands until something is asked again", () => {

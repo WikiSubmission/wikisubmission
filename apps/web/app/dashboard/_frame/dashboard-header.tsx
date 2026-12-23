@@ -69,7 +69,7 @@ export function DashboardHeader({
                   {lede}
                 </Lede>
               </VStack>
-              {open ? <PublicPage {...open} variant="glass" /> : null}
+              {open ? <PublicPage {...open} /> : null}
             </VStack>
           </Shell>
         </header>

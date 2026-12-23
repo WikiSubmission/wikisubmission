@@ -2,8 +2,8 @@
 
 import { Artwork, Pill, Shelf, TrackRow } from "@ws/ui";
 import { useMusic } from "../../components/music/music";
+import { TrackMenu } from "../../components/music/track-menu";
 import { creditLine, isNew, NEW_LABEL, type Playable } from "../../lib/music";
-import { TrackMenu } from "./track-menu";
 
 /** How many rows a column of tracks holds: a long column, so a swipe moves through many. */
 const ROWS = 6;

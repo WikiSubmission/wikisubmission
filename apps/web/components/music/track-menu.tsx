@@ -1,23 +1,43 @@
 "use client";
 
-import { EllipsisGlyph, GlyphButton, Menu, Option, OptionList, useToast } from "@ws/ui";
+import {
+  DownloadGlyph,
+  EllipsisGlyph,
+  GlyphButton,
+  HeartGlyph,
+  Menu,
+  Option,
+  OptionList,
+  PersonGlyph,
+  QueueGlyph,
+  ShareGlyph,
+  useToast,
+} from "@ws/ui";
 import { useRef, useState } from "react";
-import { useMusic } from "../../components/music/music";
-import { shareTrack } from "../../components/music/share-track";
-import { artistHref, creditLine, type Playable } from "../../lib/music";
+import { artistHref, creditLine, type Playable, saveHref } from "../../lib/music";
+import { useMusic } from "./music";
+import { shareTrack } from "./share-track";
+
+/** What the menu needs of a track that is not played from where it stands. */
+type Listed = Pick<Playable, "id" | "slug" | "title" | "artists" | "src">;
 
 /**
  * A track row's menu, beside its length, as the app's: to play it next, keep it as a favorite or
- * no longer (a guest's kept in this browser until they sign in), its artists' pages, and its link
- * shared. A favorite kept or let go is said by the player, once it is written.
+ * no longer (a guest's kept in this browser until they sign in), its artists' pages, its recording
+ * saved, and its link shared. A favorite kept or let go is said by the player, once it is written.
+ * The dashboard's rows, which the player does not play, give `playsNext={false}`.
  */
-export function TrackMenu({ track }: { track: Playable }) {
+export function TrackMenu(
+  props: { track: Playable; playsNext?: true } | { track: Listed; playsNext: false },
+) {
+  const { track } = props;
   const music = useMusic();
   const { toast, show } = useToast();
   const [open, setOpen] = useState(false);
   const control = useRef<HTMLSpanElement>(null);
   if (!music) return null;
   const on = music.favorites?.has(track.id) ?? false;
+  const next = props.playsNext === false || music.current?.id === track.id ? null : props.track;
   const choose = (act: () => void) => () => {
     setOpen(false);
     act();
@@ -43,10 +63,15 @@ export function TrackMenu({ track }: { track: Playable }) {
         aria-label={track.title}
       >
         <OptionList>
-          {music.current?.id === track.id ? null : (
-            <Option title="Play Next" onClick={choose(() => music.playNext(track))} />
-          )}
+          {next ? (
+            <Option
+              leading={<QueueGlyph aria-hidden />}
+              title="Play Next"
+              onClick={choose(() => music.playNext(next))}
+            />
+          ) : null}
           <Option
+            leading={<HeartGlyph aria-hidden filled={on} />}
             title={on ? "Remove from favorites" : "Favorite"}
             onClick={choose(() => music.setFavorite(track.id, !on))}
           />
@@ -54,11 +79,21 @@ export function TrackMenu({ track }: { track: Playable }) {
             <Option
               key={a.slug}
               href={artistHref(a.slug)}
+              leading={<PersonGlyph aria-hidden />}
               title={`Go to ${a.name}`}
               onClick={() => setOpen(false)}
             />
           ))}
           <Option
+            as="a"
+            href={saveHref(track.src, track.title)}
+            download
+            leading={<DownloadGlyph aria-hidden />}
+            title="Download"
+            onClick={() => setOpen(false)}
+          />
+          <Option
+            leading={<ShareGlyph aria-hidden />}
             title="Share"
             onClick={choose(() => {
               void shareTrack(track.slug, track.title, creditLine(track.artists)).then(

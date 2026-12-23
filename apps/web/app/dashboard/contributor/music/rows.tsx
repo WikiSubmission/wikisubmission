@@ -1,6 +1,7 @@
 "use client";
 
 import { Artwork } from "@ws/ui";
+import { TrackMenu } from "../../../../components/music/track-menu";
 import { FlowPart, FlowRow, FlowRows } from "../../_frame/flow";
 import { trackPage } from "./links";
 import type { TrackLine } from "./reads";
@@ -25,9 +26,15 @@ export function TrackRows({ title, tracks }: { title: string; tracks: readonly T
               />
             }
             title={t.title}
-            note={[t.by.join(", "), t.live ? t.under : t.standing].filter(Boolean).join(", ")}
+            note={[t.artists.map((a) => a.name).join(", "), t.live ? t.under : t.standing]
+              .filter(Boolean)
+              .join(", ")}
             recording={t.src ? { id: t.id, src: t.src } : null}
             duration={t.duration}
+            // What a listener can do with it, so on what listeners can hear.
+            actions={
+              t.live && t.src ? <TrackMenu track={{ ...t, src: t.src }} playsNext={false} /> : null
+            }
           />
         ))}
       </FlowRows>

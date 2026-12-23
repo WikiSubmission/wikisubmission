@@ -8,16 +8,14 @@ import { ArrowOutGlyph, ButtonLink, type ButtonStyle } from "@ws/ui";
 export function PublicPage({
   href,
   label = "Public page",
-  variant = "primary",
   size,
 }: {
   href: string;
   label?: string;
-  variant?: ButtonStyle["variant"];
   size?: ButtonStyle["size"];
 }) {
   return (
-    <ButtonLink variant={variant} size={size} href={href} target="_blank" rel="noreferrer">
+    <ButtonLink variant="primary" size={size} href={href} target="_blank" rel="noreferrer">
       <ArrowOutGlyph aria-hidden />
       {label}
     </ButtonLink>

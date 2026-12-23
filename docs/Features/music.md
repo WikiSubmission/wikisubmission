@@ -61,8 +61,11 @@ Every surface that plays draws with the same primitives (`Artwork`, `TrackRow`, 
 `docs/Rules/primitives.md` describes. Here: a track's artwork is its cover, else its first
 artist's picture, else a note on a tile tone its id picks. A track released in the last seven
 days carries a NEW pill (`isNew` in `lib/music/index.ts`). In a track list a "..." menu stands
-beside the length (`apps/web/app/music/track-menu.tsx`, `TrackMenu` in the app): Play Next, the
-heart, its artists' pages and Share.
+beside the length (`apps/web/components/music/track-menu.tsx`, `TrackMenu` in the apps): Play Next, the
+heart, its artists' pages, Download and Share, each led by its glyph. Download saves the recording under
+the track's name: in the browser, to Android's Downloads, and on iOS through the share sheet once it is
+fetched, the menu offering to stop it meanwhile. The dashboard's lists carry the same menu on a live track,
+without Play Next.
 
 The mini player (`DockMiniPlayer`) is one capsule of the dock's floating glass above the dock:
 artwork, title and artists, then the track before (on a desk), play or pause and the track
@@ -377,6 +380,8 @@ site's search dock; the site map, whose Music link it makes live; the sitemaps a
 
 ## Decisions
 
+- 2026-12-22: At the owner's request a track's menu has a glyph before each choice and Download, on every
+  platform, and stands on the dashboard's live tracks too.
 - 2026-12-22: At the owner's request a take can be downloaded, letting one go is in the danger ink, and
   the acts on a take have a glyph before their words. Those under the title are words alone, but for Open
   in music.

@@ -86,7 +86,9 @@ function Home({ tracks, sounds, artists, genres, month, sets, sound }: HomeProps
     .toLowerCase();
   const live = tracks.filter((t) => t.live);
   const found = query
-    ? live.filter((t) => [t.title, ...t.by, t.under].join(" ").toLowerCase().includes(query))
+    ? live.filter((t) =>
+        [t.title, ...t.artists.map((a) => a.name), t.under].join(" ").toLowerCase().includes(query),
+      )
     : live;
   const open = tracks.filter((t) => !t.live).sort((a, b) => b.created.localeCompare(a.created));
 

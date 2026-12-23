@@ -15,6 +15,8 @@ export interface FlowRowProps {
   recording?: Recording | null | undefined;
   /** Its length in seconds. */
   duration?: number | null | undefined;
+  /** Its menu, after its length. */
+  actions?: ReactNode;
 }
 
 /** A row's picture, which plays its recording where it has one. */
@@ -49,7 +51,15 @@ export function FlowPlay({
  * A thing of the section in a list: press its picture to hear it and the rest of the row to open
  * it, so a list is listened through without leaving it.
  */
-export function FlowRow({ picture, title, note, href, recording, duration }: FlowRowProps) {
+export function FlowRow({
+  picture,
+  title,
+  note,
+  href,
+  recording,
+  duration,
+  actions,
+}: FlowRowProps) {
   const { on, at } = useRecording(recording ?? null);
   return (
     <li className="hover-wash flex min-w-0 items-center gap-sm rounded-control pe-sm">
@@ -79,6 +89,7 @@ export function FlowRow({ picture, title, note, href, recording, duration }: Flo
           </Text>
         ) : null}
       </LinkElement>
+      {actions}
     </li>
   );
 }

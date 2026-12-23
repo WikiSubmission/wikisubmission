@@ -41,7 +41,7 @@ import {
 import { useEffect, useRef, useState } from "react";
 import { tried } from "../../../../lib/dashboard/refusals";
 import { longDay } from "../../../../lib/format";
-import { needsNote, RIGHTS, trackHref } from "../../../../lib/music";
+import { needsNote, RIGHTS, saveHref, trackHref } from "../../../../lib/music";
 import {
   Flow,
   FlowBody,
@@ -88,7 +88,6 @@ import {
   passageOf,
   renamedIn,
   type Score,
-  saveHref,
   stagesOf,
   sungAlike,
 } from "./music";

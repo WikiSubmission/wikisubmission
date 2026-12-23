@@ -2,8 +2,8 @@
 
 import { Artwork, clock, List, Pill, TrackRow } from "@ws/ui";
 import { useMusic } from "../../components/music/music";
+import { TrackMenu } from "../../components/music/track-menu";
 import { creditLine, isNew, NEW_LABEL, type Playable } from "../../lib/music";
-import { TrackMenu } from "./track-menu";
 
 /**
  * Tracks as Apple Music lists them: each row its artwork, its title (NEW beside it for a week from

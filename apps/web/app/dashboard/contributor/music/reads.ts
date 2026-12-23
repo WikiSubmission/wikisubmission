@@ -6,7 +6,6 @@ import { supabaseEnv } from "../../../../lib/auth/env";
 import { authClient } from "../../../../lib/auth/server";
 import { musicUrl } from "../../../../lib/music";
 import {
-  changedIn,
   isLive,
   isStalled,
   type Job,
@@ -219,12 +218,6 @@ export async function trackRecord(id: string) {
                 score && t.song_id ? changedParts(t.score as unknown as Score, score) : null;
               return {
                 id: t.id,
-                note:
-                  t.note ||
-                  changedIn(
-                    piece.takes.find((k) => k.id === t.from_take)?.score as unknown as Score,
-                    t.score as unknown as Score,
-                  ),
                 seconds: Number(t.seconds),
                 peaks: t.peaks,
                 parts: parts.map(({ name, seconds }) => ({ name, seconds })),

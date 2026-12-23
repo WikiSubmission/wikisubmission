@@ -240,10 +240,11 @@ The pages are One flow's (`docs/Features/dashboard.md`), for contributors with t
   picture and, in the Line, another. Lyrics follow, to be read against
   the take and changed where they stand. On a track not yet live, lyrics that still fall into its parts,
   verse for verse or line for line, open the draft at once with only the parts they touch to be sung again. Where the take sings others, or none of them, the page says so over
-  them, and Draft new take there, or Another take in the Line, drafts one that sings them as they now are. Open in music
-  stands on the recording listeners hear.
+  them, and Draft new take there, or Another take in the Line, drafts one that sings them as they now are. The
+  selected take wears a check, Selected version, which on a live track opens it as listeners have it; no other
+  act wears one.
 - **Make live** copies the chosen take to the public bucket. A live track has Take down, Remove track and a star
-  for Featured; Undo puts back both. A take made after a track is live changes nothing listeners
+  for Featured, with Open in music beneath them; Undo puts back both. A take made after a track is live changes nothing listeners
   hear until Use this take.
 - **A preset's page** is an artist's: their picture and name at the head, then a card for each variant
   with what it waits for ("2 to hear"), and Add variant last. The page holds every variant, so a card

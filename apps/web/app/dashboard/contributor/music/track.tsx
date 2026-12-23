@@ -2,6 +2,7 @@
 
 import { loudnessOf } from "@ws/db/contract";
 import {
+  ArrowGlyph,
   Artwork,
   Avatar,
   Button,
@@ -475,42 +476,50 @@ function Head({
         }
         parts={wordsFor(props)}
         acts={
-          !editable ? null : track.live ? (
+          track.live ? (
             <>
-              <Button
-                size="large"
-                disabled={busy}
-                onClick={() =>
-                  void act(setHeard(track.id, false), "Taken down", () =>
-                    setHeard(track.id, true, track.featured),
-                  )
-                }
-              >
-                <MuteGlyph aria-hidden />
-                Take down
-              </Button>
-              {remove}
-              <GlyphButton
-                aria-label="Featured"
-                title={track.featured ? "Featured" : "Feature"}
-                aria-pressed={track.featured}
-                disabled={busy}
-                className="size-hit"
-                onClick={() =>
-                  void act(
-                    setFeatured(track.id, !track.featured),
-                    track.featured ? "No longer featured" : "Featured",
-                  )
-                }
-              >
-                <StarGlyph
-                  aria-hidden
-                  filled={track.featured}
-                  {...(track.featured ? { color: "accent" as const } : {})}
-                />
-              </GlyphButton>
+              {editable ? (
+                <>
+                  <Button
+                    size="large"
+                    disabled={busy}
+                    onClick={() =>
+                      void act(setHeard(track.id, false), "Taken down", () =>
+                        setHeard(track.id, true, track.featured),
+                      )
+                    }
+                  >
+                    <MuteGlyph aria-hidden />
+                    Take down
+                  </Button>
+                  {remove}
+                  <GlyphButton
+                    aria-label="Featured"
+                    title={track.featured ? "Featured" : "Feature"}
+                    aria-pressed={track.featured}
+                    disabled={busy}
+                    className="size-hit"
+                    onClick={() =>
+                      void act(
+                        setFeatured(track.id, !track.featured),
+                        track.featured ? "No longer featured" : "Featured",
+                      )
+                    }
+                  >
+                    <StarGlyph
+                      aria-hidden
+                      filled={track.featured}
+                      {...(track.featured ? { color: "accent" as const } : {})}
+                    />
+                  </GlyphButton>
+                </>
+              ) : null}
+              {/* A row of its own beneath what is done to the track, as it only leads to it. */}
+              <div className="basis-full">
+                <OpenTrack track={track} />
+              </div>
             </>
-          ) : (
+          ) : !editable ? null : (
             <>
               <Button
                 size="large"
@@ -715,20 +724,30 @@ function Takes({
               part={part}
               // A draft's parts are changed in the draft.
               onPart={editable && !making && !piece.draft ? onPart : undefined}
-              standing={heard ? "Listeners hear this take" : undefined}
+              mark={
+                heard ? (
+                  <ButtonLink href={trackHref(track.slug)} target="_blank" rel="noreferrer">
+                    <CheckGlyph aria-hidden />
+                    Selected version
+                  </ButtonLink>
+                ) : !track.live && piece.takes.length > 1 && t.id === piece.take ? (
+                  <HStack spacing="xs">
+                    <CheckGlyph aria-hidden />
+                    <Text font="label-sm">Selected version</Text>
+                  </HStack>
+                ) : null
+              }
             >
-              {heard ? <OpenTrack track={track} /> : null}
               {/* Listeners hear a live track's own take until another is used in its place. */}
               {editable && track.live && !heard ? (
                 <Button
-                  variant="primary"
                   onClick={() =>
                     void run(makeLive(track.id, t.id), "Listeners now hear this take", () =>
                       makeLive(track.id, piece.take),
                     )
                   }
                 >
-                  <CheckGlyph aria-hidden />
+                  <VolumeGlyph aria-hidden />
                   Use this take
                 </Button>
               ) : null}
@@ -764,7 +783,8 @@ function Takes({
                   if (!track.live) void run(chooseTake(track.id, t.id)).then(() => onChoose(null));
                 }}
               >
-                <CheckGlyph aria-hidden />
+                {/* The check is the selected take's; this one would move up to be it. */}
+                <ArrowGlyph aria-hidden className="-rotate-90" />
                 Choose
               </Button>
             ) : null}
@@ -1015,7 +1035,7 @@ function SaveRecording({ src, title }: { src: string | null; title: string }) {
 
 /** The way to the track as listeners have it, on the recording they hear. */
 function OpenTrack({ track }: { track: TrackRecord }) {
-  return <PublicPage href={trackHref(track.slug)} label="Open in music" brief="Open" />;
+  return <PublicPage href={trackHref(track.slug)} label="Open in music" size="large" />;
 }
 
 /** The recording someone brought, heard as listeners do, and the way to replace it. */
@@ -1072,11 +1092,10 @@ function OwnRecording({ track }: { track: TrackRecord }) {
               seconds: track.duration ?? 0,
               peaks,
               parts: [],
-              note: "",
             }}
           >
-            {track.live ? <OpenTrack track={track} /> : null}
             {replace}
+            <SaveRecording src={track.src} title={track.title} />
           </TakeWave>
         ) : (
           replace

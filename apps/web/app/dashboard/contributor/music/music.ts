@@ -488,14 +488,6 @@ export function singing(score: Score, words: string): Score | null {
 /** Whether two scores ask for the same music, so that one recorded is the other recorded. */
 export const sameMusic = (a: Score, b: Score) => changedParts(a, b)?.length === 0;
 
-/** What a take changed of the one it was made from, by its parts' names, or empty for a take made whole. */
-export function changedIn(before: Score | undefined, after: Score): string {
-  const parts = before ? changedParts(before, after) : null;
-  if (!parts?.length) return "";
-  const names = [...new Set(parts.map((i) => after.sections[i]?.name))];
-  return parts.length > 3 ? `${parts.length} parts changed` : `Changed: ${names.join(", ")}`;
-}
-
 /** A part of a score with its lyrics or its direction written by a person, or what is wrong with it. */
 export function partSet(
   score: Score,

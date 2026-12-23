@@ -2,13 +2,13 @@
 
 import {
   Artwork,
+  BookmarkGlyph,
   Button,
   ButtonLink,
   Card,
   CardTab,
   CardTabAdd,
   CardTabs,
-  CheckGlyph,
   HStack,
   otherGeometry,
   PlusGlyph,
@@ -346,7 +346,7 @@ function Samples({ sound, month }: SoundProps) {
               <HStack spacing="xs">
                 {s.keeps ? (
                   <Button onClick={() => verdict(s.id, "kept")}>
-                    <CheckGlyph aria-hidden />
+                    <BookmarkGlyph aria-hidden />
                     Keep
                   </Button>
                 ) : null}

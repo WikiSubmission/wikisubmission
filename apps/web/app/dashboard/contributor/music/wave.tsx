@@ -13,15 +13,18 @@ export function TakeWave({
   part = null,
   onPart,
   standing,
+  mark,
   children,
 }: {
-  take: Pick<Take, "id" | "src" | "seconds" | "peaks" | "parts" | "note">;
+  take: Pick<Take, "id" | "src" | "seconds" | "peaks" | "parts"> & { note?: string };
   title: string;
   large?: boolean;
   part?: number | null;
   onPart?: ((part: number | null) => void) | undefined;
   /** What it is among the others, where no note of its own says how it came to be. */
   standing?: string | undefined;
+  /** At the leading end of its acts: that it is the one selected. */
+  mark?: ReactNode;
   children?: ReactNode;
 }) {
   const { on, at, toggle, seek } = useRecording(take.src ? { id: take.id, src: take.src } : null);
@@ -70,8 +73,9 @@ export function TakeWave({
         </Text>
         {large ? null : <div className="self-center">{children}</div>}
       </div>
-      {large && (take.note || standing || Children.toArray(children).length) ? (
+      {large && (take.note || standing || mark || Children.toArray(children).length) ? (
         <HStack spacing="sm" wrap className="min-h-hit-sm">
+          {mark}
           {take.note || standing ? (
             <Text font="subhead" color="tertiary" className="min-w-1/2 flex-1 text-pretty">
               {[take.note, standing].filter(Boolean).join(". ")}

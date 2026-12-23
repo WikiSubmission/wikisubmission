@@ -352,6 +352,7 @@ Each of these was corrected more than once; check a screen against them before i
 - Something long to be read and approved opens in a sheet over its page, its act in the sheet's foot; the
   page keeps one card that opens it.
 - Be generous with line limits: a title, an author or a description cut short is a defect.
+- A check says a thing is selected. It is never the glyph of an act that would select it.
 - An action's button on the dashboard has a glyph before its words, one leaving for the site included. Cancel
   has none. What takes something away is `destructive`, even where Undo brings it back.
 - An icon leads its label, keeps a fixed width, and aligns with the first line of text that
@@ -419,7 +420,7 @@ same change.
   its head, in a sheet's fixed foot or in an ellipsis menu, never after the content. An Add stands
   between a list's title and the list.
 - What a record is (Live) is said in its sentence, and an act on one part stands on that part. The
-  way to its public page is a button named for where it goes ("Open in music"), its arrow after the
+  way to its public page is a button named for where it goes ("Open in music"), its arrow before the
   words, in a new tab, on what the public sees.
 - In a row of a trail and its marks, the words, chevrons and glyphs share one center line, and the
   last glyph ends where the page does (`justify-end` on a `Hint`).

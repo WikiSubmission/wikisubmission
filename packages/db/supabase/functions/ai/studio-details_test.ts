@@ -51,6 +51,13 @@ Deno.test("only what is empty is asked for, and nothing a person must say", () =
     "kind",
     "moods",
   ]);
+  // A clip that can be seen can be described, so an empty answer is not one.
+  const gaps = studioGaps({ ...photo, mime: "video/quicktime", medium: "community" });
+  assertEquals(toolFor(gaps, "community").input_schema.required, [
+    "title",
+    "description",
+    "subjects",
+  ]);
 });
 
 Deno.test("an answer is kept only where it was asked for and fits", () => {
@@ -67,6 +74,12 @@ Deno.test("an answer is kept only where it was asked for and fits", () => {
   assertEquals(
     validDetails(answer, ["title", "kind", "subjects", "description", "moods"], "photo"),
     { title: "The sea", subjects: ["Ocean"] },
+  );
+  assertEquals(
+    validDetails({ description: `A camp. ${"x".repeat(400)}` }, ["description"], "photo"),
+    {
+      description: "A camp.",
+    },
   );
   assertEquals(validDetails({ kind: "Landscape" }, ["kind"], "photo"), { kind: "Landscape" });
   assertThrows(() => validDetails(null, ["title"], "photo"));

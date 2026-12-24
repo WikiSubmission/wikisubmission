@@ -44,7 +44,7 @@ const isList = (key: Gap): key is StudioList => (STUDIO_LISTS as readonly string
 
 const ASKS: Record<Gap, string> = {
   title: "A short, plain name in sentence case, made from the file's name.",
-  description: "One or two plain sentences on what it shows.",
+  description: "One or two plain sentences on what it shows, at most 300 characters.",
   kind: "The one type that fits.",
   subjects: "Up to four concrete things in it.",
   moods: "Up to three apparent moods.",
@@ -52,8 +52,11 @@ const ASKS: Record<Gap, string> = {
   framing: "How it is framed, and where there is room for words.",
   light: "The light.",
   style: "How it is drawn, and its main colors.",
-  alt: "One sentence for someone who cannot see it.",
+  alt: "One sentence for someone who cannot see it, at most 200 characters.",
 };
+
+/** What a look always finds something to say of. With none of it required, an empty answer is allowed. */
+const SURE: readonly Gap[] = ["title", "description", "subjects", "alt"];
 
 /** The tool asks for what is still empty and for nothing else. */
 export const toolFor = (gaps: readonly Gap[], medium: string) => ({
@@ -72,10 +75,18 @@ export const toolFor = (gaps: readonly Gap[], medium: string) => ({
         },
       ]),
     ),
+    required: gaps.filter((key) => SURE.includes(key)),
   },
 });
 
 const MOST_TAGS = 4;
+
+/** Words within their room: those that run over end at the last sentence that fits, if one does. */
+function within(words: string, most: number) {
+  if (words.length <= most) return words;
+  const end = words.slice(0, most).search(/[.?](?=[^.?]*$)/);
+  return end > 0 ? words.slice(0, end + 1) : "";
+}
 
 /** What came back, kept only where it was asked for and is of a length a page can hold. */
 export function validDetails(input: unknown, gaps: readonly Gap[], medium: string): StudioFill {
@@ -95,8 +106,8 @@ export function validDetails(input: unknown, gaps: readonly Gap[], medium: strin
       if (seen.size) fill[key] = [...seen.values()].slice(0, MOST_TAGS);
       continue;
     }
-    const words = clean(said[key]);
-    if (!words || words.length > STUDIO_WORDS[key]) continue;
+    const words = within(clean(said[key]), STUDIO_WORDS[key]);
+    if (!words) continue;
     if (key === "kind" && !STUDIO_KINDS[medium]?.includes(words)) continue;
     fill[key] = words;
   }

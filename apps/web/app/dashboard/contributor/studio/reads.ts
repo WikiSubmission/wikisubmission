@@ -27,7 +27,7 @@ export interface Collection {
   keeps: boolean;
   adds: boolean;
 }
-export type Shown = Collection & StudioAlbum<TeamFile>;
+export type Shown = Collection & Omit<StudioAlbum<TeamFile>, "language" | "picture">;
 
 /** Several files, and those of them the viewer may change. */
 export interface Files {
@@ -161,8 +161,9 @@ export async function studioHome(filters: Filters, account: string): Promise<Hom
 export async function studioCollection(id: string, filters: Filters, account: string) {
   const db = await authClient();
   const from = (filters.page - 1) * MOST_TOGETHER;
-  const [album, files] = await Promise.all([
+  const [album, told, files] = await Promise.all([
     db.rpc("studio_collections", {}).eq("id", id).maybeSingle(),
+    db.from("studio_albums").select("about,contributors,link").eq("id", id).maybeSingle(),
     db
       .from("studio_assets")
       .select("*", { count: "exact" })
@@ -174,12 +175,13 @@ export async function studioCollection(id: string, filters: Filters, account: st
       .order("id")
       .range(from, from + MOST_TOGETHER - 1),
   ]);
-  failing(album, files);
+  failing(album, told, files);
   const [held] = album.data ? collection(album.data) : [];
-  if (!held) return null;
+  if (!held || !told.data) return null;
   const shown = await opened(db, files.data ?? []);
   return {
     collection: held,
+    told: told.data,
     files: { files: shown, yours: yoursOf(shown, [held], account), count: files.count ?? 0 },
   };
 }

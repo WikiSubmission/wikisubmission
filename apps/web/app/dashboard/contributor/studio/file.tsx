@@ -30,7 +30,8 @@ import { Filed, useSentence } from "./filed";
 import { gapsOf } from "./filing";
 import { collectionPage, wayTo } from "./links";
 import type { Said } from "./reads";
-import { SuggestActs, SuggestedDetails, SuggestNote, useSuggestions } from "./suggestions";
+import { useStills } from "./stills";
+import { Suggest, SuggestedDetails, useSuggestions } from "./suggestions";
 import { transfer } from "./transfer";
 import { Yours } from "./yours";
 
@@ -69,6 +70,7 @@ function Page({ file, said, account }: FileProps) {
   );
   const parts = useSentence(all, said);
   const from = useSuggestions(all);
+  useStills(all, editable);
 
   const describe = (description: string) => saveFiles([{ id: file.id, patch: { description } }]);
   const stand = (state: State, words: string) => {
@@ -135,17 +137,11 @@ function Page({ file, said, account }: FileProps) {
           file.mime ? (
             <>
               {standing}
-              {editable ? <SuggestActs from={from} size="large" /> : null}
               {file.src ? (
                 <ButtonLink size="large" href={saveHref(file) ?? ""} download={file.filename}>
                   <DownloadGlyph aria-hidden />
                   Download, {sizeOf(file.bytes)}
                 </ButtonLink>
-              ) : null}
-              {editable ? (
-                <div className="basis-full empty:hidden">
-                  <SuggestNote from={from} />
-                </div>
               ) : null}
               {file.state === "review" ? (
                 // A row of its own beneath what is done to the file, as it only leads to it.
@@ -163,7 +159,12 @@ function Page({ file, said, account }: FileProps) {
         }
         details={
           <>
-            <SuggestedDetails file={file} from={from} />
+            {editable && file.mime ? (
+              <VStack spacing="md" className="empty:hidden">
+                <Suggest from={from} />
+                <SuggestedDetails file={file} from={from} />
+              </VStack>
+            ) : null}
             {from.of(file).description ? null : (
               <FlowProse
                 label="Description"

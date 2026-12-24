@@ -3,7 +3,6 @@
 import type { StudioFill } from "@ws/db/contract";
 import {
   Button,
-  type ButtonStyle,
   Chip,
   CloseGlyph,
   GlyphButton,
@@ -49,6 +48,8 @@ export function useSuggestions(all: readonly TeamFile[]) {
   const [at, setAt] = useState({ now: 0, total: 0 });
   const [found, setFound] = useState<Record<string, StudioFill>>({});
   const [keepingNow, setKeepingNow] = useState(false);
+  /** How the last reading ended, where nothing came of it: it stays until it is asked again. */
+  const [ended, setEnded] = useState<{ text: string; failed: boolean } | null>(null);
   const control = useRef<AbortController | null>(null);
   useEffect(() => () => control.current?.abort(), []);
 
@@ -59,6 +60,7 @@ export function useSuggestions(all: readonly TeamFile[]) {
 
   const begin = async () => {
     control.current = new AbortController();
+    setEnded(null);
     const { signal } = control.current;
     let failed = 0;
     let inRow = 0;
@@ -70,8 +72,9 @@ export function useSuggestions(all: readonly TeamFile[]) {
       setAt({ now: i + 1, total: left.length });
       try {
         const offered = await fillIn(a, signal);
-        made += Object.keys(stillOpen(a, offered)).length;
-        setFound((f) => ({ ...f, [a.id]: offered }));
+        const open = Object.keys(stillOpen(a, offered)).length;
+        made += open;
+        if (open) setFound((f) => ({ ...f, [a.id]: offered }));
         inRow = 0;
       } catch (error) {
         if (signal.aborted) break;
@@ -86,8 +89,13 @@ export function useSuggestions(all: readonly TeamFile[]) {
       if (signal.aborted) break;
     }
     setReading(null);
-    if (failed) say(failed === 1 ? why : `${failed} files could not be read. ${why}`, "danger");
-    else if (!made && !signal.aborted) say("Nothing to fill in.");
+    if (signal.aborted) return;
+    if (failed)
+      setEnded({
+        text: failed === 1 ? why : `${failed} files could not be read. ${why}`,
+        failed: true,
+      });
+    else if (!made) setEnded({ text: "Nothing was found to fill in.", failed: false });
   };
 
   const keep = async () => {
@@ -108,6 +116,7 @@ export function useSuggestions(all: readonly TeamFile[]) {
     count,
     reading,
     at,
+    ended,
     keepingNow,
     begin,
     keep,
@@ -120,54 +129,54 @@ export function useSuggestions(all: readonly TeamFile[]) {
 }
 export type Suggestions = ReturnType<typeof useSuggestions>;
 
-/** Asks for the details, stops, and keeps what came: one place, whichever is the act now. */
-export function SuggestActs({ from, size }: { from: Suggestions; size?: ButtonStyle["size"] }) {
-  if (from.reading !== null)
-    return (
-      <>
-        <ThinkingStar announce={false} />
-        {from.at.total > 1 ? (
-          <Text as="span" font="subhead" color="secondary" role="status">
-            {from.at.now} of {from.at.total}
-          </Text>
-        ) : null}
-        <Button size={size} onClick={from.stop}>
-          Stop
-        </Button>
-      </>
-    );
-  if (from.count)
-    return (
-      <>
-        <Button
-          size={size}
-          variant="primary"
-          disabled={from.keepingNow}
-          onClick={() => void from.keep()}
-        >
-          Keep {from.count} {from.count === 1 ? "detail" : "details"}
-        </Button>
-        <Button size={size} disabled={from.keepingNow} onClick={from.letGo}>
-          Let go
-        </Button>
-      </>
-    );
-  return from.left.length ? (
-    <Button size={size} onClick={() => void from.begin()}>
-      <SparkleGlyph aria-hidden />
-      Fill in details
-    </Button>
-  ) : null;
-}
-
-/** What pressing it sends, said where it is pressed. */
-export function SuggestNote({ from }: { from: Suggestions }) {
-  if (from.count || from.reading !== null || !from.left.length) return null;
+/**
+ * Asking for the details, in a place of its own: what it sends, how far it is, how it ended, and
+ * what came of it to be kept. It never shares a row with what is done to the file.
+ */
+export function Suggest({ from }: { from: Suggestions }) {
+  const { reading, at, count, ended, keepingNow, left } = from;
+  if (reading === null && !count && !left.length) return null;
+  const failed = ended?.failed;
   return (
-    <Text font="caption" color="tertiary">
-      Fill in details sends {from.left.some(visual) ? "a small picture, " : ""}the name and the
-      description to an AI provider.
-    </Text>
+    <VStack spacing="xs" alignment="leading">
+      {reading !== null ? (
+        <HStack spacing="md" wrap>
+          <Button onClick={from.stop}>Stop</Button>
+          <ThinkingStar
+            label={at.total > 1 ? `Reading ${at.now} of ${at.total}` : "Reading what is in it"}
+          />
+          {at.total > 1 ? (
+            <Text font="subhead" color="secondary" aria-hidden>
+              {at.now} of {at.total}
+            </Text>
+          ) : null}
+        </HStack>
+      ) : count ? (
+        <HStack spacing="sm" wrap>
+          <Button variant="primary" disabled={keepingNow} onClick={() => void from.keep()}>
+            Keep {count} {count === 1 ? "detail" : "details"}
+          </Button>
+          <Button disabled={keepingNow} onClick={from.letGo}>
+            Let go
+          </Button>
+        </HStack>
+      ) : (
+        <Button onClick={() => void from.begin()}>
+          <SparkleGlyph aria-hidden />
+          {ended ? "Try again" : "Fill in details"}
+        </Button>
+      )}
+      {ended ? (
+        <Text font="subhead" color={failed ? "danger" : "secondary"} role="status">
+          {ended.text}
+        </Text>
+      ) : count && reading === null ? null : (
+        <Text font="caption" color="tertiary">
+          Sends {left.some(visual) ? "a small picture, " : ""}the name and the description to an AI
+          provider.
+        </Text>
+      )}
+    </VStack>
   );
 }
 
@@ -184,7 +193,6 @@ const nameOf = (file: TeamFile, key: FillKey) =>
 
 /** What is offered for one file, a row each as it will be filed, changed where it stands. */
 export function SuggestedDetails({ file, from }: { file: TeamFile; from: Suggestions }) {
-  if (from.reading === file.id) return <ThinkingStar label={`Reading ${file.title}`} />;
   const offered = from.of(file);
   const rows = FILL_ORDER.flatMap((key) => {
     const value = offered[key];

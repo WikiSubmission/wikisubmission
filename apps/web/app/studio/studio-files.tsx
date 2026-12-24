@@ -1,6 +1,6 @@
 import { Grid, MediaTile } from "@ws/ui";
 import { AlbumPicture } from "../../components/studio/album-picture";
-import { AiMark } from "../../components/studio/studio-marks";
+import { AiMark, LanguagePill } from "../../components/studio/studio-marks";
 import { StudioPicture } from "../../components/studio/studio-picture";
 import {
   albumHref,
@@ -14,9 +14,18 @@ import {
 import { StudioSounds } from "./studio-sounds";
 
 /** Files as their shelf shows them: sound as rows that play, clips wide, everything else square. */
-export function StudioFiles({ files, shelf }: { files: StudioFile[]; shelf: Shelf | null }) {
+export function StudioFiles({
+  files,
+  shelf,
+  cover = null,
+}: {
+  files: StudioFile[];
+  shelf: Shelf | null;
+  /** The picture of the one collection they are all of, for those with none. */
+  cover?: string | null;
+}) {
   if (!files.length) return null;
-  if (shelf === "music" || shelf === "sound") return <StudioSounds files={files} />;
+  if (shelf === "music" || shelf === "sound") return <StudioSounds files={files} cover={cover} />;
   const wide = shelf === "footage";
   return (
     <Grid base={wide ? 1 : 2} cols={3} lg={wide ? 3 : 4} spacing="md">
@@ -43,10 +52,11 @@ export function StudioCollections({ albums }: { albums: StudioAlbum[] }) {
           href={albumHref(album.id)}
           artwork={<AlbumPicture album={album} />}
           title={
-            album.ai_label ? (
+            album.ai_label || album.language ? (
               <span className="flex min-w-0 items-center gap-xs">
                 <span className="truncate">{album.title}</span>
-                <AiMark />
+                <LanguagePill language={album.language} />
+                {album.ai_label ? <AiMark /> : null}
               </span>
             ) : (
               album.title

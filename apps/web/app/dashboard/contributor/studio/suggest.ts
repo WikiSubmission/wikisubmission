@@ -2,6 +2,7 @@ import { STUDIO_PREVIEW_LENGTH, type StudioFill } from "@ws/db/contract";
 import { browserAuth } from "../../../../lib/auth/client";
 import { type Asset, BUCKET } from "../../../../lib/studio";
 import { visual } from "./filing";
+import { look } from "./look";
 
 async function ask(payload: unknown, signal: AbortSignal) {
   const endpoint = process.env.NEXT_PUBLIC_AI_URL;
@@ -29,83 +30,35 @@ async function ask(payload: unknown, signal: AbortSignal) {
     );
   return answer;
 }
-/** Where in a clip its three moments are taken, so one still does not speak for all of it. */
-const MOMENTS = [0.15, 0.5, 0.85];
 
-/** Waits for a picture or a clip to say it is ready, or to fail, within the time there is. */
-const until = (el: HTMLElement, ready: string, begin: () => void, signal: AbortSignal) =>
-  new Promise<void>((resolve, reject) => {
-    signal.throwIfAborted();
-    signal.addEventListener("abort", () => reject(new Error("Preview timed out.")), { once: true });
-    el.addEventListener(
-      "error",
-      () => reject(new Error("This browser could not read a preview.")),
-      {
-        once: true,
-      },
-    );
-    el.addEventListener(ready, () => resolve(), { once: true });
-    begin();
-  });
-
-// Canvas exports only visible pixels. No source URL, EXIF fields or file bytes go to the model.
+/** A picture, or a clip's moments as one, small enough to send. Only its visible pixels go. */
 async function preview(a: Asset, signal: AbortSignal) {
   const { data, error } = await browserAuth().storage.from(BUCKET).createSignedUrl(a.id, 120);
-  if (error) throw new Error("Could not access this file.");
+  if (error) throw new Error("This file could not be opened.");
+  const { width, height, shots } = await look(data.signedUrl, a.mime ?? "", 768, signal);
+  // Side by side, or one above another where the clip is wider than it is tall.
+  const across = height > width;
+  const n = shots.length;
+  const [w, h] = across ? [width * n, height] : [width, height * n];
   const canvas = document.createElement("canvas");
   const ctx = canvas.getContext("2d");
-  const within = AbortSignal.any([signal, AbortSignal.timeout(20000)]);
-  if (!ctx) throw new Error("Could not read this preview.");
-
-  if (a.mime?.startsWith("image/")) {
-    const image = new Image();
-    image.crossOrigin = "anonymous";
-    await until(image, "load", () => (image.src = data.signedUrl), within);
-    return drawn(image.naturalWidth, image.naturalHeight, (w, h) => {
-      ctx.drawImage(image, 0, 0, w, h);
-    });
+  for (const side of [768, 640, 448, 288]) {
+    const scale = Math.min(1, side / Math.max(w, h));
+    canvas.width = Math.max(1, Math.round(scale * w));
+    canvas.height = Math.max(1, Math.round(scale * h));
+    if (!ctx) break;
+    // What can be seen through is sent on white, as a page would show it, not as black.
+    ctx.fillStyle = "white";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    const [each, tall] = across
+      ? [canvas.width / n, canvas.height]
+      : [canvas.width, canvas.height / n];
+    for (const [i, shot] of shots.entries())
+      ctx.drawImage(shot, across ? each * i : 0, across ? 0 : tall * i, each, tall);
+    const encoded = canvas.toDataURL("image/jpeg", 0.72).split(",")[1];
+    if (encoded && encoded.length <= STUDIO_PREVIEW_LENGTH) return encoded;
   }
-
-  const video = document.createElement("video");
-  video.crossOrigin = "anonymous";
-  video.muted = true;
-  video.playsInline = true;
-  video.preload = "auto";
-  try {
-    await until(video, "loadeddata", () => (video.src = data.signedUrl), within);
-    if (!Number.isFinite(video.duration) || !(video.duration > 0))
-      throw new Error("Missing video duration.");
-    const { videoWidth, videoHeight, duration } = video;
-    const shots: ImageBitmap[] = [];
-    for (const at of MOMENTS) {
-      await until(video, "seeked", () => (video.currentTime = duration * at), within);
-      shots.push(await createImageBitmap(video));
-    }
-    // Side by side, or one above another where the clip is wider than it is tall.
-    const across = videoHeight > videoWidth;
-    const n = shots.length;
-    return drawn(videoWidth * (across ? n : 1), videoHeight * (across ? 1 : n), (w, h) => {
-      for (const [i, shot] of shots.entries())
-        if (across) ctx.drawImage(shot, (w / n) * i, 0, w / n, h);
-        else ctx.drawImage(shot, 0, (h / n) * i, w, h / n);
-    });
-  } finally {
-    video.removeAttribute("src");
-    video.load();
-  }
-
-  function drawn(width: number, height: number, draw: (w: number, h: number) => void) {
-    if (!width || !height) throw new Error("Could not read this preview.");
-    for (const side of [768, 640, 448, 288]) {
-      const scale = Math.min(1, side / Math.max(width, height));
-      canvas.width = Math.max(1, Math.round(scale * width));
-      canvas.height = Math.max(1, Math.round(scale * height));
-      draw(canvas.width, canvas.height);
-      const encoded = canvas.toDataURL("image/jpeg", 0.72).split(",")[1];
-      if (encoded && encoded.length <= STUDIO_PREVIEW_LENGTH) return encoded;
-    }
-    throw new Error("The preview is too large.");
-  }
+  throw new Error("No small picture of it could be made.");
 }
 
 /** What a model offers for what is still empty of a file. Nothing of it is saved. */

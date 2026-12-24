@@ -1,7 +1,17 @@
 import { site } from "@ws/site";
-import { ChipGroup, ChipLink, Page, PageHeader, VStack } from "@ws/ui";
+import {
+  ArrowOutGlyph,
+  ButtonLink,
+  ChipGroup,
+  ChipLink,
+  Page,
+  PageHeader,
+  Text,
+  VStack,
+} from "@ws/ui";
 import { notFound } from "next/navigation";
 import { StudioMarks } from "../../../../components/studio/studio-marks";
+import { plural } from "../../../../lib/format";
 import { JsonLd } from "../../../../lib/meta/json-ld";
 import { type PageMeta, pageMeta } from "../../../../lib/meta/page-meta";
 import { namesOf } from "../../../../lib/names";
@@ -16,7 +26,7 @@ import {
   sizeOf,
   termMarks,
 } from "../../../../lib/studio";
-import { albumShown, studioAlbum } from "../../../../lib/studio/catalog";
+import { albumShown, studioAlbum, studioRecitation } from "../../../../lib/studio/catalog";
 import { StudioFiles } from "../../studio-files";
 import { CollectionActions } from "./collection-actions";
 
@@ -61,8 +71,15 @@ export async function generateMetadata({ params }: Props) {
 /** A collection in its order, one style of it at a time where it was made in several. */
 export default async function StudioCollectionPage({ params, searchParams }: Props) {
   const { id } = await params;
-  const album = await studioAlbum(id);
+  const [album, recitation] = await Promise.all([
+    studioAlbum(id),
+    studioRecitation(id).catch((error: unknown) => {
+      console.error(`studio verses ${id}:`, error);
+      return null;
+    }),
+  ]);
   if (!album) notFound();
+  const verses = recitation?.suras.flatMap((s) => s.verses) ?? [];
   const asked = (await searchParams).style;
   const style = album.styles.find((s) => s === asked) ?? album.styles[0] ?? "";
   const files = await albumShown(album.files.filter((a) => a.style === style));
@@ -84,10 +101,25 @@ export default async function StudioCollectionPage({ params, searchParams }: Pro
         <VStack spacing="md" alignment="leading">
           <PageHeader title={album.title} lede={lede} />
           <StudioMarks
+            language={album.language}
             ai={album.ai_label}
             of={shared}
             credit={creditLine({ title: album.title, credit: namesOf(by) })}
           />
+          {album.about ? (
+            <Text color="secondary" width="reading" className="whitespace-pre-line">
+              {album.about}
+            </Text>
+          ) : null}
+          {album.contributors.length ? (
+            <Text color="secondary">Contributors: {namesOf(album.contributors)}</Text>
+          ) : null}
+          {album.link ? (
+            <ButtonLink variant="glass" href={album.link} target="_blank" rel="noreferrer">
+              <ArrowOutGlyph aria-hidden />
+              {new URL(album.link).hostname.replace(/^www\./, "")}
+            </ButtonLink>
+          ) : null}
         </VStack>
       }
       backdrop="window"
@@ -98,6 +130,14 @@ export default async function StudioCollectionPage({ params, searchParams }: Pro
         path={albumHref(id)}
         download={albumSaveHref(id)}
         holds={`${countOf(album.files)}, ${sizeOf(album.files.reduce((n, a) => n + a.bytes, 0))}`}
+        verses={
+          verses.length
+            ? {
+                download: albumSaveHref(id, true),
+                holds: `${plural(verses.length, "verse", "verses")}, ${sizeOf(verses.reduce((n, v) => n + v.bytes, 0))}`,
+              }
+            : undefined
+        }
       />
       <VStack spacing="lg">
         {album.styles.length > 1 ? (
@@ -109,7 +149,7 @@ export default async function StudioCollectionPage({ params, searchParams }: Pro
             ))}
           </ChipGroup>
         ) : null}
-        <StudioFiles files={files} shelf={isShelf(medium) ? medium : null} />
+        <StudioFiles files={files} shelf={isShelf(medium) ? medium : null} cover={album.picture} />
       </VStack>
     </Page>
   );

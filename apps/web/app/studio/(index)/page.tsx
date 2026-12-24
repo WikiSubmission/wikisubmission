@@ -41,10 +41,14 @@ const FIRST = {
 
 /** Studio: its name among the works, a collage of them, a card for each shelf, the newest, the collections, then every shelf, a section each, and the terms. */
 export default async function StudioPage() {
-  const { newest, collections, shelves: held } = await studioFront(NEWEST, COLLECTIONS, FIRST);
+  const {
+    newest,
+    recent,
+    collections,
+    there,
+    shelves: held,
+  } = await studioFront(NEWEST, RECENTLY, COLLECTIONS, FIRST);
   const { pieces, shapes } = openingOf(newest);
-  // With one shelf the newest are what it opens with.
-  const recent = held.length > 1 ? newest.slice(0, RECENTLY) : [];
   const cards = shapes.length ? 1 : 0;
   const sets = cards + (recent.length ? 2 : 1);
   const first = sets + (collections.length ? 1 : 0);
@@ -65,9 +69,9 @@ export default async function StudioPage() {
                 <StudioShapes files={shapes} />
               </Band>
             ) : null}
-            {held.length ? (
+            {there.length ? (
               <Band index={cards}>
-                <StudioKinds shelves={held.map((h) => h.shelf)} />
+                <StudioKinds shelves={there} />
               </Band>
             ) : null}
             {recent.length ? (

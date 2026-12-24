@@ -117,13 +117,14 @@ export function ButtonLink<T extends ElementType = "a">({
   variant,
   size,
   destructive,
+  positive,
   className,
   children,
   ...props
 }: ButtonLinkProps<T>) {
   const Tag = (as ?? LinkElement) as ElementType;
   return (
-    <Tag className={buttonClasses({ variant, size, destructive }, className)} {...props}>
+    <Tag className={buttonClasses({ variant, size, destructive, positive }, className)} {...props}>
       <ButtonGlass variant={variant} size={size} />
       {children}
     </Tag>

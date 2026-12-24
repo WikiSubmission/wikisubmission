@@ -3,10 +3,11 @@
   min-height: calc(var(--spacing-xl) * 10);
 }
 
-/* A file seen whole at its own shape, with nothing drawn behind it. One wide enough fills the
-   column with its words beneath. A narrower one is held to the window's height, or to what a photo
-   as wide as the column would stand, and its words take the room beside it. */
+/* A file seen whole at its own shape, with nothing drawn behind it. One as wide as a photo fills the
+   column with its words beneath. A narrower one leaves the words their room beside it, and is held to
+   the window's height. Which it is rests on the file and never on what has loaded. */
 .studio-file {
+  --words: calc(var(--spacing-xl) * 9);
   container-type: inline-size;
 }
 .studio-file-parts,
@@ -18,12 +19,24 @@
 .studio-file-parts > :is(img, video) {
   flex: none;
   align-self: flex-start;
-  max-width: 100%;
+  width: auto;
+  /* All of a column too narrow for both, and otherwise what the words leave. */
+  max-width: max(
+    100% -
+    var(--words) -
+    var(--spacing-xl),
+    min(100%, (var(--words) * 2 + var(--spacing-xl) - 100%) * 999)
+  );
   max-height: max(100dvh - var(--spacing-hit) * 5, 66.7cqi);
+}
+.studio-file-parts[data-wide] > :is(img, video) {
+  width: 100%;
+  max-width: none;
+  max-height: none;
 }
 .studio-file-words,
 .studio-file-words > * {
-  flex: 1 1 calc(var(--spacing-xl) * 9);
+  flex: 1 1 var(--words);
   min-width: 0;
 }
 .studio-file-words {

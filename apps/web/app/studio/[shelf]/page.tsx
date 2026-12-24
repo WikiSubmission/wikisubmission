@@ -136,7 +136,7 @@ export default async function StudioShelfPage({ params, searchParams }: Props) {
           </StudioSection>
         ) : null}
         {files.length && sets.length ? (
-          <StudioSection id="studio-all" title="All files">
+          <StudioSection id="studio-all" title="More files">
             <StudioFiles files={files} shelf={shelf} />
           </StudioSection>
         ) : files.length ? (

@@ -1,6 +1,6 @@
 "use client";
 
-import { Card, clock, PlayButton, Text, Waveform } from "@ws/ui";
+import { Card, clock, cn, PlayButton, Text, Waveform } from "@ws/ui";
 import { useEffect, useState } from "react";
 import { isVideo, type StudioFile } from "../../lib/studio";
 import { useRecording } from "../recording";
@@ -11,9 +11,10 @@ function altOf({ details, title }: StudioFile) {
   return typeof alt === "string" && alt ? alt : title;
 }
 
-/** The picture or the clip itself, uncropped. */
+/** The picture or the clip itself, uncropped, in its own shape before any of it has arrived. */
 export function FileWhole({ file }: { file: StudioFile }) {
   if (!file.src) return null;
+  const shape = file.width && file.height ? { width: file.width, height: file.height } : {};
   return isVideo(file) ? (
     // biome-ignore lint/a11y/useMediaCaption: footage before it is used has no captions of its own
     <video
@@ -21,12 +22,14 @@ export function FileWhole({ file }: { file: StudioFile }) {
       playsInline
       preload="metadata"
       aria-label={file.title}
-      className="rounded-card bg-fill"
+      className={cn("rounded-card bg-fill", file.width ? "" : "aspect-video")}
+      poster={file.poster ?? undefined}
+      {...shape}
       src={file.src}
     />
   ) : (
     // biome-ignore lint/performance/noImgElement: an original in private Storage, which the image service cannot read
-    <img className="rounded-card" src={file.src} alt={altOf(file)} />
+    <img className="rounded-card" {...shape} src={file.src} alt={altOf(file)} />
   );
 }
 

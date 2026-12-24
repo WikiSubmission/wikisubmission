@@ -6,14 +6,20 @@ import { StudioPicture } from "../../components/studio/studio-picture";
 import { fileHref, type StudioFile, typeOf } from "../../lib/studio";
 
 /** Sounds as rows: a press hears one where it stands, and the chevron opens its page. */
-export function StudioSounds({ files }: { files: StudioFile[] }) {
+export function StudioSounds({
+  files,
+  cover = null,
+}: {
+  files: StudioFile[];
+  cover?: string | null;
+}) {
   const { toast, show } = useToast();
   return (
     <RecordingProvider onFail={show}>
       <List as="ul">
         {files.map((file) => (
           <li key={file.id}>
-            <Sound file={file} />
+            <Sound file={file} cover={cover} />
           </li>
         ))}
       </List>
@@ -22,11 +28,11 @@ export function StudioSounds({ files }: { files: StudioFile[] }) {
   );
 }
 
-function Sound({ file }: { file: StudioFile }) {
+function Sound({ file, cover }: { file: StudioFile; cover: string | null }) {
   const { on, toggle } = useRecording(file.src ? { id: file.id, src: file.src } : null);
   return (
     <TrackRow
-      artwork={<StudioPicture file={file} shape="row" />}
+      artwork={<StudioPicture file={file} cover={cover} shape="row" />}
       title={file.title}
       subtitle={[typeOf(file), ...file.subjects.slice(0, 2)].join(", ")}
       trailing={on ? <PauseGlyph aria-hidden /> : <PlayGlyph aria-hidden />}

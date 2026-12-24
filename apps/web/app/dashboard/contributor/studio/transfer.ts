@@ -1,6 +1,7 @@
 import { browserAuth } from "../../../../lib/auth/client";
 import { supabaseEnv } from "../../../../lib/auth/env";
 import { BUCKET, fileInfo, mediumIn, type Shelf } from "../../../../lib/studio";
+import { keepStill } from "./stills";
 
 export async function transfer(
   file: File,
@@ -73,5 +74,12 @@ export async function transfer(
   });
   const { error } = await client.rpc("finish_studio_asset", { p_id: id });
   if (error) throw new Error("Open the draft to check the uploaded file.");
+  if (/^(image|video)\//.test(info.mime)) {
+    // Drawn from the file at hand. Without one the file is all there, and its page asks again.
+    const src = URL.createObjectURL(file);
+    await keepStill({ id, mime: info.mime, bytes: file.size }, src, new AbortController().signal)
+      .catch((why: unknown) => console.warn("studio: no still for", id, why))
+      .finally(() => URL.revokeObjectURL(src));
+  }
   return id;
 }

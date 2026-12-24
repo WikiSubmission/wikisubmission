@@ -53,6 +53,9 @@ export type AlbumPatch = Partial<
   >
 >;
 
+/** What a collection may also say of itself on its page. */
+export type Told = Pick<Row<"studio_albums">, "about" | "contributors" | "link">;
+
 /** The most files set together: a set of all 114 chapters, and an address that still holds them. */
 export const MOST_TOGETHER = 150;
 

@@ -1,4 +1,4 @@
-import { Text, VStack } from "@ws/ui";
+import { HStack, Text, VStack } from "@ws/ui";
 import type { ReactNode } from "react";
 import { ShelfName } from "../../components/shelf-name";
 
@@ -7,21 +7,32 @@ export function StudioSection({
   id,
   title,
   href,
+  action,
   children,
 }: {
   id: string;
   title: string;
   href?: string;
+  /** What is done with all of it, at the trailing end of its name. */
+  action?: ReactNode;
   children: ReactNode;
 }) {
+  const name = href ? (
+    <ShelfName id={id} href={href} title={title} font="title" level="h2" />
+  ) : (
+    <Text as="h2" font="title" id={id}>
+      {title}
+    </Text>
+  );
   return (
     <VStack as="section" spacing="md" aria-labelledby={id}>
-      {href ? (
-        <ShelfName id={id} href={href} title={title} font="title" level="h2" />
+      {action ? (
+        <HStack spacing="sm" alignment="center" className="justify-between" wrap>
+          {name}
+          {action}
+        </HStack>
       ) : (
-        <Text as="h2" font="title" id={id}>
-          {title}
-        </Text>
+        name
       )}
       {children}
     </VStack>

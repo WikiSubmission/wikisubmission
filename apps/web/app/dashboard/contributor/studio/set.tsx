@@ -14,13 +14,8 @@ import { Filed, useFiling, useSentence } from "./filed";
 import { byChapter, readiness } from "./filing";
 import { collectionPage, filePage, studioHome, wayTo } from "./links";
 import type { Said } from "./reads";
-import {
-  SuggestActs,
-  SuggestedDetails,
-  type Suggestions,
-  SuggestNote,
-  useSuggestions,
-} from "./suggestions";
+import { useStills } from "./stills";
+import { Suggest, SuggestedDetails, type Suggestions, useSuggestions } from "./suggestions";
 
 /**
  * Several files set at once: one sentence and one filing said of them all, then each with its own
@@ -56,6 +51,7 @@ function Together({
   }, [crumb, name, path, above]);
   const parts = useSentence(files, said);
   const from = useSuggestions(files);
+  useStills(files, editable);
   const file = useFiling(files);
   const named = byChapter(files, chapters);
   const drafts = files.filter((a) => a.state === "draft");
@@ -109,8 +105,7 @@ function Together({
         <FlowWords parts={parts} />
         <Filed all={files} said={said} />
       </VStack>
-      <FlowPart title="Each file" action={editable ? <SuggestActs from={from} /> : null}>
-        {editable ? <SuggestNote from={from} /> : null}
+      <FlowPart title="Each file" action={editable ? <Suggest from={from} /> : null}>
         <Grid base={1} cols={2} spacing="lg">
           {files.map((a) => (
             <Each key={a.id} file={a} from={from} />

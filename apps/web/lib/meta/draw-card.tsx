@@ -56,17 +56,17 @@ async function musicWall() {
 /** The largest picture read whole to draw a card from. */
 const PICTURE_MOST = 25_000_000;
 /** A file of Studio's as a card draws it: its picture, or what stands in for it on the site. */
-const studioArtwork = (file: StudioFile): Artwork => ({
-  picture: isImage(file) && file.bytes <= PICTURE_MOST ? file.src : null,
+const studioArtwork = (file: StudioFile, cover: string | null = null): Artwork => ({
+  picture: file.poster ?? (isImage(file) && file.bytes <= PICTURE_MOST ? file.src : cover),
   seed: file.id,
-  kept: file.id,
+  kept: isImage(file) || file.poster ? file.id : (cover ?? file.id),
   heard: isAudio(file),
   upright: true,
 });
 /** A shelf's works as a wall, or all of Studio's while the shelf has too few to fill one. */
 async function studioWall(shelf: Parameters<typeof studioCovers>[0]) {
   const wall = async (of: typeof shelf) =>
-    artworkWall((await studioCovers(of, WALL_COUNT).catch(() => [])).map(studioArtwork));
+    artworkWall((await studioCovers(of, WALL_COUNT).catch(() => [])).map((f) => studioArtwork(f)));
   return (await wall(shelf)) ?? (shelf ? await wall(null) : undefined);
 }
 /** The topic's kinds, as its card names it over its title. */
@@ -106,20 +106,22 @@ async function contentOf(spec: CardSpec): Promise<CardContent | null> {
     case "studio-file": {
       const file = await studioFile(spec.id).catch(() => null);
       if (!file) return null;
+      const album = isImage(file) ? null : await studioAlbum(file.album).catch(() => null);
       return {
         kicker: CARD_AREAS.studio,
         title: file.title,
         line: [typeOf(file), file.credit].filter(Boolean).join(" · "),
-        picture: await artworkPicture(studioArtwork(file)),
+        picture: await artworkPicture(studioArtwork(file, album?.picture ?? null)),
       };
     }
     case "studio-collection": {
       const album = await studioAlbum(spec.id).catch(() => null);
       if (!album) return null;
-      const works = (await albumShown(album.files.slice(0, WALL_COUNT)).catch(() => [])).map(
-        studioArtwork,
+      const works = (await albumShown(album.files.slice(0, WALL_COUNT)).catch(() => [])).map((f) =>
+        studioArtwork(f, album.picture),
       );
-      const wall = await artworkWall(works);
+      // One picture for all of it is shown once, never as a wall of itself.
+      const wall = album.picture ? undefined : await artworkWall(works);
       const [first] = works;
       return {
         kicker: CARD_AREAS.studio,

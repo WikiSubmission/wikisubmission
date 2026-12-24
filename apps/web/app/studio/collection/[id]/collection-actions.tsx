@@ -9,6 +9,8 @@ import {
   Option,
   OptionGroup,
   OptionList,
+  Segmented,
+  SegmentedItem,
   ShareGlyph,
   useToast,
 } from "@ws/ui";
@@ -26,6 +28,7 @@ export function CollectionActions({
   path,
   download,
   holds,
+  verses,
 }: {
   title: string;
   path: string;
@@ -33,9 +36,13 @@ export function CollectionActions({
   download: string;
   /** How many files that is, and how large: "114 graphics, 16 MB". */
   holds: string;
+  /** A recitation's, saved by the verse instead: where from, and what it holds. */
+  verses?: { download: string; holds: string } | undefined;
 }) {
   const { toast, show } = useToast();
   const [asking, setAsking] = useState(false);
+  const [byVerse, setByVerse] = useState(false);
+  const chosen = byVerse && verses ? verses : { download, holds };
   const [open, setOpen] = useState(false);
   const anchor = useRef<HTMLSpanElement>(null);
   const share = () =>
@@ -43,7 +50,7 @@ export function CollectionActions({
   const save = () => {
     // Followed as a link that saves, so a failure is the browser's download's and the page stays.
     const link = document.createElement("a");
-    link.href = download;
+    link.href = chosen.download;
     link.download = "";
     link.click();
     setAsking(false);
@@ -101,10 +108,26 @@ export function CollectionActions({
         open={asking}
         onClose={() => setAsking(false)}
         title="Download this collection"
-        note={`${holds}, as one ZIP file.`}
+        note={`${chosen.holds}, as one ZIP file.`}
         saveLabel="Download"
         onSave={save}
-      />
+      >
+        {verses ? (
+          <Segmented aria-label="Files" className="self-start">
+            {(["A file a sura", "A file a verse"] as const).map((label, i) => (
+              <SegmentedItem
+                key={label}
+                as="button"
+                type="button"
+                selected={byVerse === (i === 1)}
+                onClick={() => setByVerse(i === 1)}
+              >
+                {label}
+              </SegmentedItem>
+            ))}
+          </Segmented>
+        ) : null}
+      </FieldDialog>
       {toast}
     </>
   );

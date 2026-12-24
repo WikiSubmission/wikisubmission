@@ -22,7 +22,7 @@ export function CollectionTile({ held, state }: { held: Shown; state: State | nu
       href={collectionPage(held.id, state)}
       artwork={
         held.firsts.length ? (
-          <AlbumPicture album={held} />
+          <AlbumPicture album={{ ...held, picture: null }} />
         ) : (
           <Artwork
             src={null}

@@ -1,12 +1,13 @@
 "use client";
 
-import { Button, EmptyState, Grid, Pagination, Text, VStack } from "@ws/ui";
+import { ArrowOutGlyph, Button, ButtonLink, EmptyState, Grid, Pagination, Text } from "@ws/ui";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { BarTrail } from "../../../../components/bar-trail";
 import { tried } from "../../../../lib/dashboard/refusals";
 import {
   acceptOf,
+  albumHref,
   fileInfo,
   holds,
   offeredTerms,
@@ -17,25 +18,28 @@ import {
 import {
   Flow,
   FlowBody,
+  FlowIntro,
   FlowName,
   FlowPart,
   type FlowWord,
-  FlowWords,
   useFlow,
 } from "../../_frame/flow";
 import { UploadCard } from "../../_frame/flow/upload-card";
 import { useUnsaved } from "../../_frame/unsaved";
 import { removeAlbum, saveAlbum } from "./actions";
-import { type AlbumPatch, MOST_TOGETHER, placesOf } from "./filing";
+import { type AlbumPatch, MOST_TOGETHER, placesOf, type Told } from "./filing";
 import { collectionPage, type Filters, filePage, homeHref, setPage } from "./links";
 import type { Collection, Files, Said } from "./reads";
+import { useStills } from "./stills";
 import { Stands, useChosen } from "./tiles";
+import { ToldOf } from "./told";
 import { transfer } from "./transfer";
 import { capital, keptBy } from "./yours";
 
 interface CollectionProps {
   collection: Collection;
   files: Files;
+  told: Told;
   said: Said;
   filters: Filters;
   account: string;
@@ -54,10 +58,14 @@ export function CollectionPage(props: CollectionProps) {
   );
 }
 
-function Page({ collection: c, files, said, filters, account }: CollectionProps) {
+function Page({ collection: c, told, files, said, filters, account }: CollectionProps) {
   const { editable, run } = useFlow();
   const router = useRouter();
   const { tile, foot, setChosen } = useChosen(files);
+  useStills(
+    files.files.filter((a) => files.yours.includes(a.id)),
+    editable,
+  );
   const parts = useWords(c, said, files.count > 0);
   const styles = [...new Set(files.files.map((a) => a.style))];
   const adding = editable && c.adds;
@@ -76,26 +84,35 @@ function Page({ collection: c, files, said, filters, account }: CollectionProps)
         />
       }
       name={
-        <VStack spacing="sm">
-          {c.keeps ? (
-            <FlowName
-              within
-              label="Collection"
-              value={c.title}
-              save={(title) => saveAlbum(c.id, { title })}
-            />
-          ) : (
-            <Text as="h2" font="title">
-              {c.title}
-            </Text>
-          )}
-          <FlowWords parts={parts} />
-        </VStack>
+        <FlowIntro
+          name={
+            c.keeps ? (
+              <FlowName
+                within
+                label="Collection"
+                value={c.title}
+                save={(title) => saveAlbum(c.id, { title })}
+              />
+            ) : (
+              <Text as="h2" font="title">
+                {c.title}
+              </Text>
+            )
+          }
+          parts={parts}
+        />
       }
     >
+      {editable && c.keeps ? <ToldOf id={c.id} told={told} /> : null}
       {adding ? <AddFiles collection={c} account={account} onPart={setChosen} /> : null}
       {files.count || filters.state ? (
-        <div className="flex flex-wrap justify-end">
+        <div className="flex flex-wrap items-center justify-end gap-sm">
+          {files.files.some((a) => a.state === "review") ? (
+            <ButtonLink className="mr-auto" href={albumHref(c.id)} target="_blank" rel="noreferrer">
+              <ArrowOutGlyph aria-hidden />
+              Public page
+            </ButtonLink>
+          ) : null}
           <Stands
             state={filters.state}
             go={(state) => {

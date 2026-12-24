@@ -4,7 +4,7 @@ import { Artwork, cn } from "@ws/ui";
 import { useEffect, useRef } from "react";
 import { isAudio, isImage, isVideo, type StudioFile } from "../../lib/studio";
 
-const SHAPE = {
+export const SHAPE = {
   square: "aspect-artwork w-full rounded-card",
   wide: "aspect-video w-full rounded-card",
   /** All of what holds it, which cuts its corners. */
@@ -15,21 +15,24 @@ const SHAPE = {
 export type PictureShape = keyof typeof SHAPE;
 
 /**
- * What a file in Studio looks like on a tile, a card or a row: its picture, a clip's first frame,
- * or a stand-in. A clip plays, silent, while the pointer or the focus is on what holds it, so it is seen
+ * What a file in Studio looks like on a tile, a card or a row: its picture, a clip's still or, until
+ * it has one, its first frame, or a stand-in. A clip plays, silent, while the pointer or the focus is on what holds it, so it is seen
  * moving before it is opened; it holds still under Reduce Motion.
  */
 export function StudioPicture({
   file,
+  cover = null,
   shape = "square",
 }: {
   file: StudioFile;
+  /** Its collection's own picture, which stands for a file that has none. */
+  cover?: string | null;
   shape?: PictureShape;
 }) {
-  if (file.src && isVideo(file)) return <Clip src={file.src} shape={shape} />;
+  if (file.src && isVideo(file)) return <Clip src={file.src} poster={file.poster} shape={shape} />;
   return (
     <Artwork
-      src={isImage(file) ? file.src : null}
+      src={isImage(file) ? (file.poster ?? file.src) : cover}
       seed={file.id}
       size={shape === "row" ? "regular" : "fill"}
       glyph={isAudio(file) && shape !== "cover"}
@@ -41,7 +44,7 @@ export function StudioPicture({
 /** Where a clip rests: a first frame is often black. */
 const REST = 0.1;
 
-function Clip({ src, shape }: { src: string; shape: PictureShape }) {
+function Clip({ src, poster, shape }: { src: string; poster: string | null; shape: PictureShape }) {
   const clip = useRef<HTMLVideoElement>(null);
   useEffect(() => {
     const el = clip.current;
@@ -56,7 +59,9 @@ function Clip({ src, shape }: { src: string; shape: PictureShape }) {
     };
     const rest = () => {
       el.pause();
-      el.currentTime = REST;
+      // Loaded again it stands on its still.
+      if (el.poster) el.load();
+      else el.currentTime = REST;
     };
     host.addEventListener("pointerenter", play);
     host.addEventListener("pointerleave", rest);
@@ -75,11 +80,12 @@ function Clip({ src, shape }: { src: string; shape: PictureShape }) {
       muted
       loop
       playsInline
-      preload="metadata"
+      preload={poster ? "none" : "metadata"}
+      poster={poster ?? undefined}
       aria-hidden
       tabIndex={-1}
       className={cn("bg-fill object-cover", SHAPE[shape])}
-      src={`${src}#t=${REST}`}
+      src={poster ? src : `${src}#t=${REST}`}
     />
   );
 }

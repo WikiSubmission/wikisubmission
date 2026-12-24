@@ -5,6 +5,7 @@ import { cache } from "react";
 import { serverSupabaseEnv, supabaseEnv } from "../auth/env";
 import type { authClient } from "../auth/server";
 import { timedFetch } from "../db-fetch";
+import { reciterPicture } from "../quran/recitations";
 import {
   type Asset,
   albumHref,
@@ -16,6 +17,7 @@ import {
   type StudioAlbum,
   type StudioFile,
   shelves,
+  stillOf,
   type TeamFile,
   typeOf,
 } from "./index";
@@ -25,15 +27,22 @@ const OPENS_FOR = 8 * 60 * 60;
 
 type Db = Awaited<ReturnType<typeof authClient>>;
 
+/** What Storage keeps of a file: itself, and its still. */
+const paths = (a: Pick<Asset, "id" | "still">) => [a.id, ...(a.still ? [stillOf(a.id)] : [])];
+
 /** The team's rows, each with a private address for what it holds. */
 export async function opened(db: Db, rows: Asset[]): Promise<TeamFile[]> {
-  const ids = [...new Set(rows.filter((a) => a.mime).map((a) => a.id))];
+  const ids = [...new Set(rows.filter((a) => a.mime).flatMap(paths))];
   const { data, error } = ids.length
     ? await db.storage.from(BUCKET).createSignedUrls(ids, OPENS_FOR)
     : { data: [], error: null };
   if (error) console.error("studio: the files' addresses", error);
   const src = new Map((data ?? []).map((s) => [s.path, s.signedUrl]));
-  return rows.map((a) => ({ ...a, src: src.get(a.id) || null }));
+  return rows.map((a) => ({
+    ...a,
+    src: src.get(a.id) || null,
+    poster: src.get(stillOf(a.id)) || null,
+  }));
 }
 
 /** The live files are read as a guest reads them, whoever is signed in. */
@@ -42,7 +51,7 @@ type Guest = ReturnType<typeof guest>;
 
 /** All a guest may read of a file: everything but the account that uploaded it. */
 const FIELDS =
-  "id,filename,bytes,mime,title,medium,kind,description,credit,source,archival,origin,rights,terms,subjects,themes,moods,uses,details,state,album,place,style,created_at,updated_at";
+  "id,filename,bytes,mime,title,medium,kind,description,credit,source,archival,origin,rights,terms,subjects,themes,moods,uses,details,state,album,place,style,width,height,still,created_at,updated_at";
 
 /** What is live, the newest first. `review` is the stored word for it. */
 const live = (db: Guest) =>
@@ -64,11 +73,11 @@ const MOST_KEPT = 5000;
 /** Live rows with an address a browser opens for each, on the public host. */
 async function shown(rows: LiveRow[]): Promise<StudioFile[]> {
   const now = Date.now();
-  const kept = (id: string) => {
-    const held = signed.get(id);
+  const kept = (path: string) => {
+    const held = signed.get(path);
     return held && held.until - now > (OPENS_FOR * 1000) / 2 ? held.src : null;
   };
-  const wanted = [...new Set(rows.map((a) => a.id))].filter((id) => !kept(id));
+  const wanted = [...new Set(rows.flatMap(paths))].filter((path) => !kept(path));
   if (wanted.length) {
     const { data, error } = await createWsClient({ ...supabaseEnv(), fetch: timedFetch })
       .storage.from(BUCKET)
@@ -78,7 +87,7 @@ async function shown(rows: LiveRow[]): Promise<StudioFile[]> {
     for (const { path, signedUrl } of data ?? [])
       if (path && signedUrl) signed.set(path, { src: signedUrl, until: now + OPENS_FOR * 1000 });
   }
-  return rows.map((a) => ({ ...a, src: kept(a.id) }));
+  return rows.map((a) => ({ ...a, src: kept(a.id), poster: kept(stillOf(a.id)) }));
 }
 
 /** The most ids one address carries. */
@@ -109,6 +118,15 @@ const inTurn = (db: Guest, shelf: Shelf | null, about = "") =>
     .order("turn")
     .order("created_at", { ascending: false })
     .order("id");
+/** Those files but for the ones a page shows already, by themselves or in a collection. */
+const beside = (
+  files: ReturnType<typeof inTurn>,
+  albums: readonly string[],
+  ids: readonly string[] = [],
+) => {
+  const rest = albums.length ? files.not("album", "in", `(${albums.join(",")})`) : files;
+  return ids.length ? rest.not("id", "in", `(${ids.join(",")})`) : rest;
+};
 /** The collections with more than one live file there; one with a single file is seen as that file. */
 const folds = (db: Guest, shelf: Shelf | null, about = "") =>
   db
@@ -116,6 +134,8 @@ const folds = (db: Guest, shelf: Shelf | null, about = "") =>
     .gt("pieces", 1)
     .order("newest", { ascending: false })
     .order("album");
+/** A collection's own picture, which a recitation's takes from its reciter. */
+const albumPicture = (path: string) => reciterPicture(supabaseEnv().url, { picture_path: path });
 /** Folded collections with their names and their first files. */
 async function named(
   db: Guest,
@@ -125,7 +145,7 @@ async function named(
   if (!rows.length) return [];
   const { data, error } = await db
     .from("studio_albums")
-    .select("id,title,credit,ai_label")
+    .select("id,title,credit,ai_label,language,picture_path")
     .in(
       "id",
       rows.map((r) => r.album),
@@ -134,7 +154,16 @@ async function named(
   const held = new Map(data.map((a) => [a.id, a]));
   return rows.flatMap(({ album, pieces, firsts }) => {
     const a = held.get(album);
-    return a ? [{ ...a, pieces, firsts: firsts.flatMap((id) => files.get(id) ?? []) }] : [];
+    return a
+      ? [
+          {
+            ...a,
+            picture: albumPicture(a.picture_path),
+            pieces,
+            firsts: firsts.flatMap((id) => files.get(id) ?? []),
+          },
+        ]
+      : [];
   });
 }
 const liveRows = (db: Guest) => async (ids: string[]) => {
@@ -148,20 +177,41 @@ export interface FrontShelf {
   files: StudioFile[];
 }
 
-/** Studio's front: the newest of everything, the newest collections, then each shelf's first. */
+/**
+ * Studio's front: the newest of everything, the newest collections, the shelves that hold something,
+ * and each one's first files. A file is shown once: in its collection, or as recent, or on its shelf.
+ */
 export async function studioFront(
   newest: number,
+  recently: number,
   collections: number,
   each: Readonly<Record<Shelf, number>>,
 ) {
   const db = guest();
   const keys = Object.keys(shelves) as Shelf[];
-  const [sets, all, ...read] = await Promise.all([
+  const [sets, all, ...any] = await Promise.all([
     folds(db, null).limit(collections),
     inTurn(db, null).limit(newest),
-    ...keys.map((shelf) => inTurn(db, shelf).limit(each[shelf])),
+    ...keys.map((shelf) => inTurn(db, shelf).limit(1)),
   ]);
-  for (const { error } of [sets, all, ...read]) if (error) throw error;
+  for (const { error } of [sets, all, ...any]) if (error) throw error;
+  const there = keys.filter((_, i) => any[i]?.data?.length);
+  const seen = (sets.data ?? []).map((s) => s.album);
+  // With one shelf the newest are what it opens with.
+  const recent =
+    there.length > 1
+      ? (all.data ?? []).filter((f) => !seen.includes(f.album)).slice(0, recently)
+      : [];
+  const read = await Promise.all(
+    there.map((shelf) =>
+      beside(
+        inTurn(db, shelf),
+        seen,
+        recent.map((f) => f.id),
+      ).limit(each[shelf]),
+    ),
+  );
+  for (const { error } of read) if (error) throw error;
   // Read and signed once for the page: the newest stand on their shelves too.
   const files = await byId(
     [
@@ -173,9 +223,11 @@ export async function studioFront(
   const shownOf = (r: typeof all) => (r.data ?? []).flatMap((f) => files.get(f.id) ?? []);
   return {
     newest: shownOf(all),
+    recent: recent.flatMap((f) => files.get(f.id) ?? []),
     collections: await named(db, sets.data ?? [], files),
+    there,
     shelves: read.flatMap((r, i): FrontShelf[] => {
-      const shelf = keys[i];
+      const shelf = there[i];
       const held = shownOf(r);
       return shelf && held.length ? [{ shelf, files: held }] : [];
     }),
@@ -184,6 +236,8 @@ export async function studioFront(
 
 /** The largest picture shown outside Studio, whose tiles open the originals. */
 const LIGHT = 4_000_000;
+/** What there is a picture of to show there: a still, or a light picture itself. */
+const PICTURED = `still.is.true,and(mime.like.image/*,bytes.lte.${LIGHT})`;
 
 /** The newest pictures, seven light ones from every medium in turn, or none when there are fewer. */
 export async function studioShapes(): Promise<StudioFile[]> {
@@ -192,7 +246,7 @@ export async function studioShapes(): Promise<StudioFile[]> {
   if (newest.error) throw newest.error;
   const ids = newest.data.map((f) => f.id);
   if (ids.length < SHAPES) return [];
-  const { data, error } = await live(db).in("id", ids).like("mime", "image/%").lte("bytes", LIGHT);
+  const { data, error } = await live(db).in("id", ids).or(PICTURED);
   if (error) throw error;
   const rows = new Map(data.map((a) => [a.id, a]));
   const chosen = inTurns(ids.flatMap((id) => rows.get(id) ?? [])).slice(0, SHAPES);
@@ -212,9 +266,7 @@ export async function studioCovers(shelf: Shelf | null, most: number): Promise<S
   if (!ids.length) return [];
   const heard = shelf === "music" || shelf === "sound";
   const read = live(db).in("id", ids);
-  const { data, error } = await (heard
-    ? read.like("mime", "audio/%")
-    : read.like("mime", "image/%").lte("bytes", LIGHT));
+  const { data, error } = await (heard ? read.like("mime", "audio/%") : read.or(PICTURED));
   if (error) throw error;
   const rows = new Map(data.map((a) => [a.id, a]));
   const works = ids.flatMap((id) => rows.get(id) ?? []);
@@ -237,8 +289,8 @@ const lower = (s: string) => s.toLowerCase();
 
 /**
  * One shelf, or the newest of all, a page at a time, narrowed to a subject, and the subjects there.
- * A shelf's first collections stand over its files, or, where `only` asks for them, a page of them
- * alone.
+ * A shelf's first collections stand over the files that are not in them, or, where `only` asks for
+ * them, a page of them alone.
  */
 export async function studioShelf(
   shelf: Shelf | null,
@@ -265,12 +317,15 @@ export async function studioShelf(
   );
   const chosen = about ? spelled.get(lower(about)) : undefined;
   const from = (page - 1) * size;
-  const [sets, held] = await Promise.all([
-    shelf
-      ? folds(db, shelf, about).range(only ? from : 0, only ? from + size - 1 : first - 1)
-      : null,
-    only ? null : inTurn(db, shelf, about).range(from, from + size - 1),
-  ]);
+  // Narrowed to a subject, it is the files that answer.
+  const sets =
+    shelf && (only || !about)
+      ? await folds(db, shelf, about).range(only ? from : 0, only ? from + size - 1 : first - 1)
+      : null;
+  const seen = (sets?.data ?? []).map((s) => s.album);
+  const held = only
+    ? null
+    : await beside(inTurn(db, shelf, about), seen).range(from, from + size - 1);
   // Past the last page there is nothing to show, which is no failure.
   for (const read of [sets, held])
     if (read?.error && read.error.code !== "PGRST103") throw read.error;
@@ -307,6 +362,33 @@ export async function studioRaw(id: string) {
   return data;
 }
 
+export interface StudioRecitation {
+  reciter: string;
+  suras: Array<{ chapter: number; verses: Array<{ verse: number; bytes: number; mark: string }> }>;
+}
+/**
+ * The verses of a recitation's live file, or of every live file of its collection, or null where the id
+ * is no recitation's. They are the recitation's own files, so one recorded again is had at once.
+ */
+export const studioRecitation = cache(async (id: string): Promise<StudioRecitation | null> => {
+  if (!isUuid(id)) return null;
+  const { data, error } = await guest().rpc("studio_recitation", { p_id: id });
+  if (error) throw error;
+  const held = data as {
+    reciter: string;
+    suras: Array<{ chapter: number; verses: Array<[number, number, string]> }>;
+  } | null;
+  return (
+    held && {
+      reciter: held.reciter,
+      suras: held.suras.map(({ chapter, verses }) => ({
+        chapter,
+        verses: verses.map(([verse, bytes, mark]) => ({ verse, bytes, mark })),
+      })),
+    }
+  );
+});
+
 /** The most files an album shows. */
 const ALBUM = 1000;
 
@@ -315,7 +397,11 @@ export const studioAlbum = cache(async (id: string) => {
   if (!isUuid(id)) return null;
   const db = guest();
   const [album, files] = await Promise.all([
-    db.from("studio_albums").select("id,title,shelf,credit,ai_label").eq("id", id).maybeSingle(),
+    db
+      .from("studio_albums")
+      .select("id,title,shelf,credit,ai_label,language,picture_path,about,contributors,link")
+      .eq("id", id)
+      .maybeSingle(),
     db
       .from("studio_assets")
       .select(FIELDS)
@@ -330,7 +416,12 @@ export const studioAlbum = cache(async (id: string) => {
   if (album.error ?? files.error) throw album.error ?? files.error;
   if (!album.data || !files.data?.length) return null;
   const styles = [...new Set(files.data.map((a) => a.style))];
-  return { ...album.data, files: files.data, styles };
+  return {
+    ...album.data,
+    picture: albumPicture(album.data.picture_path),
+    files: files.data,
+    styles,
+  };
 });
 /** Some of an album's files, each with an address a browser opens. */
 export const albumShown = (files: LiveRow[]) => shown(files);

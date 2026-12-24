@@ -9,8 +9,8 @@ import { NOT_SAVED_SHORT } from "../../../../content/errors";
 import { authClient, requireViewer } from "../../../../lib/auth/server";
 import { NEWER_CHANGE } from "../../../../lib/dashboard/refusals";
 import { tabById, toolById } from "../../../../lib/dashboard/tools";
-import { type Asset, BUCKET, isShelf, type Shelf } from "../../../../lib/studio";
-import { type AlbumPatch, type FileChange, gapsOf, MOST_TOGETHER } from "./filing";
+import { type Asset, BUCKET, isShelf, type Shelf, stillOf } from "../../../../lib/studio";
+import { type AlbumPatch, type FileChange, gapsOf, MOST_TOGETHER, type Told } from "./filing";
 
 type Why = string | null;
 
@@ -165,6 +165,36 @@ export async function saveAlbum(id: string, patch: AlbumPatch): Promise<Why> {
   return null;
 }
 
+/** Changes what a collection says of itself on its page, laid over it as it stands. */
+export async function describeAlbum(id: string, patch: Partial<Told>): Promise<Why> {
+  await requireViewer(toolById("studio").minimum);
+  if (!isUuid(id)) return NOT_SAVED_SHORT;
+  const db = await authClient();
+  const { data: was, error: unread } = await db
+    .from("studio_albums")
+    .select("about,contributors,link")
+    .eq("id", id)
+    .maybeSingle();
+  if (unread) return refused(unread);
+  if (!was) return "Gone since the page was drawn.";
+  const { about, contributors, link } = { ...was, ...patch };
+  if (about.trim().length > 2000) return "At most 2,000 characters.";
+  if (contributors.length > 40) return "At most 40 contributors.";
+  if (contributors.some((c) => !c.trim() || c.trim().length > 120))
+    return "A name has 1 to 120 characters.";
+  if (link && !/^https:\/\/[^\s/]+\.\S+$/.test(link)) return "A link starts with https://.";
+  if (link.length > 500) return "At most 500 characters.";
+  const { error } = await db.rpc("describe_studio_album", {
+    p_id: id,
+    p_about: about,
+    p_contributors: contributors,
+    p_link: link,
+  });
+  if (error) return refused(error);
+  reread();
+  return null;
+}
+
 /** Removes a collection that holds nothing. */
 export async function removeAlbum(id: string): Promise<Why> {
   await requireViewer(toolById("studio").minimum);
@@ -178,7 +208,7 @@ export async function removeAlbum(id: string): Promise<Why> {
 }
 
 /**
- * Deletes files for good, their bytes first and then their records, which the database holds to:
+ * Deletes files for good, their bytes and stills first and then their records, which the database holds to:
  * one stopped partway is only pressed again. A live file is taken down before it can go.
  */
 export async function removeFiles(ids: string[]): Promise<Why> {
@@ -195,7 +225,9 @@ export async function removeFiles(ids: string[]): Promise<Why> {
   if (error) return refused(error);
   if (live.length)
     return ids.length === 1 ? "Take it down first." : "Take down the live ones first.";
-  const { error: kept } = await db.storage.from(BUCKET).remove(ids);
+  const { error: kept } = await db.storage
+    .from(BUCKET)
+    .remove(ids.flatMap((id) => [id, stillOf(id)]));
   if (kept) {
     console.error("studio:", kept);
     return NOT_REMOVED;

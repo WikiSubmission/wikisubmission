@@ -4,6 +4,8 @@ import { site } from "@ws/site";
 
 export type Asset = Row<"studio_assets">;
 export const BUCKET = "studio";
+/** Where a file's still is kept there: beside it, under its name. */
+export const stillOf = (id: string) => `${id}/still`;
 export const media: Record<string, string> = {
   footage: "Footage",
   photo: "Photos",
@@ -14,9 +16,14 @@ export const media: Record<string, string> = {
   community: "Community",
 };
 /** A file as anyone may see it, with an address for what it holds: all but who uploaded it. */
-export type StudioFile = Omit<Asset, "uploaded_by"> & { src: string | null };
+export type StudioFile = Omit<Asset, "uploaded_by"> & Seen;
 /** The same as the team sees it. */
-export type TeamFile = Asset & { src: string | null };
+export type TeamFile = Asset & Seen;
+/** The addresses a browser opens: the file's, and its small still's where one is kept. */
+export interface Seen {
+  src: string | null;
+  poster: string | null;
+}
 
 /**
  * A collection: files kept together by one person, such as a cover for every chapter. Every file is
@@ -29,6 +36,9 @@ export interface StudioAlbum<F = StudioFile> {
   credit: string;
   /** Whether its keeper has it carry the AI label. */
   ai_label: boolean;
+  /** The language it is in, where it is in one ("english"), and a picture of its own. */
+  language: string;
+  picture: string | null;
   /** How many of its files this place shows. */
   pieces: number;
   /** The first of them, for its card. */
@@ -98,6 +108,9 @@ export function typeOf(a: Pick<Asset, "mime" | "kind" | "medium">) {
   return a.kind || `${noun[0]?.toUpperCase()}${noun.slice(1)}`;
 }
 export const isVideo = (a: Pick<Asset, "mime">) => !!a.mime?.startsWith("video/");
+/** Whether a file is shown across its page, its words beneath: a clip not measured yet is taken to be. */
+export const isWide = (a: Pick<Asset, "mime" | "width" | "height">) =>
+  a.width && a.height ? a.width / a.height >= 1.49 : isVideo(a);
 export const isImage = (a: Pick<Asset, "mime">) => !!a.mime?.startsWith("image/");
 export const isAudio = (a: Pick<Asset, "mime">) => !!a.mime?.startsWith("audio/");
 
@@ -130,8 +143,20 @@ export const linkable = (a: Pick<Asset, "mime" | "bytes" | "rights" | "terms">):
 export const rawHref = (a: Pick<Asset, "id" | "filename">) =>
   `${site.studio}/raw/${a.id}/${encodeURIComponent(a.filename)}`;
 
-/** The address that saves every file of a collection as one ZIP. */
-export const albumSaveHref = (id: string) => `${site.studio}/collection/${id}/download`;
+/** One verse of a recitation's sura, at an address beside the sura's own that lasts as long. */
+export const verseRawHref = (asset: string, chapter: number, verse: number) =>
+  `${site.studio}/raw/${asset}/${chapter}-${verse}.mp3`;
+/** The verse a name under a sura's address asks for, or null where it is the sura's own. */
+export function verseAsked(name: string | undefined): { chapter: number; verse: number } | null {
+  const m = /^([1-9]\d{0,2})-(0|[1-9]\d{0,2})\.mp3$/.exec(name ?? "");
+  return m ? { chapter: Number(m[1]), verse: Number(m[2]) } : null;
+}
+
+/** The address that saves every file of a collection as one ZIP, a recitation's by the verse if asked. */
+export const albumSaveHref = (id: string, verses = false) =>
+  `${site.studio}/collection/${id}/download${verses ? "?by=verse" : ""}`;
+/** The address that saves every verse of a recitation's sura as one ZIP. */
+export const versesSaveHref = (id: string) => `${site.studio}/file/${id}/verses`;
 
 /**
  * What each file is called inside that ZIP, in their order: its own name, in a folder for its style

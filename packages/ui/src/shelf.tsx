@@ -13,7 +13,8 @@ const SIZE = { extraLarge: "shelf-xl", large: "shelf-lg", regular: "", fit: "she
 
 /**
  * One row of cards that scrolls sideways, freely, a swipe stopping where it stops. On a phone it runs to the screen's
- * edges with the next card peeking in, which says there is more. On a desk, where a mouse cannot
+ * edges with the next card peeking in, which says there is more. What runs past the column fades
+ * out, so the column's own edge is what a heading or a button above lines up with. On a desk, where a mouse cannot
  * feel a sideways scroll, a round glyph button sits at each end that still has cards past it. The
  * size sets how many cards a width holds: `extraLarge` two wide cards whose title sits on one
  * line, `large` fewer and larger, `regular` more and smaller, so shelves of different kinds read
@@ -79,6 +80,8 @@ export function Shelf({
     <section aria-label={label} className={cn("shelf relative", className)}>
       <div
         ref={row}
+        data-before={before || undefined}
+        data-after={after || undefined}
         className={cn(
           "shelf-row scroll-quiet",
           SIZE[size],

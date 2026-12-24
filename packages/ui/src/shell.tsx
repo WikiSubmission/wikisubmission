@@ -238,8 +238,9 @@ export function Page({
       ) : null}
       <div
         className={
-          // Under a header the content starts close, since nothing parts the two.
-          header ? "pt-md pb-section-md" : "py-section-md"
+          // Under a header the content starts close, since nothing parts the two. Without one it is
+          // the page's own opening, a step beneath the bar.
+          header ? "pt-md pb-section-md" : "pt-lg pb-section-md"
         }
       >
         <Shell width={width}>{children}</Shell>

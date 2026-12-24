@@ -6,17 +6,11 @@ import WSTokens
 /// artwork, shows a waveform in its place, as Apple Music's bar does for what has none, and its
 /// reciter with the language's two letters, as the player names them; its reciter menu stands
 /// before play, so the voice changes without opening the player. The system draws the glass
-/// on iOS 26; before it the root lays it on floating glass. Given the root's namespace, the whole
-/// bar is where Now Playing grows out from and shrinks back to on iOS 18 and later (`zoom`).
+/// on iOS 26; before it the root lays it on floating glass.
 struct MiniPlayer: View {
-  /// The root's namespace, which Now Playing's zoom shares, so the sheet grows out of the bar.
-  var zoom: Namespace.ID? = nil
   @Environment(Player.self) private var player
   private let catalog = Catalog.shared
   private let settings = ReaderSettings.shared
-
-  /// What Now Playing zooms from: the bar.
-  static let zoomSource = "now-playing"
 
   var body: some View {
     if let item = player.current {
@@ -72,7 +66,6 @@ struct MiniPlayer: View {
       .foregroundStyle(WSTokens.Color.ink1)
       .padding(.horizontal, WSTokens.Space.sm)
       .padding(.vertical, WSTokens.Space.xs)
-      .modifier(ZoomSource(namespace: zoom))
     }
   }
 
@@ -146,20 +139,6 @@ private struct RoundRing: Shape {
     path.addArc(center: CGPoint(x: rect.minX + r, y: rect.minY + r), radius: r, startAngle: .degrees(180), endAngle: .degrees(270), clockwise: false)
     path.closeSubpath()
     return path
-  }
-}
-
-/// The place Now Playing grows out of, on iOS 18 and later, where the root gave the bar its
-/// namespace; nothing before it, or without one (a preview).
-private struct ZoomSource: ViewModifier {
-  let namespace: Namespace.ID?
-
-  func body(content: Content) -> some View {
-    if #available(iOS 18, *), let namespace {
-      content.matchedTransitionSource(id: MiniPlayer.zoomSource, in: namespace)
-    } else {
-      content
-    }
   }
 }
 

@@ -532,6 +532,9 @@ Not tried on a device:
 
 ## Decisions
 
+- 2026-12-24: Now Playing is the system's sheet on every iOS version. From iOS 18 it had zoomed out
+  of the mini player, and a pull down shrank it into a floating card instead of carrying it with
+  the finger.
 - 2026-12-22: At the owner's request, as on the site, a topic's Library asks for each statement to be
   verified in its work, and its Works say what each has to do with the topic.
 - 2026-12-17: At the owner's request, the topics directory opens as a grid, with the site's choice of

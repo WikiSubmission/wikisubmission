@@ -341,28 +341,18 @@ private struct NoticesButton: View {
 }
 
 /// The tab bar: on iOS 26 it shrinks as the page scrolls and carries the player above it, as
-/// Music and Podcasts do; before it the player floats over the bar. On iOS 18 and later Now
-/// Playing grows out of the bar over the whole screen and shrinks back into it, under the finger
-/// on a pull down, as Apple Music's player does: a cover that zooms from the bar, not a sheet,
-/// whose own card and slide the zoom only sat on top of. Before it the sheet rises as any does.
+/// Music and Podcasts do; before it the player floats over the bar. Now Playing is the system's
+/// sheet, so a pull down carries it under the finger, a flick lowers it, and a list inside it
+/// scrolls to its top first.
 private struct TabChrome: ViewModifier {
   @Environment(Player.self) private var player
   @Environment(Router.self) private var router
   @Environment(Session.self) private var session
-  @Namespace private var zoom
 
   func body(content: Content) -> some View {
-    if #available(iOS 18, *) {
-      bar(content)
-        .fullScreenCover(isPresented: Bindable(player).showsNowPlaying) {
-          nowPlaying.navigationTransition(.zoom(sourceID: MiniPlayer.zoomSource, in: zoom))
-        }
-        .onChange(of: router.outsideOpens) { lowerNowPlaying() }
-    } else {
-      bar(content)
-        .sheet(isPresented: Bindable(player).showsNowPlaying) { nowPlaying }
-        .onChange(of: router.outsideOpens) { lowerNowPlaying() }
-    }
+    bar(content)
+      .sheet(isPresented: Bindable(player).showsNowPlaying) { nowPlaying }
+      .onChange(of: router.outsideOpens) { lowerNowPlaying() }
   }
 
   /// A link or a notification opened a screen: Now Playing lowers so it is not left underneath.
@@ -384,11 +374,11 @@ private struct TabChrome: ViewModifier {
         // then rides beside the tab; Search keeps it whole always, since its field lives there.
         .tabBarMinimizeBehavior(player.current != nil && router.room != .search ? .onScrollDown : .never)
         // The system hosts the accessory outside this view's tree, so it takes the player itself.
-        .tabViewBottomAccessory(isEnabled: player.current != nil) { MiniPlayer(zoom: zoom).environment(player) }
+        .tabViewBottomAccessory(isEnabled: player.current != nil) { MiniPlayer().environment(player) }
     } else {
       content.overlay(alignment: .bottom) {
         if player.current != nil {
-          MiniPlayer(zoom: zoom)
+          MiniPlayer()
             .floatingGlass(in: Capsule())
             .pageGutter(WSTokens.Space.sm)
             .padding(.bottom, 56)

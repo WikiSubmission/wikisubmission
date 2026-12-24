@@ -185,7 +185,6 @@ export function useDragOrder<T extends { id: string }>(
         <GlyphButton
           variant="glass"
           aria-label={`Move ${name(row)} ${word}`}
-          title={`Move ${word}`}
           disabled={at + by < 0 || at + by >= ordered.length}
           className="disabled:pointer-events-none disabled:opacity-disabled"
           onClick={(e) => {

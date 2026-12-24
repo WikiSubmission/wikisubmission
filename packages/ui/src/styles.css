@@ -1359,6 +1359,20 @@
     grid-template-columns: var(--spacing-figure-card) minmax(0, 1fr);
     gap: var(--spacing-md);
   }
+  .flow-head-acts {
+    grid-column: 1 / -1;
+  }
+  @variant md {
+    .flow-head[data-compact] {
+      grid-template-rows: auto 1fr;
+    }
+    .flow-head[data-compact] .flow-picture {
+      grid-row: 1 / span 2;
+    }
+    .flow-head-acts {
+      grid-column: 2;
+    }
+  }
   /* The picture is the thing: whole, as large as the page and most of a window hold. */
   .flow-head[data-wide] {
     grid-template-columns: minmax(0, 1fr);

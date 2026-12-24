@@ -555,8 +555,11 @@ same change.
   beside each other line up. A section with a list of its own is moved by an arrow up and an arrow down
   before its Add, on the sections themselves, never in a second list made to order them.
 - A section never opens on a button that deletes. What takes something away waits behind an ellipsis at
-  the end of the heading or the row (`MoreMenu`), and what a section holds is a row, not a sentence under
+  the end of the heading or the row (`MoreMenu`), or behind the picture it takes away (`ActsMenu`), and what a section holds is a row, not a sentence under
   a line of buttons.
+- Where a thing stands is a pill in its row and a button that changes it on its page, never words run
+  into its note, and it can be changed from either. A list of parts to finish shows what is done, begun
+  and empty at a glance: a check, a bar, neither.
 - What chooses a sheet's view stays in sight while the content scrolls (`Sheet`'s `bar`).
 - The way back is a trail, Music and then the name (`BarTrail`), never a chevron alone.
 - What scrolls sideways beside a sidebar stops at its own column, never over the sidebar.

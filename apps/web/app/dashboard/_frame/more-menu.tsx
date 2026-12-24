@@ -5,9 +5,40 @@ import { type ComponentProps, useRef, useState } from "react";
 
 export interface MoreItem {
   title: string;
+  /** What choosing it means, under its title. */
+  subtitle?: string;
   /** Takes something away: the danger ink and a bin, last. */
   destructive?: boolean;
   onSelect: () => void;
+}
+
+/** What can be done to a thing, hung from the control that opens it. */
+export function ActsMenu({
+  label,
+  items,
+  ...menu
+}: {
+  label: string;
+  items: readonly MoreItem[];
+} & Pick<ComponentProps<typeof Menu>, "anchor" | "open" | "onClose" | "trailing">) {
+  return (
+    <Menu {...menu} aria-label={label}>
+      <OptionList>
+        {items.map(({ title, subtitle, destructive, onSelect }) => (
+          <Option
+            key={title}
+            title={title}
+            {...(subtitle ? { subtitle } : {})}
+            {...(destructive ? { destructive, leading: <TrashGlyph aria-hidden /> } : {})}
+            onClick={() => {
+              menu.onClose();
+              onSelect();
+            }}
+          />
+        ))}
+      </OptionList>
+    </Menu>
+  );
 }
 
 /**
@@ -32,7 +63,6 @@ export function MoreMenu({
         <GlyphButton
           {...(variant ? { variant } : {})}
           aria-label={label}
-          title="More"
           aria-haspopup="menu"
           aria-expanded={open}
           onClick={() => setOpen((o) => !o)}
@@ -40,21 +70,14 @@ export function MoreMenu({
           <EllipsisGlyph />
         </GlyphButton>
       </span>
-      <Menu anchor={anchor} open={open} onClose={() => setOpen(false)} aria-label={label} trailing>
-        <OptionList>
-          {items.map(({ title, destructive, onSelect }) => (
-            <Option
-              key={title}
-              title={title}
-              {...(destructive ? { destructive, leading: <TrashGlyph aria-hidden /> } : {})}
-              onClick={() => {
-                setOpen(false);
-                onSelect();
-              }}
-            />
-          ))}
-        </OptionList>
-      </Menu>
+      <ActsMenu
+        anchor={anchor}
+        open={open}
+        onClose={() => setOpen(false)}
+        label={label}
+        items={items}
+        trailing
+      />
     </>
   );
 }

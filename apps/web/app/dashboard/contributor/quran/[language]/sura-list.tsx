@@ -36,8 +36,7 @@ const BY = { progress: (s: SuraLine) => (s.verses ? s.held / s.verses : 0) };
  * a title in the language marked where it is still English's. Verses ranks them by progress (a
  * second press reverses it, a third gives back the book's order). A field goes straight to a verse
  * by its key ("2:255") on Enter and otherwise finds suras by number or title, and one chip beneath
- * it narrows the list to the suras not finished, with how many there are. A row opens the sura where its writing picks up. The recitation's files by
- * sura read the same way.
+ * it narrows the list to the suras not finished, with how many there are. A row opens the sura where its writing picks up.
  */
 export function SuraList({
   suras,

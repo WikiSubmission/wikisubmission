@@ -4,7 +4,6 @@ import {
   ArrowOutGlyph,
   Artwork,
   Button,
-  EmptyState,
   GlyphLink,
   HStack,
   Text,
@@ -12,25 +11,15 @@ import {
   VStack,
 } from "@ws/ui";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { count, plural } from "../../../../../../lib/format";
-import { shortName } from "../../../../../../lib/quran/recitations";
-import { albumHref, DEFAULT_TERMS, offeredTerms, rights } from "../../../../../../lib/studio";
-import {
-  FlowPart,
-  FlowRow,
-  FlowRows,
-  type FlowWord,
-  FlowWords,
-  useFlow,
-} from "../../../../_frame/flow";
-import { MoreMenu } from "../../../../_frame/more-menu";
+import { albumHref } from "../../../../../../lib/studio";
+import { FlowPart, FlowRow, FlowRows, FlowWords, useFlow } from "../../../../_frame/flow";
 import { Poll } from "../../../../_frame/poll";
-import { RemoveDialog } from "../../../../_frame/remove-record";
 import { RequestEdit } from "../../../../_frame/request-edit";
 import { collectionPage } from "../../../studio/links";
 import type { RecitationRead, SuraRead } from "../../reads";
-import { keepUp, type Offer, offerToStudio, takeFromStudio } from "./studio-actions";
+import { keepUp } from "./studio-actions";
 
 /** How a sura stands against its file in Studio. */
 const wants = (s: SuraRead) =>
@@ -57,17 +46,8 @@ export function InStudio({
   may: boolean;
   asked: boolean;
 }) {
-  const { editable, run, need, say } = useFlow();
+  const { editable, say } = useFlow();
   const router = useRouter();
-  const name = shortName(r);
-  const [removing, setRemoving] = useState(false);
-  const [offer, setOffer] = useState<Offer>({
-    origin: "",
-    credit: "",
-    rights: "",
-    terms: DEFAULT_TERMS,
-    label: false,
-  });
   const fresh = r.suras.filter((s) => wants(s) === "new");
   const changed = r.suras.filter((s) => wants(s) === "changed");
   const there = r.suras.filter((s) => s.madeOf);
@@ -89,7 +69,6 @@ export function InStudio({
   }, [left, r.id]);
 
   if (r.studio) {
-    const keeps = editable && r.studio.keeps;
     const now = behind.find((s) => s.number === follows?.now)?.number;
     const note = [
       there.length === r.suras.length
@@ -139,18 +118,6 @@ export function InStudio({
                       <ArrowOutGlyph />
                     </GlyphLink>
                   ) : null}
-                  {keeps ? (
-                    <MoreMenu
-                      label="More for it in Studio"
-                      items={[
-                        {
-                          title: "Remove from Studio",
-                          destructive: true,
-                          onSelect: () => setRemoving(true),
-                        },
-                      ]}
-                    />
-                  ) : null}
                 </HStack>
               }
             />
@@ -166,125 +133,16 @@ export function InStudio({
             </Text>
           ))}
         </VStack>
-        {keeps ? (
-          <RemoveDialog
-            open={removing}
-            onClose={() => setRemoving(false)}
-            title="Remove from Studio"
-            note={`Its files in Studio are deleted and links to them stop working. ${name}'s recitation stays as it is here.`}
-            remove={() => takeFromStudio(r.id)}
-            onRemoved={() => {
-              setRemoving(false);
-              router.refresh();
-            }}
-          />
-        ) : null}
       </FlowPart>
     );
   }
 
-  if (!editable) return null;
-  if (!may)
-    return (
-      <FlowPart title="Studio">
-        <FlowWords parts={["Someone who edits Studio too can add this recitation to it."]} />
-        <RequestEdit concern="studio" scope="" what="Studio" asked={asked} />
-      </FlowPart>
-    );
-
-  const ai = offer.origin === "generated";
-  const local = (patch: Partial<Offer>) => {
-    setOffer((o) => ({ ...o, ...patch }));
-    return Promise.resolve(null);
-  };
-  const words: Array<string | FlowWord> = [
-    "It would be there as ",
-    {
-      key: "voice",
-      text: ai ? "an AI voice" : offer.origin ? "a person's voice" : "whose voice",
-      missing: !offer.origin,
-      value: offer.origin,
-      choices: [
-        { value: "captured", label: "A person's voice" },
-        { value: "generated", label: "An AI voice" },
-      ],
-      // What follows from it is said for it, and can be said otherwise.
-      save: (origin) =>
-        local({
-          origin,
-          credit: origin === "generated" ? "WikiSubmission" : r.name,
-          rights: origin === "generated" ? "original" : "",
-        }),
-    },
-    ...(ai
-      ? [
-          ", ",
-          {
-            key: "label",
-            text: offer.label ? "with the AI label" : "without the AI label",
-            value: offer.label ? "with" : "without",
-            choices: [
-              { value: "without", label: "No AI label" },
-              { value: "with", label: "AI label" },
-            ],
-            save: (v: string) => local({ label: v === "with" }),
-          },
-        ]
-      : []),
-    ...(offer.origin
-      ? [
-          ", credited to ",
-          {
-            key: "credit",
-            text: offer.credit,
-            ask: { prompt: "Who should it be credited to?", value: offer.credit },
-            save: (credit: string) =>
-              credit.trim()
-                ? local({ credit: credit.trim() })
-                : Promise.resolve("Say whom to credit."),
-          },
-          ". ",
-          {
-            key: "rights",
-            text: offer.rights ? (rights[offer.rights] ?? "") : "What allows its use",
-            missing: !offer.rights,
-            value: offer.rights,
-            choices: Object.entries(rights).map(([value, label]) => ({ value, label })),
-            save: (v: string) => local({ rights: v }),
-          },
-          ", ",
-          {
-            key: "terms",
-            text: `${offer.terms[0]?.toLowerCase()}${offer.terms.slice(1)}`,
-            value: offer.terms,
-            choices: offeredTerms.map((t) => ({ value: t, label: t })),
-            save: (terms: string) => local({ terms }),
-          },
-        ]
-      : []),
-    ".",
-  ];
-  const add = async () => {
-    if (!offer.origin) return need("voice");
-    if (!offer.rights) return need("rights");
-    if (!(await run(offerToStudio(r.id, offer)))) return;
-    await keepUp(r.id, true).catch(() => {});
-    router.refresh();
-  };
+  // Whoever may add it does so from the buttons at the head.
+  if (!editable || may) return null;
   return (
     <FlowPart title="Studio">
-      {fresh.length ? (
-        <VStack spacing="md" alignment="leading">
-          <FlowWords parts={words} />
-          <Button onClick={() => void add()}>
-            {fresh.length < r.suras.length
-              ? `Add ${plural(fresh.length, "sura", "suras")} to Studio`
-              : "Add to Studio"}
-          </Button>
-        </VStack>
-      ) : (
-        <EmptyState>It can be added to Studio once a sura has every verse.</EmptyState>
-      )}
+      <FlowWords parts={["Someone who edits Studio too can add this recitation to it."]} />
+      <RequestEdit concern="studio" scope="" what="Studio" asked={asked} />
     </FlowPart>
   );
 }

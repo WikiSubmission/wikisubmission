@@ -596,6 +596,12 @@ export function FlowHead({
           {parts ? <FlowWords parts={parts} /> : null}
           {details}
         </VStack>
+      ) : compact ? (
+        <>
+          <FlowIntro name={name} parts={parts} />
+          {/* On a phone they run under the picture too, where its column would stack them one by one. */}
+          {acts ? <FlowActs className="flow-head-acts">{acts}</FlowActs> : null}
+        </>
       ) : (
         <FlowIntro name={name} parts={parts} acts={acts} />
       )}
@@ -603,8 +609,8 @@ export function FlowHead({
   );
 }
 
-const FlowActs = ({ children }: { children: ReactNode }) => (
-  <HStack spacing="sm" wrap className="empty:hidden">
+const FlowActs = ({ className, children }: { className?: string; children: ReactNode }) => (
+  <HStack spacing="sm" wrap className={cn("empty:hidden", className)}>
     {children}
   </HStack>
 );

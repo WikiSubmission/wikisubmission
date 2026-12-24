@@ -108,6 +108,7 @@ export async function suraTitles(language: string) {
 export interface Recitation {
   id: string;
   name: string;
+  short_name: string;
   language: string;
   position: number;
   published: boolean;
@@ -117,7 +118,8 @@ export interface Recitation {
   /** Its verses with a file, and whether the first of them all has one. */
   held: number;
   opens: boolean;
-  inStudio: boolean;
+  /** Its collection in Studio, and whether the viewer keeps it, or null where it is not there. */
+  studio: { keeps: boolean } | null;
 }
 
 /** Every recitation, in order, with how many of its verses have a file. */
@@ -125,20 +127,26 @@ export async function recitations(): Promise<{ verses: number; list: Recitation[
   const db = await authClient();
   const [rows, studio, count] = await Promise.all([
     db.from("quran_reciters").select("*").order("position").order("name"),
-    db.from("quran_reciter_albums").select("reciter"),
+    db.from("quran_reciter_albums").select("reciter,album"),
     db.from("quran_verses").select("*", { count: "exact", head: true }),
   ]);
   if (rows.error ?? studio.error) throw rows.error ?? studio.error;
-  const offered = new Set(studio.data?.map((s) => s.reciter));
+  const offered = new Map(studio.data?.map((s) => [s.reciter, s.album]));
+  const kept = offered.size
+    ? await db.rpc("studio_collections", {}).in("id", [...offered.values()])
+    : null;
+  if (kept?.error) throw kept.error;
+  const keeps = new Set(kept?.data?.flatMap((c) => (c.keeps ? c.id : [])));
   const list = await Promise.all(
     (rows.data ?? []).map(async (r) => {
       const { data } = await db.rpc("quran_reciter_files", { p_reciter: r.id });
       const files = data ?? [];
+      const album = offered.get(r.id);
       return {
         ...r,
         held: files.reduce((sum, s) => sum + s.files, 0),
         opens: files.some((s) => s.chapter_number === 1),
-        inStudio: offered.has(r.id),
+        studio: album ? { keeps: keeps.has(album) } : null,
       };
     }),
   );

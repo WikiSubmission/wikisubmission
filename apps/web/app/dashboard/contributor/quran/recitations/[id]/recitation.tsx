@@ -2,7 +2,7 @@
 
 import { Artwork, Button, PauseGlyph, PlayGlyph } from "@ws/ui";
 import { useRouter } from "next/navigation";
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { count, plural } from "../../../../../../lib/format";
 import {
   languageLabel,
@@ -23,6 +23,7 @@ import {
   useRecording,
 } from "../../../../_frame/flow";
 import type { UploadHandle } from "../../../../_frame/flow/upload-card";
+import { ActsMenu } from "../../../../_frame/more-menu";
 import { PublicPage } from "../../../../_frame/public-page";
 import { useBringPicture } from "../../../music/bring-picture";
 import {
@@ -35,6 +36,7 @@ import {
 } from "../../actions";
 import { recitationSuraHref, recitationsHome } from "../../links";
 import type { RecitationRead } from "../../reads";
+import { useStudioPlace } from "../studio-place";
 import { AddVerses } from "./add-verses";
 import { RemoveFiles } from "./remove-files";
 import { InStudio } from "./studio-part";
@@ -71,6 +73,13 @@ function Page({ recitation: r, picture, src, studio }: Props) {
     bucket: PICTURE_BUCKET,
     save: (path) => setRecitationPicture(r.id, path),
   });
+  const place = useStudioPlace({
+    id: r.id,
+    name: r.name,
+    called: shortName(r),
+    held: r.held,
+    studio: r.studio,
+  });
   const whole = r.held >= r.verses;
   const language: FlowWord = {
     key: "language",
@@ -95,19 +104,6 @@ function Page({ recitation: r, picture, src, studio }: Props) {
     ],
     save: (v) => setRecitationInProgress(r.id, v === "growing"),
   };
-  const first: FlowWord = {
-    key: "first",
-    text: r.is_default ? "until they choose another" : "once they choose it",
-    value: r.is_default ? "first" : "chosen",
-    choices: [
-      { value: "first", label: "Until they choose another, the default" },
-      { value: "chosen", label: "Once they choose it" },
-    ],
-    save: (v) =>
-      v === "first"
-        ? setDefaultRecitation(r.id)
-        : Promise.resolve("Make another reciter the default first."),
-  };
   const parts = [
     "In ",
     language,
@@ -121,7 +117,6 @@ function Page({ recitation: r, picture, src, studio }: Props) {
       : r.held
         ? `${count(r.held)} of ${count(r.verses)} verses are here.`
         : "No verses are here yet.",
-    ...(r.published ? [" Readers hear it ", first, "."] : []),
   ];
   const publish = (next: boolean) =>
     void run(
@@ -142,12 +137,16 @@ function Page({ recitation: r, picture, src, studio }: Props) {
       <FlowHead
         compact
         picture={
-          <FlowPicture
-            label={picture ? "Change the picture" : "Add a picture"}
-            onPress={() => bring.choose()}
-          >
-            <Artwork src={picture} seed={r.id} size="fill" />
-          </FlowPicture>
+          <Portrait
+            src={picture}
+            seed={r.id}
+            choose={() => bring.choose()}
+            remove={() =>
+              void run(setRecitationPicture(r.id, ""), "The picture is gone", () =>
+                setRecitationPicture(r.id, r.picture_path),
+              )
+            }
+          />
         }
         name={
           <FlowName label="Reciter" value={r.name} save={(v) => setRecitation(r.id, "name", v)} />
@@ -183,19 +182,47 @@ function Page({ recitation: r, picture, src, studio }: Props) {
                 onRemoved: () => router.push(recitationsHome, { scroll: false }),
               }}
             />
-            {src ? <Hear name={r.name} recording={{ id: r.id, src }} /> : null}
-            {picture && editable ? (
-              <Button
-                size="large"
-                onClick={() =>
-                  void run(setRecitationPicture(r.id, ""), "The picture is gone", () =>
-                    setRecitationPicture(r.id, r.picture_path),
-                  )
+            {r.published ? (
+              <FlowStanding
+                value={r.is_default ? "first" : "chosen"}
+                choices={[
+                  {
+                    value: "first",
+                    label: "Default",
+                    says: "Readers hear it until they choose another",
+                    live: true,
+                  },
+                  {
+                    value: "chosen",
+                    label: "Not the default",
+                    says: "Readers hear it once they choose it",
+                  },
+                ]}
+                choose={(next) =>
+                  next !== "first"
+                    ? say("Make another reciter the default instead.")
+                    : r.held
+                      ? void run(setDefaultRecitation(r.id), `${shortName(r)} is the default`)
+                      : say("Add its verses first.")
                 }
-              >
-                Remove picture
-              </Button>
+              />
             ) : null}
+            {r.studio || studio.may ? (
+              <FlowStanding
+                value={r.studio ? "there" : "not"}
+                choices={[
+                  {
+                    value: "there",
+                    label: "In Studio",
+                    says: "Others can use its suras",
+                    live: true,
+                  },
+                  { value: "not", label: "Not in Studio", says: "Heard with the Quran alone" },
+                ]}
+                choose={(next) => place.put(next === "there")}
+              />
+            ) : null}
+            {src ? <Hear name={r.name} recording={{ id: r.id, src }} /> : null}
             {r.published ? (
               <PublicPage size="large" href="/quran/1" label="Open in the Quran" />
             ) : null}
@@ -203,6 +230,7 @@ function Page({ recitation: r, picture, src, studio }: Props) {
         }
       />
       {bring.field}
+      {place.dialogs}
       {editable ? <AddVerses ref={upload} reciter={r.id} /> : null}
       <InStudio recitation={r} picture={picture} {...studio} />
       <FlowPart
@@ -216,10 +244,50 @@ function Page({ recitation: r, picture, src, studio }: Props) {
             title: s.title,
             verses: s.verses,
             held: s.held,
+            making: r.studio?.following.now === s.number,
           }))}
         />
       </FlowPart>
     </FlowBody>
+  );
+}
+
+/** The reciter's picture: pressed, it brings one, or where there is one, changes it or takes it away. */
+function Portrait({
+  src,
+  seed,
+  choose,
+  remove,
+}: {
+  src: string | null;
+  seed: string;
+  choose: () => void;
+  remove: () => void;
+}) {
+  const anchor = useRef<HTMLSpanElement>(null);
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <span ref={anchor} className="block w-full">
+        <FlowPicture
+          label={src ? "Change or remove the picture" : "Add a picture"}
+          {...(src ? { open } : {})}
+          onPress={src ? () => setOpen((o) => !o) : choose}
+        >
+          <Artwork src={src} seed={seed} size="fill" />
+        </FlowPicture>
+      </span>
+      <ActsMenu
+        anchor={anchor}
+        open={open}
+        onClose={() => setOpen(false)}
+        label="Picture"
+        items={[
+          { title: "Change picture", onSelect: choose },
+          { title: "Remove picture", destructive: true, onSelect: remove },
+        ]}
+      />
+    </>
   );
 }
 

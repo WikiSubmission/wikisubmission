@@ -20,6 +20,6 @@ export {
 } from "./flow";
 export { FlowFoot } from "./foot";
 export { FlowProgress } from "./progress";
-export { FlowPlay, FlowRow, FlowRows } from "./rows";
+export { FlowPlay, FlowRow, type FlowRowProps, FlowRows } from "./rows";
 export { FlowStanding } from "./standing";
 export { moved, placeOf } from "./words";

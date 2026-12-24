@@ -35,31 +35,37 @@ Three places, one for each kind of work:
     someone else saved a part since the page opened, the save stops there and says so, and that
     part's field takes their newer words, so the next Save is made over what they wrote.
   - **Recitations** is set as Music and Studio are (`dashboard.md`, One flow). Its home asks which
-    language a new recitation is in, then whose it is, and lists the reciters of each language with
-    what stands of them, each heard from its picture. A recitation is a page: a sentence says its
-    language, the name players show, whether readers hear it as it is recorded or once every
-    verse is in, and whether they hear it until they choose another, the default; one button says
-    Live or Unlisted and changes it, with Delete last in its menu.
-    - Its picture is given or changed where it stands, and players on the site and in both apps
-      draw it. The reciters of a language are dragged into the order every list of reciters follows,
+    language a new recitation is in, then whose it is, and lists the reciters of each language, each
+    heard from its picture, with how much of it is here and pills for where it stands: Live or
+    Unlisted, Default, In Studio. The ellipsis ending a row makes it the default and puts it in
+    Studio or takes it out. A recitation is a page: a sentence says its language, the name players
+    show and whether readers hear it as it is recorded or once every verse is in. A button each
+    says whether it is live, the default and in Studio, and changes it; the first has Delete last
+    in its menu. The default is changed by choosing another, so there is always one.
+    - Its picture is given by pressing where it stands; once there, a press changes it or takes it
+      away. Players on the site and in both apps draw it. The reciters of a language are dragged into the order every list of reciters follows,
       and the languages are moved into theirs by the arrows at each one's heading.
     - Files come in on a card, dropped or chosen, whole folders too. Each is known by its name
       (`verseOfFile`): `2-255.mp3`, `002-255.mp3`, `002255.mp3` and the like. One for a verse
       already here replaces it. A name that is no verse's, a second file for the same verse and one
       past 25 MB are left out and named.
-    - Its suras are found by number or title. Remove all files is behind the ellipsis at the end of
+    - Its suras stand side by side, each with a check once every verse has a file, a bar while some
+      have, and neither before the first. They are found by number or title, and where they stand
+      differently, chips count each standing and narrow to it. Remove all files is behind the ellipsis at the end of
       their heading, and a sura's own behind the one beside its buttons.
     - A sura is a page of its verses, each with its words, played by its row and going on through
       the sura, with Add, Replace and Remove.
     - **In Studio.** Whoever may edit both can put a recitation in Studio, a file a sura
-      (`studio.md`). Whose voice it is and what allows its use are asked first. Each whole sura is
+      (`studio.md`), once one sura has every verse. Whose voice it is and, for a person's, what
+      allows its use are asked first (`recitations/studio-place.tsx`, for the row and the page
+      alike). Each whole sura is
       joined by the site from its verses' own MP3 frames, encoded again nowhere
       (`apps/web/lib/quran/mp3.ts`), one at a time while the page is open, and can be stopped and
       gone on with. A verse that is no MP3, or is of another sample rate than the rest, is named.
       What each file was joined from is kept, so a sura whose verses have changed is made again at
       the same address, by the page the change was made on (`recitations/keep-up.ts`), or by the
       recitation's page when it is next open. Once there it is a row that opens its collection, with
-      its public page and, behind an ellipsis, Remove from Studio, which deletes the copies alone.
+      its public page. Taking it out is asked first and deletes the copies alone.
 - **Developer, Data** is the administrative record: each dataset the site stores is a tool of
   its own, and the Quran is the first.
   - **Quran** opens on its suras, under a field that goes to a verse by its key (`2:255`, `2:0`
@@ -319,6 +325,8 @@ recitation should take you to its verse.
 
 ## Decisions
 
+- 2026-12-24: At the owner's request, the default and the place in Studio are set from the list of
+  recitations as well as from a recitation's page, and shown as pills in the list.
 - 2026-12-24: At the owner's request, the languages of the recitations are ordered on their own headings.
   A list of the languages alone, beneath them, said the same names twice.
 - 2026-12-23: At the owner's request, a reciter's picture, the default reciter and the order of

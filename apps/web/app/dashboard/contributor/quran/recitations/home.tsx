@@ -1,6 +1,17 @@
 "use client";
 
-import { Artwork, Button, Card, EmptyState, HStack, Text, VStack } from "@ws/ui";
+import {
+  Artwork,
+  Button,
+  Card,
+  CheckGlyph,
+  EmptyState,
+  HStack,
+  PhotoGlyph,
+  Pill,
+  Text,
+  VStack,
+} from "@ws/ui";
 import { useRouter } from "next/navigation";
 import { Failure } from "../../../../../components/failure";
 import { tried } from "../../../../../lib/dashboard/refusals";
@@ -9,13 +20,24 @@ import {
   byLanguage,
   languageLabel,
   RECITATION_LANGUAGES,
+  shortName,
 } from "../../../../../lib/quran/recitations";
 import { useDragOrder } from "../../../_frame/drag-order";
-import { Flow, FlowBody, FlowPart, FlowRow, FlowRows, useFlow } from "../../../_frame/flow";
+import {
+  Flow,
+  FlowBody,
+  FlowPart,
+  FlowRow,
+  type FlowRowProps,
+  FlowRows,
+  useFlow,
+} from "../../../_frame/flow";
+import { type MoreItem, MoreMenu } from "../../../_frame/more-menu";
 import { SectionAdd } from "../../../_frame/section-add";
-import { addRecitation, orderRecitations } from "../actions";
+import { addRecitation, orderRecitations, setDefaultRecitation } from "../actions";
 import { recitationHref } from "../links";
 import type { Recitation } from "../reads";
+import { useStudioPlace } from "./studio-place";
 
 type Line = Recitation & { src: string | null; picture: string | null };
 
@@ -24,7 +46,7 @@ type Line = Recitation & { src: string | null; picture: string | null };
  * page is where the files are added. Beneath, the languages in the order readers are offered them,
  * moved by the arrows at each heading, and the reciters of each, dragged into theirs.
  */
-export function RecitationsHome(props: { list: Line[]; verses: number }) {
+export function RecitationsHome(props: { list: Line[]; verses: number; studio: boolean }) {
   return (
     <Flow>
       <Home {...props} />
@@ -32,28 +54,15 @@ export function RecitationsHome(props: { list: Line[]; verses: number }) {
   );
 }
 
-/** Where a recitation stands, in a few words. */
-function standing(r: Line, verses: number) {
-  const held = r.held >= verses ? "all verses" : `${count(r.held)} of ${count(verses)} verses`;
-  const heard = r.published
-    ? r.held >= verses
-      ? "live"
-      : "live as it is recorded"
-    : r.held >= verses
-      ? "ready to go live"
-      : "not live";
-  const said = [
-    r.is_default ? "the default" : "",
-    r.held ? held : "no verses yet",
-    r.held ? heard : "",
-    r.inStudio ? "in Studio" : "",
-  ]
-    .filter(Boolean)
-    .join(", ");
-  return `${said[0]?.toUpperCase()}${said.slice(1)}`;
-}
+/** How much of it is here. */
+const heldOf = (r: Line, verses: number) =>
+  r.held >= verses
+    ? "All verses"
+    : r.held
+      ? `${count(r.held)} of ${count(verses)} verses`
+      : "No verses yet";
 
-function Home({ list, verses }: { list: Line[]; verses: number }) {
+function Home({ list, verses, studio }: { list: Line[]; verses: number; studio: boolean }) {
   const { editable, ask } = useFlow();
   const router = useRouter();
   const begin = (language: string) =>
@@ -120,6 +129,7 @@ function Home({ list, verses }: { list: Line[]; verses: number }) {
           <Voices
             voices={voices}
             verses={verses}
+            studio={studio}
             save={(ids) =>
               orderOf(
                 shown.map(([l, held]) =>
@@ -139,15 +149,20 @@ function Home({ list, verses }: { list: Line[]; verses: number }) {
 function Voices({
   voices,
   verses,
+  studio,
   save,
 }: {
   voices: Line[];
   verses: number;
+  studio: boolean;
   save: (ids: string[]) => Promise<string | null>;
 }) {
   const order = useDragOrder(voices, {
     shape: voices
-      .map((r) => `${r.id}:${r.name}:${r.held}:${r.published}:${r.is_default}`)
+      .map(
+        (r) =>
+          `${r.id}:${r.name}:${r.held}:${r.published}:${r.is_default}:${r.studio?.keeps ?? ""}:${r.picture}`,
+      )
       .join("|"),
     name: (r) => r.name,
     save,
@@ -156,13 +171,11 @@ function Voices({
     <VStack spacing="sm">
       <FlowRows>
         {order.ordered.map((r) => (
-          <FlowRow
+          <Voice
             key={r.id}
-            href={recitationHref(r.id)}
-            picture={<Artwork src={r.picture} seed={r.id} glyph={!r.src} />}
-            title={r.name}
-            note={standing(r, verses)}
-            recording={r.src ? { id: r.id, src: r.src } : null}
+            line={r}
+            verses={verses}
+            studio={studio}
             grip={order.grip(r)}
             place={order.target(r.id)}
             drag={order.dragging === r.id ? "held" : order.landing(r.id) ? "landing" : undefined}
@@ -171,5 +184,83 @@ function Voices({
       </FlowRows>
       {order.why ? <Failure why={order.why} /> : null}
     </VStack>
+  );
+}
+
+/** One reciter: where it stands as pills, and a menu that makes it the default or puts it in Studio. */
+function Voice({
+  line: r,
+  verses,
+  studio,
+  ...row
+}: {
+  line: Line;
+  verses: number;
+  /** Whether the viewer may add to Studio. */
+  studio: boolean;
+} & Pick<FlowRowProps, "grip" | "place" | "drag">) {
+  const { editable, run, say } = useFlow();
+  const called = shortName(r);
+  const place = useStudioPlace({ id: r.id, name: r.name, called, held: r.held, studio: r.studio });
+  const items: MoreItem[] = [
+    ...(r.is_default
+      ? []
+      : [
+          {
+            title: "Make default",
+            subtitle: "Readers hear it until they choose another",
+            onSelect: () =>
+              r.held
+                ? void run(setDefaultRecitation(r.id), `${called} is the default`)
+                : say("Add its verses first."),
+          },
+        ]),
+    ...(!r.studio && studio
+      ? [
+          {
+            title: "Add to Studio",
+            subtitle: "Others can use its suras",
+            onSelect: () => place.put(true),
+          },
+        ]
+      : []),
+    ...(r.studio?.keeps
+      ? [{ title: "Remove from Studio", destructive: true, onSelect: () => place.put(false) }]
+      : []),
+  ];
+  return (
+    <FlowRow
+      {...row}
+      href={recitationHref(r.id)}
+      picture={<Artwork src={r.picture} seed={r.id} glyph={!r.src} />}
+      title={r.name}
+      note={heldOf(r, verses)}
+      recording={r.src ? { id: r.id, src: r.src } : null}
+      marks={
+        <>
+          {r.published ? <Pill tone="success">Live</Pill> : <Pill tone="outline">Unlisted</Pill>}
+          {r.is_default ? (
+            <Pill>
+              <CheckGlyph aria-hidden className="size-icon-sm" />
+              Default
+            </Pill>
+          ) : null}
+          {r.studio ? (
+            <Pill>
+              <PhotoGlyph aria-hidden className="size-icon-sm" />
+              In Studio
+            </Pill>
+          ) : null}
+        </>
+      }
+      actions={
+        editable && items.length ? (
+          <>
+            <MoreMenu label={`More for ${r.name}`} items={items} />
+            {place.dialogs}
+          </>
+        ) : null
+      }
+    />
   );
 }

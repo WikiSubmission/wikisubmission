@@ -41,6 +41,10 @@ export async function offerToStudio(id: string, offer: Offer): Promise<Why> {
     .eq("id", id)
     .maybeSingle();
   if (!r) return "Gone since the page was drawn.";
+  const { data: suras, error: unread } = await db.rpc("quran_reciter_suras", { p_reciter: id });
+  if (unread) return refused(unread);
+  if (!suras.some((s) => s.held > 0 && s.held === s.verses))
+    return "It can be in Studio once a sura has every verse.";
   const { error } = await db.rpc("offer_quran_reciter", {
     p_reciter: id,
     p_title: `The Quran recited by ${r.name}`,

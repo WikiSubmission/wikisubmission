@@ -212,7 +212,10 @@ joins them is `_frame/flow/`, which knows nothing of music:
 - `FlowProgress` is something being made: what is being done now, for how long, and its `Stages`.
 - `FlowPlay` is a row's picture that plays its recording. `large` is a picture on its own, outside a row, with a card's corners.
 - `FlowStanding` is where a thing stands, as one button that says it (Live in the success ink) and
-  opens the other places it can be put, with Delete last. Never a button for each step of it.
+  opens the other places it can be put, with Delete last. Never a button for each step of it. A thing
+  that stands somewhere in more than one way (live, the default, in Studio) has one for each.
+- `FlowRow` takes where a thing stands as `marks`, pills at its end or under its words on a phone,
+  and how far along it is as `progress`, a bar before its note.
 - `useRecording` plays one recording at a time; `Flow`'s `after` says what follows one that ends.
 
 To set another section this way:

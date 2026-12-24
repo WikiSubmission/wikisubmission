@@ -1,6 +1,16 @@
 "use client";
 
-import { clock, cn, focusRing, LinkElement, List, PauseGlyph, PlayGlyph, Text } from "@ws/ui";
+import {
+  clock,
+  cn,
+  focusRing,
+  LinkElement,
+  List,
+  Meter,
+  PauseGlyph,
+  PlayGlyph,
+  Text,
+} from "@ws/ui";
 import type { ComponentProps, ReactNode } from "react";
 import { type Recording, useRecording } from "../../../../components/recording";
 
@@ -22,6 +32,10 @@ export type FlowRowProps = (
   note?: string | undefined;
   /** The language its note is in, where that is not the page's: a verse's words. */
   noteLang?: string | undefined;
+  /** How far along it is, as a bar before its note. */
+  progress?: { value: number; max: number } | undefined;
+  /** Where it stands, as pills at its trailing end, or under its words on a phone. */
+  marks?: ReactNode;
   recording?: Recording | null | undefined;
   /** Its length in seconds. */
   duration?: number | null | undefined;
@@ -77,6 +91,8 @@ export function FlowRow({
   title,
   note,
   noteLang,
+  progress,
+  marks,
   href,
   file,
   onOpen,
@@ -99,16 +115,27 @@ export function FlowRow({
           {title}
         </Text>
         {note ? (
-          <Text
-            as="span"
-            font="caption"
-            className="truncate"
-            {...(noteLang ? { lang: noteLang, dir: "auto" } : {})}
-          >
-            {note}
-          </Text>
+          <span className="flex min-w-0 items-center gap-sm">
+            {progress ? (
+              <span className="min-w-0 flex-1">
+                <Meter label={title} surface="page" spoken={note} {...progress} />
+              </span>
+            ) : null}
+            <Text
+              as="span"
+              font="caption"
+              className={cn("truncate", progress && "shrink-0 tabular-nums")}
+              {...(noteLang ? { lang: noteLang, dir: "auto" } : {})}
+            >
+              {note}
+            </Text>
+          </span>
+        ) : null}
+        {marks ? (
+          <span className="flex flex-wrap gap-xs pt-xs empty:hidden sm:hidden">{marks}</span>
         ) : null}
       </span>
+      {marks ? <span className="hidden shrink-0 gap-xs sm:flex">{marks}</span> : null}
       {duration ? (
         <Text as="span" font="subhead" color="tertiary" className="shrink-0 tabular-nums">
           {on || at > 0 ? clock(at) : clock(duration)}
@@ -122,6 +149,7 @@ export function FlowRow({
       className={cn(
         "flex min-w-0 items-center gap-sm rounded-control pe-sm",
         (href || onOpen || recording) && "hover-wash",
+        marks && "max-sm:py-xs",
         drag === "held" && "opacity-disabled",
         drag === "landing" && "bg-fill",
       )}

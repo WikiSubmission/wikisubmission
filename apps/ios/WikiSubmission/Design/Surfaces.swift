@@ -2,62 +2,6 @@ import SwiftUI
 import WSTokens
 
 extension View {
-  /// One of a page's sections, as the site sets them (`Section`, `page` or `band`): the page's own
-  /// tone, or the band's (`panel-surface`), flat and edge to edge, so sections taken in turn
-  /// alternate and the page reads as a run of rooms rather than one long list.
-  func pageSection(band: Bool, drawing: BackdropDrawing? = nil) -> some View {
-    padding(.vertical, WSTokens.Space.lg)
-      .frame(maxWidth: .infinity, alignment: .leading)
-      .background(alignment: .top) {
-        if let drawing {
-          GeometryReader { proxy in
-            let town = drawing == .town
-            let compact = town || drawing == .shelves
-            let height = compact ? WSTokens.Figure.section : WSTokens.Figure.hero
-            let width = town ? min(proxy.size.width * 0.75, WSTokens.Figure.hero * 1.2) : proxy.size.width
-            Backdrop(drawing: drawing)
-              .frame(width: width, height: min(proxy.size.height, height))
-              .mask {
-                if town {
-                  EllipticalGradient(colors: [.black, .clear], startRadiusFraction: 0.09)
-                } else {
-                  Color.black
-                }
-              }
-              .scaleEffect(drawing == .shelves ? 1.10 : 1)
-              .opacity(town ? 0.56 : 0.72)
-              .frame(maxWidth: .infinity, alignment: .trailing)
-          }
-        }
-      }
-      .background(band ? WSTokens.Color.band : Color.clear)
-  }
-
-  /// A page's head, its title and the line beneath it (`Lede`), in the reading column: the page's
-  /// own ground at its top, part of the way to the band at its foot, as the site's page header
-  /// (`.page-head`), so its end is seen with no line; `drawing` stands behind it, fading into the page.
-  func pageHead(drawing: BackdropDrawing? = nil) -> some View {
-    pageMargins()
-      .padding(.vertical, WSTokens.Space.md)
-      .frame(maxWidth: WSTokens.Screen.reading, alignment: .leading)
-      .frame(maxWidth: .infinity)
-      .background(alignment: .top) {
-        if let drawing {
-          Backdrop(drawing: drawing)
-            .frame(height: WSTokens.Figure.section)
-            .scaleEffect(1.10)
-            .opacity(0.72)
-            .frame(maxWidth: .infinity, alignment: .trailing)
-        }
-      }
-      .background {
-        LinearGradient(
-          colors: [WSTokens.Color.band.opacity(0), WSTokens.Color.band.opacity(0.6)],
-          startPoint: .top, endPoint: .bottom
-        )
-      }
-  }
-
   /// Where a sheet's inline title stands, beneath it in the bar, on iOS 26, which draws one.
   @ViewBuilder
   func sheetSubtitle(_ text: String) -> some View {

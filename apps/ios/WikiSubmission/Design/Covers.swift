@@ -149,6 +149,87 @@ struct Poster: View {
   }
 }
 
+/// What to go back to, held up on its cover as Apple Books holds up the book being read: the
+/// cover (its tile's tone and geometry until it loads, or where it has none) cropped about its
+/// middle and darkened at its head and foot; what the card is for small above its title, a line
+/// beneath, and at the foot where it stands, with a bar of how far through where that is known.
+/// It fills the height of the row it stands in. The button around it names it.
+struct ContinueCard: View {
+  let caption: String
+  let title: String
+  var subtitle: String?
+  let foot: String
+  var progress: Double?
+  /// The cover's visual: `sura-2`, `appendix-19`, `introduction`.
+  let visual: String
+  let tone: Color
+  @State private var image: UIImage?
+
+  var body: some View {
+    let shape = RoundedRectangle(cornerRadius: WSTokens.Radius.card, style: .continuous)
+    VStack(alignment: .leading, spacing: WSTokens.Space.xs) {
+      Text(caption)
+        .role(WSTokens.Role.caption, weight: .semibold)
+        .textCase(.uppercase)
+        .tracking(WSTokens.Role.caption.size * 0.08)
+        .opacity(0.85)
+      Text(title)
+        .role(WSTokens.Role.title)
+        .lineLimit(2)
+      if let subtitle {
+        Text(subtitle)
+          .role(WSTokens.Role.subhead)
+          .opacity(0.85)
+          .lineLimit(1)
+      }
+      Spacer(minLength: WSTokens.Space.md)
+      HStack(alignment: .firstTextBaseline) {
+        Text(foot)
+          .role(WSTokens.Role.subhead)
+          .monospacedDigit()
+        Spacer(minLength: WSTokens.Space.sm)
+        Image(systemName: "arrow.right").font(.body.weight(.semibold))
+      }
+      if let progress {
+        ProgressView(value: min(1, max(0, progress)))
+          .progressViewStyle(.linear)
+          .tint(WSTokens.Color.accentInk)
+      }
+    }
+    .padding(WSTokens.Space.md)
+    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    .foregroundStyle(WSTokens.Color.accentInk)
+    .background { backdrop }
+    .clipShape(shape)
+    .contentShape(shape)
+    .animation(WSTokens.Motion.Curve.settle(WSTokens.Motion.settle), value: image != nil)
+    .task(id: visual) {
+      image = nil
+      image = await Covers.image(visual, pixels: 1200)
+    }
+  }
+
+  /// The cover, cropped about its middle, darkened at the head and foot where the words stand;
+  /// its tile until it loads, or where it has none.
+  private var backdrop: some View {
+    ZStack {
+      TileBackdrop(tone: tone, flip: true)
+      if let image {
+        Image(uiImage: image).resizable().scaledToFill().transition(.opacity)
+      }
+      LinearGradient(
+        stops: [
+          .init(color: .black.opacity(0.6), location: 0),
+          .init(color: .clear, location: 0.45),
+          .init(color: .black.opacity(0.7), location: 1),
+        ],
+        startPoint: .top,
+        endPoint: .bottom
+      )
+    }
+  }
+}
+
 /// A cover at a row's size, as the site's `Thumb`: the painting cropped to its middle in a 44
 /// square at the control radius, inside its rim (`artworkEdge`), so a list keeps the posters' look
 /// at a row's height; with `aspect`, upright in its own shape at `size` wide, as an appendix's card

@@ -243,14 +243,12 @@ private struct WideEnough: Layout {
 
 /// Where the reader is, as Apple Books holds up the book being read, from History: the latest
 /// look at the Quran, a sura with the verses read ("2:12-40"), a verse to return to, or an
-/// appendix or the introduction, on its cover (its tile's tone and geometry where it has none),
-/// darkened at its head and foot, with a bar of how far through where that is known; a tap opens
-/// it where it was left. Without history (none yet, or paused) it is the reader's kept place, and
+/// appendix or the introduction, on its cover with a bar of how far through where that is known
+/// (`ContinueCard`); a tap opens it where it was left. Without history (none yet, or paused) it is the reader's kept place, and
 /// before anything is read, the first sura, to begin. It fills the height of the row it stands in.
 private struct ContinueTile: View {
   @Environment(Router.self) private var router
   @AppStorage(Preferences.Key.lastVerse) private var lastVerse = ""
-  @State private var image: UIImage?
   private let catalog = Catalog.shared
   private let history = History.shared
 
@@ -359,52 +357,15 @@ private struct ContinueTile: View {
 
   var body: some View {
     if let face {
-      let shape = RoundedRectangle(cornerRadius: WSTokens.Radius.card, style: .continuous)
       Button {
         router.show(face.route)
       } label: {
-        VStack(alignment: .leading, spacing: WSTokens.Space.xs) {
-          Text(face.caption)
-            .role(WSTokens.Role.caption, weight: .semibold)
-            .textCase(.uppercase)
-            .tracking(WSTokens.Role.caption.size * 0.08)
-            .opacity(0.85)
-          Text(face.title)
-            .role(WSTokens.Role.title)
-            .lineLimit(2)
-          if let subtitle = face.subtitle {
-            Text(subtitle)
-              .role(WSTokens.Role.subhead)
-              .opacity(0.85)
-              .lineLimit(1)
-          }
-          Spacer(minLength: WSTokens.Space.md)
-          HStack(alignment: .firstTextBaseline) {
-            Text(face.foot)
-              .role(WSTokens.Role.subhead)
-              .monospacedDigit()
-            Spacer(minLength: WSTokens.Space.sm)
-            Image(systemName: "arrow.right").font(.body.weight(.semibold))
-          }
-          if let progress = face.progress {
-            ProgressView(value: min(1, max(0, progress)))
-              .progressViewStyle(.linear)
-              .tint(WSTokens.Color.accentInk)
-          }
-        }
-        .padding(WSTokens.Space.md)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .foregroundStyle(WSTokens.Color.accentInk)
-        .background { backdrop(face.tone) }
-        .clipShape(shape)
-        .contentShape(shape)
+        ContinueCard(
+          caption: face.caption, title: face.title, subtitle: face.subtitle, foot: face.foot,
+          progress: face.progress, visual: face.visual, tone: face.tone
+        )
       }
       .buttonStyle(.plain)
-      .animation(WSTokens.Motion.Curve.settle(WSTokens.Motion.settle), value: image != nil)
-      .task(id: face.visual) {
-        image = nil
-        image = await Covers.image(face.visual, pixels: 1200)
-      }
       // An appendix's title is read from the documents, which this page may not have asked for.
       .task(id: latest?.kind) {
         if latest?.kind == .appendix || latest?.kind == .introduction { await catalog.loadDocuments() }
@@ -412,26 +373,6 @@ private struct ContinueTile: View {
       .accessibilityElement(children: .ignore)
       .accessibilityLabel(Text(face.label))
       .accessibilityAddTraits(.isButton)
-    }
-  }
-
-  /// The sura's cover, cropped about its middle, darkened at the head and foot where the words
-  /// stand; its tile until it loads, or where it has none.
-  private func backdrop(_ tone: Color) -> some View {
-    ZStack {
-      TileBackdrop(tone: tone, flip: true)
-      if let image {
-        Image(uiImage: image).resizable().scaledToFill().transition(.opacity)
-      }
-      LinearGradient(
-        stops: [
-          .init(color: .black.opacity(0.6), location: 0),
-          .init(color: .clear, location: 0.45),
-          .init(color: .black.opacity(0.7), location: 1),
-        ],
-        startPoint: .top,
-        endPoint: .bottom
-      )
     }
   }
 }

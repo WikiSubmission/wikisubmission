@@ -13,8 +13,8 @@ export interface VerseLine {
   /** As the site's player holds it. */
   sound: Playable;
   save: string;
-  /** Where another site may point to it, or null where the terms ask first. */
-  link: string | null;
+  /** Where another site may point to it. */
+  link: string;
 }
 
 /**
@@ -80,11 +80,9 @@ function Line({
               {on ? <PauseGlyph color="accent" /> : <PlayGlyph color="tertiary" />}
             </span>
             {/* A link to one verse is for whoever builds with it, and a phone's words need the room. */}
-            {v.link ? (
-              <span className="max-md:hidden">
-                <CopyText text={v.link} label={`Copy the link to ${v.key}`} variant="plain" />
-              </span>
-            ) : null}
+            <span className="max-md:hidden">
+              <CopyText text={v.link} label={`Copy the link to ${v.key}`} variant="plain" />
+            </span>
             <GlyphLink
               as="a"
               href={v.save}

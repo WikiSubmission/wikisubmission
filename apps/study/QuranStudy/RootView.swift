@@ -66,5 +66,9 @@ private struct StudyTabs: View {
         .tag(Study.Tab.scores)
     }
     .haptic(.selection, trigger: study.tab)
+    // One sheet of suras over the tabs, raised by any screen's title.
+    .sheet(isPresented: $study.choosing) {
+      PassageSheet().environment(study)
+    }
   }
 }

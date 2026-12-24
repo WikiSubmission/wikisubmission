@@ -2,8 +2,9 @@ import StudyKit
 import SwiftUI
 import WSTokens
 
-/// Every sura as a list, opened from the bar's title, scrolled to the one studied and checked.
-/// A tap takes a sura whole; the verses it is studied from and to stand under the one chosen.
+/// Every sura as a list with its count of verses, opened from a screen's title, scrolled to the
+/// one studied and checked. A tap takes a sura whole; under the one chosen stand the verse Read
+/// goes to and the verses the sura is studied from and to.
 struct PassageSheet: View {
   @Environment(Study.self) private var study
   @Environment(\.dismiss) private var dismiss
@@ -26,6 +27,13 @@ struct PassageSheet: View {
           ForEach(found) { chapter in
             row(chapter).id(chapter.number)
             if chapter.number == study.passage.chapter, chapter.verses > 1 {
+              if study.passage.verses.count > 1 {
+                Picker("Go to verse", selection: place) {
+                  ForEach(Array(study.passage.verses), id: \.self) { verse in
+                    Text(verse, format: .number).tag(verse)
+                  }
+                }
+              }
               Picker("From verse", selection: start(in: chapter)) { verses(of: chapter) }
               Picker("To verse", selection: end(in: chapter)) { verses(of: chapter) }
             }
@@ -68,6 +76,10 @@ struct PassageSheet: View {
           }
         }
         Spacer(minLength: WSTokens.Space.sm)
+        Text(chapter.verses == 1 ? String(localized: "1 verse") : String(localized: "\(chapter.verses) verses"))
+          .role(WSTokens.Role.subhead)
+          .foregroundStyle(WSTokens.Color.ink3)
+          .monospacedDigit()
         if chapter.number == study.passage.chapter {
           Image(systemName: "checkmark")
             .font(.body.weight(.semibold))
@@ -84,6 +96,17 @@ struct PassageSheet: View {
   private func verses(of chapter: StudyChapter) -> some View {
     ForEach(1...chapter.verses, id: \.self) { verse in
       Text(verse, format: .number).tag(verse)
+    }
+  }
+
+  /// The verse Read stands on. Set, Read goes to that verse and the sheet closes.
+  private var place: Binding<Int> {
+    Binding {
+      study.place?.verse ?? study.passage.verses.lowerBound
+    } set: { verse in
+      study.landing = VerseRef(chapter: study.passage.chapter, verse: verse)
+      study.tab = .read
+      dismiss()
     }
   }
 

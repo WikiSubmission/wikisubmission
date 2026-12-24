@@ -36,6 +36,11 @@ final class Study {
   /// that sets a verse's words has them on its first pass: grouped by the screen a pass later,
   /// a grid laid out empty stayed empty.
   private(set) var wordsByVerse: [Int: [StudyWord]] = [:]
+  /// The verse at the top of Read, as it is scrolled, for the bar to say and the suras' sheet to
+  /// start from.
+  var place: VerseRef?
+  /// Whether the sheet of suras is up: one sheet over the tabs, raised by any screen's title.
+  var choosing = false
   /// A verse Read is to land on, set by whatever opens one and cleared once it stands there.
   var landing: VerseRef?
   /// How Read sets the passage: its verses as text, or their words in a grid.
@@ -81,6 +86,12 @@ final class Study {
 
   /// The sura the passage is in.
   var chapter: StudyChapter? { chapters.first { $0.number == passage.chapter } }
+
+  /// The sura's name as a title says it, its number where it has no name.
+  var suraName: String {
+    let name = chapter?.english ?? ""
+    return name.isEmpty ? String(localized: "Sura \(passage.chapter)") : name
+  }
 
   /// Whether the passage is its whole sura.
   var isWholeSura: Bool {
@@ -166,6 +177,7 @@ final class Study {
     self.verses = verses
     words = fresh
     reading += 1
+    place = nil
     keep(passage, as: Self.passageKey)
   }
 

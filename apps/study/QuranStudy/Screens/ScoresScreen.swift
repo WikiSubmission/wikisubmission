@@ -2,9 +2,10 @@ import StudyKit
 import SwiftUI
 import WSTokens
 
-/// The passage's scores, a card a drill: a track filled green as far as the words last answered
-/// right and red as far as those last answered wrong, then the counts, with the roots a known
-/// word belongs to.
+/// The passage's scores, a card a drill, on the ground the drills stand on: the drill's name,
+/// which opens it, the words last answered right as a figure, a meter filled green as far as
+/// those and red as far as the words last answered wrong, then the words missed and the roots a
+/// known word belongs to.
 struct ScoresScreen: View {
   @Environment(Study.self) private var study
 
@@ -15,12 +16,9 @@ struct ScoresScreen: View {
           card(drill)
         }
       }
-      .frame(maxWidth: WSTokens.Screen.reading)
-      .frame(maxWidth: .infinity)
-      .pageGutter()
-      .padding(.vertical, WSTokens.Space.md)
+      .drillColumn()
     }
-    .pageBackground()
+    .drillGround()
     .studyBar()
   }
 
@@ -28,18 +26,32 @@ struct ScoresScreen: View {
     let words = study.progress.score(drill, over: study.words)
     let roots = study.progress.rootScore(drill, among: study.words)
     return VStack(alignment: .leading, spacing: WSTokens.Space.md) {
-      Group {
-        switch drill {
-        case .flashcards: Text("Flashcards")
-        case .choices: Text("Choices")
-        }
+      Button {
+        study.tab = drill == .flashcards ? .flashcards : .choices
+      } label: {
+        ChevronTitle(drill == .flashcards ? String(localized: "Flashcards") : String(localized: "Choices"), forward: true)
+          .role(WSTokens.Role.heading)
+          .foregroundStyle(WSTokens.Color.ink1)
+          .contentShape(Rectangle())
       }
-      .role(WSTokens.Role.heading)
-      .foregroundStyle(WSTokens.Color.ink1)
+      .buttonStyle(.plain)
       .accessibilityAddTraits(.isHeader)
-      track(words)
+      VStack(alignment: .leading, spacing: WSTokens.Space.sm) {
+        HStack(alignment: .firstTextBaseline, spacing: WSTokens.Space.xs) {
+          Text(words.known, format: .number)
+            .role(WSTokens.Role.numeral)
+            .foregroundStyle(WSTokens.Color.ink1)
+            .monospacedDigit()
+            .contentTransition(.numericText())
+          Text("of \(words.total) known")
+            .role(WSTokens.Role.subhead)
+            .foregroundStyle(WSTokens.Color.ink2)
+            .monospacedDigit()
+        }
+        .accessibilityElement(children: .combine)
+        meter(words)
+      }
       HStack(alignment: .top, spacing: WSTokens.Space.lg) {
-        fact("Known", "\(words.known) of \(words.total)")
         fact("Missed", "\(words.missed)")
         fact("Roots", "\(roots.known) of \(roots.total)")
       }
@@ -49,12 +61,12 @@ struct ScoresScreen: View {
     .glassSurface()
   }
 
-  /// The words known and the words missed as shares of one track.
-  private func track(_ score: Score) -> some View {
+  /// The words known and the words missed as shares of one meter.
+  private func meter(_ score: Score) -> some View {
     let total = CGFloat(max(score.total, 1))
     return Capsule()
       .fill(WSTokens.Color.hairline1)
-      .frame(height: WSTokens.hairline * 6)
+      .frame(height: WSTokens.Space.xs)
       .overlay(alignment: .leading) {
         GeometryReader { space in
           HStack(spacing: 0) {

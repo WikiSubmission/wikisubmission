@@ -494,7 +494,10 @@ same change.
   each group's rows in one panel, the groups set close.
 - Text meant to be read at length (a verse, its words) stands on the page with room around its
   parts, not a card a verse: a column of cards, each holding several kinds of text at once,
-  reads as crowded.
+  reads as crowded. One entry is parted from the next by a hairline and its own address, not by
+  space alone.
+- Things of differing length set side by side (a verse's words) flow at their own widths, as a
+  line of text does. Equal columns read as a table.
 
 **Behavior that reads as a flaw**
 

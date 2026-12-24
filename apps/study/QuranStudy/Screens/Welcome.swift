@@ -3,9 +3,9 @@ import SwiftUI
 import WSTokens
 
 /// Shown once, on the first launch of the rebuilt app, over the drawing the WikiSubmission app's
-/// own onboarding opens on: that WikiSubmission now runs Quran Study, what is in it, and what of
-/// the person's came with them from the version before. Continue goes through the door into the
-/// app.
+/// own onboarding opens on: the title, then that WikiSubmission now runs Quran Study, typed as
+/// that app's opening line is, and over Continue what is in the app and what of the person's
+/// came with them from the version before. Continue goes through the door into the app.
 struct Welcome: View {
   @Environment(Study.self) private var study
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -13,6 +13,8 @@ struct Welcome: View {
   /// Set by Continue: the words fade while the drawing goes through its door.
   @State private var leaving = false
   @State private var route: OnboardingBackdrop.Route = .resting(.entrance)
+  /// How much of the lead is typed.
+  @State private var typed = 0
 
   private struct Row: Identifiable {
     let symbol: String
@@ -64,54 +66,71 @@ struct Welcome: View {
     return parts.isEmpty ? String(localized: "Carried over.") : parts.formatted(.list(type: .and, width: .narrow))
   }
 
+  private static let lead = String(localized: "WikiSubmission now runs the app and has rebuilt it.")
+
+  /// When each part enters, in seconds after the welcome appears: the title once the drawing
+  /// has formed most of the way, the lead typed after it, then the rows.
+  private enum Cue {
+    static let title = 0.5
+    static let lead = title + 0.5
+    static let rows = lead + 1.2
+  }
+
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
-      VStack(alignment: .leading, spacing: WSTokens.Space.sm) {
-        Text("A new Quran Study")
-          .role(WSTokens.Role.display)
-          .foregroundStyle(WSTokens.Color.ink1)
-          .accessibilityAddTraits(.isHeader)
-          .entering(appeared, after: 0.4)
-        Text("WikiSubmission now runs the app and has rebuilt it.")
-          .role(WSTokens.Role.lead)
-          .foregroundStyle(WSTokens.Color.ink2)
-          .entering(appeared, after: 0.6)
-      }
-      .padding(.top, WSTokens.Space.xl)
-      .padding(.bottom, WSTokens.Space.lg)
-
-      ScrollView {
-        VStack(alignment: .leading, spacing: WSTokens.Space.lg) {
-          ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
-            HStack(alignment: .top, spacing: WSTokens.Space.md) {
-              // The symbol bare, in the accent, as a What's New feature's is.
-              Image(systemName: row.symbol)
-                .role(WSTokens.Role.heading)
-                .foregroundStyle(WSTokens.Color.accent)
-                .frame(width: WSTokens.Space.hitSm)
-                .accessibilityHidden(true)
-              VStack(alignment: .leading, spacing: 2) {
-                Text(row.title).role(WSTokens.Role.label).foregroundStyle(WSTokens.Color.ink1)
-                Text(row.detail).role(WSTokens.Role.subhead).foregroundStyle(WSTokens.Color.ink2)
-                  .fixedSize(horizontal: false, vertical: true)
+      GeometryReader { proxy in
+        ScrollView {
+          VStack(alignment: .leading, spacing: 0) {
+            VStack(alignment: .leading, spacing: WSTokens.Space.md) {
+              Text("A new Quran Study")
+                .role(WSTokens.Role.display)
+                .foregroundStyle(WSTokens.Color.ink1)
+                .accessibilityAddTraits(.isHeader)
+                .entering(appeared, after: Cue.title)
+              TypedText(text: Self.lead, shown: typed)
+                .role(WSTokens.Role.lead)
+                .foregroundStyle(WSTokens.Color.ink2)
+                .fixedSize(horizontal: false, vertical: true)
+            }
+            // The drawing shows between the title and what the app holds, which stands over
+            // Continue rather than leaving the foot of the screen empty.
+            Spacer(minLength: WSTokens.Space.xl)
+            VStack(alignment: .leading, spacing: WSTokens.Space.lg) {
+              ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
+                HStack(alignment: .top, spacing: WSTokens.Space.md) {
+                  // The symbol bare, in the accent, as a What's New feature's is.
+                  Image(systemName: row.symbol)
+                    .role(WSTokens.Role.heading)
+                    .foregroundStyle(WSTokens.Color.accent)
+                    .frame(width: WSTokens.Space.hitSm)
+                    .accessibilityHidden(true)
+                  VStack(alignment: .leading, spacing: 2) {
+                    Text(row.title).role(WSTokens.Role.label).foregroundStyle(WSTokens.Color.ink1)
+                    Text(row.detail).role(WSTokens.Role.subhead).foregroundStyle(WSTokens.Color.ink2)
+                      .fixedSize(horizontal: false, vertical: true)
+                  }
+                }
+                .accessibilityElement(children: .combine)
+                .entering(appeared, after: Cue.rows + Double(index) * 0.22)
               }
             }
-            .accessibilityElement(children: .combine)
-            .entering(appeared, after: 0.9 + Double(index) * 0.22)
           }
+          .frame(maxWidth: .infinity, alignment: .leading)
+          .padding(.top, WSTokens.Space.xl)
+          .padding(.bottom, WSTokens.Space.lg)
+          // At least the screen's height, so the spacer has room; taller text scrolls.
+          .frame(minHeight: proxy.size.height)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.vertical, WSTokens.Space.sm)
+        .scrollIndicators(.hidden)
+        .scrollBounceBehavior(.basedOnSize)
       }
-      .scrollIndicators(.hidden)
-      .scrollBounceBehavior(.basedOnSize)
 
       Button(action: go) {
         Text("Continue").frame(maxWidth: .infinity)
       }
       .primaryAction(feel: .success)
       .padding(.vertical, WSTokens.Space.md)
-      .entering(appeared, after: 0.9 + Double(rows.count) * 0.22)
+      .entering(appeared, after: Cue.rows + Double(rows.count) * 0.22)
     }
     .pageGutter(WSTokens.Space.xl)
     .frame(maxWidth: WSTokens.Screen.sheet, maxHeight: .infinity, alignment: .topLeading)
@@ -128,6 +147,10 @@ struct Welcome: View {
       .ignoresSafeArea()
     }
     .onAppear { appeared = true }
+    .task {
+      if !reduceMotion { try? await Task.sleep(for: .seconds(Cue.lead)) }
+      await TypedText.type(Self.lead, into: $typed, instantly: reduceMotion)
+    }
   }
 
   /// The words fade and the drawing goes through its door, then the app stands. Under Reduce

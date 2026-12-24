@@ -84,6 +84,10 @@ targets:
         group: Shared
       - path: ../ios/WikiSubmission/Design/TileLayout.swift
         group: Shared
+      - path: ../ios/WikiSubmission/Design/FlowLayout.swift
+        group: Shared
+      - path: ../ios/WikiSubmission/Design/TypedText.swift
+        group: Shared
       # The Arabic scripture face, the site's own file.
       - path: ../web/app/fonts/AmiriQuran-Regular.ttf
         buildPhase: resources

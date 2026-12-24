@@ -39,7 +39,8 @@ screen that offers the products. There is no Android app.
 - The screens are drawn with the WikiSubmission app's own primitives, compiled here as they are:
   `apps/study/project.yml` lists the files of `apps/ios/WikiSubmission` it takes (glass and its
   buttons, the drawn backdrops and their shaders, the onboarding's backdrop, the turning face of
-  a card, the segmented track and the grid or list switch, the page's grounds and margins, the
+  a card, the segmented track and the grid or list switch, the flowing layout, the typed line,
+  the page's grounds and margins, the
   empty state, the switch's style, the tracing star, haptics, the entering motion, the window's
   tint) and the site's Arabic face.
 - `apps/study/StudyKit`: a Swift package with no screens and no dependencies. `Keys.swift` (a
@@ -59,28 +60,33 @@ screen that offers the products. There is no Android app.
 ## How it works
 
 - **The welcome** stands once, on the first launch of the rebuild, for everyone, over the
-  drawing the WikiSubmission app's own onboarding opens on: that WikiSubmission now runs the app
-  and has rebuilt it, then what is in it, a row each with its symbol in the accent, and, where
-  they apply, what came with the person: their marks from the old app by their counts, and their
-  subscription or purchase. The parts come in one after another. The Quran is fetched behind it.
+  drawing the WikiSubmission app's own onboarding opens on: the title over the door, under it
+  that WikiSubmission now runs the app and has rebuilt it, typed as that app's opening line is,
+  and, over Continue with the drawing's light between, what is in the app, a row each with its
+  symbol in the accent, and, where they apply, what came with the person: their marks from the
+  old app by their counts, and their subscription or purchase. The Quran is fetched behind it.
   Continue fades the words while the drawing goes through its door, then the app stands, and the
   welcome is not shown again.
 - **The screens** are five tabs: Read, Flashcards, Choices and Scores over one passage, and
-  Saved over the whole Quran. The bar of each of the four names the sura over where the passage
-  stands in it, and a tap on that name opens every sura as a list that can be searched, scrolled
-  to the one studied. A tap on a sura takes it whole; the verses it is studied from and to stand
-  as two rows under the sura chosen. The passage, the way a deck is dealt and the way Read is
-  set are kept between launches.
-- **Read** sets each verse of the passage on the page itself, as a book does, with no card
-  around it: its number small in the margin, and beside it its English without the footnote
-  marks, then its Arabic, with room between the two and between one verse and the next. A
-  verse's footnote is folded behind the word Footnote and falls open when pressed. A section's
-  subtitle stands over the verse it opens. The grid or list switch in the bar turns each verse
-  to its words instead, read from the right, three columns to a phone, each word's Arabic at
-  the reading size over its transliteration and its meaning; a word tapped shows itself larger
-  with its root and can be starred there, and a starred word carries a small star. A long press
-  on a verse bookmarks it or copies it, and a bookmarked verse carries a small bookmark under
-  its number. The suras before and after stand as quiet buttons at the foot.
+  Saved over the whole Quran. The bar of each of the four names the sura, with a chevron after
+  the name, over where the passage stands in it, and a tap on that name opens every sura as one
+  list over the tabs that can be searched, each sura with its count of verses, scrolled to the
+  one studied. A tap on a sura takes it whole; under the sura chosen stand three rows: the verse
+  Read goes to, and the verses the sura is studied from and to. The passage, the way a deck is
+  dealt and the way Read is set are kept between launches.
+- **Read** opens on the sura's name, large, over its number and its count of verses, with a
+  step to the sura before and the sura after beside it; the name opens the suras. While that
+  opening is in view the bar's own title stays out, and once it has gone the bar says the sura
+  and the verse the page stands on, as a large title gives way to the bar's. Each verse then
+  stands on the page itself, with no card around it and a hairline between it and the next,
+  under its address ("9:1") with the mark that bookmarks it: its English without the footnote
+  marks, then its Arabic, then its footnote folded behind the word Footnote, which falls open
+  when pressed. A section's subtitle stands over the verse it opens. The grid or list switch in
+  the bar turns each verse to its words instead, flowed from the right as a line of text is,
+  each word as wide as its own Arabic and meaning need, the Arabic half again the reading size
+  over its transliteration and its meaning; a word tapped shows itself with its root and can be
+  starred there, and a starred word carries a small star. A long press on a verse copies it or
+  bookmarks it. The suras before and after stand again as quiet buttons at the foot.
 - **Flashcards** is a stack of cards, as the WikiSubmission app's own deck is: the card in hand
   with two behind it. A tap turns it over to its meaning and root. It is then thrown toward the
   trailing edge if the person knew it and toward the leading edge if not, by a pull, which
@@ -99,9 +105,10 @@ screen that offers the products. There is no Android app.
   the latest first, each opening in Read landed on the verse, and every word they starred,
   under its sura. A swipe removes either. Both are read by their addresses, so a mark on
   something the copy no longer has is simply not listed.
-- **Scores** is a card a drill for the passage: a track filled green as far as the words last
-  answered right and red as far as those last answered wrong, then how many are known of those
-  studied, how many missed, and how many of the passage's roots a known word belongs to. The
+- **Scores** is a card a drill for the passage, on the ground the drills stand on: the drill's
+  name, which opens it, the words last answered right as a large figure of those studied, a
+  meter filled green as far as those and red as far as the words last answered wrong, then
+  how many were missed and how many of the passage's roots a known word belongs to. The
   verses finished on the reader, the grid and color, which the old app counted, are kept from it
   and not shown, since no screen here marks a verse finished yet.
 - **Until a first copy is held** the tracing star stands in place of the tabs, and a fetch that
@@ -196,9 +203,16 @@ store calls and the screens have no tests of their own.
   behind the welcome, its deck's stack and turn for flashcards, its backdrop behind the drills,
   its verse card for Read. The reader and the word grid are one tab with the grid or list
   switch in the bar, bookmarks and starred words one tab, so the tabs stay five.
+- 2026-12-23: Read's words in equal columns were sent back as too symmetrical and too small, its
+  verses as running together, and its bar as poor for moving about. The words now flow at their
+  own widths and larger; a verse has its address, its bookmark and a hairline above it; Read
+  opens on the sura's name with steps to its neighbors, and the bar's title follows the verse
+  in view. The steps are on the page and not in the bar, where a pair of buttons at the
+  leading end left a long sura's name no room. The sheet of suras is one, raised from the tabs'
+  root, and gained each sura's count of verses and a verse to go to.
 - 2026-12-23: Read on glass cards, four columns of words to a verse, was sent back as crowded,
   and the tracks as too thin. A verse now stands on the page with its number in the margin and
-  its footnote folded, the words three columns at the reading size, and the app's tracks are
+  its footnote folded, and the app's tracks are
   the segmented control's larger size, which the WikiSubmission app's control gained for it as
   the site's has it.
 - 2026-12-23: The first screens are tabs over one passage, with the sura chosen from the

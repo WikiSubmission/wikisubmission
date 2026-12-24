@@ -20,6 +20,10 @@
   .choice > button {
     transition-property: border-color, opacity;
   }
+  /* The canvas takes over the rim. Fading a second border underneath it repaints each frame. */
+  .press[data-glass-ready] {
+    transition-property: transform, --press-light, color, background-color;
+  }
   /* The glass grows under a press on its own springs; the stylesheet's growth would double it. */
   .press[data-glass-ready],
   .press[data-glass-ready]:active {

@@ -83,8 +83,11 @@ scriptures' own words, and the app.
 - **The app** pairs the iPad and iPhone picture with the App Store and Google Play badges and
   under them an Apps link to the Apps page, where the Discord bot stands.
   Both here and at the top, the Google Play badge opens the Android app's page.
-  The pictures stay light in both appearances. The first hero image is preloaded and the
-  closing images load as they approach the screen.
+  The pictures stay light in both appearances. The first hero image is preloaded at high
+  priority. The closing images load as they approach the screen.
+
+Shelf links are in the initial HTML. Each shelf sets up its arrows and scroll tracking
+as it approaches the screen.
 
 Sections use the large vertical padding. Headings sit close to their content and scale with the screen on phones.
 Within a section the gaps follow the app's Explore (`ExploreHome`): in the book, the chips close

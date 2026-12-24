@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { DRAWINGS, type DrawingKind } from "./drawings.ts";
+import { useNearViewport } from "./near-viewport.ts";
 
 /*
  * The drawn backdrops: a small library of lit scenes, one to a room, each our own drawing in the
@@ -540,9 +541,11 @@ function warmOf(linear: number[], lift: number) {
 
 export function Drawing({ of }: { of: DrawingKind }) {
   const host = useRef<HTMLDivElement>(null);
+  const born = useNearViewport(host);
 
   useEffect(() => {
     const container = host.current;
+    if (!container || born === null) return;
     // Made here, not rendered, so a second mount (strict mode runs the effect twice) gets a canvas
     // whose context the first one's cleanup has not already given up.
     const canvas = document.createElement("canvas");
@@ -554,13 +557,16 @@ export function Drawing({ of }: { of: DrawingKind }) {
       depth: false,
       stencil: false,
     });
-    if (!container || !gl) return;
-    container.appendChild(canvas);
+    if (!gl) return;
 
     const floatTargets = !!gl.getExtension("EXT_color_buffer_float");
     const volume = link(gl, VOLUME);
     const composite = link(gl, COMPOSITE);
-    if (!volume || !composite) return;
+    if (!volume || !composite) {
+      gl.getExtension("WEBGL_lose_context")?.loseContext();
+      return;
+    }
+    container.appendChild(canvas);
 
     const buffer = gl.createBuffer();
     const vao = gl.createVertexArray();
@@ -596,7 +602,6 @@ export function Drawing({ of }: { of: DrawingKind }) {
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const view = { width: 1, height: 1, volumeWidth: 1, volumeHeight: 1 };
     const state = { clock: 0 };
-    const born = performance.now();
     const introDuration = LOOK.intro;
     // The fade-in follows the wall clock, so a tab that loads behind another one is settled when
     // it is shown rather than starting its fade then.
@@ -666,7 +671,6 @@ export function Drawing({ of }: { of: DrawingKind }) {
     };
     const sizes = new ResizeObserver(resize);
     sizes.observe(container);
-    resize();
 
     const themes = new MutationObserver(() => {
       base = tokenLinear("--color-accent");
@@ -676,19 +680,13 @@ export function Drawing({ of }: { of: DrawingKind }) {
     });
     themes.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
 
-    let visible = true;
-    const sight = new IntersectionObserver(([entry]) => {
-      visible = entry?.isIntersecting ?? true;
-    });
-    sight.observe(container);
-
     const interval = 1000 / LOOK.fps;
     let last = 0;
     let before = performance.now();
     let frame = 0;
     const loop = (now: number) => {
       frame = requestAnimationFrame(loop);
-      if (!visible || document.hidden || now - last < interval) return;
+      if (document.hidden || now - last < interval) return;
       last = now;
       // Finish the fade even on a direct link that opens with a sheet already up.
       if (
@@ -701,8 +699,11 @@ export function Drawing({ of }: { of: DrawingKind }) {
       state.clock += dt * LOOK.speed;
       render();
     };
-    if (still) render();
-    else frame = requestAnimationFrame(loop);
+    const sight = new IntersectionObserver(([entry]) => {
+      cancelAnimationFrame(frame);
+      if (entry?.isIntersecting && !still) frame = requestAnimationFrame(loop);
+    });
+    sight.observe(container);
 
     return () => {
       cancelAnimationFrame(frame);
@@ -718,7 +719,7 @@ export function Drawing({ of }: { of: DrawingKind }) {
       gl.getExtension("WEBGL_lose_context")?.loseContext();
       canvas.remove();
     };
-  }, [of]);
+  }, [of, born]);
 
   return <div ref={host} className="veil-form" />;
 }

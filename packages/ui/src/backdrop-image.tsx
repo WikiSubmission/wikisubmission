@@ -1,19 +1,21 @@
 "use client";
 
+import { useState } from "react";
 import { cn } from "./cn.ts";
 import { markFailed, markIn, settleMounted } from "./laid-picture.tsx";
 import { BAND, bandShade, meanLight } from "./picture-light.ts";
+import { tileImage } from "./tile-image.ts";
 
 /** Each picture's head and foot light, by address, so a tile drawn again does not measure again. */
 const measured = new Map<string, readonly [head: number, foot: number]>();
 
 /**
  * The shade over the tile's head and foot, set on the tile from how light the picture is there
- * (`bandShade`), as the tile crops it. The picture is read again as a copy the page may read
+ * (`bandShade`), as the tile crops it. Only a picture without CORS needs a separate copy
  * (`crossOrigin`), so a host that refuses leaves the picture shown and the shade at its middle
  * strength. A letterboxed picture is read in the middle three quarters it shows.
  */
-function shade(img: HTMLImageElement) {
+function shade(img: HTMLImageElement, width: number, height: number) {
   const tile = img.parentElement;
   const src = img.currentSrc || img.src;
   if (!tile || !src) return;
@@ -23,13 +25,9 @@ function shade(img: HTMLImageElement) {
   };
   const known = measured.get(src);
   if (known) return set(known);
-  const width = tile.clientWidth;
-  const height = tile.clientHeight;
-  if (!width || !height) return;
   const letterboxed = img.classList.contains("geometry-image-letterboxed");
-  const copy = new Image();
-  copy.crossOrigin = "anonymous";
-  copy.onload = () => {
+  const sample = (copy: HTMLImageElement) => {
+    if ((img.currentSrc || img.src) !== src) return;
     try {
       // The part of the picture the tile shows, as object-fit: cover crops it.
       const scale =
@@ -56,16 +54,32 @@ function shade(img: HTMLImageElement) {
       // A picture the page may not read keeps the shade at its middle strength.
     }
   };
+  if (img.crossOrigin === "anonymous") return sample(img);
+  const copy = new Image();
+  copy.crossOrigin = "anonymous";
+  copy.onload = () => sample(copy);
   copy.src = src;
 }
 
-/**
- * The picture is in: shown, whatever came before. A lazy picture the browser has not fetched yet
- * can fail its first decode, which settles the tile as failed, and then arrive.
- */
+// A row of cached images can arrive together. Read the tile sizes after the load marks
+// have settled, before writing any shades, to avoid laying out the row for each picture.
+const pending = new Set<HTMLImageElement>();
 const shown = (img: HTMLImageElement) => {
   markIn(img);
-  shade(img);
+  if (!pending.size)
+    requestAnimationFrame(() => {
+      const tiles = Array.from(pending)
+        .filter((image) => image.isConnected)
+        .map((image) => ({
+          image,
+          width: image.parentElement?.clientWidth,
+          height: image.parentElement?.clientHeight,
+        }));
+      pending.clear();
+      for (const { image, width, height } of tiles)
+        if (width && height) shade(image, width, height);
+    });
+  pending.add(img);
 };
 
 /**
@@ -76,18 +90,37 @@ const shown = (img: HTMLImageElement) => {
  * shade, as the app sets a card whose picture did not come. One the browser had before the page
  * woke is marked as it mounts (`settleMounted`).
  */
-export function BackdropImage({ src, letterboxed }: { src: string; letterboxed: boolean }) {
+export function BackdropImage({
+  src,
+  letterboxed,
+  soften,
+}: {
+  src: string;
+  letterboxed: boolean;
+  soften: boolean;
+}) {
+  const [original, setOriginal] = useState(false);
+  const picture = original ? { src } : tileImage(src);
   return (
-    <img
-      src={src}
-      alt=""
-      loading="lazy"
-      decoding="async"
-      ref={(img) => settleMounted(img, shown, markFailed)}
-      onLoad={(e) => shown(e.currentTarget)}
-      onError={(e) => markFailed(e.currentTarget)}
-      className={cn("geometry-image", letterboxed && "geometry-image-letterboxed")}
-    />
+    <>
+      <img
+        {...picture}
+        alt=""
+        loading="lazy"
+        decoding="async"
+        ref={(img) => settleMounted(img, shown, markFailed)}
+        onLoad={(e) => shown(e.currentTarget)}
+        onError={(e) => {
+          // A resized variant or its CORS headers may be missing. Retry the original once.
+          if ("srcSet" in picture) setOriginal(true);
+          else markFailed(e.currentTarget);
+        }}
+        className={cn("geometry-image", letterboxed && "geometry-image-letterboxed")}
+      />
+      {soften ? (
+        <img {...picture} alt="" loading="lazy" decoding="async" className="geometry-blur" />
+      ) : null}
+    </>
   );
 }
 

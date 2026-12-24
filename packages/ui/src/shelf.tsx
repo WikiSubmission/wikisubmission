@@ -6,6 +6,7 @@ import { cn, focusRing } from "./cn.ts";
 import { UI_COPY } from "./copy.ts";
 import { ChevronGlyph } from "./icons.tsx";
 import { LiquidGlass } from "./liquid-glass.tsx";
+import { useNearViewport } from "./near-viewport.ts";
 import { useScrollEdges } from "./scroll-edges.ts";
 
 /* `regular` is the row's own density, so it adds no class. */
@@ -49,7 +50,8 @@ export function Shelf({
   className?: string;
 }) {
   const row = useRef<HTMLDivElement>(null);
-  const { before, after } = useScrollEdges(row);
+  const near = useNearViewport(row) !== null;
+  const { before, after } = useScrollEdges(row, near);
 
   const page = (direction: 1 | -1) => {
     const el = row.current;
@@ -100,8 +102,8 @@ export function Shelf({
       >
         {children}
       </div>
-      {arrow(-1, !before)}
-      {arrow(1, !after)}
+      {near && arrow(-1, !before)}
+      {near && arrow(1, !after)}
     </section>
   );
 }

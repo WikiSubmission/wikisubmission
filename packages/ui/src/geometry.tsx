@@ -93,11 +93,7 @@ export function Geometry({
       {backdrop ? (
         <>
           {/* A backdrop is decoration: the words over it say what the tile is. */}
-          <BackdropImage src={backdrop} letterboxed={letterboxed} />
-          {/* The same picture again, blurred under the head: a cached copy, never fetched twice. */}
-          {soften ? (
-            <img src={backdrop} alt="" loading="lazy" decoding="async" className="geometry-blur" />
-          ) : null}
+          <BackdropImage key={backdrop} src={backdrop} letterboxed={letterboxed} soften={soften} />
           {soften ? <span className="geometry-vignette" /> : null}
           <span className="geometry-scrim" />
         </>

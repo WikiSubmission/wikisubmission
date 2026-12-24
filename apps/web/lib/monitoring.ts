@@ -39,7 +39,6 @@ export function sentryOptions() {
     dsn: SENTRY_DSN,
     enabled: SENTRY_DSN !== "",
     environment: process.env.NODE_ENV === "production" ? "production" : "development",
-    tracesSampleRate: 0,
     sendDefaultPii: false,
     beforeSend(event: ErrorEvent) {
       // Search terms and payment or account bodies do not belong in error reports.

@@ -14,17 +14,17 @@ interface ScrollEdges {
  * children come, go or change size. A row's own width rarely changes when it gains a chip, so the
  * children are watched too, including the ones that arrive after it mounts.
  */
-export function useScrollEdges(ref: RefObject<HTMLElement | null>): ScrollEdges {
+export function useScrollEdges(ref: RefObject<HTMLElement | null>, active = true): ScrollEdges {
   const [edges, setEdges] = useState<ScrollEdges>({ before: false, after: false });
   useEffect(() => {
     const el = ref.current;
-    if (!el) return;
+    if (!el || !active) return;
     const measure = () => {
       const before = el.scrollLeft > 1;
       const after = el.scrollLeft + el.clientWidth < el.scrollWidth - 1;
       setEdges((e) => (e.before === before && e.after === after ? e : { before, after }));
     };
-    measure();
+    // ResizeObserver delivers the first measurement after layout, including for a cached page.
     el.addEventListener("scroll", measure, { passive: true });
     const sizes = new ResizeObserver(measure);
     sizes.observe(el);
@@ -40,6 +40,6 @@ export function useScrollEdges(ref: RefObject<HTMLElement | null>): ScrollEdges 
       sizes.disconnect();
       children.disconnect();
     };
-  }, [ref]);
+  }, [ref, active]);
   return edges;
 }

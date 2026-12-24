@@ -223,7 +223,8 @@ one spot, ordered by its newest member. Edits leave the order alone. The apps st
 
 A tile (`CommunityTile`, `VicinityTile`, `TilePills` in `apps/web/components/communities/`) takes
 the community's picture as its backdrop where it has one, a vicinity's its own or the first of
-its communities'.
+its communities'. For Unsplash photos the browser picks a width for the tile and screen density.
+The picture and its blurred layer share that download. If it fails the tile tries the original.
 
 ### Online
 

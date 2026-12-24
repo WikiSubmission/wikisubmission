@@ -41,7 +41,11 @@ function Stage({
             key={item.render}
             src={FILES[item.render]}
             alt={item.alt}
-            {...(lead ? (i === 0 ? { priority: true } : { loading: "eager" as const }) : {})}
+            {...(lead
+              ? i === 0
+                ? { preload: true, fetchPriority: "high" as const }
+                : { loading: "eager" as const }
+              : {})}
             sizes={`(min-width: ${max}rem) ${Math.ceil(share * max)}rem, ${Math.ceil(share * 100)}vw`}
             className="absolute h-auto select-none"
             style={{

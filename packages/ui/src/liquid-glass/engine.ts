@@ -2138,12 +2138,16 @@ function createEngine(): GlassEngine | null {
     const fixed = ABSOLUTE.test(css) && !/currentcolor/i.test(css)
     const known = fixed ? resolved.get(css) : undefined
     if (known) return [known[0], known[1], known[2], known[3]]
-    const span = document.createElement('span')
-    span.style.color = css
-    // Measured on <body>, never inside a host whose children are observed.
-    document.body.appendChild(span)
-    const computed = getComputedStyle(span).color
-    span.remove()
+    // Canvas understands absolute colors directly. Only a value inherited from the page
+    // needs a DOM measurement, which otherwise flushes layout for each new glass color.
+    let computed = css
+    if (!fixed) {
+      const span = document.createElement('span')
+      span.style.color = css
+      document.body.appendChild(span)
+      computed = getComputedStyle(span).color
+      span.remove()
+    }
     probe.clearRect(0, 0, 1, 1)
     probe.fillStyle = computed
     probe.fillRect(0, 0, 1, 1)

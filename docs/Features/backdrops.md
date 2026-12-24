@@ -25,6 +25,9 @@ Three hairline backdrops and a library of drawn scenes, chosen by name. A Sectio
   Each drawing has a stage with its focus toward the trailing edge. Wide scenes can extend past a shallow header. WebGL2 draws the scene into a half-float target, then tints it in a second pass. On the dark page the scene glows in the accent, easing toward a ceiling so text stays readable. For the light page the scene records how far the color spreads and where the light is strongest. The color softens as it spreads out, and the strongest light lifts toward a pale highlight. In the town, light spills past each window and the walls recede. Amber is concentrated near the warmest highlights. The lantern, sound waves and sunrise fit inside the trailing side of the header in both appearances. The light version of the window fits there too. The town and canopy extend beyond the edge. It fades in over the tokens' `form` (600 ms) by the wall clock, on the site and in the app, draws at 30 frames a second only while on screen, mirrors where the page reads right to left, and Reduce Motion shows one settled frame. The canvas is made inside the effect: strict mode mounts twice, and a canvas React kept would come back with the first mount's lost context. A power of a number below zero is not defined in a shader and blanks the whole scene, so a square is written as one (`sq`). In a band a drawing fades toward the title and down into the page, as the globe does.
 - `dots`: a field of dots in the faint `hairline-1` ink from the top leading corner, fading out before the far side. It does not move.
 
+On the web, drawings prepare as they approach the screen. The entrance keeps its original
+timing and the frame loop stops when the drawing leaves the screen.
+
 ## Where it lives
 
 - `packages/ui/src/backdrop.tsx`: `Backdrop`, `BackdropKind`, and `BACKDROP_HOST` for a context that is not a Section.

@@ -124,7 +124,7 @@ private fun MiniReciter() {
     Popover(open, onClose = { open = false }, width = MenuWidth, trailing = true, below = WSTokens.Space.hitSm, scrolls = true, above = true) {
       ReciterChoices(voices, LocalReaderSettingsReciter()) { voice ->
         open = false
-        settings.update { it.copy(reciter = voice.id).showingLanguageOf(voice) }
+        settings.update { it.reciting(voice) }
         recitation.restart()
       }
     }

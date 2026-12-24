@@ -226,7 +226,7 @@ fun NowPlaying(
           // The sura's verses take the place a song's lyrics take, lit verse by verse.
           FootGlyph(R.drawable.quote_glyph, stringResource(R.string.verses), on = open) { showing = !open }
           ReciterButton(choices.reciter) { voice ->
-            settings.update { it.copy(reciter = voice.id).showingLanguageOf(voice) }
+            settings.update { it.reciting(voice) }
             recitation.restart()
           }
           FootGlyph(R.drawable.repeat_glyph, stringResource(if (choices.repeats) R.string.repeating_sura else R.string.repeat_sura), on = choices.repeats) {

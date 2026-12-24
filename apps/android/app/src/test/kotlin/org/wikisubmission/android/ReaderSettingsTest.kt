@@ -118,12 +118,35 @@ class ReaderSettingsTest {
   @Test
   fun `the reciter and repeat are kept under the ios names`() {
     assertEquals(DEFAULT_RECITER, ReaderSettings(LocalStore(file)).choices.value.reciter)
-    ReaderSettings(LocalStore(file)).update { it.copy(reciter = "arabic-basit", repeats = true) }
+    ReaderSettings(LocalStore(file)).update { it.copy(chosenReciter = "arabic-basit", repeats = true) }
     val again = ReaderSettings(LocalStore(file)).choices.value
     assertEquals("arabic-basit", again.reciter)
     assertTrue(again.repeats)
     val kept = Json.parseToJsonElement(file.readText()).toString()
     assertTrue(kept.contains("\"reciter\":\"arabic-basit\"") && kept.contains("\"repeats\":true"))
+  }
+
+  @Test
+  fun `the dashboard's default is heard until a reciter is chosen`() {
+    val voices = listOf(voice("english"), voice("arabic").copy(isDefault = true))
+    val settings = ReaderSettings(LocalStore(file))
+    settings.takeDefault(voices)
+    assertEquals("arabic-voice", settings.choices.value.reciter)
+    // Kept, so the next start is right before the voices are read; and still no choice.
+    assertEquals("arabic-voice", ReaderSettings(LocalStore(file)).choices.value.reciter)
+    settings.takeDefault(listOf(voice("persian").copy(isDefault = true)))
+    assertEquals("persian-voice", settings.choices.value.reciter)
+    settings.update { it.reciting(voice("english")) }
+    settings.takeDefault(voices)
+    assertEquals("english-voice", ReaderSettings(LocalStore(file)).choices.value.reciter)
+  }
+
+  @Test
+  fun `the old default kept by an earlier build is no choice`() {
+    file.writeText("""{"reader_settings":{"reciter":"$DEFAULT_RECITER"}}""")
+    val settings = ReaderSettings(LocalStore(file))
+    settings.takeDefault(listOf(voice("arabic").copy(isDefault = true)))
+    assertEquals("arabic-voice", settings.choices.value.reciter)
   }
 
   @Test

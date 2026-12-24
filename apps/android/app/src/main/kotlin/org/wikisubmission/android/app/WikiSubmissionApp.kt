@@ -223,7 +223,7 @@ class WikiSubmissionApp : Application() {
     daily = DailyReads(rest)
     topics = TopicReads(tables)
     library = org.wikisubmission.android.features.library.LibraryReads(tables)
-    catalog = Catalog(quran, DocumentReads(tables))
+    catalog = Catalog(quran, DocumentReads(tables), onReciters = { settings.takeDefault(it) })
     val store = LocalStore(File(filesDir, "local.json"))
     bookmarks = Bookmarks(store, scope)
     music = MusicCatalog(rest, AppConfig.supabaseUrl, File(cacheDir, "music.json"))

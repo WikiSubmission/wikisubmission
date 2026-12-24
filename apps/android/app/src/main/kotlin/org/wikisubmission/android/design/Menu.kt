@@ -56,7 +56,16 @@ fun MenuSection(title: String?, content: @Composable () -> Unit) {
  * one (heard as `heard`), and the check while it is on.
  */
 @Composable
-fun MenuChoice(label: String, @DrawableRes glyph: Int?, on: Boolean, onClick: () -> Unit, indent: Boolean = false, tag: String? = null, heard: String? = null) {
+fun MenuChoice(
+  label: String,
+  @DrawableRes glyph: Int?,
+  on: Boolean,
+  onClick: () -> Unit,
+  indent: Boolean = false,
+  tag: String? = null,
+  heard: String? = null,
+  leading: (@Composable () -> Unit)? = null,
+) {
   MenuRow(
     label,
     glyph,
@@ -66,6 +75,7 @@ fun MenuChoice(label: String, @DrawableRes glyph: Int?, on: Boolean, onClick: ()
     indent = indent,
     tag = tag,
     heard = heard,
+    leading = leading,
   ) {
     if (on) Icon(painterResource(R.drawable.check), contentDescription = null, Modifier.size(WSTokens.Icon.md), tint = WSTokens.Color.accent.color)
   }
@@ -86,7 +96,7 @@ fun MenuDisclosure(label: String, @DrawableRes glyph: Int?, open: Boolean, onTog
   if (open) Column(Modifier.fillMaxWidth()) { content() }
 }
 
-/** A menu's row: a hit tall, the glyph at its leading end, the name, and what stands at its trailing end. */
+/** A menu's row: a hit tall, the glyph (or a picture, as `leading`) at its leading end, the name, and what stands at its trailing end. */
 @Composable
 fun MenuRow(
   label: String,
@@ -97,6 +107,7 @@ fun MenuRow(
   indent: Boolean = false,
   tag: String? = null,
   heard: String? = null,
+  leading: (@Composable () -> Unit)? = null,
   trailing: @Composable () -> Unit = {},
 ) {
   Row(
@@ -108,6 +119,7 @@ fun MenuRow(
     horizontalArrangement = Arrangement.spacedBy(WSTokens.Space.sm),
     verticalAlignment = Alignment.CenterVertically,
   ) {
+    leading?.invoke()
     if (glyph != null) Icon(painterResource(glyph), contentDescription = null, Modifier.size(WSTokens.Icon.md), tint = WSTokens.Color.ink1.color)
     if (tag == null) {
       RoleText(label, WSTokens.Role.body, Modifier.weight(1f))

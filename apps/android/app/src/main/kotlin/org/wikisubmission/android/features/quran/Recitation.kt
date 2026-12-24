@@ -15,9 +15,20 @@ import org.wikisubmission.android.features.player.Player
 /**
  * A voice the Quran is recited in, as the iOS app's `Reciter` (`quran_reciters`): its name, the
  * shorter one shown where there is one, the language it recites in ("arabic" or a translation's
- * column), and whether it is still being recorded, some verses with no file yet.
+ * column), whether it is still being recorded, some verses with no file yet, their picture where the
+ * dashboard gave one, and whether theirs is the voice heard until a reader chooses another.
  */
-data class Reciter(val id: String, val name: String, val shortName: String?, val language: String, val inProgress: Boolean) {
+data class Reciter(
+  val id: String,
+  val name: String,
+  val shortName: String?,
+  val language: String,
+  val inProgress: Boolean,
+  val picturePath: String? = null,
+  val isDefault: Boolean = false,
+) {
+  val picture: String? get() = picturePath?.let { "${AppConfig.supabaseUrl.trimEnd('/')}/storage/v1/object/public/quran-reciters/$it" }
+
   val shown: String get() = shortName?.takeIf { it.isNotEmpty() } ?: name
 
   /** The language's name ("Arabic", "English"), as the player names it. */
@@ -25,7 +36,7 @@ data class Reciter(val id: String, val name: String, val shortName: String?, val
     if (language == "arabic") arabic else Translation.of(language)?.label ?: language.replaceFirstChar { it.uppercase() }
 
   companion object {
-    const val COLUMNS = "id,name,short_name,language,in_progress"
+    const val COLUMNS = "id,name,short_name,language,in_progress,picture_path,is_default"
 
     fun from(row: JsonObject): Reciter {
       fun text(name: String) = row[name]?.jsonPrimitive?.contentOrNull
@@ -35,6 +46,9 @@ data class Reciter(val id: String, val name: String, val shortName: String?, val
         shortName = text("short_name"),
         language = text("language").orEmpty(),
         inProgress = row["in_progress"]?.jsonPrimitive?.booleanOrNull == true,
+        // SQLite answers a quoted column that an older pack lacks with its own name, never a path.
+        picturePath = text("picture_path")?.takeIf { '/' in it },
+        isDefault = row["is_default"]?.jsonPrimitive?.booleanOrNull == true,
       )
     }
   }
@@ -144,5 +158,5 @@ class Recitation(private val context: Context, val player: Player, private val c
 /** The recitation and its player, which the reader, a verse's sheet and the frame's mini player share. */
 val LocalRecitation = staticCompositionLocalOf<Recitation> { error("No recitation provided") }
 
-/** The voice the iOS app and the site recite in until one is chosen. */
+/** Who recites until the dashboard's default has been read once. */
 const val DEFAULT_RECITER = "english-callum"

@@ -200,7 +200,7 @@ class TableQuran(private val rest: Tables) : QuranSource {
 }
 
 /** The suras' names, read once and shared by every row and the reader, as the iOS app's `Catalog`. */
-class Catalog(private val source: QuranSource, val reads: DocumentReads? = null) {
+class Catalog(private val source: QuranSource, val reads: DocumentReads? = null, private val onReciters: (List<Reciter>) -> Unit = {}) {
   private val documentsState = MutableStateFlow<Load<List<BookDocument>>>(Load.Waiting)
   /** The introduction and every appendix, in the book's order, as the iOS app's `catalog.documents`. */
   val documents: StateFlow<Load<List<BookDocument>>> = documentsState
@@ -228,7 +228,7 @@ class Catalog(private val source: QuranSource, val reads: DocumentReads? = null)
   /** The names and voices read again, after a newer copy of the Quran came. */
   suspend fun refresh() {
     runCatching { source.chapters() }.onSuccess { state.value = Load.Ready(it) }
-    runCatching { source.reciters() }.onSuccess { voices.value = it }
+    runCatching { source.reciters() }.onSuccess(::hold)
   }
 
   fun chapter(number: Int): Chapter? = (state.value as? Load.Ready)?.value?.firstOrNull { it.number == number }
@@ -240,7 +240,12 @@ class Catalog(private val source: QuranSource, val reads: DocumentReads? = null)
   /** Reads the voices unless they are in hand; a failed read leaves none, tried again next time. */
   suspend fun loadReciters() {
     if (voices.value.isNotEmpty()) return
-    voices.value = runCatching { source.reciters() }.getOrDefault(emptyList())
+    hold(runCatching { source.reciters() }.getOrDefault(emptyList()))
+  }
+
+  private fun hold(read: List<Reciter>) {
+    voices.value = read
+    onReciters(read)
   }
 
   fun reciter(id: String): Reciter? = voices.value.firstOrNull { it.id == id }

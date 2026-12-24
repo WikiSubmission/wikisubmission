@@ -61,8 +61,8 @@ enum class ReadingMode(val id: String) {
  * what Reading sets beside each paragraph (`pairs`, nothing unless chosen: a set of its own, since
  * the Arabic is on with every card and one set for both would make every book a parallel text),
  * Reading in the original Arabic, the subtitles and footnotes (both on), whether a verse's sheet
- * opens on the verse word by word, as last chosen there, who recites, and whether a sura recited
- * starts again at its end rather than going on to the next.
+ * opens on the verse word by word, as last chosen there, who recites (the reciter chosen, or the
+ * dashboard's default, as last read, until one is), and whether a sura recited starts again at its end rather than going on to the next.
  */
 data class ReaderChoices(
   val mode: ReadingMode = ReadingMode.Verses,
@@ -73,9 +73,12 @@ data class ReaderChoices(
   val subtitles: Boolean = true,
   val footnotes: Boolean = true,
   val sheetWords: Boolean = false,
-  val reciter: String = DEFAULT_RECITER,
+  val chosenReciter: String? = null,
+  val defaultReciter: String = DEFAULT_RECITER,
   val repeats: Boolean = false,
 ) {
+  val reciter: String get() = chosenReciter ?: defaultReciter
+
   /**
    * What Reading sets beside each paragraph, in the order it stands, as the iOS app's `beside`:
    * the other translations as the menu lists them, then the Arabic and its transliteration.
@@ -125,6 +128,9 @@ data class ReaderChoices(
   /** `language` turned on, at the end, or off. */
   fun toggling(language: Additional): ReaderChoices =
     copy(additional = withArabic(if (language in additional) additional - language else additional + language))
+
+  /** The voice picked in a menu, their language with them. */
+  fun reciting(reciter: Reciter): ReaderChoices = copy(chosenReciter = reciter.id).showingLanguageOf(reciter)
 
   /**
    * The language a voice recites in turned on beneath the verses, where the reader does not show
@@ -176,6 +182,12 @@ class ReaderSettings(private val store: LocalStore) {
     store.keep(KEY, write(next))
   }
 
+  /** Takes the default the voices name. A voice chosen stands over it. */
+  fun takeDefault(voices: List<Reciter>) {
+    val id = voices.firstOrNull { it.isDefault }?.id ?: return
+    update { it.copy(defaultReciter = id) }
+  }
+
   /** The defaults, as on a fresh install. */
   fun reset() {
     store.forget(KEY)
@@ -190,6 +202,9 @@ class ReaderSettings(private val store: LocalStore) {
     // A language this build does not know is left out, not the list.
     fun languages(name: String) = (kept[name] as? JsonArray)?.mapNotNull { runCatching { it.jsonPrimitive.contentOrNull }.getOrNull()?.let(Additional::of) }
     val languages = languages("additional")
+    val reciter = text("reciter")?.takeIf { it.isNotEmpty() }
+    // Kept before a choice and the default were told apart, the old default is no choice.
+    val chosen = flag("reciterChosen") ?: (reciter != DEFAULT_RECITER)
     return ReaderChoices(
       mode = ReadingMode.entries.firstOrNull { it.id == text("mode") } ?: defaults.mode,
       primary = text("primary")?.let(Translation::of) ?: defaults.primary,
@@ -199,7 +214,8 @@ class ReaderSettings(private val store: LocalStore) {
       subtitles = flag("subtitles") ?: defaults.subtitles,
       footnotes = flag("footnotes") ?: defaults.footnotes,
       sheetWords = flag("sheetWords") ?: defaults.sheetWords,
-      reciter = text("reciter")?.takeIf { it.isNotEmpty() } ?: defaults.reciter,
+      chosenReciter = reciter.takeIf { chosen },
+      defaultReciter = reciter.takeIf { !chosen } ?: defaults.defaultReciter,
       repeats = flag("repeats") ?: defaults.repeats,
     )
   }
@@ -216,6 +232,7 @@ class ReaderSettings(private val store: LocalStore) {
         "footnotes" to JsonPrimitive(choices.footnotes),
         "sheetWords" to JsonPrimitive(choices.sheetWords),
         "reciter" to JsonPrimitive(choices.reciter),
+        "reciterChosen" to JsonPrimitive(choices.chosenReciter != null),
         "repeats" to JsonPrimitive(choices.repeats),
       ),
     )

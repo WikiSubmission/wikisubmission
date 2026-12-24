@@ -2,12 +2,14 @@ package org.wikisubmission.android.features.quran
 
 import android.content.Intent
 import androidx.annotation.DrawableRes
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -27,6 +29,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -48,7 +51,9 @@ import org.wikisubmission.android.design.MenuWidth
 import org.wikisubmission.android.design.Popover
 import org.wikisubmission.android.design.PopoverHeight
 import org.wikisubmission.android.design.PopoverWidth
+import org.wikisubmission.android.design.Remote
 import org.wikisubmission.android.design.RoleText
+import org.wikisubmission.android.design.rememberRemoteImage
 import org.wikisubmission.android.design.rowPress
 import org.wikisubmission.android.design.TABULAR
 import org.wikisubmission.tokens.WSTokens
@@ -310,7 +315,7 @@ fun ReaderMenu(chapter: Int, named: Chapter?, bookmarks: Bookmarks, onSelect: ()
           val name = chosen?.let { stringResource(R.string.reciter_in, it.shown, it.languageLabel(arabic)) } ?: stringResource(R.string.reciter)
           MenuDisclosure(name, R.drawable.reciter_glyph, unfolded == "reciter", { unfolded = if (unfolded == "reciter") null else "reciter" }) {
             ReciterChoices(voices, choices.reciter) { voice ->
-              settings.update { it.copy(reciter = voice.id).showingLanguageOf(voice) }
+              settings.update { it.reciting(voice) }
               recitation.restart()
             }
           }
@@ -326,11 +331,13 @@ fun ReaderMenu(chapter: Int, named: Chapter?, bookmarks: Bookmarks, onSelect: ()
 
 /**
  * The voices under their languages, each language's name over its voices, the one chosen
- * checked, a voice still being recorded marked by a pill, as the iOS app's `ReciterChoices`.
+ * checked, a voice still being recorded marked by a pill, as the iOS app's `ReciterChoices`. Once
+ * one has a picture every name keeps its place beside one, drawn or not.
  */
 @Composable
 fun ReciterChoices(voices: List<Reciter>, chosen: String, choose: (Reciter) -> Unit) {
   val arabic = stringResource(R.string.arabic)
+  val pictured = voices.any { it.picture != null }
   for ((_, group) in voices.groupBy { it.language }) {
     RoleText(
       group.first().languageLabel(arabic),
@@ -348,7 +355,21 @@ fun ReciterChoices(voices: List<Reciter>, chosen: String, choose: (Reciter) -> U
         indent = true,
         tag = if (voice.inProgress) stringResource(R.string.in_progress) else null,
         heard = if (voice.inProgress) stringResource(R.string.reciter_in_progress, voice.shown) else null,
+        leading = if (pictured) ({ ReciterPicture(voice.picture) }) else null,
       )
+    }
+  }
+}
+
+/** A reciter's picture as a menu holds it, or the reciter glyph in its place where there is none. */
+@Composable
+private fun ReciterPicture(url: String?) {
+  val picture by rememberRemoteImage(url)
+  Box(Modifier.size(WSTokens.Space.lg).clip(RoundedCornerShape(WSTokens.Radius.control)), contentAlignment = Alignment.Center) {
+    when (val held = picture) {
+      is Remote.Loaded -> Image(held.image, contentDescription = null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+      Remote.Failed -> Icon(painterResource(R.drawable.reciter_glyph), contentDescription = null, Modifier.size(WSTokens.Icon.md), tint = WSTokens.Color.ink3.color)
+      Remote.Loading -> {}
     }
   }
 }

@@ -213,3 +213,251 @@ struct CoverThumb: View {
       .accessibilityHidden(true)
   }
 }
+
+/// The screen a cover at the head of a page is drawn against, read once from the page rather than
+/// from its scroll: where the screen's top stands, how far the bars reach down it, and its size.
+struct HeroSpace: Equatable {
+  var top: CGFloat = 0
+  var rise: CGFloat = 0
+  var width: CGFloat = 0
+  var height: CGFloat = 0
+}
+
+extension View {
+  /// Reads the screen a cover's head is drawn against into `space`.
+  func measuresHeroSpace(_ space: Binding<HeroSpace>) -> some View {
+    background {
+      Color.clear
+        .ignoresSafeArea()
+        .onGeometryChange(for: HeroSpace.self) { proxy in
+          HeroSpace(top: proxy.frame(in: .global).minY, rise: proxy.safeAreaInsets.top, width: proxy.size.width, height: proxy.size.height)
+        } action: { space.wrappedValue = $0 }
+    }
+  }
+
+  /// The scroll's top edge effect hidden while a cover stands under the bar (iOS 26): it drew a
+  /// line across the painting. It returns once the cover has gone, for the text that passes
+  /// beneath the bar.
+  @ViewBuilder
+  func coverEdge(hidden: Bool) -> some View {
+    if #available(iOS 26, *) {
+      scrollEdgeEffectHidden(hidden, for: .top)
+    } else {
+      self
+    }
+  }
+}
+
+/// One of a list to choose from where a name stands: a sura, a document.
+struct Choice: Identifiable {
+  let id: String
+  /// Its number in the third ink, or empty (the introduction).
+  let number: String
+  let name: String
+}
+
+/// A name as the door to its siblings: a tap opens them all as a short list where it stands
+/// (`ChoiceList`), and one picked takes this one's place.
+struct Chooser<Label: View>: View {
+  let choices: [Choice]
+  let current: String
+  let choose: (String) -> Void
+  @ViewBuilder var label: Label
+  @State private var open = false
+
+  var body: some View {
+    Button { open = true } label: { label.contentShape(Rectangle()) }
+      .buttonStyle(.plain)
+      .popover(isPresented: $open) {
+        ChoiceList(choices: choices, current: current) { id in
+          open = false
+          if id != current { choose(id) }
+        }
+      }
+  }
+}
+
+/// Every choice as a menu of chapters lists them, in a short scrolling list over the page, opened
+/// at the one open with those around it: the number in the third ink, the name, and a check on the
+/// one open.
+struct ChoiceList: View {
+  let choices: [Choice]
+  let current: String
+  let choose: (String) -> Void
+
+  var body: some View {
+    ScrollViewReader { proxy in
+      List {
+        ForEach(choices) { row($0) }
+      }
+      .listStyle(.plain)
+      .scrollContentBackground(.hidden)
+      .onAppear { proxy.scrollTo(current, anchor: .center) }
+    }
+    .frame(width: 300, height: 420) // tokens-allow: a menu's width and some ten rows, as the system's own
+    .presentationCompactAdaptation(.popover)
+  }
+
+  /// One choice's row.
+  private func row(_ choice: Choice) -> some View {
+    Button { choose(choice.id) } label: {
+      HStack(spacing: WSTokens.Space.sm) {
+        Text(choice.number)
+          .role(WSTokens.Role.subhead).monospacedDigit()
+          .foregroundStyle(WSTokens.Color.ink3)
+          .frame(minWidth: WSTokens.Space.lg, alignment: .leading)
+        Text(choice.name).role(WSTokens.Role.label).foregroundStyle(WSTokens.Color.ink1).lineLimit(1)
+        Spacer(minLength: WSTokens.Space.xs)
+        if choice.id == current {
+          Image(systemName: "checkmark").font(.body.weight(.semibold)).foregroundStyle(WSTokens.Color.ink1)
+        }
+      }
+      // The whole row answers a tap, its blank middle too, as a menu's row does.
+      .contentShape(Rectangle())
+    }
+    .buttonStyle(.plain)
+    .listRowBackground(Color.clear)
+    .accessibilityAddTraits(choice.id == current ? .isSelected : [])
+    .id(choice.id)
+  }
+}
+
+/// The head of a page that opens on a cover, as Apple TV opens a title: the painting the width of
+/// the screen, run up behind the bar whole to the screen's top, faded at its foot into black, and
+/// the page named over the last of it: its name, the door to its siblings where there are any;
+/// a line beneath in the second ink; then its facts in the third ink. Pulled down, the painting
+/// stretches to meet the pull; scrolled, it moves with the page. On a
+/// wide screen it keeps to the reading column, its sides whole, rather than stretched past
+/// its pixels. Where no painting has been made yet, the visual's tile (its tone and geometry)
+/// stands in its place, faded the same way, so a cover added later changes nothing else.
+///
+/// The head is dark whatever the appearance: the painting fades into black rather than washing
+/// out into a white page, the name stands in the dark inks, and the bar above it is dark while it
+/// stands under the bar. Below the facts the page takes its own appearance again.
+struct CoverHead: View {
+  /// The cover's visual: `sura-2`, `appendix-19`, `introduction`.
+  let visual: String
+  let tone: Color
+  let space: HeroSpace
+  /// Whether the name still stands on the screen, which the bar's title gives way to.
+  @Binding var up: Bool
+  let name: String
+  var subtitle: String?
+  var facts: String = ""
+  var choices: [Choice] = []
+  var current = ""
+  var choose: (String) -> Void = { _ in }
+  /// Whether the tile stands in for a painting not yet made. Without (a document), such a page
+  /// opens on its words alone until its painting is made.
+  var tile = true
+  @State private var image: UIImage?
+  @Environment(\.colorScheme) private var scheme
+
+  /// Whether a painting, or the tile in its place, stands at the head.
+  private var art: Bool { tile || Covers.has(visual) }
+
+  /// The painting's width: the screen's, edge to edge on an iPad and a Mac as on a phone, so a wide
+  /// window never shows the dark ground beside it.
+  private var width: CGFloat { space.width }
+  /// Its height: whole at its own shape where the screen allows, never past three fifths of it, so
+  /// a wide window crops it rather than letting it run down the page.
+  private var height: CGFloat {
+    guard width > 0 else { return 0 }
+    return min(width / WSTokens.Aspect.cover, space.height * 0.62)
+  }
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: WSTokens.Space.xs) {
+      // The painting's room on the page: its height less the bar it runs up behind, less the
+      // last of it, which the name stands over; without one, a breath under the bar.
+      Color.clear.frame(height: art ? max(0, height - space.rise - WSTokens.Space.xl) : WSTokens.Space.lg)
+      if choices.isEmpty {
+        title.accessibilityAddTraits(.isHeader)
+      } else {
+        // The name is still the way to another sura, but bare: the chevron is the bar's, on the
+        // small name that stands there once this one has scrolled under it (`SuraTitle`).
+        Chooser(choices: choices, current: current, choose: choose) { title }
+          .accessibilityLabel("\(name). Choose another")
+          .accessibilityAddTraits(.isHeader)
+      }
+      if let subtitle {
+        Text(subtitle)
+          .role(WSTokens.Role.lead)
+          .foregroundStyle(WSTokens.Color.ink2)
+      }
+      if !facts.isEmpty {
+        Text(facts)
+          .role(WSTokens.Role.subhead)
+          .foregroundStyle(WSTokens.Color.ink3)
+          .accessibilityLabel(facts.replacingOccurrences(of: " · ", with: ", "))
+      }
+    }
+    .padding(.bottom, art ? WSTokens.Space.lg : 0)
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .background(alignment: .top) { if art { painting } }
+    .background { if art { ground } }
+    .environment(\.colorScheme, art ? .dark : scheme)
+    .toolbarColorScheme(art && up ? .dark : nil, for: .navigationBar)
+    // The bar's title waits until the name here has passed under the bar.
+    .onGeometryChange(for: Bool.self) { [line = space.top + space.rise] proxy in
+      proxy.frame(in: .global).maxY > line
+    } action: { up = $0 }
+    .onDisappear { up = false }
+    .task(id: visual) { image = await Covers.image(visual, pixels: 1600) }
+  }
+
+  private var title: some View {
+    Text(name)
+      .role(WSTokens.Role.title)
+      .foregroundStyle(WSTokens.Color.ink1)
+      .multilineTextAlignment(.leading)
+      .fixedSize(horizontal: false, vertical: true)
+  }
+
+  /// The dark page under the head, the screen's width, and well past its top, so a pull that
+  /// stretches the painting never shows the light page above it.
+  private var ground: some View {
+    WSTokens.Color.page
+      .frame(width: max(space.width, width))
+      .padding(.top, -(space.rise + space.height))
+      .accessibilityHidden(true)
+  }
+
+  private var painting: some View {
+    // Cropped a little above its middle where the screen cuts it short (an iPad), as the site's
+    // is, so its subject keeps its head: three tenths of what is cut comes off the top.
+    let cut = max(0, width / WSTokens.Aspect.cover - height)
+    return ZStack {
+      if let image {
+        Image(uiImage: image).resizable().scaledToFill().offset(y: cut * 0.2).transition(.opacity)
+      } else if !Covers.has(visual) {
+        TileBackdrop(tone: tone, flip: true)
+      }
+    }
+    .frame(width: width, height: height)
+    .clipped()
+    // Whole up to the screen's top, behind the bar, and faded at its foot into the dark ground.
+    // Its sides stay whole.
+    .mask {
+      LinearGradient(
+        stops: [
+          .init(color: .black, location: 0),
+          .init(color: .black, location: 0.55),
+          .init(color: .black.opacity(0.45), location: 0.8),
+          .init(color: .clear, location: 1),
+        ],
+        startPoint: .top,
+        endPoint: .bottom
+      )
+    }
+    // Pulled past its top, the painting grows up to meet the pull rather than leaving a gap. It
+    // never moves otherwise: a slower scroll set it below the screen's top at rest.
+    .visualEffect { [top = space.top, height = height] content, proxy in
+      let pull = proxy.frame(in: .global).minY - top
+      return content.scaleEffect(pull > 0 ? 1 + pull / max(height, 1) : 1, anchor: .bottom)
+    }
+    .padding(.top, -space.rise)
+    .animation(.easeOut(duration: WSTokens.Motion.settle), value: image != nil)
+    .accessibilityHidden(true)
+  }
+}

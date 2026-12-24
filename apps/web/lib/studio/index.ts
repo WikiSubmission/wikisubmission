@@ -59,6 +59,10 @@ export const OPENING_ID = "studio-opening";
 /** A shelf's page is named as people read it: /studio/photos. */
 export const shelfHref = (shelf: Shelf, about?: string) =>
   `${site.studio}/${shelves[shelf].toLowerCase()}${about ? `?about=${encodeURIComponent(about)}` : ""}`;
+/** The newest of every shelf, first among them and at an address as theirs are. */
+export const RECENT = "Recent";
+export const recentHref = (about?: string) =>
+  `${site.studio}/recent${about ? `?about=${encodeURIComponent(about)}` : ""}`;
 export const shelfAt = (slug: string): Shelf | null =>
   (Object.keys(shelves) as Shelf[]).find((s) => shelves[s].toLowerCase() === slug) ?? null;
 export const albumHref = (id: string, style?: string) =>

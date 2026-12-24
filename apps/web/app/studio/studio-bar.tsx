@@ -7,14 +7,22 @@ import { useEffect, useState } from "react";
 import { BarTrail } from "../../components/bar-trail";
 import { PageSearch } from "../../components/page-search";
 import type { SearchSuggestion } from "../../lib/search/types";
-import { isShelf, OPENING_ID, type Shelf, shelfHref, shelves } from "../../lib/studio";
+import {
+  isShelf,
+  OPENING_ID,
+  RECENT,
+  recentHref,
+  type Shelf,
+  shelfHref,
+  shelves,
+} from "../../lib/studio";
 import { matchStudio, type StudioEntry } from "./match";
 
 export type { StudioEntry };
 
 /**
- * Studio's bar, beneath the navbar on every Studio page, as Music's is: all of it and each shelf
- * that holds something as one choice, or, on a file or an album, the way down to it. Its search ends it.
+ * Studio's bar, beneath the navbar on every Studio page, as Music's is: all of it, the newest and each
+ * shelf that holds something as one choice, or, on a file or an album, the way down to it. Its search ends it.
  * On the front it waits until the opening has scrolled past, and takes no room until then.
  */
 export function StudioBar({ entries }: { entries: StudioEntry[] }) {
@@ -64,6 +72,11 @@ export function StudioBar({ entries }: { entries: StudioEntry[] }) {
                 <SegmentedItem href={site.studio} selected={path === site.studio}>
                   All
                 </SegmentedItem>
+                {held.length > 1 ? (
+                  <SegmentedItem href={recentHref()} selected={path === recentHref()}>
+                    {RECENT}
+                  </SegmentedItem>
+                ) : null}
                 {held.map((s) => (
                   <SegmentedItem key={s} href={shelfHref(s)} selected={path === shelfHref(s)}>
                     {shelves[s]}

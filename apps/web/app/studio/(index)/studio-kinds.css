@@ -1,20 +1,21 @@
-/* The breakpoints come from the site's own stylesheet, so `@variant md` reads the manifest's. */
+/* The breakpoints come from the site's own stylesheet, so `@variant lg` reads the manifest's. */
 @reference "../../globals.css";
 
-/* The shelves' cards. Each grows into the room its row leaves. */
+/* The shelves' cards: three across, each growing into the room its row leaves, then one row. */
 .studio-kinds {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--spacing-md);
+  gap: var(--spacing-sm);
 }
 .studio-kinds > * {
-  flex: 1 1 calc(var(--spacing-xl) * 3.5);
+  flex: 1 1 28%;
   min-width: 0;
-  height: calc(var(--spacing-xl) * 4);
 }
-@variant md {
+@variant lg {
+  .studio-kinds {
+    flex-wrap: nowrap;
+  }
   .studio-kinds > * {
-    flex-basis: calc(var(--spacing-xl) * 6);
-    height: calc(var(--spacing-xl) * 5);
+    flex-basis: 0;
   }
 }

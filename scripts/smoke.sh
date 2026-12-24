@@ -133,6 +133,7 @@ expect 404 /music/track/nope
 expect 200 /music/sitemap.xml
 expect 200 /studio
 expect 200 /studio/photos
+expect 200 /studio/recent
 expect 404 /studio/nope
 expect 404 /studio/file/nope
 expect 404 /studio/album/nope

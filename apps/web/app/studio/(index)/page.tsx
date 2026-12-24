@@ -3,10 +3,9 @@ import { Band, Bands, EmptyState, Shell } from "@ws/ui";
 import { NOTHING_PUBLISHED } from "../../../content/errors";
 import { JsonLd } from "../../../lib/meta/json-ld";
 import { pageMeta } from "../../../lib/meta/page-meta";
-import { shelfHref, shelves } from "../../../lib/studio";
+import { RECENT, recentHref, shelfHref, shelves } from "../../../lib/studio";
 import { studioFront } from "../../../lib/studio/catalog";
 import { StudioFiles } from "../studio-files";
-import { StudioRoll } from "../studio-roll";
 import { StudioSection } from "../studio-section";
 import { StudioKinds } from "./studio-kinds";
 import { openingOf, StudioOpening, StudioShapes } from "./studio-opening";
@@ -23,9 +22,9 @@ const meta = {
 } as const;
 export const metadata = pageMeta(meta);
 
-/** The newest the opening is drawn from, how many roll by without one, and each shelf's first: whole rows. */
+/** The newest the opening is drawn from, how many of them are Recent, and each shelf's first: whole rows. */
 const NEWEST = 60;
-const ROLL = 10;
+const RECENTLY = 8;
 const FIRST = {
   footage: 6,
   photo: 8,
@@ -37,14 +36,14 @@ const FIRST = {
   archives: 4,
 } as const;
 
-/** Studio: its name among the works, a collage of them, a card for each shelf, then all of them, a section each. */
+/** Studio: its name among the works, a collage of them, a card for each shelf, the newest, then all of them, a section each. */
 export default async function StudioPage() {
   const { newest, shelves: held } = await studioFront(NEWEST, FIRST);
   const { pieces, shapes } = openingOf(newest);
-  // Too few to open with roll by instead.
-  const rolled = pieces.length ? [] : newest.slice(0, ROLL).map((i) => i.file);
-  // The cards, after what the opening leaves to show.
-  const before = shapes.length || rolled.length ? 2 : 1;
+  // With one shelf the newest are what it opens with.
+  const recent = held.length > 1 ? newest.slice(0, RECENTLY) : [];
+  const cards = shapes.length ? 1 : 0;
+  const first = cards + (recent.length ? 2 : 1);
   return (
     <main id="content" className="flex-1">
       <JsonLd page={meta} />
@@ -57,22 +56,25 @@ export default async function StudioPage() {
                 <EmptyState>{NOTHING_PUBLISHED}</EmptyState>
               </Band>
             )}
-            {before > 1 ? (
+            {shapes.length ? (
               <Band index={0}>
-                {shapes.length ? (
-                  <StudioShapes items={shapes} />
-                ) : (
-                  <StudioRoll files={rolled} label="Newest" />
-                )}
+                <StudioShapes items={shapes} />
               </Band>
             ) : null}
             {held.length ? (
-              <Band index={before - 1}>
+              <Band index={cards}>
                 <StudioKinds shelves={held.map((h) => h.shelf)} />
               </Band>
             ) : null}
+            {recent.length ? (
+              <Band index={cards + 1}>
+                <StudioSection id="studio-recent" title={RECENT} href={recentHref()}>
+                  <StudioFiles items={recent} shelf={null} />
+                </StudioSection>
+              </Band>
+            ) : null}
             {held.map(({ shelf, items }, i) => (
-              <Band key={shelf} index={i + before}>
+              <Band key={shelf} index={i + first}>
                 <StudioSection
                   id={`studio-${shelf}`}
                   title={shelves[shelf]}

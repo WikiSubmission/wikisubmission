@@ -184,15 +184,16 @@ export async function studioFront(newest: number, each: Readonly<Record<Shelf, n
 const READ_FOR_TAGS = 1000;
 const lower = (s: string) => s.toLowerCase();
 
-/** One shelf, a page at a time, narrowed to a subject, and the subjects it is filed under. */
-export async function studioShelf(shelf: Shelf, about: string, page: number, size: number) {
+/** One shelf, or the newest of all, a page at a time, narrowed to a subject, and the subjects there. */
+export async function studioShelf(shelf: Shelf | null, about: string, page: number, size: number) {
   const db = guest();
+  const all = db.from("studio_assets").select("subjects").eq("state", "review");
   const tagged = await (shelf === "archives"
-    ? db.from("studio_assets").select("subjects").eq("archival", true)
-    : db.from("studio_assets").select("subjects").eq("medium", shelf)
-  )
-    .eq("state", "review")
-    .limit(READ_FOR_TAGS);
+    ? all.eq("archival", true)
+    : shelf
+      ? all.eq("medium", shelf)
+      : all
+  ).limit(READ_FOR_TAGS);
   if (tagged.error) throw tagged.error;
   const spelled = new Map<string, { name: string; count: number }>();
   for (const { subjects } of tagged.data)

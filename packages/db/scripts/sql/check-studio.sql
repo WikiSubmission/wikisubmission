@@ -153,6 +153,13 @@ begin
   if (select adds and not keeps and not mine from public.studio_collections() where id = held) is not true
     then raise exception 'An open album is not said to be'; end if;
   perform set_config('request.jwt.claims', json_build_object('sub',editor,'role','authenticated')::text,true);
+  -- The AI label is the keeper's to turn on, and a save that does not speak of it leaves it be.
+  if (select ai_label from public.studio_collections() where id = held) is not false
+    then raise exception 'A collection was labeled unasked'; end if;
+  perform public.save_studio_album(held,'Check album',true,'B','','pending','Ask first',true);
+  perform public.save_studio_album(held,'Check album',true,'B','','pending','Ask first');
+  if (select ai_label from public.studio_collections() where id = held) is not true
+    then raise exception 'A collection lost its label'; end if;
   -- Said of the album, new terms reach the file that had its old ones, and its credit does not.
   perform public.save_studio_album(held,'Check album',true,'C','','pending','Free');
   if (select terms <> 'Free' or credit <> '' from public.studio_assets where id = theirs)

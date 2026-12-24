@@ -13,7 +13,15 @@ export const STUDIO_KINDS: Record<string, string[]> = {
     "Poster",
   ],
   music: ["Full piece", "Cue", "Intro", "Outro", "Theme"],
-  sound: ["Signature", "Ambience", "Foley", "Effect", "Transition", "Interface sound"],
+  sound: [
+    "Recitation",
+    "Signature",
+    "Ambience",
+    "Foley",
+    "Effect",
+    "Transition",
+    "Interface sound",
+  ],
   template: [
     "Social post",
     "Thumbnail",

@@ -141,7 +141,7 @@ export async function saveAlbum(id: string, patch: AlbumPatch): Promise<Why> {
   const db = await authClient();
   const { data: was, error: unread } = await db
     .from("studio_albums")
-    .select("title,open,credit,source,rights,terms")
+    .select("title,open,ai_label,credit,source,rights,terms")
     .eq("id", id)
     .maybeSingle();
   if (unread) return refused(unread);
@@ -158,6 +158,7 @@ export async function saveAlbum(id: string, patch: AlbumPatch): Promise<Why> {
     p_source: a.source,
     p_rights: a.rights,
     p_terms: a.terms,
+    p_ai_label: a.ai_label,
   });
   if (error) return error.code === "23505" ? TAKEN : refused(error);
   reread();

@@ -47,7 +47,10 @@ export interface FileChange {
 
 /** What is said of a collection, and so of the files in it. */
 export type AlbumPatch = Partial<
-  Pick<Row<"studio_albums">, "title" | "open" | "credit" | "source" | "rights" | "terms">
+  Pick<
+    Row<"studio_albums">,
+    "title" | "open" | "ai_label" | "credit" | "source" | "rights" | "terms"
+  >
 >;
 
 /** The most files set together: a set of all 114 chapters, and an address that still holds them. */

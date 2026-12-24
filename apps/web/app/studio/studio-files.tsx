@@ -1,4 +1,5 @@
 import { Grid, MediaTile } from "@ws/ui";
+import { AiMark } from "../../components/studio/ai-mark";
 import { AlbumPicture } from "../../components/studio/album-picture";
 import { StudioPicture } from "../../components/studio/studio-picture";
 import {
@@ -41,7 +42,16 @@ export function StudioCollections({ albums }: { albums: StudioAlbum[] }) {
           key={album.id}
           href={albumHref(album.id)}
           artwork={<AlbumPicture album={album} />}
-          title={album.title}
+          title={
+            album.ai_label ? (
+              <span className="flex min-w-0 items-center gap-xs">
+                <span className="truncate">{album.title}</span>
+                <AiMark />
+              </span>
+            ) : (
+              album.title
+            )
+          }
           subtitle={[album.credit, countOf(album.firsts, album.pieces)].filter(Boolean).join(", ")}
         />
       ))}

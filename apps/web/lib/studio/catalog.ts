@@ -125,7 +125,7 @@ async function named(
   if (!rows.length) return [];
   const { data, error } = await db
     .from("studio_albums")
-    .select("id,title,credit")
+    .select("id,title,credit,ai_label")
     .in(
       "id",
       rows.map((r) => r.album),
@@ -315,7 +315,7 @@ export const studioAlbum = cache(async (id: string) => {
   if (!isUuid(id)) return null;
   const db = guest();
   const [album, files] = await Promise.all([
-    db.from("studio_albums").select("id,title,shelf,credit").eq("id", id).maybeSingle(),
+    db.from("studio_albums").select("id,title,shelf,credit,ai_label").eq("id", id).maybeSingle(),
     db
       .from("studio_assets")
       .select(FIELDS)

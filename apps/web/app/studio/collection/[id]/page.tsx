@@ -1,6 +1,7 @@
 import { site } from "@ws/site";
 import { ChipGroup, ChipLink, Page, PageHeader, VStack } from "@ws/ui";
 import { notFound } from "next/navigation";
+import { AiMark } from "../../../../components/studio/ai-mark";
 import { JsonLd } from "../../../../lib/meta/json-ld";
 import { type PageMeta, pageMeta } from "../../../../lib/meta/page-meta";
 import { namesOf } from "../../../../lib/names";
@@ -74,7 +75,16 @@ export default async function StudioCollectionPage({ params, searchParams }: Pro
     ...(terms.length === 1 && terms[0] ? [`${terms[0].replace(/\.$/u, "")}.`] : []),
   ].join(" ");
   return (
-    <Page header={<PageHeader title={album.title} lede={lede} />} backdrop="window">
+    <Page
+      header={
+        <PageHeader
+          title={album.title}
+          lede={lede}
+          {...(album.ai_label ? { aside: <AiMark large /> } : {})}
+        />
+      }
+      backdrop="window"
+    >
       <JsonLd page={meta(id, album)} />
       <CollectionActions
         title={album.title}

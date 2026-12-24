@@ -1971,14 +1971,14 @@ isOneToOne: false
                   ]
                 },"studio_albums": {
                   Row: {
-                    "created_at": string,"credit": string,"id": string,"open": boolean,"owner": string | null,"rights": string,"shelf": string,"source": string,"terms": string,"title": string
+                    "ai_label": boolean,"created_at": string,"credit": string,"id": string,"open": boolean,"owner": string | null,"rights": string,"shelf": string,"source": string,"terms": string,"title": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"credit"?: string,"id"?: string,"open"?: boolean,"owner"?: string | null,"rights"?: string,"shelf": string,"source"?: string,"terms"?: string,"title": string
+                    "ai_label"?: boolean,"created_at"?: string,"credit"?: string,"id"?: string,"open"?: boolean,"owner"?: string | null,"rights"?: string,"shelf": string,"source"?: string,"terms"?: string,"title": string
                   }
                   Update: {
-                    "created_at"?: string,"credit"?: string,"id"?: string,"open"?: boolean,"owner"?: string | null,"rights"?: string,"shelf"?: string,"source"?: string,"terms"?: string,"title"?: string
+                    "ai_label"?: boolean,"created_at"?: string,"credit"?: string,"id"?: string,"open"?: boolean,"owner"?: string | null,"rights"?: string,"shelf"?: string,"source"?: string,"terms"?: string,"title"?: string
                   }
                   Relationships: [
                     {
@@ -3011,7 +3011,7 @@ isOneToOne: false
 { Args: { "p_column": string,"p_key": Json,"p_table": string,"p_value": string,"p_was": string }; Returns: undefined
                            },
 "save_studio_album":
-{ Args: { "p_credit": string,"p_id": string,"p_open": boolean,"p_rights": string,"p_source": string,"p_terms": string,"p_title": string }; Returns: number
+{ Args: { "p_ai_label"?: boolean,"p_credit": string,"p_id": string,"p_open": boolean,"p_rights": string,"p_source": string,"p_terms": string,"p_title": string }; Returns: number
                            },
 "save_studio_asset":
 { Args: { "p_album": string,"p_archival": boolean,"p_credit": string,"p_description": string,"p_details": Json,"p_id": string,"p_kind": string,"p_medium": string,"p_moods": (string)[],"p_origin": string,"p_place"?: number,"p_rights": string,"p_source": string,"p_state": string,"p_style"?: string,"p_subjects": (string)[],"p_terms": string,"p_themes": (string)[],"p_title": string,"p_updated": string,"p_uses": (string)[] }; Returns: undefined
@@ -3183,7 +3183,7 @@ isOneToOne: false
                            },
 "studio_collections":
 { Args: { "p_query"?: string,"p_shelf"?: string,"p_states"?: (string)[] }; Returns: {
-              "adds": boolean,"credit": string,"firsts": (string)[],"id": string,"keeper": string,"keeps": boolean,"mine": boolean,"newest": string,"open": boolean,"pieces": number,"rights": string,"shelf": string,"source": string,"terms": string,"title": string
+              "adds": boolean,"ai_label": boolean,"credit": string,"firsts": (string)[],"id": string,"keeper": string,"keeps": boolean,"mine": boolean,"newest": string,"open": boolean,"pieces": number,"rights": string,"shelf": string,"source": string,"terms": string,"title": string
             }[]
                            },
 "studio_edits":

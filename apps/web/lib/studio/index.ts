@@ -27,6 +27,8 @@ export interface StudioAlbum<F = StudioFile> {
   title: string;
   /** Whom it is by, as its keeper says it. */
   credit: string;
+  /** Whether its keeper has it carry the AI label. */
+  ai_label: boolean;
   /** How many of its files this place shows. */
   pieces: number;
   /** The first of them, for its card. */

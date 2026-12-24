@@ -14,6 +14,8 @@ export interface Collection {
   title: string;
   shelf: Shelf;
   open: boolean;
+  /** Whether its public page and card carry the AI label. */
+  ai_label: boolean;
   credit: string;
   source: string;
   rights: string;

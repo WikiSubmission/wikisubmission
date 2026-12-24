@@ -197,6 +197,18 @@ function useWords(c: Collection, said: Said, holding: boolean): Array<string | F
       ],
       save: (v) => save({ open: v === "open" })(),
     },
+    ", ",
+    {
+      key: "ai_label",
+      text: c.ai_label ? "with the AI label" : "without the AI label",
+      still: !c.keeps,
+      value: c.ai_label ? "with" : "without",
+      choices: [
+        { value: "without", label: "No AI label" },
+        { value: "with", label: "AI label" },
+      ],
+      save: (v) => save({ ai_label: v === "with" })(),
+    },
     ".",
     ...(credited
       ? [

@@ -124,7 +124,7 @@ export default async function StudioCollectionPage({ params, searchParams }: Pro
             </Text>
           ) : null}
           {album.contributors.length ? (
-            <Text color="secondary">Contributors: {namesOf(album.contributors)}</Text>
+            <Text color="secondary">Collaborators: {namesOf(album.contributors)}</Text>
           ) : null}
           {album.link ? (
             <ButtonLink variant="glass" href={album.link} target="_blank" rel="noreferrer">

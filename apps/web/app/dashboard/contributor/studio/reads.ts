@@ -13,7 +13,11 @@ export interface Collection {
   id: string;
   title: string;
   shelf: Shelf;
+  /** Who may add to it: every Studio contributor (`open`), those invited (`invite_only`), or its keeper alone. */
   open: boolean;
+  invite_only: boolean;
+  /** Whether the viewer is one invited. */
+  invited: boolean;
   /** Whether its public page and card carry the AI label. */
   ai_label: boolean;
   credit: string;
@@ -182,11 +186,30 @@ async function standingOfAlbum(db: Db, id: string) {
   }
 }
 
+/**
+ * People to offer as collaborators: those other collections name, then the team. Without them the
+ * page still stands, and a name is typed.
+ */
+async function namedBefore(db: Awaited<ReturnType<typeof authClient>>): Promise<string[]> {
+  const [albums, team] = await Promise.all([
+    db.from("studio_albums").select("contributors").not("contributors", "eq", "{}").limit(500),
+    db.rpc("team"),
+  ]);
+  const failed = albums.error ?? team.error;
+  if (failed) console.error("studio: who was named before", failed);
+  const names = [
+    ...(albums.data ?? []).flatMap((a) => a.contributors),
+    ...(team.data ?? []).map((p) => p.name),
+  ];
+  const seen = new Map(names.filter(Boolean).map((n) => [n.toLowerCase(), n]));
+  return [...seen.values()];
+}
+
 /** One collection and its files, a style after another and each in its order, a page at a time. */
 export async function studioCollection(id: string, filters: Filters, account: string) {
   const db = await authClient();
   const from = (filters.page - 1) * MOST_TOGETHER;
-  const [album, told, standingInfo] = await Promise.all([
+  const [album, told, standingInfo, known, invitees] = await Promise.all([
     db.rpc("studio_collections", {}).eq("id", id).maybeSingle(),
     db
       .from("studio_albums")
@@ -194,7 +217,10 @@ export async function studioCollection(id: string, filters: Filters, account: st
       .eq("id", id)
       .maybeSingle(),
     standingOfAlbum(db, id),
+    namedBefore(db),
+    db.rpc("studio_invitees", { p_id: id }),
   ]);
+  if (invitees.error) console.error("studio: who may be invited", invitees.error);
   failing(album, told);
   const [held] = album.data ? collection(album.data) : [];
   if (!held || !told.data) return null;
@@ -212,6 +238,8 @@ export async function studioCollection(id: string, filters: Filters, account: st
     collection: { ...held, code: told.data.code },
     standingInfo,
     told: told.data,
+    known,
+    invitees: invitees.data ?? [],
     files: { files: shown, yours: yoursOf(shown, [held], account), count: files.count ?? 0 },
   };
 }

@@ -11,7 +11,14 @@ import { authClient, requireViewer } from "../../../../lib/auth/server";
 import { NEWER_CHANGE } from "../../../../lib/dashboard/refusals";
 import { tabById, toolById } from "../../../../lib/dashboard/tools";
 import { type Asset, BUCKET, isShelf, type Shelf, stillOf } from "../../../../lib/studio";
-import { type AlbumPatch, type FileChange, gapsOf, MOST_TOGETHER, type Told } from "./filing";
+import {
+  type Access,
+  type AlbumPatch,
+  type FileChange,
+  gapsOf,
+  MOST_TOGETHER,
+  type Told,
+} from "./filing";
 
 type Why = string | null;
 
@@ -166,6 +173,30 @@ export async function saveAlbum(id: string, patch: AlbumPatch): Promise<Why> {
   return null;
 }
 
+export async function setAccess(id: string, access: Access): Promise<Why> {
+  await requireViewer(toolById("studio").minimum);
+  if (!isUuid(id)) return NOT_SAVED_SHORT;
+  const db = await authClient();
+  const { error } = await db.rpc("set_studio_access", { p_id: id, p_access: access });
+  if (error) return refused(error);
+  reread();
+  return null;
+}
+
+export async function setInvite(id: string, member: string, invited: boolean): Promise<Why> {
+  await requireViewer(toolById("studio").minimum);
+  if (!isUuid(id) || !isUuid(member)) return NOT_SAVED_SHORT;
+  const db = await authClient();
+  const { error } = await db.rpc("set_studio_invite", {
+    p_id: id,
+    p_member: member,
+    p_invited: invited,
+  });
+  if (error) return refused(error);
+  reread();
+  return null;
+}
+
 /** Changes what a collection says of itself on its page, laid over it as it stands. */
 export async function describeAlbum(id: string, patch: Partial<Told>): Promise<Why> {
   await requireViewer(toolById("studio").minimum);
@@ -180,7 +211,7 @@ export async function describeAlbum(id: string, patch: Partial<Told>): Promise<W
   if (!was) return "Gone since the page was drawn.";
   const { about, contributors, link } = { ...was, ...patch };
   if (about.trim().length > 2000) return "At most 2,000 characters.";
-  if (contributors.length > 40) return "At most 40 contributors.";
+  if (contributors.length > 40) return "At most 40 collaborators.";
   if (contributors.some((c) => !c.trim() || c.trim().length > 120))
     return "A name has 1 to 120 characters.";
   if (link && !/^https:\/\/[^\s/]+\.\S+$/.test(link)) return "A link starts with https://.";

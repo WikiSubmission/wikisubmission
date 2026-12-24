@@ -28,6 +28,7 @@ import { plural } from "../../../../lib/format";
 import { JsonLd } from "../../../../lib/meta/json-ld";
 import { DESCRIPTION, type PageMeta, pageMeta } from "../../../../lib/meta/page-meta";
 import type { Playable } from "../../../../lib/music";
+import { namesOf } from "../../../../lib/names";
 import { getReading, getReciters } from "../../../../lib/quran";
 import { recitationUrl, verseFile } from "../../../../lib/quran/recitations";
 import {
@@ -308,6 +309,9 @@ export default async function StudioFilePage({ params }: Props) {
                     <Fact name="Made">{capital(origins[file.origin]?.[1] ?? file.origin)}</Fact>
                   ) : null}
                   <Fact name="Credit">{file.credit}</Fact>
+                  {album?.contributors.length ? (
+                    <Fact name="Collaborators">{namesOf(album.contributors)}</Fact>
+                  ) : null}
                   {file.source ? <Fact name="Source">{file.source}</Fact> : null}
                   <Fact name="Terms">
                     <TermsDialog

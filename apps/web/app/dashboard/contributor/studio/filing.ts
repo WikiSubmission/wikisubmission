@@ -47,11 +47,18 @@ export interface FileChange {
 
 /** What is said of a collection, and so of the files in it. */
 export type AlbumPatch = Partial<
-  Pick<
-    Row<"studio_albums">,
-    "title" | "open" | "ai_label" | "credit" | "source" | "rights" | "terms"
-  >
+  Pick<Row<"studio_albums">, "title" | "ai_label" | "credit" | "source" | "rights" | "terms">
 >;
+
+/** Who may add to a collection. Developers and above may whichever it is. */
+export type Access = "all" | "closed" | "invited";
+
+/** One who may be invited to a collection, and whether they are. */
+export interface Invitee {
+  member: string;
+  name: string;
+  invited: boolean;
+}
 
 /** What a collection may also say of itself on its page. */
 export type Told = Pick<Row<"studio_albums">, "about" | "contributors" | "link">;

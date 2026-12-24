@@ -18,8 +18,8 @@ const NAMED = 5;
 export function groupsOf<C extends Collection>(held: readonly C[]) {
   return [
     { title: "Yours", held: held.filter((c) => c.mine) },
-    { title: "Open to others", held: held.filter((c) => !c.mine && c.open) },
-    { title: "Kept by others", held: held.filter((c) => !c.mine && !c.open) },
+    { title: "Open to others", held: held.filter((c) => !c.mine && (c.open || c.invited)) },
+    { title: "Kept by others", held: held.filter((c) => !c.mine && !c.open && !c.invited) },
   ].filter((g) => g.held.length);
 }
 

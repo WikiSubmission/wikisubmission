@@ -29,8 +29,15 @@ import {
 import { UploadCard } from "../../_frame/flow/upload-card";
 import { PublicPage } from "../../_frame/public-page";
 import { useUnsaved } from "../../_frame/unsaved";
-import { removeAlbum, saveAlbum, sortAlbum, standAlbum } from "./actions";
-import { type AlbumPatch, MOST_TOGETHER, placesOf, type Told } from "./filing";
+import { removeAlbum, saveAlbum, setAccess, sortAlbum, standAlbum } from "./actions";
+import {
+  type Access,
+  type AlbumPatch,
+  type Invitee,
+  MOST_TOGETHER,
+  placesOf,
+  type Told,
+} from "./filing";
 import { collectionPage, type Filters, filePage, homeHref, setPage } from "./links";
 import type { Collection, Files, Said } from "./reads";
 import { useStills } from "./stills";
@@ -44,6 +51,9 @@ interface CollectionProps {
   standingInfo: { live: string[]; ready: string[]; total: number };
   files: Files;
   told: Told & { sort_by: string };
+  /** People named before, offered as collaborators. */
+  known: readonly string[];
+  invitees: readonly Invitee[];
   said: Said;
   filters: Filters;
   account: string;
@@ -66,6 +76,8 @@ function Page({
   collection: c,
   standingInfo: { live, ready, total },
   told,
+  known,
+  invitees,
   files,
   said,
   filters,
@@ -193,7 +205,14 @@ function Page({
         />
       }
     >
-      {editable && c.keeps ? <ToldOf id={c.id} told={told} /> : null}
+      {editable && c.keeps ? (
+        <ToldOf
+          id={c.id}
+          told={told}
+          known={known}
+          invitees={c.invite_only && !c.open ? invitees : null}
+        />
+      ) : null}
       {adding ? <AddFiles collection={c} account={account} onPart={setChosen} /> : null}
       {files.count || filters.state ? (
         <div className="flex flex-wrap items-center justify-end gap-sm">
@@ -237,6 +256,17 @@ function Page({
   );
 }
 
+const accessChoices: Record<Access, string> = {
+  all: "Open to all",
+  closed: "Closed to others",
+  invited: "Invite only",
+};
+const accessSays: Record<Access, string> = {
+  all: "Open to all contributors",
+  closed: "Closed to others",
+  invited: "Invite only",
+};
+
 /** What is said of a collection, as a sentence its keeper presses to change. */
 function useWords(c: Collection, said: Said, holding: boolean): Array<string | FlowWord> {
   const { run } = useFlow();
@@ -264,6 +294,7 @@ function useWords(c: Collection, said: Said, holding: boolean): Array<string | F
   });
   const before = (key: "credit" | "source") =>
     said[key].length ? { choices: said[key].map((v) => ({ value: v, label: v })) } : {};
+  const access: Access = c.open ? "all" : c.invite_only ? "invited" : "closed";
   const share = c.shelf === "community";
   const unsaid = c.rights === "pending";
   // Someone who only reads is not asked what is still to be said.
@@ -275,14 +306,14 @@ function useWords(c: Collection, said: Said, holding: boolean): Array<string | F
     `${capital(keptBy(c))}. `,
     {
       key: "open",
-      text: c.open ? "Open to other contributors" : "Closed to other contributors",
+      text: accessSays[access],
       still: !c.keeps,
-      value: c.open ? "open" : "closed",
-      choices: [
-        { value: "closed", label: "Closed to others" },
-        { value: "open", label: "Open to others" },
-      ],
-      save: (v) => save({ open: v === "open" })(),
+      value: access,
+      choices: (["all", "closed", "invited"] as const).map((value) => ({
+        value,
+        label: accessChoices[value],
+      })),
+      save: (v) => setAccess(c.id, v as Access),
     },
     ". ",
     {

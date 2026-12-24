@@ -444,6 +444,7 @@ same change.
 - A list that will grow is parted into sections by kind, the newest first, each name opening all of it. Filters narrow, and are not the only way through.
 - A picture or a clip shown whole has nothing drawn behind it: a frame of another shape shows as bars.
 - A set of doors (Studio's categories) is a glyph and a name on the one card surface: no color each, no pattern, no pictures.
+  With only one or two of them, each keeps the width of a column and never stretches across the page.
 - A bar that repeats choices already on the page waits until those have scrolled past.
 - A page without a header opens `lg` beneath the bar, never a section's step (`Page`).
 - In a row of a trail and its marks, the words, chevrons and glyphs share one center line, and the

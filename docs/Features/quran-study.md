@@ -91,10 +91,13 @@ screen that offers the products. There is no Android app.
   sura, with a chevron after the name, over where the passage stands in it,
   and a tap on it opens that sheet. The passage, the way a deck is dealt and the way Read is
   set are kept between launches.
-- **The reader**, opened out of Home with the bar's way back, opens on the sura's name, large, over its number and its count of verses, with
-  a step to the sura before and the sura after beside it; the name opens the suras. While that
-  opening is in view the bar's own title stays out, and once it has gone the bar says the sura
-  and the verse the page stands on, as a large title gives way to the bar's. Each verse then
+- **The reader**, opened out of Home with the bar's way back, opens on the sura's painting, the
+  WikiSubmission app's own head of a sura's page: the painting to the screen's top behind the
+  bar, faded into the dark at its foot, and over the last of it the sura's name, the name as
+  it is said and its facts ("Sura 3 · 200 verses"), with a step to the sura before and the
+  sura after beside those. The head is dark in both appearances. While it is in view the bar's
+  own title stays out, and once it has gone the bar says the sura and the verse the page
+  stands on, and a tap on that title opens the suras. Each verse then
   stands on the page itself, with no card around it and a hairline between it and the next,
   under its address ("9:1") with the mark that bookmarks it. Word by word, a verse is its
   words flowed from the right as a line of text is, each word as wide as its own Arabic and
@@ -226,6 +229,10 @@ store calls and the screens have no tests of their own.
 
 ## Decisions
 
+- 2026-12-23: The reader's opening takes the sura's painting, approved after the home took the
+  paintings. It is the WikiSubmission app's `CoverHead`, moved to `Design/Covers.swift`. The
+  name at the opening no longer opens the suras: the head has no such door without that app's
+  own short list, and the home and the bar's title are the ways to another sura.
 - 2026-12-23: The first tab opening straight into a sura was sent back: the main tab is a home.
   It holds the sura being studied, with the place kept in it, and every sura; the reader is
   pushed from it. Its first tile was the geometry in the sura's tone and was sent back the same

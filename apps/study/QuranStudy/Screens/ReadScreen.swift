@@ -3,8 +3,8 @@ import SwiftUI
 import UIKit
 import WSTokens
 
-/// The passage read. It opens on the sura's name, large, with its
-/// count of verses and the steps to the suras before and after; the name opens every sura. Each
+/// The passage read. It opens on the sura's painting, with its name, its
+/// count of verses and the steps to the suras before and after. Each
 /// verse then stands on the page under its own address, a hairline between one verse and the
 /// next, as its words or as text. A verse is bookmarked by the mark beside its address, and a
 /// long press copies it; the suras before and after stand again at the foot. One round of glass
@@ -13,8 +13,8 @@ struct ReadScreen: View {
   @Environment(Study.self) private var study
   /// Whether the sura's opening is in view, which stands in for the bar's title while it is.
   @State private var opening = true
-  /// How far the bar reaches down the screen, which the opening has gone behind once past it.
-  @State private var bar: CGFloat = 0
+  /// The screen the painting at the opening is drawn against.
+  @State private var space = HeroSpace()
 
   var body: some View {
     @Bindable var study = study
@@ -23,11 +23,18 @@ struct ReadScreen: View {
         LazyVStack(alignment: .leading, spacing: 0) {
           head
           ForEach(study.verses) { verse in
-            Rectangle()
-              .fill(WSTokens.Color.hairline1)
-              .frame(height: WSTokens.hairline)
-              .padding(.vertical, WSTokens.Space.lg)
-              .accessibilityHidden(true)
+            // A hairline between one verse and the next. Over the first there is none, only
+            // one step of room: the foot of the painting already parts it from what is above,
+            // and the hairline's room on both sides left a gap there.
+            if verse.id == study.verses.first?.id {
+              Color.clear.frame(height: WSTokens.Space.md).accessibilityHidden(true)
+            } else {
+              Rectangle()
+                .fill(WSTokens.Color.hairline1)
+                .frame(height: WSTokens.hairline)
+                .padding(.vertical, WSTokens.Space.lg)
+                .accessibilityHidden(true)
+            }
             if study.layout == .list, let subtitle = verse.heading {
               // A section's subtitle, standing with the verse it opens.
               Text(subtitle)
@@ -46,12 +53,12 @@ struct ReadScreen: View {
         .frame(maxWidth: WSTokens.Screen.reading)
         .frame(maxWidth: .infinity)
         .pageGutter()
-        .padding(.vertical, WSTokens.Space.md)
+        .padding(.bottom, WSTokens.Space.md)
       }
+      .coverEdge(hidden: opening)
       // Room at the foot for the floating control, so the last buttons clear it.
       .contentMargins(.bottom, WSTokens.Space.hit + WSTokens.Space.lg, for: .scrollContent)
       .scrollPosition(id: $study.place, anchor: .top)
-      .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.top } action: { bar = $0 }
       .onAppear { land(proxy) }
       .onChange(of: study.landing) { land(proxy) }
       // A verse opened from another tab is landed on once this one is the tab shown.
@@ -60,6 +67,7 @@ struct ReadScreen: View {
     // A new passage is read from its first verse.
     .id(study.passage)
     .pageBackground()
+    .measuresHeroSpace($space)
     .readBar(quiet: atOpening)
     .overlay(alignment: .bottomTrailing) { controls }
   }
@@ -96,51 +104,39 @@ struct ReadScreen: View {
     opening && (study.place == nil || study.place?.verse == study.passage.verses.lowerBound)
   }
 
-  /// The sura's opening: its name, large, which opens every sura, over where the passage is in
-  /// it, and the steps to the suras on either side.
+  /// The sura's opening on its painting, the WikiSubmission app's own head of a sura's page: the
+  /// painting behind the bar to the screen's top, faded into the dark, with the name, the name
+  /// as it is said and the sura's facts over the last of it. The steps to the suras before and
+  /// after stand at its foot beside those, in the head's dark whatever the appearance.
   private var head: some View {
-    HStack(alignment: .center, spacing: WSTokens.Space.sm) {
-      Button {
-        study.choosing = true
-      } label: {
-        VStack(alignment: .leading, spacing: WSTokens.Space.xs / 2) {
-          ChevronTitle(study.suraName)
-            .role(WSTokens.Role.title)
-            .foregroundStyle(WSTokens.Color.ink1)
-            .fixedSize(horizontal: false, vertical: true)
-          Text(extent)
-            .role(WSTokens.Role.subhead)
-            .foregroundStyle(WSTokens.Color.ink2)
-            .monospacedDigit()
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .contentShape(Rectangle())
-      }
-      .buttonStyle(.plain)
-      .accessibilityAddTraits(.isHeader)
-      .accessibilityHint("Chooses a sura")
+    CoverHead(
+      visual: "sura-\(study.passage.chapter)", tone: ChapterTone.tone(study.passage.chapter), space: space,
+      up: $opening, name: study.suraName, subtitle: said, facts: facts
+    )
+    .overlay(alignment: .bottomTrailing) {
       HStack(spacing: WSTokens.Space.xs) {
         stepButton(-1, glyph: "chevron.left")
         stepButton(1, glyph: "chevron.right")
       }
+      .padding(.bottom, WSTokens.Space.lg)
+      .environment(\.colorScheme, .dark)
     }
-    .padding(.top, WSTokens.Space.sm)
-    // In the window's space, where the bar's reach is its foot: the scroll's own space starts
-    // under the bar, so the opening read as gone while it stood in full view.
-    .onGeometryChange(for: Bool.self) { [bar] in $0.frame(in: .global).maxY > bar } action: { opening = $0 }
   }
 
-  /// Where the passage is in its sura: the sura whole by its count of verses, a part of it by
-  /// its verses.
-  private var extent: String {
+  /// The sura's name as it is said, where the copy has it.
+  private var said: String? {
+    study.chapter.map(\.transliteration).flatMap { $0.isEmpty ? nil : $0 }
+  }
+
+  /// The sura's facts as the WikiSubmission app lists them: its number, then its count of
+  /// verses, or the verses studied of that count.
+  private var facts: String {
     let passage = study.passage
     let count = study.chapter?.verses ?? passage.verses.count
-    guard !study.isWholeSura else {
-      return count == 1
-        ? String(localized: "Sura \(passage.chapter), 1 verse")
-        : String(localized: "Sura \(passage.chapter), \(count) verses")
-    }
-    return String(localized: "Sura \(passage.chapter), verses \(passage.verses.lowerBound) to \(passage.verses.upperBound) of \(count)")
+    let verses = study.isWholeSura
+      ? (count == 1 ? String(localized: "1 verse") : String(localized: "\(count) verses"))
+      : String(localized: "Verses \(passage.verses.lowerBound) to \(passage.verses.upperBound) of \(count)")
+    return [String(localized: "Sura \(passage.chapter)"), verses].joined(separator: " · ")
   }
 
   /// A step to the sura before or after, as a round of glass; there where there is no such sura,

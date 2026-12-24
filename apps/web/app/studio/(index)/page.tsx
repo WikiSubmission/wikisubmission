@@ -48,7 +48,7 @@ export default async function StudioPage() {
   const cards = shapes.length ? 1 : 0;
   const first = cards + (recent.length ? 2 : 1);
   return (
-    <main id="content" className="flex-1">
+    <main id="content" className="under-bars flex-1">
       <JsonLd page={meta} />
       <StudioOpening title="Studio" lede={STUDIO_LINE} pieces={pieces} />
       <div className="pt-section-md pb-section-md">

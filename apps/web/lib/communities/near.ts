@@ -213,3 +213,19 @@ export function countryNear(
   const id = nearIds(all, here)[0];
   return all.find((c) => c.id === id)?.country || null;
 }
+
+/** The home page starts close to the reader, then gives other areas a turn before repeating one. */
+export function homePlaces<T extends Placed>(
+  groups: readonly AreaGroup<T>[],
+  areas: ReadonlyArray<{ id: string; countries: readonly string[] }>,
+  viewpoint: Viewpoint,
+): T[] {
+  const home = homeArea(groups, areas, viewpoint);
+  const ordered = byNearness(groups, viewpoint).sort(
+    (a, b) => Number(b.area === home) - Number(a.area === home),
+  );
+  const rows = ordered.map((g) =>
+    ownFirst(nearFirst(g.rows, viewpoint.here, { country: viewpoint.country }), viewpoint.own),
+  );
+  return [...rows.flatMap((r) => r.slice(0, 1)), ...rows.flatMap((r) => r.slice(1))].slice(0, 3);
+}

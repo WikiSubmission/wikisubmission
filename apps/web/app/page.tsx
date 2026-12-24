@@ -19,7 +19,7 @@ import { aiConfigured } from "../lib/ai";
 import { JsonLd } from "../lib/meta/json-ld";
 import { type PageMeta, pageMeta } from "../lib/meta/page-meta";
 import { indexHref, plainState } from "../lib/reader/href";
-import { studioShapes } from "../lib/studio/catalog";
+import { studioCovers } from "../lib/studio/catalog";
 import { CommunitiesGlobe } from "./_landing/communities-globe";
 import {
   BookSection,
@@ -58,8 +58,9 @@ const SECTIONS = [
 ] as const;
 
 export default async function Landing() {
-  // Studio has no section until it holds enough to make one.
-  const studio = await studioShapes().catch(() => []);
+  const studio = (await studioCovers(null, 5).catch(() => [])).flatMap(
+    (file) => file.poster ?? file.src ?? [],
+  );
   const sections = SECTIONS.filter((section) => section !== "studio" || studio.length);
   /** A section's ground: the band and the page in turn, the band first under the opening. */
   const turn = (section: (typeof SECTIONS)[number]) =>
@@ -101,7 +102,8 @@ export default async function Landing() {
       <BookSection treatment={turn("book")} ask={aiConfigured} />
 
       <Section
-        padding="lg"
+        padding="md"
+        aria-labelledby="communities-title"
         treatment={turn("communities")}
         backdrop="town"
         place="section-head"
@@ -110,7 +112,7 @@ export default async function Landing() {
         <CommunitiesGlobe />
       </Section>
 
-      {studio.length ? <StudioSection treatment={turn("studio")} files={studio} /> : null}
+      {studio.length ? <StudioSection treatment={turn("studio")} pictures={studio} /> : null}
 
       <TopicsSection treatment={turn("topics")} />
 

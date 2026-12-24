@@ -438,8 +438,7 @@ What plays a catalog (music) is drawn from one set, as Apple Music draws it
   row of columns. The chevron is the affordance; a row that expands never also says "view
   details". Callers pad the panel, since a panel inside a list and a panel inside a footer sit
   against different edges. As a section's title (`heading`) its chevron follows the words in the
-  accent, as the app's `FoldTitle` draws it and the communities' area titles (`FoldTitle` on the
-  site) do. Pass supporting copy through `subtitle`. It stays below the title and chevron
+  accent, as the app's `FoldTitle` draws it. Pass supporting copy through `subtitle`. It stays below the title and chevron
   in both states. Keep the summary to the title itself. A separate link in supporting
   text belongs outside the toggle, as in Communities. A row's chevron stands at the
   trailing end in the third ink.

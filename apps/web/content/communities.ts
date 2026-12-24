@@ -28,7 +28,7 @@ export const COMMUNITIES_WRITE = {
 } as const;
 
 /**
- * What the communities are, in one line: the home's section under its title, and the opening of
+ * What the communities are, in one line: the opening of
  * the communities pages' lede and description. Said of every community, so it names no day: one
  * with no gathering listed is still a community.
  */
@@ -124,13 +124,6 @@ export const YOUR_COMMUNITY = {
     `No community in “${words}” is listed yet. The directory grows as submitters add theirs.`,
   write: "Write to us to add one",
 } as const;
-
-/** The first note under the home page's communities. */
-export const COMMUNITIES_GROWING =
-  "The list grows as more communities join, and more for gathering together is on the way.";
-
-/** The link closing the communities' foot on the home page, to the Communities page, its arrow a character of the words. */
-export const COMMUNITIES_FULL_LIST = "View the full list →";
 
 /**
  * A community page's last section, above the footnote: asking to manage the listing (or, for

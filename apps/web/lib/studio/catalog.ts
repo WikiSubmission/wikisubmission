@@ -16,7 +16,6 @@ import {
   inTurns,
   isCode,
   orderedShelves,
-  SHAPES,
   type Shelf,
   type StudioAlbum,
   type StudioFile,
@@ -269,21 +268,6 @@ export async function studioFront(
 const LIGHT = 4_000_000;
 /** What there is a picture of to show there: a still, or a light picture itself. */
 const PICTURED = `still.is.true,and(mime.like.image/*,bytes.lte.${LIGHT})`;
-
-/** The newest pictures, seven light ones from every medium in turn, or none when there are fewer. */
-export async function studioShapes(): Promise<StudioFile[]> {
-  const db = guest();
-  const newest = await inTurn(db, null).limit(IDS);
-  if (newest.error) throw newest.error;
-  const ids = newest.data.map((f) => f.id);
-  if (ids.length < SHAPES) return [];
-  const { data, error } = await live(db).in("id", ids).or(PICTURED);
-  if (error) throw error;
-  const rows = new Map(data.map((a) => [a.id, a]));
-  const chosen = inTurns(ids.flatMap((id) => rows.get(id) ?? [])).slice(0, SHAPES);
-  const files = (await shown(chosen)).filter((f) => f.src);
-  return files.length === SHAPES ? files : [];
-}
 
 /**
  * The newest works to draw a shelf's card from, or Studio's own: light pictures, and what is heard

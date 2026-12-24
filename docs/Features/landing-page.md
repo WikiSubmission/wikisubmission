@@ -46,21 +46,13 @@ scriptures' own words, and the app.
   a chevron at its end, as the app's Explore has it (`AskPrompt`, the app's `WayCard`); a press
   raises the chat over the home page. Beneath it, and the day's questions (`getChatOpenings`) as one looping row of chips (`Bricks`), each
   starting a conversation. Shown only where the site has an AI service.
-- **Communities**: the name with a chevron, the way to `/communities`; Physical and Online as
-  the communities page's own switch where there are groups online. Search stays on the
-  directory page. Physical lists every area by
-  nearness (`byNearness` in `apps/web/lib/communities/near.ts`). The person's own area shows its
-  places as a row of tiles, their community first; every other area starts folded
-  (`FoldTitle`). Where nothing places them, every area opens. How a person is placed is in
-  `docs/Features/communities.md`. A guest's city is kept in the browser (`useHere`), so for a
-  guest the page first stands in the areas' own order and then moves. A read that fails leaves
-  the heading. The cards match the directory's size. Below the last area, a divider
-  introduces three ± notes about the growing list, the listing standard and how to write to us,
-  and the link to the full directory. Explore on both apps uses the same notes and keeps its wider cards for touch.
-  The town drawing sits behind the section's heading.
-- **Studio**, the site's alone, since neither app has it: its name, its line, and seven of the newest
-  pictures cut to shapes ([Studio](studio.md)). It appears once Studio holds seven, and the grounds
-  of the sections after it take their turn either way.
+- **Communities** links to the directory and the online groups. The totals come from the published
+  listings. Against the town drawing, up to three cards show a place and its country, two on phones.
+  The reader's community or a nearby one leads, then another area gets a turn. Each card opens
+  the community. The directory keeps the full list and the apps keep their folding areas.
+- **Studio** appears on the site alone. WikiSubmission sits above Studio, surrounded by the same
+  icons as the Studio opening. Up to five pictures fill angled panels behind the name.
+  The whole banner opens [Studio](studio.md). With no pictures, the next section takes its place.
 - **Topics**, as the apps' Explore holds it too, in the same place. The heading opens the directory. The first 48 subjects
   in directory order fill three rows of large cards that scroll together (`SubjectWall`). Each opens its own page.
   Shuffle beside the heading draws another 48 from the full directory and returns to the start
@@ -89,11 +81,10 @@ scriptures' own words, and the app.
 Shelf links are in the initial HTML. Each shelf sets up its arrows and scroll tracking
 as it approaches the screen.
 
-Sections use the large vertical padding. Headings sit close to their content and scale with the screen on phones.
+Sections use the large vertical padding except Communities, which uses medium. Headings sit close to their content and scale with the screen on phones.
 Within a section the gaps follow the app's Explore (`ExploreHome`): in the book, the chips close
 under the name and the pills close under the row, SubmissionAI a step (`lg`) under them, the day's
-row close (`md`) under SubmissionAI and Recent a step under that; in Communities, the areas a step
-under the switch; in the Library, the first shelf as far under the section's line as each shelf
+row close (`md`) under SubmissionAI and Recent a step under that; in the Library, the first shelf as far under the section's line as each shelf
 stands under the one before (`lg`), a shelf's row `md` under its name.
 
 The sections' grounds alternate band and page, the band first under the opening, counted over

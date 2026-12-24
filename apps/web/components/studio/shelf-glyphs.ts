@@ -21,3 +21,6 @@ export const GLYPHS = {
   community: PeopleGlyph,
   archives: ArchiveGlyph,
 } as const satisfies Record<Shelf, unknown>;
+
+/** What stands scattered about the name: a glyph for each medium. */
+export const STUDIO_GLYPHS = ["music", "footage", "photo", "sound", "graphic", "template"] as const;

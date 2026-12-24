@@ -1,14 +1,18 @@
-import { STUDIO_LINE, site } from "@ws/site";
+import { site } from "@ws/site";
 import {
   ArrowGlyph,
+  Artwork,
   BookGlyph,
   BookmarkGlyph,
   ButtonLink,
   ChevronGlyph,
+  cn,
   DocumentGlyph,
+  focusRing,
   GlyphLink,
   GridGlyph,
   Lede,
+  LinkElement,
   NavLink,
   Rail,
   Section,
@@ -28,7 +32,7 @@ import { SuraOrderButton } from "../../components/reader/sura-order";
 import { QuranRecent } from "../../components/recent-row";
 import { ShelfChoice } from "../../components/shelf-choice";
 import { ShelfName } from "../../components/shelf-name";
-import { StudioShapes } from "../../components/studio/studio-shapes";
+import { GLYPHS, STUDIO_GLYPHS } from "../../components/studio/shelf-glyphs";
 import { BOOKMARKS } from "../../content/bookmarks";
 import { withFallback } from "../../content/fallback-suggestions";
 import { LIBRARY_LEDE } from "../../content/library";
@@ -40,11 +44,11 @@ import { tracks } from "../../lib/music/catalog";
 import { getAppendices, getChapters, getDocuments, getSuggestions } from "../../lib/quran";
 import { getTopicsOrNone } from "../../lib/quran/topics";
 import { bookmarksHref, DOCUMENTS, indexHref, plainState, topicsHref } from "../../lib/reader/href";
-import type { StudioFile } from "../../lib/studio";
 import { QuranHead } from "../quran/_explore/head";
 import { HomeTopics } from "./home-topics";
 import { RAIL } from "./pill-rail";
 import { RecentlyRead } from "./recently-read";
+import "./studio-banner.css";
 
 /** Where a section sits in the page's alternation of the band and the page. */
 interface Placed {
@@ -230,14 +234,45 @@ export async function MusicSection({ treatment }: Placed) {
   );
 }
 
-/** Studio, seven of its newest pictures cut to shapes, each the way to its own page. */
-export function StudioSection({ treatment, files }: Placed & { files: StudioFile[] }) {
+/** The pictures share one link. A clip contributes its still so hovering never plays several at once. */
+export function StudioSection({ treatment, pictures }: Placed & { pictures: string[] }) {
   return (
     <Section padding="lg" treatment={treatment} reveal aria-labelledby="studio-title">
-      <VStack spacing="lg">
-        <Heading id="studio-title" title="Studio" lede={STUDIO_LINE} href={site.studio} />
-        <StudioShapes files={files} />
-      </VStack>
+      <LinkElement
+        href={site.studio}
+        className={cn(
+          "studio-banner on-tile swell relative isolate grid place-items-center overflow-hidden rounded-card",
+          focusRing,
+        )}
+      >
+        <span className="studio-panels" aria-hidden>
+          {pictures.map((src) => (
+            <span key={src}>
+              <Artwork
+                src={src}
+                seed={src}
+                size="fill"
+                glyph={false}
+                className="size-full rounded-none"
+              />
+            </span>
+          ))}
+        </span>
+        <span aria-hidden className="studio-tools absolute inset-0">
+          {STUDIO_GLYPHS.map((medium) => {
+            const Glyph = GLYPHS[medium];
+            return <Glyph key={medium} className="absolute size-icon-lg md:size-xl" />;
+          })}
+        </span>
+        <h2 id="studio-title" className="relative flex flex-col items-center">
+          <Text as="span" font="body" weight="medium" className="tracking-wider">
+            {site.name}
+          </Text>
+          <Text as="span" font="display">
+            Studio
+          </Text>
+        </h2>
+      </LinkElement>
     </Section>
   );
 }

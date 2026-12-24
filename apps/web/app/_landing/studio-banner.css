@@ -1,0 +1,95 @@
+@reference "../globals.css";
+
+.studio-banner {
+  aspect-ratio: 6 / 5;
+  background: var(--color-page);
+}
+.studio-panels {
+  position: absolute;
+  inset: 0 -10%;
+  display: flex;
+  container-type: size;
+  transform: skewX(-10deg);
+}
+.studio-panels > span {
+  position: relative;
+  flex: 1;
+  overflow: hidden;
+}
+/* Give the title a broad center panel and keep the pictures upright across the slanted seams. */
+.studio-panels > span:first-child {
+  flex: 3;
+}
+.studio-panels > span:nth-child(even) {
+  order: -1;
+}
+.studio-panels > span > .artwork {
+  position: absolute;
+  /* Each seam shifts by half the panel height times the tangent of its angle. */
+  inset: 0 -9cqh;
+  width: auto;
+  aspect-ratio: auto;
+  transform: skewX(10deg);
+}
+.studio-panels::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    ellipse at center,
+    color-mix(in srgb, black 72%, transparent),
+    color-mix(in srgb, black 55%, transparent) 30%,
+    transparent 78%
+  );
+  pointer-events: none;
+}
+@variant md {
+  .studio-banner {
+    aspect-ratio: 3 / 1;
+  }
+  .studio-panels {
+    inset-inline: -4%;
+  }
+  .studio-panels > span:first-child {
+    flex: 2;
+  }
+}
+
+.studio-tools {
+  opacity: 0.85;
+}
+.studio-tools > :nth-child(1) {
+  top: 17%;
+  left: 19%;
+  rotate: -14deg;
+}
+.studio-tools > :nth-child(2) {
+  top: 12%;
+  right: 27%;
+  rotate: 12deg;
+}
+.studio-tools > :nth-child(3) {
+  bottom: 13%;
+  left: 29%;
+  rotate: -9deg;
+}
+.studio-tools > :nth-child(4) {
+  bottom: 18%;
+  right: 16%;
+  rotate: 10deg;
+}
+.studio-tools > :nth-child(5) {
+  top: 44%;
+  left: 8%;
+  rotate: 12deg;
+}
+.studio-tools > :nth-child(6) {
+  top: 33%;
+  right: 9%;
+  rotate: -10deg;
+}
+@variant max-md {
+  .studio-tools > :nth-child(n + 5) {
+    display: none;
+  }
+}

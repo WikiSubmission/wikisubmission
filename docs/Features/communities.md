@@ -164,8 +164,7 @@ one spot, ordered by its newest member. Edits leave the order alone. The apps st
   site it is a link to the area's own page (`AreaTitle`); in the apps it raises the list of every
   community on that region (iOS `regionHeader` with `HeadingChevron`, Android `RegionLink`).
   Recently listed, with no page of its own, is its words alone. The summary and its link sit
-  outside the title's link. The home page and the apps' Explore keep the fold (`FoldTitle`,
-  `RegionHeader`), its chevron in the accent. Close beneath the title, a
+  outside the title's link. The apps' Explore keeps the fold (`RegionHeader`), its chevron in the accent. Close beneath the title, a
   sentence in the body role, light, in the second ink says the area in plain words, open or folded: its first five communities by their
   own names, never a vicinity's, then how many more it has, as "Los Angeles, Orange County,
   Campbell, San Jose, Columbus and 7 more", with no full stop. The "7 more" is a link: on the site to the area's own page
@@ -175,15 +174,14 @@ one spot, ordered by its newest member. Edits leave the order alone. The apps st
   does not say the country again; an area of many says each community's country in brackets, as
   "Riyadh (Saudi Arabia) and Dubai (United Arab Emirates)"
   (`areaSummary` and `AreaSentence` on the site, `RegionTitle.summary` and `regionSummary` in the
-  apps, in the same words): on the communities' page of all three, on the site's home page and on the apps' Explore.
-- On the site's home page and the apps' Explore one area starts open and the rest folded
-  (`homeArea`, the same rule on all three): the one holding the reader's own community, else the
+  apps, in the same words): on the communities' page of all three and on the apps' Explore.
+- On the site's home page, `homePlaces` shows a few communities from different areas. The first card
+  comes from the same area that starts open on the apps' Explore (`homeArea`), the one holding the reader's own community, else the
   one nearest their city, which is the one that leads; only without a city, the one holding their
   country. One opened or folded by hand stays as it was left when the city changes.
 - Within a country's own area, each country has a row (`country-shelf.tsx`). On the web,
   `/communities` uses `large` cards, a little over one and a quarter across on phones
-  (`place-shelf`, toward the apps' wider cards) and up to four on desktop. The home page uses the
-  same size. The native apps keep the wider cards. An area is one country's
+  (`place-shelf`, toward the apps' wider cards) and up to four on desktop. The native apps keep the wider cards. An area is one country's
   own when it holds that country alone (Turkey) or its title is the name of one it holds (the
   United States, which also holds Puerto Rico) (`areaIsCountry`, the app's `Area.isCountry`); its
   rows are titled only where it holds another country too, and its cards say their state. An area

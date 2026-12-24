@@ -5,6 +5,7 @@ import {
   byNearness,
   countryNear,
   homeArea,
+  homePlaces,
   kmBetween,
   nearFirst,
   nearIds,
@@ -187,4 +188,15 @@ test("the reader's own community leads its row, the rest keeping their order", (
     ownFirst(near, "dubai").map((c) => c.id),
     ["phx", "tucson", "la"],
   );
+});
+
+test("home shows the reader's community first and visits other areas before repeating one", () => {
+  assert.deepEqual(homePlaces(groups, areas, { own: "phx" }), [phoenix, toronto, dubai]);
+  assert.deepEqual(homePlaces(groups, areas, { here: inToronto })[0], toronto);
+  assert.deepEqual(homePlaces(groups.slice(0, 1), areas, { here: inTucson }), [
+    tucson,
+    phoenix,
+    la,
+  ]);
+  assert.deepEqual(homePlaces([], areas, {}), []);
 });

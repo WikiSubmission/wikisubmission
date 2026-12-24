@@ -1,43 +1,39 @@
-import { ChevronGlyph, Lede, NavLink, Text, VStack } from "@ws/ui";
-import { OnlineList } from "../../components/communities/online-list";
-import { COMMUNITIES_LINE } from "../../content/communities";
-import {
-  communityAreas,
-  communityVicinities,
-  publishedCommunities,
-  publishedOnline,
-} from "../../lib/communities";
-import { areaIsCountry, areaOrder, areaTitle } from "../../lib/communities/areas";
-import { cityOf } from "../../lib/communities/labels";
-import { areaTone, together } from "../../lib/communities/order";
+import { ChevronGlyph, NavLink, Text, VStack } from "@ws/ui";
+import { communityAreas, publishedCommunities, publishedOnline } from "../../lib/communities";
+import { areaOrder } from "../../lib/communities/areas";
+import { together } from "../../lib/communities/order";
 import { CommunitiesNear } from "./communities-near";
+import "./communities-globe.css";
 
-/**
- * Communities, as the app's Explore sets them: the name with a chevron, the way to all of them,
- * and a line under it as the other sections have, then the places by nearness or the groups online (`CommunitiesNear`). A read that fails leaves
- * the heading and the way to the page.
- */
+/** Keep the directory link even when its listings are unavailable. */
 export async function CommunitiesGlobe() {
-  const [all, online, rows, vicinities] = await Promise.all([
+  const [all, online, rows] = await Promise.all([
     publishedCommunities().catch(() => []),
     publishedOnline().catch(() => []),
     communityAreas().catch(() => []),
-    communityVicinities().catch(() => []),
   ]);
-  const order = areaOrder(rows);
-  const areas = order
+  const countries = new Set(all.map((c) => c.country).filter(Boolean)).size;
+  const areas = areaOrder(rows)
     .map((area) => ({
       area,
-      title: areaTitle(area, rows),
-      tone: areaTone(area, order),
-      rows: all.filter((c) => c.area === area).sort(together),
-      country: areaIsCountry(area, rows),
+      rows: all
+        .filter((c) => c.area === area)
+        .sort(together)
+        .map(({ id, name, locality, country, latitude, longitude, image_url }) => ({
+          id,
+          name,
+          locality,
+          country,
+          latitude,
+          longitude,
+          image_url,
+          area,
+        })),
     }))
     .filter((g) => g.rows.length);
   return (
-    <VStack spacing="md">
-      {/* The title and its line, as the other sections' headings set them. */}
-      <VStack spacing="sm">
+    <div className="home-communities flex flex-wrap items-center gap-lg">
+      <VStack spacing="sm" alignment="leading">
         <Text as="h2" id="communities-title" font="hero" className="scroll-mt-hit-lg">
           <NavLink
             href="/communities"
@@ -46,30 +42,27 @@ export async function CommunitiesGlobe() {
             className="inline-flex items-baseline gap-xs rounded-control"
           >
             Communities
-            {/* At the heading's own scale, as the app's section headings draw it. */}
-            <ChevronGlyph color="secondary" className="heading-chevron" aria-hidden />
+            <ChevronGlyph color="secondary" className="heading-chevron shrink-0" aria-hidden />
           </NavLink>
         </Text>
-        <Lede>{COMMUNITIES_LINE}</Lede>
+        {all.length ? (
+          <Text font="heading" color="secondary" weight="light">
+            {all.length} {all.length === 1 ? "community" : "communities"}
+            {countries ? ` in ${countries} ${countries === 1 ? "country" : "countries"}` : ""}
+          </Text>
+        ) : null}
+        {online.length ? (
+          <NavLink
+            href="/communities/online"
+            font="body"
+            className="inline-flex items-baseline gap-xs rounded-control"
+          >
+            {online.length} online {online.length === 1 ? "group" : "groups"}
+            <ChevronGlyph className="heading-chevron" aria-hidden />
+          </NavLink>
+        ) : null}
       </VStack>
-      {areas.length || online.length ? (
-        <CommunitiesNear
-          areas={areas}
-          vicinities={vicinities}
-          areaCountries={rows}
-          online={
-            online.length ? (
-              <OnlineList
-                groups={online}
-                city={(g) => {
-                  const c = all.find((p) => p.id === g.community_id);
-                  return c ? cityOf(c) : undefined;
-                }}
-              />
-            ) : null
-          }
-        />
-      ) : null}
-    </VStack>
+      {areas.length ? <CommunitiesNear areas={areas} areaCountries={rows} /> : null}
+    </div>
   );
 }

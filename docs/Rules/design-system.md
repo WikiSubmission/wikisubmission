@@ -441,6 +441,9 @@ rows in light and dark appearances. For shared features, compare web, iOS and An
 
 ## Small things that get sent back
 
+- On the home page, the whole Studio banner opens Studio. Keep its name free of arrows and
+  chevrons, with WikiSubmission smaller and lighter above Studio.
+
 - In Studio, write collection settings as short sentences. Keep “Sort files” beside the editable
   order. The choices open in place. Leave out the separate dropdown and instructions.
 - Add a contributor at the end of the contributors row. Center a link in its chip. Long tags wrap
@@ -460,7 +463,7 @@ same change.
   under it points down while open and right while folded, in the accent. Never an accent
   chevron on a link, and never a fold where the reader expects to go somewhere.
 - Decide per page whether a group folds or opens. A page made to browse every item (Communities)
-  links its titles. A summary of it elsewhere (the home page, Explore) may fold.
+  links its titles. A summary of it on Explore may fold.
 - A card that opens something says so when nothing else does. On a page whose few cards are the
   choices (a vicinity's communities), set a small chevron at the bottom trailing corner, after
   any mark already there.

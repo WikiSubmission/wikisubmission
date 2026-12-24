@@ -1,4 +1,4 @@
-import { ChevronGlyph, cn, focusRing, NavLink, Text, TextLink, Tooltip } from "@ws/ui";
+import { ChevronGlyph, NavLink, Text, TextLink, Tooltip } from "@ws/ui";
 import type { ReactNode } from "react";
 import type { PublicCommunity } from "../../lib/communities";
 import { areaSummary, placed } from "../../lib/communities/summary";
@@ -38,63 +38,6 @@ export function AreaSentence({
         )}
       </Tooltip>
     </>
-  );
-}
-
-/**
- * An area's title that folds its places away and opens them again, the accent chevron right
- * after its words (down while open, across while folded), as a `Disclosure` heading sets its own:
- * on the home page, where an area's places fold. The communities' own page links its titles
- * instead (`AreaTitle`). `controls` names what it folds. `summary`, the area in one plain sentence (`AreaSentence`), stands
- * close beneath the title, outside its button, and stays while the area is folded.
- */
-export function FoldTitle({
-  as = "h2",
-  id,
-  controls,
-  open,
-  onToggle,
-  summary,
-  children,
-}: {
-  as?: "h2" | "h3";
-  id: string;
-  controls: string;
-  open: boolean;
-  onToggle: () => void;
-  summary?: ReactNode;
-  children: ReactNode;
-}) {
-  const title = (
-    <Text as={as} id={id} font="title">
-      <button
-        type="button"
-        aria-expanded={open}
-        aria-controls={controls}
-        onClick={onToggle}
-        className={cn(
-          "inline-flex max-w-full items-center gap-sm rounded-control text-start",
-          focusRing,
-        )}
-      >
-        <span className="min-w-0">{children}</span>
-        <ChevronGlyph
-          direction={open ? "down" : "right"}
-          color="accent"
-          className="heading-chevron shrink-0"
-          aria-hidden
-        />
-      </button>
-    </Text>
-  );
-  if (!summary) return title;
-  return (
-    <div>
-      {title}
-      <Text as="div" font="body" color="secondary" weight="light" width="reading">
-        {summary}
-      </Text>
-    </div>
   );
 }
 

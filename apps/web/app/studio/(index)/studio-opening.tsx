@@ -1,9 +1,10 @@
-import { ArrowGlyph, ButtonLink, HStack, Text } from "@ws/ui";
+import { ArrowGlyph, ButtonLink, cn, focusRing, HStack, LinkElement, Text } from "@ws/ui";
 import { Mark } from "../../../components/mark";
-import { GLYPHS } from "../../../components/studio/shelf-glyphs";
-import { StudioPiece } from "../../../components/studio/studio-shapes";
+import { GLYPHS, STUDIO_GLYPHS } from "../../../components/studio/shelf-glyphs";
+import { StudioPicture } from "../../../components/studio/studio-picture";
 import {
   BROWSE_HREF,
+  fileHref,
   inTurns,
   isImage,
   isVideo,
@@ -32,9 +33,6 @@ export const samplesOf = (newest: readonly StudioFile[]) =>
     .filter((s) => s.length <= SAMPLE_LONGEST)
     .slice(0, SAMPLES);
 
-/** What stands scattered about the name: a glyph for each medium. */
-const HELD = ["music", "footage", "photo", "sound", "graphic", "template"] as const;
-
 /** Studio's name with works around it, which come together as the page scrolls. */
 export function StudioOpening({
   title,
@@ -52,7 +50,7 @@ export function StudioOpening({
 }) {
   const name = (
     <div className="studio-name">
-      {HELD.map((medium) => {
+      {STUDIO_GLYPHS.map((medium) => {
         const Glyph = GLYPHS[medium];
         return <Glyph key={medium} color="secondary" className="studio-glyph" aria-hidden />;
       })}
@@ -85,7 +83,14 @@ export function StudioOpening({
         {name}
         <div className="studio-stage">
           {pieces.map((file) => (
-            <StudioPiece key={file.id} file={file} className="studio-piece" />
+            <LinkElement
+              key={file.id}
+              href={fileHref(file)}
+              aria-label={file.title}
+              className={cn("studio-piece", focusRing)}
+            >
+              <StudioPicture file={file} shape="cover" />
+            </LinkElement>
           ))}
         </div>
       </div>

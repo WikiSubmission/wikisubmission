@@ -387,9 +387,6 @@ export function fileInfo(name: string, bytes: number) {
   return { mime, medium, title };
 }
 
-/** How many works the pattern of shapes is made of (`StudioShapes`). */
-export const SHAPES = 7;
-
 /**
  * Works taken in turn from each medium, so no one kind fills what is drawn from them. A share is
  * never among them, since nothing is asked of how it looks.

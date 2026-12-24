@@ -492,7 +492,8 @@ same change.
 - Buttons that act on one section sit `xs` apart. Cards stacked in one shelf column sit `sm`
   apart. Leave the larger steps for the space between groups.
 - Filters belong to what they filter: chips stand `sm` above the cards or rows they narrow, and the
-  larger step goes between them and the tabs or header above.
+  larger step goes between them and the tabs or header above. On a phone a filter starts its
+  line, over the first card; it stands at a line's end only from a tablet's width up.
 - In a list set as cards, a card's title stands alone on its line, with no author or date run on
   after it, where the page it opens says both.
 - The sentence under a page's title is `Lede`, close beneath it, on a page that draws its own title too. Never body text a block away.

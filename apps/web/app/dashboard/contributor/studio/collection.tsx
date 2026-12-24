@@ -224,7 +224,9 @@ function Page({
       ) : null}
       {adding ? <AddFiles collection={c} account={account} onPart={setChosen} /> : null}
       {files.count || filters.state ? (
-        <div className="flex flex-wrap items-center justify-end gap-sm">
+        // At the line's end beside nothing, as on Studio's own page beside its search; on a phone
+        // it starts the line, since it is nearly the line's width and reads as pushed aside.
+        <div className="flex flex-wrap items-center gap-sm md:justify-end">
           <Stands
             state={filters.state}
             go={(state) => {

@@ -222,11 +222,11 @@ class WikiSubmissionApp : Application() {
     days = DayVerses(rest)
     daily = DailyReads(rest)
     topics = TopicReads(tables)
-    library = org.wikisubmission.android.features.library.LibraryReads(tables)
+    library = org.wikisubmission.android.features.library.LibraryReads(tables) { rest.naming(it) }
     catalog = Catalog(quran, DocumentReads(tables), onReciters = { settings.takeDefault(it) })
     val store = LocalStore(File(filesDir, "local.json"))
     bookmarks = Bookmarks(store, scope)
-    music = MusicCatalog(rest, AppConfig.supabaseUrl, File(cacheDir, "music.json"))
+    music = MusicCatalog(rest, AppConfig.supabaseUrl, File(cacheDir, "music.json")) { rest.naming(it) }
     favorites = Favorites(store, scope)
     recent = RecentReads(store)
     ordering = SuraOrdering(store)

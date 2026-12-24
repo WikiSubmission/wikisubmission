@@ -66,6 +66,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
@@ -88,6 +89,7 @@ import org.wikisubmission.android.features.music.MusicHome
 import org.wikisubmission.android.features.music.MusicPlace
 import org.wikisubmission.android.features.music.TracksScreen
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import org.wikisubmission.android.R
 import org.wikisubmission.android.design.Frame
@@ -966,6 +968,8 @@ private fun MusicRoom(app: WikiSubmissionApp, pending: Route?, again: Int, onSho
         onFavorites = { nav.navigate(FavoriteList) { launchSingleTop = true } },
       )
     }
+  // A link's track is read in a scope of its own: clearing `pending` ends the effect.
+  val links = rememberCoroutineScope()
   LaunchedEffect(pending) {
     val route = pending ?: return@LaunchedEffect
     onShown()
@@ -975,11 +979,12 @@ private fun MusicRoom(app: WikiSubmissionApp, pending: Route?, again: Int, onSho
       Route.Favorites -> place.onFavorites()
       is Route.Artist -> place.onArtist(route.slug)
       is Route.Genre -> place.onGenre(route.slug)
-      is Route.Track -> {
+      is Route.Track -> links.launch {
         app.music.load()
-        val all = (app.music.tracks.value as? Load.Ready)?.value ?: return@LaunchedEffect
-        val track = all.firstOrNull { it.answersTo(route.slug) } ?: return@LaunchedEffect
-        if (app.player.now.value.current?.id != track.id) place.play(track, all)
+        val all = (app.music.tracks.value as? Load.Ready)?.value ?: return@launch
+        val listed = all.firstOrNull { it.answersTo(route.slug) }
+        val track = listed ?: app.music.unlisted(route.slug) ?: return@launch
+        if (app.player.now.value.current?.id != track.id) place.play(track, if (listed != null) all else listOf(track))
         if (app.player.now.value.current?.id == track.id) onNowPlaying()
       }
       else -> Unit

@@ -456,7 +456,7 @@ site's search dock; the site map, whose Music link it makes live; the sitemaps a
 
 ## Unlisted
 
-**Unlisted** (a track taken off) is off every list, search and sitemap and opens by its link, unindexed, for anyone. It holds only for what has been live once (`was_live`): a draft never published stays private. A request names what its link names in the `x-ws-link` header (`createWsClient`, `link_opens` in the database), so no list, and no shipped app, reads it.
+**Unlisted** (a track taken off) is off every list, search and sitemap and opens by its link, unindexed, for anyone. It holds only for what has been live once (`was_live`): a draft never published stays private. A request names what its link names in the `x-ws-link` header (`createWsClient`, `link_opens` in the database), so no list reads it. The iOS and Android apps open a track's link the same way (`Music.unlisted`, `MusicCatalog.unlisted`): it plays alone, and a build from before this does not open it.
 
 ## Decisions
 

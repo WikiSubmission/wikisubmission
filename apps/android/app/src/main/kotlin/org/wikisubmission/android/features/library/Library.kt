@@ -215,6 +215,8 @@ data class WorkResource(
   val url: String?,
   val sizeBytes: Long?,
   val fileHash: String?,
+  /** An unlisted work's id, which the site's file route asks to be told. */
+  val unlistedWork: String? = null,
 ) {
   val isKept: Boolean get() = storagePath != null
 
@@ -271,7 +273,8 @@ data class WorkResource(
     var base = title.ifEmpty { label.ifEmpty { "file" } }
     base = base.map { if (it < ' ' || it in "\"\\/") '_' else it }.joinToString("")
     val name = if (ext.isEmpty() || base.lowercase().endsWith(".$ext")) base else "$base.$ext"
-    return "${AppConfig.siteUrl.trimEnd('/')}/library/file/$id/${java.net.URLEncoder.encode(name, "UTF-8").replace("+", "%20")}"
+    val address = "${AppConfig.siteUrl.trimEnd('/')}/library/file/$id/${java.net.URLEncoder.encode(name, "UTF-8").replace("+", "%20")}"
+    return if (unlistedWork == null) address else "$address?link=$unlistedWork"
   }
 
   companion object {
@@ -473,7 +476,16 @@ data class LibraryCatalog(val sections: List<LibrarySection>, val counts: Map<St
  * The Library's reads, the site's (`packages/db/src/library.ts`), through the public rows, as the
  * iOS app's `LibraryAPI`. Android has no `library` pack yet, so they come from the network alone.
  */
-class LibraryReads(private val tables: Tables) {
+class LibraryReads(private val tables: Tables, private val naming: ((String) -> Tables)? = null) {
+  /**
+   * The unlisted works a link has opened since launch. No pack holds one, so every read of one
+   * goes to the network, naming it (`x-ws-link`).
+   */
+  private val opened = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+
+  /** The tables as one work is read from them. */
+  private fun of(work: String): Tables = naming?.takeIf { work in opened }?.invoke(work) ?: tables
+
   private val revisions = MutableStateFlow(0)
 
   /**
@@ -523,7 +535,7 @@ class LibraryReads(private val tables: Tables) {
     val covers = mutableMapOf<String, String>()
     val contents = mutableMapOf<String, List<String>>()
     for (chunk in works.distinct().chunked(100)) {
-      val rows = tables.rows("library_works", "select" to "id,youtube:meta->>youtube_id,contents:meta->contents", "id" to "in.(${chunk.joinToString(",")})").objects()
+      val rows = of(chunk.singleOrNull().orEmpty()).rows("library_works", "select" to "id,youtube:meta->>youtube_id,contents:meta->contents", "id" to "in.(${chunk.joinToString(",")})").objects()
       for (row in rows) {
         val id = row.text("id") ?: continue
         row.text("youtube")?.let { covers[id] = "https://i.ytimg.com/vi/$it/sddefault.jpg" }
@@ -536,9 +548,9 @@ class LibraryReads(private val tables: Tables) {
 
   /** A work's record beyond its row: standing, editor, an issue's articles, and whether every credit is an author's. */
   suspend fun details(work: String): WorkDetails {
-    val row = tables.rows("library_works", "select" to "authority,editor:meta->>editor,contents:meta->contents", "id" to "eq.$work", "limit" to "1").objects().firstOrNull()
+    val row = of(work).rows("library_works", "select" to "authority,editor:meta->>editor,contents:meta->contents", "id" to "eq.$work", "limit" to "1").objects().firstOrNull()
       ?: return WorkDetails()
-    val roles = runCatching { tables.rows("library_work_authors", "select" to "role", "work_id" to "eq.$work", "limit" to "100").objects().map { it.text("role") ?: "author" } }.getOrDefault(emptyList())
+    val roles = runCatching { of(work).rows("library_work_authors", "select" to "role", "work_id" to "eq.$work", "limit" to "100").objects().map { it.text("role") ?: "author" } }.getOrDefault(emptyList())
     val articles = (row["contents"] as? JsonArray)?.mapNotNull { item ->
       val article = item as? JsonObject ?: return@mapNotNull null
       val title = article.text("title")?.ifEmpty { null } ?: return@mapNotNull null
@@ -582,12 +594,24 @@ class LibraryReads(private val tables: Tables) {
 
   suspend fun work(slug: String): Work? =
     tables.rows("library_catalog", "select" to Work.COLUMNS, "slug" to "eq.$slug", "status" to "eq.published", "limit" to "1").objects().firstNotNullOfOrNull(Work::from)
+      ?: byLink(slug)
 
-  suspend fun resources(work: String): List<WorkResource> =
-    tables.rows("library_resources", "select" to WorkResource.COLUMNS, "work_id" to "eq.$work", "order" to "created_at", "limit" to "100").objects().mapNotNull(WorkResource::from)
+  /** A work taken off the lists, which its address still opens. */
+  private suspend fun byLink(slug: String): Work? {
+    val named = naming?.invoke(slug) ?: return null
+    val work = named.rows("library_catalog", "select" to Work.COLUMNS, "slug" to "eq.$slug", "status" to "eq.unlisted", "limit" to "1")
+      .objects().firstNotNullOfOrNull(Work::from) ?: return null
+    opened.add(work.id)
+    return work
+  }
+
+  suspend fun resources(work: String): List<WorkResource> {
+    val files = of(work).rows("library_resources", "select" to WorkResource.COLUMNS, "work_id" to "eq.$work", "order" to "created_at", "limit" to "100").objects().mapNotNull(WorkResource::from)
+    return if (work in opened) files.map { it.copy(unlistedWork = work) } else files
+  }
 
   suspend fun topics(work: String): List<WorkTopic> =
-    tables.rows("library_work_topics", "select" to "library_topics(slug,title)", "work_id" to "eq.$work", "limit" to "100").objects()
+    of(work).rows("library_work_topics", "select" to "library_topics(slug,title)", "work_id" to "eq.$work", "limit" to "100").objects()
       .mapNotNull { (it["library_topics"] as? JsonObject)?.let { t -> t.text("slug")?.let { slug -> WorkTopic(slug, t.text("title").orEmpty()) } } }
 
   /** A shelf's kinds, most first, and its years, newest first, each with how many. */
@@ -603,7 +627,7 @@ class LibraryReads(private val tables: Tables) {
 
   /** Where a work of scripture is read. */
   suspend fun reader(work: String): ScriptureRef? {
-    val ref = tables.rows("library_works", "select" to "domain_ref", "id" to "eq.$work", "limit" to "1").objects().firstOrNull()?.get("domain_ref") as? JsonObject ?: return null
+    val ref = of(work).rows("library_works", "select" to "domain_ref", "id" to "eq.$work", "limit" to "1").objects().firstOrNull()?.get("domain_ref") as? JsonObject ?: return null
     return when (ref.text("kind")) {
       "chapter" -> ref.int("chapter")?.let { ScriptureRef.Sura(it) }
       "document" -> ref.int("number")?.let { ScriptureRef.Document(it) }
@@ -613,7 +637,7 @@ class LibraryReads(private val tables: Tables) {
 
   /** A run of a work's text in order, the parts after `after`. */
   suspend fun text(work: String, after: Int = -1, limit: Int = RUN): List<WorkTextPart> =
-    tables.rows(
+    of(work).rows(
       "library_text_parts", "select" to "id,position,body,location_kind,meta", "work_id" to "eq.$work", "position" to "gt.$after", "order" to "position", "limit" to "$limit",
     ).objects().mapNotNull(WorkTextPart::from)
 
@@ -624,7 +648,7 @@ class LibraryReads(private val tables: Tables) {
       val after = parts.lastOrNull()?.position ?: (from - 1)
       val query = mutableListOf("select" to "id,position,body,location_kind,meta", "work_id" to "eq.$work", "position" to "gt.$after", "order" to "position", "limit" to "1000")
       if (until != null) query += "position" to "lt.$until"
-      val chunk = tables.rows("library_text_parts", *query.toTypedArray()).objects().mapNotNull(WorkTextPart::from)
+      val chunk = of(work).rows("library_text_parts", *query.toTypedArray()).objects().mapNotNull(WorkTextPart::from)
       parts += chunk
       if (chunk.size < 1000) return parts
     }
@@ -632,7 +656,7 @@ class LibraryReads(private val tables: Tables) {
 
   /** A long work's contents: the headings its import marked with a depth. */
   suspend fun outline(work: String): List<WorkOutlineEntry> =
-    tables.rows(
+    of(work).rows(
       "library_text_parts", "select" to "position,body,meta", "work_id" to "eq.$work", "meta->outline" to "not.is.null", "order" to "position", "limit" to "2000",
     ).objects().mapNotNull { row ->
       val depth = (row["meta"] as? JsonObject)?.int("outline")?.takeIf { it == 1 || it == 2 } ?: return@mapNotNull null

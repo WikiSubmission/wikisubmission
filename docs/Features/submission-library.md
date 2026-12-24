@@ -335,7 +335,7 @@ reader for scripture works and topic pages, the music player, and Storage.
 
 ## Unlisted
 
-**Unlisted** (a public work not listed) is off every list, search and sitemap and opens by its link, unindexed, for anyone. It holds only for what has been live once (`was_live`): a draft never published stays private. A request names what its link names in the `x-ws-link` header (`createWsClient`, `link_opens` in the database), so no list, and no shipped app, reads it. The work's own page sends its kept files with `?link=`. SubmissionAI reads listed works alone. The apps do not send the header yet, so they do not open an unlisted link.
+**Unlisted** (a public work not listed) is off every list, search and sitemap and opens by its link, unindexed, for anyone. It holds only for what has been live once (`was_live`): a draft never published stays private. A request names what its link names in the `x-ws-link` header (`createWsClient`, `link_opens` in the database), so no list reads it. The work's own page sends its kept files with `?link=`. SubmissionAI reads listed works alone. The iOS and Android apps open a work's link the same way (`LibraryAPI`, `LibraryReads`), from the network alone since no pack holds it; a build from before this does not open it.
 
 ## Decisions
 

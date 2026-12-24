@@ -43,9 +43,16 @@ class Rest(
   private val key: String,
   private val http: OkHttpClient = OkHttpClient(),
   private val token: String = key,
+  private val link: String? = null,
 ) : Tables {
   /** The same reads as the account whose access token this is. */
   fun signed(token: String): Rest = Rest(base, key, http, token)
+
+  /**
+   * The same reads naming one unlisted item, which the database gives only to a request that
+   * names it (`x-ws-link`). Only an address's own letters are ever sent.
+   */
+  fun naming(link: String): Rest = Rest(base, key, http, token, link.takeIf { it.matches(Regex("[\\w-]+")) })
 
   /** A database function run for what it does, its answer, if any, set aside. */
   suspend fun perform(function: String, arguments: JsonObject) {
@@ -75,6 +82,7 @@ class Rest(
           .header("apikey", key)
           .header("Authorization", "Bearer $token")
           .header("Accept", "application/json")
+          .apply { if (link != null) header("x-ws-link", link) }
           .build()
       http.newCall(request).execute().use { response ->
         val body = response.body.string()

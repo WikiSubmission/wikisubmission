@@ -121,7 +121,14 @@ private val SEEDED: List<Tone> = WSTokens.Color.run { listOf(tileIndigo, tileTea
  * read is kept in a file (`kept`), so the lists open with no connection; a track still needs the
  * network to play.
  */
-class MusicCatalog(private val tables: Tables, private val storage: String, private val kept: File) {
+class MusicCatalog(
+  private val tables: Tables,
+  private val storage: String,
+  private val kept: File,
+  private val naming: ((String) -> Tables)? = null,
+) {
+  /** Unlisted tracks a link has opened: on no list, and found here by the player. */
+  private val linked = java.util.concurrent.ConcurrentHashMap<String, Track>()
   private val state = MutableStateFlow<Load<List<Track>>>(Load.Waiting)
   val tracks: StateFlow<Load<List<Track>>> = state
   private val genreState = MutableStateFlow<List<Genre>>(emptyList())
@@ -177,7 +184,17 @@ class MusicCatalog(private val tables: Tables, private val storage: String, priv
     state.value = Load.Ready(rows)
   }
 
-  fun track(id: String): Track? = (state.value as? Load.Ready)?.value?.firstOrNull { it.id == id }
+  fun track(id: String): Track? = (state.value as? Load.Ready)?.value?.firstOrNull { it.id == id } ?: linked[id]
+
+  /** The unlisted track an address names, which the database gives only to a request naming it. */
+  suspend fun unlisted(slug: String): Track? {
+    if (!slug.matches(Regex("[a-z0-9-]+"))) return null
+    val named = naming?.invoke(slug) ?: return null
+    val rows = runCatching { named.rows("music_tracks", "select" to COLUMNS, "or" to "(slug.eq.$slug,former_slugs.cs.{$slug})", "limit" to "1") }.getOrNull()
+    val track = (rows?.firstOrNull() as? JsonObject)?.let(::track) ?: return null
+    linked[track.id] = track
+    return track
+  }
 
   fun artist(slug: String): Artist? = artists.value.firstOrNull { it.slug == slug }
 

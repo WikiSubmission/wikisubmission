@@ -598,6 +598,10 @@ feature whose section it holds, and the navbar's account menu, which leads here.
 
 ## Decisions
 
+- 2026-12-24: At the owner's request the Line is seen to open. A plus or a word that asks a
+  question put it at the foot of the window in silence, often far from the press. It now rises as
+  the page dims behind it, in every section set as one flow, and a press on the page closes it,
+  which on a phone nothing did.
 - 2026-12-24: A request to edit tells every developer by push and mail, and a withdrawn one no
   longer counted against the three that may stand open, so an account could ask and withdraw in
   turn without end. A day's requests are now counted too, six for a member, and the count is

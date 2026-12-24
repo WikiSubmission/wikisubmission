@@ -46,6 +46,11 @@ export interface LineProps {
   whenEmpty?: string | undefined;
   /** What the line speaks about while it is not the whole page: a part pointed at. */
   about?: { label: string; onClear: () => void } | undefined;
+  /**
+   * At the foot, it was opened by a press elsewhere on the page to ask one question: it rises, and
+   * the page recedes behind it, so the eye finds it. A press on the page lets go as Escape does.
+   */
+  asking?: boolean;
   /** Escape: let go of what is being asked or pointed at. */
   onEscape?: () => void;
   /** Beneath the field at the head: what was heard so far, in a few words. */
@@ -85,6 +90,7 @@ export function Line({
   icon,
   whenEmpty,
   about,
+  asking = false,
   onEscape,
   note,
   accessory,
@@ -161,6 +167,7 @@ export function Line({
         e.preventDefault();
         if (open) onSend();
       }}
+      data-asking={(floats && asking) || undefined}
       className={
         foot
           ? cn(
@@ -213,5 +220,12 @@ export function Line({
     </form>
   );
   if (!floats) return form;
-  return body ? createPortal(form, body) : null;
+  if (!body) return null;
+  return createPortal(
+    <>
+      {asking ? <div aria-hidden className="line-scrim" onClick={onEscape} /> : null}
+      {form}
+    </>,
+    body,
+  );
 }

@@ -452,7 +452,8 @@ The dashboard's frame for it is `apps/web/app/dashboard/_frame/flow/`
 - **Line** is the one place a person says what they want, in their own words. `placement="head"`
   is a card that opens a section and makes a thing, with `children` for what it can be said with, a
   `note` of what was heard so far and an `accessory` for the other way in. `placement="foot"` floats
-  over the page and changes it, or asks for the word that was pressed (`sheet` is the same row in a sheet's
+  over the page and changes it, or asks for the word that was pressed: with `asking` it rises and the page dims
+  behind it, since the press may be far from it, and a press on the page lets go as Escape does (`sheet` is the same row in a sheet's
   footer, over its actions, for what the sheet shows); `about` names the part it
   speaks of, `whenEmpty` what sending nothing does and `icon` the glyph before its button's words. At the head the field is a wash two lines deep in the `statement` role, with
   `name` over it as a heading (Prompt), so what is typed is still told from the rows of the Setup beneath. Enter sends, Shift Enter starts a line,

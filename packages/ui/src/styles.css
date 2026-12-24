@@ -1309,6 +1309,31 @@
     margin-inline: auto;
     width: min(var(--container-reading), 100% - 2 * var(--spacing-md));
   }
+  /* Opened to ask one question, it rises from the edge and the page recedes, so a press far from it
+     is seen to have opened it. The page is dimmed and not blurred: the question may be about it. */
+  .line-foot[data-asking] {
+    z-index: calc(var(--z-index-bar) + 2);
+    animation: ws-line-asks var(--duration-page) var(--ease-settle) both;
+  }
+  .line-scrim {
+    position: fixed;
+    inset: 0;
+    z-index: calc(var(--z-index-bar) + 1);
+    background: var(--color-sheet-scrim);
+    animation: ws-fade var(--duration-settle) var(--ease-settle) both;
+  }
+  @keyframes ws-line-asks {
+    from {
+      opacity: 0;
+      transform: translateY(calc(100% + var(--spacing-md)));
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .line-foot[data-asking],
+    .line-scrim {
+      animation: none;
+    }
+  }
   /*
    * A place to drop files: a well in its card, its edge dashed. It brightens as files are dragged
    * anywhere on the page, and takes the accent once they are over it. The mark points down into it,

@@ -244,6 +244,7 @@ export function Flow({
             whenEmpty={asking ? undefined : line?.whenEmpty}
             icon={asking ? undefined : line?.icon}
             about={asking ? undefined : line?.about}
+            asking={asking !== null}
             onEscape={() => {
               close();
               if (!asking) line?.about?.onClear();

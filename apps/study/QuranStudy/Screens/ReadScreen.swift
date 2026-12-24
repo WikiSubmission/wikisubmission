@@ -6,8 +6,8 @@ import WSTokens
 /// The passage read, as a page of the book. It opens on the sura's heading, a framed leaf as a
 /// copied sura opens under its own: its number in the rubric, its name in Arabic, its name and
 /// how it is said, its count of verses, and the steps to the suras before and after. Each verse
-/// then stands on the page under its own address in the rubric, a rule between one verse and
-/// the next, as its words or as text. A verse is bookmarked by the mark beside its address, and
+/// then stands on the page under its own number in a ring of gilt and a rule, as its words or
+/// as text. A verse is bookmarked by the mark beside its address, and
 /// a long press copies it; the suras before and after stand again at the foot. One round floats
 /// at the trailing corner of the foot, over the tabs: how the passage is set.
 struct ReadScreen: View {
@@ -22,13 +22,8 @@ struct ReadScreen: View {
         LazyVStack(alignment: .leading, spacing: 0) {
           head
           ForEach(study.verses) { verse in
-            // A rule between one verse and the next. Over the first there is none, only room:
-            // the heading's own foot already parts it from what is above.
-            if verse.id == study.verses.first?.id {
-              Color.clear.frame(height: WSTokens.Space.lg).accessibilityHidden(true)
-            } else {
-              Rule().padding(.vertical, WSTokens.Space.lg)
-            }
+            // Room between one verse and the next; each opens on its own mark and rule.
+            Color.clear.frame(height: WSTokens.Space.lg).accessibilityHidden(true)
             if study.layout == .list, let subtitle = verse.heading {
               // A section's subtitle, standing with the verse it opens.
               Text(subtitle)
@@ -104,7 +99,7 @@ struct ReadScreen: View {
       Address(String(localized: "Sura \(study.passage.chapter)"))
       if let arabic = study.chapter?.arabic, !arabic.isEmpty {
         SuraName(arabic: arabic, scale: 2.5)
-          .padding(.top, WSTokens.Space.md)
+          .padding(.vertical, WSTokens.Space.sm)
       }
       Text(study.suraName)
         .role(Script.display)
@@ -219,7 +214,8 @@ private struct TrailingGlyph: LabelStyle {
   }
 }
 
-/// A verse on the page: its address in the rubric with the mark that bookmarks it, then its words flowed as a
+/// A verse on the page: one line of its number in a ring of gilt, a rule and the mark that
+/// bookmarks it, then its words flowed as a
 /// line, or as text: the Arabic first and large, as the thing studied, its English beneath in
 /// the reading size, and its footnote folded until it is asked for. Each part stands apart from
 /// the next by space.
@@ -239,16 +235,15 @@ private struct VerseBlock: View {
     let bookmarked = study.isBookmarked(verse.ref)
     VStack(alignment: .leading, spacing: WSTokens.Space.md) {
       HStack(spacing: WSTokens.Space.sm) {
-        Address(verse.ref.description)
-          .accessibilityLabel("Verse \(verse.ref.verse)")
-        Spacer(minLength: 0)
+        VerseMark(number: verse.ref.verse)
+        Rule()
         Button {
           study.toggleBookmark(verse.ref)
         } label: {
           Image(systemName: bookmarked ? "bookmark.fill" : "bookmark")
             .role(Script.note)
             .foregroundStyle(bookmarked ? Tint.rubric : Tint.ink3)
-            .frame(width: WSTokens.Space.hit, height: WSTokens.Space.hitSm, alignment: .trailing)
+            .frame(width: WSTokens.Space.hitSm, height: WSTokens.Space.hitSm, alignment: .trailing)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

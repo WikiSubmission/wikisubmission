@@ -97,7 +97,7 @@ struct SavedScreen: View {
         } label: {
           WordTile(word: word)
         }
-        .buttonStyle(.plain)
+        .leafPress()
         .transition(.opacity)
       }
     }

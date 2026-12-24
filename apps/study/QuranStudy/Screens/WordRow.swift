@@ -59,7 +59,7 @@ struct WordRows: View {
             .padding(.vertical, WSTokens.Space.sm)
             .background(word.key == marked ? Tint.rubricWash : .clear)
         }
-        .buttonStyle(.plain)
+        .rowPress()
         Rule()
       }
     }

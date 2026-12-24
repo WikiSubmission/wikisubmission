@@ -28,7 +28,7 @@ struct WordGrid: View {
         } label: {
           NoWider(than: Self.widest) { cell(word) }
         }
-        .buttonStyle(.plain)
+        .leafPress()
       }
     }
     .environment(\.layoutDirection, .rightToLeft)

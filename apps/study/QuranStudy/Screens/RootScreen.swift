@@ -133,7 +133,7 @@ struct RootsScreen: View {
             .contentShape(Rectangle())
             .accessibilityElement(children: .combine)
           }
-          .buttonStyle(.plain)
+          .rowPress()
           Rule()
         }
       }

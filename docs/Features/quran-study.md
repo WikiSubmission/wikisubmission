@@ -47,7 +47,8 @@ screen that offers the products. There is no Android app.
   `WSTokens.Study` (colors, text roles in the serif, one radius). On them stand the paper
   ground, the leaf and the framed leaf, the rules, the ink, ruled and round buttons, a page's
   head, a section's heading, an address in the rubric, the note a place with nothing says, the
-  headings that switch between lists, and the meter.
+  headings that switch between lists, the meter, a verse's number in its ring, and how a leaf
+  and a ledger's row answer a press.
 - What it still takes from the WikiSubmission app is what has no look, as files compiled here
   as they are and listed in `apps/study/project.yml`: haptics, the tracing star, the entering
   motion, the typed line, the turning face of a card, the window's tint, the system's page
@@ -75,26 +76,27 @@ screen that offers the products. There is no Android app.
   the rubric, for where a thing stands, what was missed and what is chosen. English is set in
   the serif. Nothing is glass, nothing casts a shadow, and corners are nearly square. Dark is a
   deep brown with cream ink. The system keeps the tab bar, a pushed screen's bar, the sheets
-  and the menus, tinted ink, with the tab chosen in the rubric and the bars' titles in the
-  serif.
+  and the menus, tinted ink, with the tab chosen in the rubric and the bars' titles and the
+  tabs' names in the serif. A leaf that opens something gives a little under a press, and a
+  ledger's row takes the rule's tone while it is held.
 - **A tab's page opens on its own head**, in place of the system's bar: the title large with
   its first letter in the rubric, where the page stands under it, the page's actions as rounds
   at the trailing end, and a rule of ink over gilt under all of it. The title stands at one
-  height on every tab.
+  height on every tab, and what scrolls up under the clock fades out on the paper.
 - **The welcome** stands once, on the first launch of the rebuild, for everyone, as a title
   page: the title over the head's rule, under it that WikiSubmission now runs the app and has
-  rebuilt it, typed in the slanted hand, and over Continue a ledger of what is in the app and,
+  rebuilt it, typed in the slanted hand, then a numbered ledger of what is in the app and,
   where they apply, what came with the person: their marks from the old app by their counts,
-  and their subscription or purchase. The Quran is fetched behind it. Continue fades the page,
-  then the app stands, and the welcome is not shown again.
+  and their subscription or purchase. Continue stands at the page's foot. The Quran is fetched
+  behind it. Continue fades the page, then the app stands, and the welcome is not shown again.
 - **The tabs are three**: Home; Practice, the passage practiced, with the two drills opening
   inside it; and Saved, over the whole Quran. A thing is given a tab only for a use that
   demands a place of its own, so the reader, a drill, the scores and a word are not tabs.
 - **Home** is where the app opens, and the reader opens out of it; the app does not open
   inside a sura. Under its head, with the app's name and the magnifier, the sura in hand
-  stands on a framed leaf: Begin or Continue in the rubric, its name in Arabic over its name
-  and how it is said, a line of how far through and the verse last stood on of how many, kept
-  between launches, a tap going back to that verse. Then a word of the day on a leaf, large
+  stands on a framed leaf: Begin or Continue in the rubric, its name and how it is said across
+  from its name in Arabic, a line of how far through and the verse last stood on of how many,
+  kept between launches, a tap going back to that verse. Then a word of the day on a leaf, large
   over how it is said and what it means, with where it stands, a tap raising its sheet and a
   round drawing another. The day's word is drawn by the day's number from the words of roots
   of three letters or more, so it is never a particle. Then Suras: every sura as a row of
@@ -121,9 +123,9 @@ screen that offers the products. There is no Android app.
   before and the sura after at its two lower corners. While it is in view the bar's own title
   stays out, and once it has gone the bar says the sura and the verse the page stands on, and
   a tap on that title opens the suras. Each verse then
-  stands on the page itself, with no card around it and a rule between it and the next,
-  under its address in the rubric ("9:1") with the mark that bookmarks it. Word by word, a
-  verse is its
+  stands on the page itself, with no card around it, under one line: its number in a ring of
+  gilt, as a copied Quran marks a verse, a rule, and the mark that bookmarks it. Word by word,
+  a verse is its
   words flowed from the right as a line of text is, each word as wide as its own Arabic and
   meaning need, the Arabic half again the reading size over its transliteration and its
   meaning, a starred word carrying a small star. As verses, a verse is its Arabic first, a
@@ -289,6 +291,10 @@ store calls and the screens have no tests of their own.
   app's glass, grounds, backdrops, covers and tracks and stopped bundling the paintings, about
   21 MB; it keeps that app's files that have no look. The system's bar on the three tabs was
   sent back the same day as too generic, and each tab's page now opens on a head of its own.
+  Asked to refine it further, the sura in hand went from a tall centered leaf to its name
+  across from its Arabic, so the suras show on the first screen; a verse's address and the rule
+  over it became one line with the verse's number in a ring; a sura's Arabic name stands in a
+  close line, as a root's letters do; and leaves and rows answer a press.
 - 2026-12-24: The drills and the word's sheet took the pass the home took. A run was one pass
   of every word of the passage from its first, each time a drill was opened, on blank white
   cards: it now deals what is not yet known, a round of twenty at a time with a rest between,

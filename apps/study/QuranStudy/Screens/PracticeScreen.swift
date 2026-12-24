@@ -97,7 +97,7 @@ struct PracticeScreen: View {
       .leaf()
       .contentShape(leafShape)
     }
-    .buttonStyle(.plain)
+    .leafPress()
     .accessibilityElement(children: .combine)
   }
 
@@ -120,7 +120,7 @@ struct PracticeScreen: View {
       .leaf()
       .contentShape(leafShape)
     }
-    .buttonStyle(.plain)
+    .leafPress()
     .accessibilityElement(children: .combine)
   }
 

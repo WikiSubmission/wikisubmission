@@ -3,8 +3,9 @@ import SwiftUI
 import WSTokens
 
 /// The home, the first tab, which the reader opens out of, set as a book opens: the page's head
-/// with the app's name and the magnifier, the sura in hand on a framed leaf, its name in Arabic over its name, where the person stands in it and
-/// how far through, which takes them back there; a word for the day on a leaf; every sura as a
+/// with the app's name and the magnifier; the sura in hand on a framed leaf, its name across
+/// from its name in Arabic, where the person stands in it and how far through, which takes them
+/// back there; a word for the day on a leaf; every sura as a
 /// row of leaves that scrolls sideways, each opening in the reader; then the roots the Quran's
 /// words grow from, the most used first, each opening its words. The Suras heading and the
 /// magnifier open every sura as a list, where a sura is found by its number or name
@@ -61,11 +62,18 @@ struct HomeScreen: View {
   }
 }
 
-/// A sura's name in Arabic, in the Quran's face, at a share of the reading Arabic's size.
+/// A sura's name in Arabic, in the Quran's face, at a share of the reading Arabic's size. The
+/// face keeps room over and under its line for the marks a verse carries; a name carries few,
+/// so the line stands in a little more than its letters' height, the letters at its middle,
+/// and what is set beside or under it sits close and level.
 struct SuraName: View {
   let arabic: String
   var scale: CGFloat = 1.75
   @ScaledMetric(relativeTo: .title) private var unit: CGFloat = 1
+
+  /// How far under the middle of the face's line a name's letters sit, as a share of their
+  /// size, as a root's letters do (`RootLetters`).
+  private static let low: CGFloat = 0.39
 
   var body: some View {
     let size = WSTokens.Role.arabic.size * scale
@@ -74,15 +82,17 @@ struct SuraName: View {
       .foregroundStyle(Tint.ink1)
       .lineLimit(1)
       .minimumScaleFactor(0.5)
-      .padding(.top, -size * unit * WSTokens.quranUnusedAscent)
+      .fixedSize(horizontal: false, vertical: true)
+      .offset(y: -size * unit * Self.low)
+      .frame(height: size * unit * 1.5)
       .environment(\.layoutDirection, .rightToLeft)
       .accessibilityHidden(true)
   }
 }
 
-/// The sura in hand, as a book's title page: Begin or Continue in the rubric, the sura's name
-/// in Arabic over its name and how it is said, then a line of how far through and where the
-/// person stands. A tap goes back to that verse in the reader.
+/// The sura in hand on a framed leaf: Begin or Continue in the rubric, then the sura's name
+/// and how it is said at the leading edge with its name in Arabic across from them, a line of
+/// how far through, and where the person stands. A tap goes back to that verse in the reader.
 private struct InHand: View {
   @Environment(Study.self) private var study
 
@@ -90,7 +100,7 @@ private struct InHand: View {
     Button {
       study.resume()
     } label: {
-      VStack(spacing: WSTokens.Space.sm) {
+      VStack(alignment: .leading, spacing: WSTokens.Space.md) {
         HStack(alignment: .firstTextBaseline) {
           Text(study.stood == nil ? "Begin" : "Continue")
             .role(Script.small, weight: .semibold)
@@ -101,34 +111,39 @@ private struct InHand: View {
             .foregroundStyle(Tint.rubric)
             .accessibilityHidden(true)
         }
-        if let arabic = study.chapter?.arabic, !arabic.isEmpty {
-          SuraName(arabic: arabic, scale: 2.25)
-            .padding(.top, WSTokens.Space.sm)
-        }
-        VStack(spacing: 2) {
-          Text(study.suraName)
-            .role(Script.title)
-            .foregroundStyle(Tint.ink1)
-            .multilineTextAlignment(.center)
-          if let said {
-            Text(said).role(Script.said).foregroundStyle(Tint.ink2)
+        HStack(alignment: .center, spacing: WSTokens.Space.md) {
+          VStack(alignment: .leading, spacing: 2) {
+            Text(study.suraName)
+              .role(Script.title)
+              .foregroundStyle(Tint.ink1)
+              .multilineTextAlignment(.leading)
+              .fixedSize(horizontal: false, vertical: true)
+            if let said {
+              Text(said).role(Script.said).foregroundStyle(Tint.ink2)
+            }
+          }
+          Spacer(minLength: 0)
+          if let arabic = study.chapter?.arabic, !arabic.isEmpty {
+            SuraName(arabic: arabic, scale: 2).layoutPriority(-1)
           }
         }
-        if let reached = study.reached {
-          Meter(share: reached).padding(.top, WSTokens.Space.sm)
+        VStack(alignment: .leading, spacing: WSTokens.Space.xs) {
+          if let reached = study.reached {
+            Meter(share: reached)
+          }
+          Text(foot)
+            .role(Script.small)
+            .foregroundStyle(Tint.ink3)
+            .monospacedDigit()
+            .contentTransition(.numericText())
         }
-        Text(foot)
-          .role(Script.small)
-          .foregroundStyle(Tint.ink3)
-          .monospacedDigit()
-          .contentTransition(.numericText())
       }
-      .padding(WSTokens.Space.lg)
-      .frame(maxWidth: .infinity)
+      .padding(WSTokens.Space.md + WSTokens.Space.xs)
+      .frame(maxWidth: .infinity, alignment: .leading)
       .leaf(framed: true)
       .contentShape(leafShape)
     }
-    .buttonStyle(.plain)
+    .leafPress()
     .accessibilityElement(children: .ignore)
     .accessibilityLabel(Text("\(study.stood == nil ? "Begin" : "Continue"), \(study.suraName), \(foot)"))
     .accessibilityAddTraits(.isButton)
@@ -257,23 +272,36 @@ private struct SuraShelf: View {
                 .monospacedDigit()
             }
             SuraName(arabic: chapter.arabic.isEmpty ? " " : chapter.arabic)
-              .padding(.vertical, WSTokens.Space.sm)
-            Text(name)
-              .role(Script.label)
-              .foregroundStyle(Tint.ink1)
-              .multilineTextAlignment(.center)
-              .lineLimit(2, reservesSpace: true)
-            Text(chapter.transliteration.isEmpty ? " " : chapter.transliteration)
-              .role(Script.said)
-              .foregroundStyle(Tint.ink3)
-              .lineLimit(1)
+              .padding(.vertical, WSTokens.Space.xs)
+            // The names close together at the head of the room two lines of name would take,
+            // so every leaf is one height and a short name leaves no gap over how it is said.
+            ZStack(alignment: .top) {
+              VStack(spacing: 2) {
+                Text(verbatim: " ").role(Script.label).lineLimit(2, reservesSpace: true)
+                Text(verbatim: " ").role(Script.said)
+              }
+              .hidden()
+              VStack(spacing: 2) {
+                Text(name)
+                  .role(Script.label)
+                  .foregroundStyle(Tint.ink1)
+                  .multilineTextAlignment(.center)
+                  .lineLimit(2)
+                if !chapter.transliteration.isEmpty {
+                  Text(chapter.transliteration)
+                    .role(Script.said)
+                    .foregroundStyle(Tint.ink3)
+                    .lineLimit(1)
+                }
+              }
+            }
           }
           .padding(WSTokens.Space.md)
           .frame(maxWidth: .infinity)
           .leaf()
           .contentShape(leafShape)
         }
-        .buttonStyle(.plain)
+        .leafPress()
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text("Sura \(chapter.number), \(name), \(chapter.verses) verses"))
         .shelfItem(.covers)
@@ -310,7 +338,7 @@ private struct RootShelf: View {
           .leaf()
           .contentShape(leafShape)
         }
-        .buttonStyle(.plain)
+        .leafPress()
         .accessibilityElement(children: .combine)
         .shelfItem(.covers)
       }

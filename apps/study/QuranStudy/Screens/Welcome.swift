@@ -3,9 +3,10 @@ import SwiftUI
 import WSTokens
 
 /// Shown once, on the first launch of the rebuilt app, as a book's title page: the title over
-/// the head's rule, as a tab's page opens, then that WikiSubmission now runs Quran Study, typed in the slanted
-/// hand, and over Continue a ledger of what is in the app and what of the person's came with
-/// them from the version before. Continue fades the page into the app.
+/// the head's rule, as a tab's page opens, then that WikiSubmission now runs Quran Study, typed
+/// in the slanted hand, then a numbered ledger of what is in the app and what of the person's
+/// came with them from the version before, and Continue at the page's foot, which fades the
+/// page into the app.
 struct Welcome: View {
   @Environment(Study.self) private var study
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -75,49 +76,53 @@ struct Welcome: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
-      GeometryReader { proxy in
-        ScrollView {
+      ScrollView {
+        VStack(alignment: .leading, spacing: WSTokens.Space.xl) {
+          VStack(alignment: .leading, spacing: WSTokens.Space.md) {
+            Text(lettered: Self.title)
+              .role(Script.display)
+              .foregroundStyle(Tint.ink1)
+              .accessibilityLabel(Self.title)
+              .accessibilityAddTraits(.isHeader)
+            HeadRule()
+            TypedText(text: Self.lead, shown: typed)
+              .role(Script.lead)
+              .foregroundStyle(Tint.ink2)
+              .fixedSize(horizontal: false, vertical: true)
+          }
+          .entering(appeared, after: Cue.title)
+          // The ledger stands under the lead, as a page's text follows its title, and the
+          // page's foot is left empty over Continue.
           VStack(alignment: .leading, spacing: 0) {
-            VStack(alignment: .leading, spacing: WSTokens.Space.md) {
-              Text(lettered: Self.title)
-                .role(Script.display)
-                .foregroundStyle(Tint.ink1)
-                .accessibilityLabel(Self.title)
-                .accessibilityAddTraits(.isHeader)
-              HeadRule()
-              TypedText(text: Self.lead, shown: typed)
-                .role(Script.lead)
-                .foregroundStyle(Tint.ink2)
-                .fixedSize(horizontal: false, vertical: true)
-            }
-            .entering(appeared, after: Cue.title)
-            // What the app holds stands over Continue rather than leaving the foot empty.
-            Spacer(minLength: WSTokens.Space.xl)
-            VStack(alignment: .leading, spacing: 0) {
-              ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
-                VStack(alignment: .leading, spacing: 0) {
-                  Rule()
+            ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
+              VStack(alignment: .leading, spacing: 0) {
+                Rule()
+                HStack(alignment: .firstTextBaseline, spacing: WSTokens.Space.md) {
+                  Text(index + 1, format: .number)
+                    .role(Script.small, weight: .semibold)
+                    .foregroundStyle(Tint.rubric)
+                    .monospacedDigit()
+                    .accessibilityHidden(true)
                   VStack(alignment: .leading, spacing: 2) {
                     Text(row.title).role(Script.label, weight: .semibold).foregroundStyle(Tint.ink1)
                     Text(row.detail).role(Script.note).foregroundStyle(Tint.ink2)
                       .fixedSize(horizontal: false, vertical: true)
                   }
-                  .padding(.vertical, WSTokens.Space.md)
                 }
-                .accessibilityElement(children: .combine)
-                .entering(appeared, after: Cue.rows + Double(index) * 0.22)
+                .padding(.vertical, WSTokens.Space.md)
               }
+              .accessibilityElement(children: .combine)
+              .entering(appeared, after: Cue.rows + Double(index) * 0.22)
             }
+            Rule().entering(appeared, after: Cue.rows + Double(rows.count) * 0.22, rise: false)
           }
-          .frame(maxWidth: .infinity, alignment: .leading)
-          .padding(.top, WSTokens.Space.xl)
-          .padding(.bottom, WSTokens.Space.sm)
-          // At least the screen's height, so the spacer has room; taller text scrolls.
-          .frame(minHeight: proxy.size.height)
         }
-        .scrollIndicators(.hidden)
-        .scrollBounceBehavior(.basedOnSize)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.top, WSTokens.Space.xl)
+        .padding(.bottom, WSTokens.Space.sm)
       }
+      .scrollIndicators(.hidden)
+      .scrollBounceBehavior(.basedOnSize)
 
       Button(action: go) {
         Text("Continue").frame(maxWidth: .infinity)

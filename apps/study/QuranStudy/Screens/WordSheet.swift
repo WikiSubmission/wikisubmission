@@ -113,7 +113,7 @@ struct WordSheet: View {
       .leaf()
       .contentShape(leafShape)
     }
-    .buttonStyle(.plain)
+    .leafPress()
     .accessibilityElement(children: .combine)
   }
 

@@ -155,6 +155,51 @@ extension View {
   }
 }
 
+/// A leaf that opens something, under a press: it gives a little, as a control does.
+struct LeafPressStyle: ButtonStyle {
+  func makeBody(configuration: Configuration) -> some View {
+    configuration.label.pressed(configuration.isPressed, enabled: true)
+  }
+}
+
+/// A ledger's row under a press: it takes the rule's tone for as long as it is held.
+struct RowPressStyle: ButtonStyle {
+  func makeBody(configuration: Configuration) -> some View {
+    configuration.label
+      .background(Tint.rule.opacity(configuration.isPressed ? 0.4 : 0))
+      .animation(configuration.isPressed ? .none : .easeOut(duration: WSTokens.Motion.pressRelease), value: configuration.isPressed)
+  }
+}
+
+extension View {
+  /// A leaf that is a button (`LeafPressStyle`).
+  func leafPress() -> some View { buttonStyle(LeafPressStyle()) }
+
+  /// A ledger's row that is a button (`RowPressStyle`).
+  func rowPress() -> some View { buttonStyle(RowPressStyle()) }
+}
+
+/// A verse's number as a copied Quran marks a verse: in a ring of gilt, the number in the
+/// rubric.
+struct VerseMark: View {
+  let number: Int
+  @ScaledMetric(relativeTo: .footnote) private var side = WSTokens.Space.hitSm
+
+  var body: some View {
+    Text(number, format: .number)
+      .role(Script.small, weight: .semibold)
+      .foregroundStyle(Tint.rubric)
+      .monospacedDigit()
+      .lineLimit(1)
+      .minimumScaleFactor(0.6)
+      .padding(.horizontal, WSTokens.Space.xs / 2)
+      .frame(width: side, height: side)
+      .background(Tint.leaf, in: Circle())
+      .overlay { Circle().strokeBorder(Tint.gilt, lineWidth: WSTokens.hairline * 2) }
+      .accessibilityLabel("Verse \(number)")
+  }
+}
+
 /// A section's heading on a page: its title, and where the section leads to all of itself the
 /// title is the way there, a chevron in the rubric after it.
 struct SectionHead: View {
@@ -320,7 +365,17 @@ enum Manuscript {
     let bar = UINavigationBar.appearance()
     bar.largeTitleTextAttributes = [.font: serif(.largeTitle, bold: true)]
     bar.titleTextAttributes = [.font: serif(.headline, bold: true)]
-    UITabBarItem.appearance().setTitleTextAttributes([.font: serif(.caption2, bold: false)], for: .normal)
+    // The tabs' names in the same hand, at every layout a tab bar takes.
+    let item = UITabBarItemAppearance()
+    let name: [NSAttributedString.Key: Any] = [.font: serif(.caption1, bold: true)]
+    item.normal.titleTextAttributes = name
+    item.selected.titleTextAttributes = name
+    let tabs = UITabBarAppearance()
+    tabs.stackedLayoutAppearance = item
+    tabs.inlineLayoutAppearance = item
+    tabs.compactInlineLayoutAppearance = item
+    UITabBar.appearance().standardAppearance = tabs
+    UITabBar.appearance().scrollEdgeAppearance = tabs
   }
 
   /// The system's serif at a text style's own size.
@@ -418,11 +473,18 @@ extension Text {
 
 extension View {
   /// A tab's own page: the system's bar away, since the page opens on its own head
-  /// (`PageHead`), and the paper up behind the clock so nothing passes under it in view.
+  /// (`PageHead`), and the paper up behind the clock so nothing passes under it in view, with
+  /// a short fade beneath so what scrolls up goes out softly and is not cut at a line.
   func tabPage() -> some View {
     toolbar(.hidden, for: .navigationBar)
       .safeAreaInset(edge: .top, spacing: 0) {
         Color.clear.frame(height: 0).frame(maxWidth: .infinity).background(Tint.paper)
+      }
+      .overlay(alignment: .top) {
+        LinearGradient(colors: [Tint.paper, Tint.paper.opacity(0)], startPoint: .top, endPoint: .bottom)
+          .frame(height: WSTokens.Space.md)
+          .allowsHitTesting(false)
+          .accessibilityHidden(true)
       }
   }
 }

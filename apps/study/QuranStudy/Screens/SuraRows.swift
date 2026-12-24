@@ -58,7 +58,7 @@ struct SuraRows: View {
       } label: {
         row(address.chapter, title: String(localized: "\(name(address.chapter)), verse \(address.ref.verse)"), detail: address.chapter.transliteration)
       }
-      .buttonStyle(.plain)
+      .rowPress()
       Rule()
     } else {
       ForEach(finding.suras) { chapter in
@@ -67,7 +67,7 @@ struct SuraRows: View {
         } label: {
           row(chapter, title: name(chapter), detail: detail(chapter), chosen: chapter.number == chosen)
         }
-        .buttonStyle(.plain)
+        .rowPress()
         .accessibilityAddTraits(chapter.number == chosen ? .isSelected : [])
         .id(chapter.number)
         Rule()

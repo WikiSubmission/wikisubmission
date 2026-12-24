@@ -8,7 +8,7 @@ import { studioRaw } from "../../../../lib/studio/catalog";
  * A live file at an address that does not change, for other apps and sites to show
  * from here (`linkable` says which). It is read as a guest reads it, so a file taken down answers
  * 404, and a copy already kept by a browser or the edge is let go of within the hour (`fileCache`).
- * A file's bytes are never replaced, so its id is its validator.
+ * A recitation's file can be made again at the same id, so when it last changed is in its validator.
  */
 async function serve(request: Request, { params }: { params: Promise<{ file: string[] }> }) {
   const [id = ""] = (await params).file;
@@ -40,7 +40,7 @@ async function serve(request: Request, { params }: { params: Promise<{ file: str
     what: `studio raw ${id}`,
     bucket: BUCKET,
     path: file.id,
-    hash: file.id,
+    hash: `${file.id}-${Date.parse(file.updated_at)}`,
     size: file.bytes,
     headers,
   });

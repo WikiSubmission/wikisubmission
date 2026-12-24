@@ -188,7 +188,7 @@ filters as they were (`docs/Features/page-sheet.md`).
 ### One flow
 
 A section whose records are made and changed one at a time can be set as one flow in place of a
-table with a sheet of fields. Music was the first and Studio is the second; what a new section
+table with a sheet of fields. Music was the first, Studio the second and the Quran's section the third; what a new section
 takes from both is in `docs/Rules/design-system.md`, Things that are made. Its home is a Line that makes a thing and the
 things made; a record is a page of its own that says what it is in a sentence and is changed with
 one Line at the foot. The primitives are in `docs/Rules/primitives.md`, One flow; the frame that
@@ -208,7 +208,9 @@ joins them is `_frame/flow/`, which knows nothing of music:
   A record that is a picture (a Studio file) is shown whole over its name with `wide`.
 - `FlowProgress` is something being made: what is being done now, for how long, and its `Stages`.
 - `FlowPlay` is a row's picture that plays its recording. `large` is a picture on its own, outside a row, with a card's corners.
-- `useRecording` plays one recording at a time.
+- `FlowStanding` is where a thing stands, as one button that says it (Live in the success ink) and
+  opens the other places it can be put, with Delete last. Never a button for each step of it.
+- `useRecording` plays one recording at a time; `Flow`'s `after` says what follows one that ends.
 
 To set another section this way:
 

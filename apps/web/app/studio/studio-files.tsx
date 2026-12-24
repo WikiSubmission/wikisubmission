@@ -1,6 +1,6 @@
 import { Grid, MediaTile } from "@ws/ui";
-import { AiMark } from "../../components/studio/ai-mark";
 import { AlbumPicture } from "../../components/studio/album-picture";
+import { AiMark } from "../../components/studio/studio-marks";
 import { StudioPicture } from "../../components/studio/studio-picture";
 import {
   albumHref,

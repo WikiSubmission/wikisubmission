@@ -1,9 +1,21 @@
+import { supabaseEnv } from "../../../../../lib/auth/env";
+import { recitationUrl } from "../../../../../lib/quran/recitations";
 import { requireTool, toolMeta } from "../../../_frame/access";
+import { recitations } from "../reads";
+import { RecitationsHome } from "./home";
 
 export const metadata = toolMeta("quran-recitations");
 
-/** The recitations are the base its layout draws; none is open in the sheet. */
+/** Every recitation by language, and the way to add one. */
 export default async function RecitationsPage() {
   await requireTool("quran-recitations");
-  return null;
+  const { verses, list } = await recitations();
+  const { url } = supabaseEnv();
+  return (
+    <RecitationsHome
+      verses={verses}
+      // Heard from its row by its first verse, where it has it.
+      list={list.map((r) => ({ ...r, src: r.opens ? recitationUrl(url, r.id, 1, 1) : null }))}
+    />
+  );
 }

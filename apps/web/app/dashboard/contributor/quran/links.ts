@@ -1,11 +1,15 @@
 import { toolById } from "../../../../lib/dashboard/tools";
 
-/** A language's sheet, a verse's page within it, and a recitation's sheet. */
+/** The language every other is translated from, whose words are a developer's to correct. */
+export const SOURCE = "english";
+
+/** A language's page, a verse's page within it, and a recitation's page. */
 export const languageHref = (language: string) =>
   `${toolById("quran-translations").href}/${language}`;
 export const workHref = (language: string, chapter: number, verse: number) =>
   `${languageHref(language)}/${chapter}/${verse}`;
 export const recitationHref = (id: string) => `${toolById("quran-recitations").href}/${id}`;
+export const recitationsHome = toolById("quran-recitations").href;
 /** One sura of a recitation, its verses' files one by one. */
 export const recitationSuraHref = (id: string, chapter: number) =>
   `${recitationHref(id)}/${chapter}`;

@@ -13,6 +13,8 @@ export type FlowRowProps = (
   title: string;
   /** Who it is by and what it is filed under. */
   note?: string | undefined;
+  /** The language its note is in, where that is not the page's: a verse's words. */
+  noteLang?: string | undefined;
   recording?: Recording | null | undefined;
   /** Its length in seconds. */
   duration?: number | null | undefined;
@@ -67,6 +69,7 @@ export function FlowRow({
   picture,
   title,
   note,
+  noteLang,
   href,
   onOpen,
   recording,
@@ -88,7 +91,12 @@ export function FlowRow({
           {title}
         </Text>
         {note ? (
-          <Text as="span" font="caption" className="truncate">
+          <Text
+            as="span"
+            font="caption"
+            className="truncate"
+            {...(noteLang ? { lang: noteLang, dir: "auto" } : {})}
+          >
             {note}
           </Text>
         ) : null}

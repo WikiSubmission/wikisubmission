@@ -38,15 +38,18 @@ const PlayerContext = createContext<Player | null>(null);
 
 /**
  * One recording at a time on a page of them, so a person hears one take, then another, from the
- * place they press. It is not the site's player: nothing queues, and nothing follows them off the
- * page. Whatever the site was playing stops as it begins.
+ * place they press. It is not the site's player: only what the page says comes `after` one
+ * follows it, and nothing follows them off the page. Whatever the site was playing stops as it begins.
  */
 export function RecordingProvider({
   onFail,
+  after,
   children,
 }: {
   /** Said when a file does not play. */
   onFail: (why: string) => void;
+  /** What is heard once one ends, by its id; nothing follows without it. */
+  after?: ((id: string) => Recording | null) | undefined;
   children: ReactNode;
 }) {
   const audio = useRef<HTMLAudioElement>(null);
@@ -133,7 +136,13 @@ export function RecordingProvider({
         hidden
         onPlay={() => setNow((n) => ({ ...n, on: true }))}
         onPause={() => setNow((n) => ({ ...n, on: false }))}
-        onEnded={() => setNow((n) => ({ ...n, on: false, at: 0, until: null }))}
+        onEnded={(e) => {
+          setNow((n) => ({ ...n, on: false, at: 0, until: null }));
+          const next = loaded.current ? after?.(loaded.current) : null;
+          if (!next) return;
+          load(e.currentTarget, next);
+          start(e.currentTarget);
+        }}
         onTimeUpdate={(e) => {
           const at = e.currentTarget.currentTime;
           if (now.until !== null && at >= now.until) e.currentTarget.pause();
@@ -153,6 +162,8 @@ export function useRecording(recording: Recording | null) {
     on: mine && player.on,
     at: mine ? player.at : 0,
     until: mine ? player.until : null,
+    /** Whether the page plays anything, this or another. */
+    playing: player.on,
     toggle: () => recording && player.toggle(recording),
     seek: (seconds: number) => recording && player.seek(recording, seconds),
     stretch: (from: number, to: number) => recording && player.stretch(recording, from, to),

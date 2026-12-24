@@ -7,11 +7,7 @@ import {
   Facts,
   GlyphLink,
   Grid,
-  HStack,
   Meter,
-  Pill,
-  Table,
-  TableRow,
   Text,
   VStack,
 } from "@ws/ui";
@@ -23,19 +19,11 @@ import { pageMeta } from "../../../../../lib/meta/page-meta";
 import { bookHref } from "../../../../../lib/reader/edition";
 import { requireTool } from "../../../_frame/access";
 import { EditAccessProvider } from "../../../_frame/edit-access";
-import { SheetTitle } from "../../../_frame/sheet-frame";
-import { Group } from "../../../_frame/tab-page";
 import { chapterHref, dataHref, verseHref } from "../../../developer/data/reads";
 import { AddLabel, WorkLabels } from "../../library/label-controls";
-import {
-  EXPORTS,
-  type ExportFormat,
-  exportHref,
-  languageHref,
-  recitationHref,
-  workHref,
-} from "../links";
+import { EXPORTS, type ExportFormat, exportHref, languageHref, SOURCE, workHref } from "../links";
 import { languagePlace, languageProgress, languageShelf, suraTitles, versesBySura } from "../reads";
+import { LanguageFrame, LanguagePart, ReciterRows } from "./language";
 import { SuraList } from "./sura-list";
 
 type Params = { params: Promise<{ language: string }> };
@@ -53,9 +41,6 @@ export async function generateMetadata({ params }: Params) {
   });
 }
 
-/** The language every other is translated from, whose words are a developer's to correct. */
-const SOURCE = "english";
-
 const of = (held: number, whole: number) =>
   held >= whole ? `All ${count(whole)}` : `${count(held)} of ${count(whole)}`;
 const at = (id: string) => id.split(":").map(Number) as [number, number];
@@ -69,7 +54,7 @@ const EXPORT_LINES: Record<ExportFormat, string> = {
 };
 
 /**
- * A language in the sheet, everything the site keeps of it in one place. For a translation, the
+ * A language's page, everything the site keeps of it in one place. For a translation, the
  * way on first (the first verse missing something after the one the viewer last wrote, so their
  * place is kept, with the first gap in the whole book beside it where that is somewhere else),
  * how many changes they made in it today and how far each kind has come as a meter. English, the
@@ -87,13 +72,14 @@ export default async function LanguagePage({ params }: Params) {
   if (!l) notFound();
   const source = language === SOURCE;
   const developer = atLeast(viewer.role, "developer");
-  const [place, { whole, languages }, suras, bySura, shelf, credits] = await Promise.all([
+  const [place, { whole, languages }, suras, bySura, shelf, credits, recites] = await Promise.all([
     languagePlace(language),
     languageProgress(),
     suraTitles(language),
     versesBySura(language),
     languageShelf(language),
     mayContribute("library"),
+    mayContribute("quran-recitations"),
   ]);
   const p = languages.find((x) => x.language === language);
   const href = (id: string) => {
@@ -117,174 +103,147 @@ export default async function LanguagePage({ params }: Params) {
   const suraHref = (chapter: number) =>
     source ? chapterHref(chapter) : workHref(language, chapter, 1);
   const showSuras = !source || developer;
+  const today = place.today
+    ? ` You made ${plural(place.today, "change", "changes")} to it today.`
+    : "";
+  const said = source
+    ? "The language every other is translated from. Its words are corrected in Data."
+    : `${of(p?.verses ?? 0, whole.verses)} verses are written.${today}`;
   return (
-    <>
-      <SheetTitle title={l.label} caption={l.native === l.label ? undefined : l.native} />
-      <VStack spacing="lg">
-        {source ? (
+    <LanguageFrame
+      title={l.native === l.label ? l.label : `${l.label}, ${l.native}`}
+      said={said}
+      acts={
+        source ? (
           developer ? (
-            <HStack spacing="sm" wrap>
-              <ButtonLink variant="primary" href={dataHref()}>
-                Correct in Data
-              </ButtonLink>
-            </HStack>
+            <ButtonLink variant="primary" href={dataHref()}>
+              Correct in Data
+            </ButtonLink>
           ) : null
         ) : (
-          <HStack spacing="sm" wrap>
+          <>
             <ButtonLink variant="primary" href={href(onward.id)}>
               {onward.label}
             </ButtonLink>
             {earlier ? <ButtonLink href={href(earlier)}>First gap, {earlier}</ButtonLink> : null}
-          </HStack>
-        )}
-        {!source && place.today ? (
-          <Facts label="Today">
-            <Fact name="Your changes today">{plural(place.today, "change", "changes")}</Fact>
-          </Facts>
-        ) : null}
+          </>
+        )
+      }
+    >
+      <LanguagePart title={source ? "Contents" : "Progress"}>
         {source ? (
-          <Group id="contents" title="Contents">
-            <Facts label="Contents">
-              {kinds.map((k) => (
-                <Fact key={k.name} name={k.name}>
-                  {count(k.whole)}
-                </Fact>
-              ))}
-            </Facts>
-          </Group>
-        ) : (
-          <Group id="progress" title="Progress">
-            <Grid cols={4} base={2} spacing="md">
-              {kinds.map((k) => (
-                <VStack key={k.name} spacing="xs">
-                  <Text font="label">{k.name}</Text>
-                  <Meter label={k.name} value={k.held} max={k.whole} surface="page" />
-                  <Text font="caption">{of(k.held, k.whole)}</Text>
-                </VStack>
-              ))}
-            </Grid>
-          </Group>
-        )}
-        <Group id="editions" title="Editions">
-          <Facts label="Editions">
-            {shelf.editions.map((e) => {
-              const edition = isTranslation(language) ? { language, arabic: e.arabic } : null;
-              const label = edition
-                ? editionLabel(edition)
-                : `${l.label}${e.arabic ? " with Arabic" : ""}`;
-              if (!edition || !e.kept)
-                return (
-                  <Fact key={e.key} name={label}>
-                    Not built yet
-                  </Fact>
-                );
-              const file = bookHref(edition);
-              return (
-                <Fact
-                  key={e.key}
-                  name={label}
-                  as="a"
-                  href={file}
-                  target="_blank"
-                  rel="noreferrer"
-                  aria-label={`Open ${label}`}
-                  accessory={
-                    <GlyphLink
-                      as="a"
-                      href={`${file}?download`}
-                      aria-label={`Download ${label}`}
-                      className="ms-xs"
-                    >
-                      <DownloadGlyph />
-                    </GlyphLink>
-                  }
-                >
-                  {`PDF, ${megabytes(e.kept.size_bytes)}, edition ${e.kept.built_from.slice(0, 8)}`}
-                </Fact>
-              );
-            })}
-          </Facts>
-        </Group>
-        {shelf.work ? (
-          <EditAccessProvider editable={credits}>
-            <Group
-              id="credits"
-              title="Credits"
-              add={
-                shelf.work.authors.length ? (
-                  <AddLabel
-                    kind="author"
-                    work={shelf.work.id}
-                    taken={shelf.work.authors.map((a) => a.id)}
-                    glyph
-                  />
-                ) : undefined
-              }
-            >
-              <WorkLabels kind="author" work={shelf.work.id} labels={shelf.work.authors} />
-            </Group>
-          </EditAccessProvider>
-        ) : null}
-        {shelf.reciters.length ? (
-          <Group id="recitations" title="Recitations">
-            <Table label="Recitations" head={false} columns={[{ key: "name", header: "Reciter" }]}>
-              {shelf.reciters.map((r) => (
-                <TableRow
-                  key={r.id}
-                  href={recitationHref(r.id)}
-                  cells={{
-                    name: (
-                      <HStack as="span" spacing="xs" wrap>
-                        <span>{r.name}</span>
-                        {r.in_progress ? (
-                          <Pill size="small">
-                            {r.published ? "Live, in progress" : "In progress"}
-                          </Pill>
-                        ) : r.published ? null : (
-                          <Pill size="small">Not live</Pill>
-                        )}
-                      </HStack>
-                    ),
-                  }}
-                />
-              ))}
-            </Table>
-          </Group>
-        ) : null}
-        <Group id="export" title="Export">
-          <Facts label="Export">
-            {(Object.keys(EXPORTS) as ExportFormat[]).map((format) => (
-              <Fact
-                key={format}
-                name={EXPORTS[format].label}
-                as="a"
-                href={exportHref(language, format)}
-                download
-                aria-label={`Download ${l.label} as ${EXPORTS[format].label}`}
-              >
-                {EXPORT_LINES[format]}
+          <Facts label="Contents">
+            {kinds.map((k) => (
+              <Fact key={k.name} name={k.name}>
+                {count(k.whole)}
               </Fact>
             ))}
           </Facts>
-        </Group>
-        {showSuras ? (
-          <Group id="suras" title="Suras">
-            <SuraList
-              direction={l.dir}
-              lang={l.lang}
-              verseHref={source ? verseHref(1, 1) : workHref(language, 1, 1)}
-              suras={suras.map((s) => ({
-                number: s.number,
-                title: s.title,
-                english: s.english,
-                verses: s.verses,
-                held: Math.min(bySura[s.number] ?? 0, s.verses),
-                href: suraHref(s.number),
-              }))}
-            />
-          </Group>
-        ) : null}
-      </VStack>
-    </>
+        ) : (
+          <Grid cols={4} base={2} spacing="md">
+            {kinds.map((k) => (
+              <VStack key={k.name} spacing="xs">
+                <Text font="label">{k.name}</Text>
+                <Meter label={k.name} value={k.held} max={k.whole} surface="page" />
+                <Text font="caption">{of(k.held, k.whole)}</Text>
+              </VStack>
+            ))}
+          </Grid>
+        )}
+      </LanguagePart>
+      <ReciterRows language={language} reciters={shelf.reciters} mayAdd={recites} />
+      <LanguagePart title="Editions">
+        <Facts label="Editions">
+          {shelf.editions.map((e) => {
+            const edition = isTranslation(language) ? { language, arabic: e.arabic } : null;
+            const label = edition
+              ? editionLabel(edition)
+              : `${l.label}${e.arabic ? " with Arabic" : ""}`;
+            if (!edition || !e.kept)
+              return (
+                <Fact key={e.key} name={label}>
+                  Not built yet
+                </Fact>
+              );
+            const file = bookHref(edition);
+            return (
+              <Fact
+                key={e.key}
+                name={label}
+                as="a"
+                href={file}
+                target="_blank"
+                rel="noreferrer"
+                aria-label={`Open ${label}`}
+                accessory={
+                  <GlyphLink
+                    as="a"
+                    href={`${file}?download`}
+                    aria-label={`Download ${label}`}
+                    className="ms-xs"
+                  >
+                    <DownloadGlyph />
+                  </GlyphLink>
+                }
+              >
+                {`PDF, ${megabytes(e.kept.size_bytes)}, edition ${e.kept.built_from.slice(0, 8)}`}
+              </Fact>
+            );
+          })}
+        </Facts>
+      </LanguagePart>
+      {shelf.work ? (
+        <EditAccessProvider editable={credits}>
+          <LanguagePart
+            title="Credits"
+            add={
+              shelf.work.authors.length ? (
+                <AddLabel
+                  kind="author"
+                  work={shelf.work.id}
+                  taken={shelf.work.authors.map((a) => a.id)}
+                  glyph
+                />
+              ) : undefined
+            }
+          >
+            <WorkLabels kind="author" work={shelf.work.id} labels={shelf.work.authors} />
+          </LanguagePart>
+        </EditAccessProvider>
+      ) : null}
+      <LanguagePart title="Export">
+        <Facts label="Export">
+          {(Object.keys(EXPORTS) as ExportFormat[]).map((format) => (
+            <Fact
+              key={format}
+              name={EXPORTS[format].label}
+              as="a"
+              href={exportHref(language, format)}
+              download
+              aria-label={`Download ${l.label} as ${EXPORTS[format].label}`}
+            >
+              {EXPORT_LINES[format]}
+            </Fact>
+          ))}
+        </Facts>
+      </LanguagePart>
+      {showSuras ? (
+        <LanguagePart title="Suras">
+          <SuraList
+            direction={l.dir}
+            lang={l.lang}
+            verseHref={source ? verseHref(1, 1) : workHref(language, 1, 1)}
+            suras={suras.map((s) => ({
+              number: s.number,
+              title: s.title,
+              english: s.english,
+              verses: s.verses,
+              held: Math.min(bySura[s.number] ?? 0, s.verses),
+              href: suraHref(s.number),
+            }))}
+          />
+        </LanguagePart>
+      ) : null}
+    </LanguageFrame>
   );
 }

@@ -50,10 +50,12 @@ export interface ButtonStyle {
   size?: ControlSize | undefined;
   /** The action is a loss (remove, delete): the label takes the danger ink. Never on `primary`. */
   destructive?: boolean | undefined;
+  /** It says a state that is as it should be (Live): the success ink on its wash. */
+  positive?: boolean | undefined;
 }
 
 function buttonClasses(
-  { variant = "bordered", size = "regular", destructive = false }: ButtonStyle,
+  { variant = "bordered", size = "regular", destructive = false, positive = false }: ButtonStyle,
   className?: string,
 ) {
   const quiet = variant === "bordered" && size === "small";
@@ -62,6 +64,7 @@ function buttonClasses(
     SIZE[size],
     quiet ? QUIET : VARIANT[variant],
     destructive && "text-danger",
+    positive && "bg-success-wash text-success",
     className,
   );
 }
@@ -78,12 +81,13 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement>, Bu
  * Bordered by default, the panel with its hairline, for every action that does not lead. Primary
  * is tinted glass, the accent frosted with a sheen, for the one action that does: one per view.
  * Glass is the floating glass in the first ink, for a control that floats over the page or a
- * picture. Destructive keeps the variant and sets the label in the danger ink, only for a loss.
+ * picture. Positive says a state that is as it should be. Destructive keeps the variant and sets the label in the danger ink, only for a loss.
  */
 export function Button({
   variant,
   size,
   destructive,
+  positive,
   className,
   type = "button",
   children,
@@ -92,7 +96,7 @@ export function Button({
   return (
     <button
       type={type}
-      className={buttonClasses({ variant, size, destructive }, className)}
+      className={buttonClasses({ variant, size, destructive, positive }, className)}
       {...props}
     >
       <ButtonGlass variant={variant} size={size} />

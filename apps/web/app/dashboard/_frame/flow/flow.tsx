@@ -29,7 +29,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { RecordingProvider } from "../../../../components/recording";
+import { type Recording, RecordingProvider } from "../../../../components/recording";
 import { ShelfName } from "../../../../components/shelf-name";
 import { tried } from "../../../../lib/dashboard/refusals";
 import { useEditAccess } from "../edit-access";
@@ -122,9 +122,12 @@ export function useFlow(): FlowValue {
 export function Flow({
   line,
   live = false,
+  after,
   children,
 }: {
   line?: FlowLine | undefined;
+  /** What is heard once a recording ends, by its id: the next of a run, or null to stop there. */
+  after?: ((id: string) => Recording | null) | undefined;
   /** Something of it is being made elsewhere: the page reads again until it is done. */
   live?: boolean;
   children: ReactNode;
@@ -227,7 +230,7 @@ export function Flow({
   const shown = editable && (asking || line);
   return (
     <FlowContext.Provider value={value}>
-      <RecordingProvider onFail={(why) => say(why, "danger")}>
+      <RecordingProvider onFail={(why) => say(why, "danger")} after={after}>
         {children}
         {shown ? (
           <Line
@@ -333,7 +336,8 @@ export function FlowName({
 }: {
   label: string;
   value: string;
-  save: (value: string) => Save;
+  /** Saves another name; without it the name is only read. */
+  save?: ((value: string) => Save) | undefined;
   within?: boolean;
   /** What it is kept in, on the way down to it. Held steady by the page. */
   above?: readonly { label: string; href: string }[] | undefined;

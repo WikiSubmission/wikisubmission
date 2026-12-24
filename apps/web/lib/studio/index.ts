@@ -161,7 +161,7 @@ export const saveHref = (file: StudioFile) =>
  * everyone. "Put away" keeps a file apart from the archives.
  */
 export const states = {
-  draft: "Drafts",
+  draft: "Unlisted",
   review: "Live",
   archived: "Put away",
 } as const;
@@ -190,6 +190,27 @@ export const DEFAULT_TERMS = "Free to use with credit";
 /** What a file without terms of its own is held to. */
 export const ASK_FIRST = "Ask before using";
 export const offeredTerms = [DEFAULT_TERMS, "Free to use", ASK_FIRST];
+/** What someone gives beside a work that uses a file or a collection. */
+export const creditLine = (a: { title: string; credit: string }) =>
+  `${a.title}, ${a.credit}, WikiSubmission Studio`;
+/**
+ * What a mark says of a thing, which decides how it is drawn: a permission is given, a condition
+ * comes with it, or someone is to be asked first.
+ */
+export type TermNature = "free" | "credit" | "ask";
+const TERM_MARKS: Record<string, readonly TermNature[]> = {
+  [DEFAULT_TERMS]: ["free", "credit"],
+  "Free to use": ["free"],
+  [ASK_FIRST]: ["ask"],
+};
+/**
+ * A file's or a collection's terms as marks, or null for terms of its own, which are read in full.
+ * Without terms, or for reference only, it says to ask.
+ */
+export const termMarks = (a: { terms: string; rights?: string }) =>
+  TERM_MARKS[
+    a.rights === "reference" ? ASK_FIRST : a.terms.trim().replace(/\.$/u, "") || ASK_FIRST
+  ] ?? null;
 export const kinds = STUDIO_KINDS;
 /** What else can be said of each medium: its name, and the question the Line asks for it. */
 type Asked = Record<string, readonly [name: string, asks: string]>;

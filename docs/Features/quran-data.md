@@ -9,18 +9,18 @@ Three places, one for each kind of work:
 
 - **Contributor, Quran** is where the data grows, a little at a time over months.
   - **Translations** lists the languages, English among them, each with how many of English's
-    verses, subtitles, footnotes and sura titles it has. A language's sheet is everything kept of
+    verses, subtitles, footnotes and sura titles it has. A language's page is everything kept of
     it, not only its writing:
     - For a translation, one way on: the first verse it is missing something in, or else the
       verse after the one the contributor last wrote in it; how many changes they made today;
-      and how far the language has come. English is the source, so its sheet gives its counts
+      and how far the language has come. English is the source, so its page gives its counts
       and, for a developer, Correct in Data; its verse pages lead to Data.
     - Editions: the language alone and with the Arabic, as last published, each opened in a new
       tab or downloaded, with its size and the edition code its notice page prints, or Not built
       yet.
     - Credits: the translators its editions are signed with, the credits of its work on the
       Library's International shelf, edited in place by whoever may edit the Library.
-    - Recitations: the reciters in the language, each opening its sheet.
+    - Recitations: the reciters in the language, each opening its page, and the way to add one.
     - Export: its whole text as stored now, as CSV (a row a verse: key, sura, verse, sura title,
       subtitle, text, footnote) or JSON (the verses under their suras), at
       `/<language>/export/csv` and `/json`.
@@ -32,17 +32,24 @@ Three places, one for each kind of work:
     or just goes on when nothing changed. Command or Control with Return does the same. When
     someone else saved a part since the page opened, the save stops there and says so, and that
     part's field takes their newer words, so the next Save is made over what they wrote.
-  - **Recitations** lists each reciter by language (Arabic first, then each translation) and
-    then by name, with how many verses have their file and whether readers hear it. One is added
-    in a dialog of its language, the reciter's name and a short name. Its sheet edits them, plays
-    1:1, takes its files (a folder or several files, each named for its verse: `2-255.mp3`, a
-    sura's unnumbered opening `2-0.mp3`; a padded name such as `002-255.mp3` or a verse the sura
-    lacks is left out and named) and lists them by sura. Remove all files deletes every file in
-    the reciter's folder, asked first with how many go. A sura opens to its verses one by one:
-    each with its words in the recitation's language, a Play for its file, Add or Replace and
-    Remove, and Play sura, which walks the recordings from the first and marks each as it is
-    heard; its own Remove deletes the sura's files alone, asked first the same way. A chip
-    narrows to the verses with no file.
+  - **Recitations** is set as Music and Studio are (`dashboard.md`, One flow). Its home asks which
+    language a new recitation is in, then whose it is, and lists the reciters of each language with
+    what stands of them, each heard from its picture. A recitation is a page: a sentence says its
+    language, the name players show and whether readers hear it as it is recorded or once every
+    verse is in; one button says Live or Unlisted and changes it, with Delete last in its menu.
+    - Files come in on a card, dropped or chosen, whole folders too. Each is known by its name
+      (`verseOfFile`): `2-255.mp3`, `002-255.mp3`, `002255.mp3` and the like. One for a verse
+      already here replaces it. A name that is no verse's, a second file for the same verse and one
+      past 25 MB are left out and named.
+    - A sura is a page of its verses, each with its words, played by its row and going on through
+      the sura, with Add, Replace and Remove.
+    - **In Studio.** Whoever may edit both can put a recitation in Studio, a file a sura
+      (`studio.md`). Whose voice it is and what allows its use are asked first. Each whole sura is
+      joined by the site from its verses' own MP3 frames, encoded again nowhere
+      (`apps/web/lib/quran/mp3.ts`), one at a time while the page is open, and can be stopped and
+      gone on with. A verse that is no MP3, or is of another sample rate than the rest, is named.
+      What each file was joined from is kept, so a sura whose verses have changed says so and is
+      made again at the same address. Removing it from Studio deletes the copies alone.
 - **Developer, Data** is the administrative record: each dataset the site stores is a tool of
   its own, and the Quran is the first.
   - **Quran** is the verses a sura at a time, a row each: its key, its English, and whether it
@@ -127,12 +134,14 @@ is why correcting what is stored lives in Developer and growing it lives in Cont
   - Each recitation is a row of `quran_reciters` and a folder of the public `quran-audio` bucket,
     one MP3 a verse. `quran_reciter_files(id)` counts the files by sura from `storage.objects`,
     only those named as a player asks for them and for a verse the Quran has.
-    `save_quran_reciter` publishes a recitation only once every verse is in.
+    `save_quran_reciter` publishes a recitation only once every verse is in, or one while it is in
+    progress, and asks for the grant of the recitations. `quran_reciter_albums` and
+    `quran_reciter_assets` tie a recitation to its collection and files in Studio.
   - The dashboard uploads straight to Storage as the contributor, six at once, replacing a file
     of the same verse (`isVerseFile` in `apps/web/lib/quran/recitations.ts` takes the same names
     the count does). A new file is cached for a week; a file that replaces one for an hour, so a
     correction reaches readers the same day.
-  - A recitation can be **in progress** (`quran_reciters.in_progress`, a switch on its sheet): it
+  - A recitation can be **in progress** (`quran_reciters.in_progress`, "as it is recorded" in its sentence): it
     may go live with at least one file instead of every verse, so a reciter can listen to it as
     it grows. The player pauses at a verse with no file and says so, offering Browse all: a
     sheet of every sura with any verse recorded and how many (`quran_recorded`, which answers

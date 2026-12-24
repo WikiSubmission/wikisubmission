@@ -142,3 +142,97 @@ begin
 end;
 $$;
 rollback;
+
+-- A recitation in Studio: only someone who may edit both puts it there, and only once its voice and
+-- its rights are said. A sura's file goes live as it is finished, is known to be out of date once a
+-- verse of it changes, and is made again under the same id, standing where it stood. Taking it out
+-- leaves nothing behind, and the recitation untouched. Everything is rolled back.
+begin;
+do $$
+declare
+  editor uuid := gen_random_uuid();
+  reciter_only uuid := gen_random_uuid();
+  bystander uuid := gen_random_uuid();
+  album uuid;
+  file uuid;
+  again uuid;
+  s record;
+  refused boolean;
+begin
+  insert into auth.users(id, email, aud, role, raw_user_meta_data)
+    select id, id::text || '@check.local', 'authenticated', 'authenticated', '{}'
+    from unnest(array[editor, reciter_only, bystander]) id;
+  update public.profiles set role = 'contributor' where id in (editor, reciter_only, bystander);
+  insert into public.contribution_grants (profile_id, concern, scope) values
+    (editor, 'quran-recitations', ''), (editor, 'studio', ''), (reciter_only, 'quran-recitations', '');
+
+  execute 'set local role authenticated';
+  perform set_config('request.jwt.claims', json_build_object('sub', bystander, 'role', 'authenticated')::text, true);
+  refused := false;
+  begin perform public.save_quran_reciter('english-check', '{"name": "Check", "language": "english"}', true);
+  exception when insufficient_privilege then refused := true; end;
+  if not refused then raise exception 'a contributor without the grant added a recitation'; end if;
+
+  perform set_config('request.jwt.claims', json_build_object('sub', editor, 'role', 'authenticated')::text, true);
+  perform public.save_quran_reciter('english-check', '{"name": "Check", "language": "english"}', true);
+  refused := false;
+  begin perform public.offer_quran_reciter('english-check', 'Check recitation', 'captured', 'Check', 'Check', 'pending', 'Free to use', false);
+  exception when check_violation then refused := true; end;
+  if not refused then raise exception 'a recitation reached Studio with its rights unsaid'; end if;
+  perform set_config('request.jwt.claims', json_build_object('sub', reciter_only, 'role', 'authenticated')::text, true);
+  refused := false;
+  begin perform public.offer_quran_reciter('english-check', 'Check recitation', 'captured', 'Check', 'Check', 'permission', 'Free to use', false);
+  exception when insufficient_privilege then refused := true; end;
+  if not refused then raise exception 'a recitation reached Studio without Studio''s grant'; end if;
+
+  perform set_config('request.jwt.claims', json_build_object('sub', editor, 'role', 'authenticated')::text, true);
+  album := public.offer_quran_reciter('english-check', 'Check recitation', 'captured', 'Check', 'Check', 'permission', 'Free to use', false);
+  if to_regclass('storage.objects') is null then return; end if;
+
+  insert into storage.objects (bucket_id, name, metadata)
+    select 'quran-audio', 'english-check/1-' || verse_number || '.mp3', '{"eTag": "one"}'
+    from public.quran_verses where chapter_number = 1;
+  select * into s from public.quran_reciter_suras('english-check') where chapter_number = 1;
+  if s.held <> s.verses or s.asset is not null then raise exception 'a whole sura was not read as ready'; end if;
+  file := public.start_quran_reciter_sura('english-check', 1, 100, 'English');
+  refused := false;
+  begin perform public.finish_quran_reciter_sura('english-check', 1, s.held_of);
+  exception when raise_exception then refused := true; end;
+  if not refused then raise exception 'a sura went live with no file'; end if;
+  insert into storage.objects (bucket_id, name, metadata) values ('studio', file::text, '{"size": 100, "mimetype": "audio/mpeg"}');
+  perform public.finish_quran_reciter_sura('english-check', 1, s.held_of);
+  select * into s from public.quran_reciter_suras('english-check') where chapter_number = 1;
+  if s.state <> 'review' or s.made_of <> s.held_of then raise exception 'a finished sura is not live and current'; end if;
+
+  -- A verse recorded again: the file is out of date, and is made again under its own id.
+  update storage.objects set metadata = '{"eTag": "two"}' where bucket_id = 'quran-audio' and name = 'english-check/1-1.mp3';
+  select * into s from public.quran_reciter_suras('english-check') where chapter_number = 1;
+  if s.made_of = s.held_of then raise exception 'a changed verse went unnoticed'; end if;
+  again := public.start_quran_reciter_sura('english-check', 1, 120, 'English');
+  if again <> file then raise exception 'a sura made again changed its address'; end if;
+  -- Stopped here and pressed again, it still knows it was live.
+  perform public.start_quran_reciter_sura('english-check', 1, 120, 'English');
+  perform set_config('storage.allow_delete_query', 'true', true);
+  delete from storage.objects where bucket_id = 'studio' and name = file::text;
+  if exists (select from storage.objects where bucket_id = 'studio' and name = file::text) then
+    raise exception 'the file made before could not be let go of'; end if;
+  insert into storage.objects (bucket_id, name, metadata) values ('studio', file::text, '{"size": 120, "mimetype": "audio/mpeg"}');
+  perform public.finish_quran_reciter_sura('english-check', 1, s.held_of);
+  if (select state from public.studio_assets where id = file) <> 'review' then
+    raise exception 'a sura made again did not go back to where it stood'; end if;
+
+  refused := false;
+  begin perform public.remove_quran_reciter('english-check');
+  exception when foreign_key_violation then refused := true; end;
+  if not refused then raise exception 'a recitation was removed with its files kept'; end if;
+  if public.take_quran_reciter_down('english-check') <> array[file] then raise exception 'not every file was taken down'; end if;
+  delete from storage.objects where bucket_id = 'studio' and name = file::text;
+  perform public.withdraw_quran_reciter('english-check');
+  if exists (select from public.studio_assets where id = file) or exists (select from public.studio_albums where id = album)
+    or not exists (select from public.quran_reciters where id = 'english-check') then
+    raise exception 'taking a recitation out of Studio left something, or took too much'; end if;
+  delete from storage.objects where bucket_id = 'quran-audio' and name like 'english-check/%';
+  perform public.remove_quran_reciter('english-check');
+end;
+$$;
+rollback;

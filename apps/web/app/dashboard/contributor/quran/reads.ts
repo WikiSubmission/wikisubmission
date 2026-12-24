@@ -1,6 +1,7 @@
 import "server-only";
 
 import { libraryWork } from "@ws/db";
+import { CHAPTER_COUNT } from "@ws/quran";
 import { authClient } from "../../../../lib/auth/server";
 import { LANGUAGES } from "../../../../lib/dashboard/quran-data";
 import { readAll } from "../../../../lib/read-all";
@@ -110,60 +111,86 @@ export interface Recitation {
   position: number;
   published: boolean;
   in_progress: boolean;
-  /** Its verses with a file. */
+  /** Its verses with a file, and whether the first of them all has one. */
   held: number;
+  opens: boolean;
+  inStudio: boolean;
 }
 
 /** Every recitation, in order, with how many of its verses have a file. */
 export async function recitations(): Promise<{ verses: number; list: Recitation[] }> {
   const db = await authClient();
-  const [rows, count] = await Promise.all([
+  const [rows, studio, count] = await Promise.all([
     db.from("quran_reciters").select("*").order("position").order("name"),
+    db.from("quran_reciter_albums").select("reciter"),
     db.from("quran_verses").select("*", { count: "exact", head: true }),
   ]);
-  if (rows.error) throw rows.error;
+  if (rows.error ?? studio.error) throw rows.error ?? studio.error;
+  const offered = new Set(studio.data?.map((s) => s.reciter));
   const list = await Promise.all(
     (rows.data ?? []).map(async (r) => {
       const { data } = await db.rpc("quran_reciter_files", { p_reciter: r.id });
-      return { ...r, held: (data ?? []).reduce((sum, s) => sum + s.files, 0) };
+      const files = data ?? [];
+      return {
+        ...r,
+        held: files.reduce((sum, s) => sum + s.files, 0),
+        opens: files.some((s) => s.chapter_number === 1),
+        inStudio: offered.has(r.id),
+      };
     }),
   );
   return { verses: count.count ?? 0, list };
 }
 
-/** One recitation, with its files by sura against each sura's verses. */
+/** A sura of a recitation: what of it is here, and what of it is in Studio. */
+export interface SuraRead {
+  number: number;
+  title: string;
+  verses: number;
+  held: number;
+  /** What its files here are, and what its file in Studio was joined from; empty where neither is. */
+  heldOf: string;
+  madeOf: string;
+}
+
+/** One recitation, its suras, and its collection in Studio where it has one. */
 export async function recitation(id: string) {
   const db = await authClient();
-  const [row, files, suras] = await Promise.all([
+  const [row, suras, into] = await Promise.all([
     db.from("quran_reciters").select("*").eq("id", id).maybeSingle(),
-    db.rpc("quran_reciter_files", { p_reciter: id }),
-    db
-      .from("quran_chapters")
-      .select("chapter_number, title_english, verse_count")
-      .order("chapter_number"),
+    db.rpc("quran_reciter_suras", { p_reciter: id }),
+    db.from("quran_reciter_albums").select("album").eq("reciter", id).maybeSingle(),
   ]);
-  if (row.error) throw row.error;
+  if (row.error ?? suras.error ?? into.error) throw row.error ?? suras.error ?? into.error;
   if (!row.data) return null;
-  // A sura's verses with a file, the unnumbered opening among them where the sura has one.
-  const { data: openings } = await db
-    .from("quran_verses")
-    .select("chapter_number")
-    .eq("verse_number", 0);
-  const opened = new Set((openings ?? []).map((o) => o.chapter_number));
-  const held = new Map((files.data ?? []).map((f) => [f.chapter_number, f.files]));
-  const bySura = (suras.data ?? []).map((s) => ({
+  const album = into.data
+    ? await db.rpc("studio_collections", {}).eq("id", into.data.album).maybeSingle()
+    : null;
+  if (album?.error) throw album.error;
+  const read: SuraRead[] = (suras.data ?? []).map((s) => ({
     number: s.chapter_number,
-    title: s.title_english,
-    verses: s.verse_count + (opened.has(s.chapter_number) ? 1 : 0),
-    held: held.get(s.chapter_number) ?? 0,
+    title: s.title,
+    verses: s.verses,
+    held: s.held,
+    heldOf: s.held_of,
+    madeOf: s.made_of ?? "",
   }));
   return {
     ...row.data,
-    bySura,
-    held: bySura.reduce((sum, s) => sum + s.held, 0),
-    verses: bySura.reduce((sum, s) => sum + s.verses, 0),
+    suras: read,
+    held: read.reduce((sum, s) => sum + s.held, 0),
+    verses: read.reduce((sum, s) => sum + s.verses, 0),
+    studio: album?.data
+      ? {
+          id: album.data.id,
+          keeper: album.data.keeper,
+          mine: album.data.mine,
+          keeps: album.data.keeps,
+        }
+      : null,
   };
 }
+export type RecitationRead = NonNullable<Awaited<ReturnType<typeof recitation>>>;
 
 /** One sura of a recitation: each verse with its words in the recitation's language and its file. */
 export async function recitationSura(id: string, chapter: number) {
@@ -194,7 +221,7 @@ export async function recitationSura(id: string, chapter: number) {
     // When the file last changed, which keeps a replaced file from playing from a cache.
     updated: listed.get(Number(v.verse_number)) ?? null,
   }));
-  return { reciter: row.data, title: sura.data.title_english, verses };
+  return { reciter: row.data, title: sura.data.title_english, last: CHAPTER_COUNT, verses };
 }
 
 /** The verses of one sura that have a file in a reciter's folder, with when each last changed. */

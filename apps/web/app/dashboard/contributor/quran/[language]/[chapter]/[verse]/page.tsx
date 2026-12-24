@@ -9,7 +9,6 @@ import {
 } from "../../../../../../../lib/dashboard/quran-data";
 import { pageMeta } from "../../../../../../../lib/meta/page-meta";
 import { requireTool } from "../../../../../_frame/access";
-import { SheetTitle } from "../../../../../_frame/sheet-frame";
 import { verseHref as dataVerseHref } from "../../../../../developer/data/reads";
 import { languageHref, workHref } from "../../../links";
 import { VerseWork } from "./verse-work";
@@ -31,7 +30,7 @@ export async function generateMetadata({ params }: Params) {
 const text = (row: Record<string, unknown> | null, column: string) => String(row?.[column] ?? "");
 
 /**
- * One verse to write in a language, a page within the language's sheet: what it is translated
+ * One verse to write in a language: what it is translated
  * from, and its words, subtitle, footnote and, at a sura's start, the sura's title, in the
  * language, saved together, and on to the next verse.
  */
@@ -111,21 +110,16 @@ export default async function VerseWorkPage({ params }: Params) {
   const href = (place: { chapter_number: number; verse_number: number } | null) =>
     place ? workHref(lang, place.chapter_number, place.verse_number) : undefined;
   return (
-    <>
-      <SheetTitle
-        title={id}
-        caption={chapter.title_english}
-        back={{ href: languageHref(lang), label: l.label }}
-      />
-      <VerseWork
-        key={id}
-        arabic={verse.arabic}
-        language={{ label: l.label, dir: l.dir, lang: l.lang }}
-        fields={fields}
-        previous={previous ? { id: previous.verse_id, href: href(previous) ?? "" } : null}
-        next={next ? { id: next.verse_id, href: href(next) ?? "" } : null}
-        done={languageHref(lang)}
-      />
-    </>
+    <VerseWork
+      key={id}
+      id={id}
+      sura={chapter.title_english}
+      arabic={verse.arabic}
+      language={{ label: l.label, dir: l.dir, lang: l.lang }}
+      fields={fields}
+      previous={previous ? { id: previous.verse_id, href: href(previous) ?? "" } : null}
+      next={next ? { id: next.verse_id, href: href(next) ?? "" } : null}
+      done={languageHref(lang)}
+    />
   );
 }

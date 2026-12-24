@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { byLanguage, isVerseFile } from "./recitations.ts";
+import { byLanguage, isVerseFile, verseOfFile } from "./recitations.ts";
 
 test("a verse's file is named as a player asks for it, for a verse the sura has", () => {
   assert.equal(isVerseFile("2-255.mp3"), true);
@@ -31,4 +31,27 @@ test("each language stands once, in the order it first comes, whatever the recit
       ["farsi", ["f1"]],
     ],
   );
+});
+
+test("a verse's file is known by the ways recitations are named", () => {
+  for (const name of [
+    "2-255.mp3",
+    "002-255.mp3",
+    "002255.mp3",
+    "2_255.MP3",
+    "2.255.mp3",
+    "2 255.mp3",
+  ])
+    assert.deepEqual(verseOfFile(name), { chapter: 2, verse: 255 }, name);
+  assert.deepEqual(verseOfFile("002000.mp3"), { chapter: 2, verse: 0 });
+  for (const name of [
+    "2255.mp3",
+    "2-300.mp3",
+    "115-1.mp3",
+    "1-0.mp3",
+    "2-255.wav",
+    "take 2-5.mp3",
+    "2-5 (1).mp3",
+  ])
+    assert.equal(verseOfFile(name), null, name);
 });

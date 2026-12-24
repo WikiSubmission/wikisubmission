@@ -1,17 +1,12 @@
-import { PageSheetFooter } from "@ws/reader";
-import { VStack } from "@ws/ui";
+import { TRANSLATIONS, type Translation } from "@ws/quran";
 import { notFound } from "next/navigation";
 import { supabaseEnv } from "../../../../../../../lib/auth/env";
 import { pageMeta } from "../../../../../../../lib/meta/page-meta";
-import { RECITER_ID } from "../../../../../../../lib/quran/recitations";
+import { RECITER_ID, recitationUrl } from "../../../../../../../lib/quran/recitations";
 import { requireTool } from "../../../../../_frame/access";
-import { SheetTitle } from "../../../../../_frame/sheet-frame";
-import { Group } from "../../../../../_frame/tab-page";
-import { recitationHref, recitationSuraHref } from "../../../links";
+import { recitationSuraHref } from "../../../links";
 import { recitationSura } from "../../../reads";
-import { RecitationUpload } from "../recitation-upload";
-import { RemoveFiles } from "../remove-files";
-import { VerseFiles } from "../verse-files";
+import { SuraPage } from "./sura";
 
 type Params = { params: Promise<{ id: string; chapter: string }> };
 
@@ -26,47 +21,31 @@ export async function generateMetadata({ params }: Params) {
   });
 }
 
-/**
- * One sura of a recitation, a page within its sheet: every verse with its words in the
- * recitation's language, its file to hear, and the way to add, replace or remove it; removing the
- * whole sura's files at once (asked first) leads the sheet's footer. The whole
- * sura plays from its first file on, each verse marked as it is heard, which is how a reciter's
- * feedback is gathered.
- */
-export default async function RecitationSuraPage({ params }: Params) {
+export default async function RecitationSuraRoute({ params }: Params) {
   const p = await params;
   const chapter = Number(p.chapter);
   await requireTool("quran-recitations", recitationSuraHref(p.id, chapter));
   if (!RECITER_ID.test(p.id) || !Number.isInteger(chapter)) notFound();
   const sura = await recitationSura(p.id, chapter);
   if (!sura) notFound();
-  const held = sura.verses.filter((v) => v.updated !== null).length;
+  const { url } = supabaseEnv();
+  const words = TRANSLATIONS[sura.reciter.language as Translation];
   return (
-    <>
-      <SheetTitle
-        title={`${chapter}. ${sura.title}`}
-        caption={sura.reciter.name}
-        back={{ label: sura.reciter.name, href: recitationHref(p.id) }}
-      />
-      {held ? (
-        <PageSheetFooter>
-          <div className="me-auto">
-            <RemoveFiles reciter={p.id} name={sura.reciter.name} chapter={chapter} held={held} />
-          </div>
-        </PageSheetFooter>
-      ) : null}
-      <VStack spacing="lg">
-        <Group id="files" title="Files">
-          <RecitationUpload reciter={p.id} />
-        </Group>
-        <VerseFiles
-          reciter={p.id}
-          chapter={chapter}
-          language={sura.reciter.language}
-          backend={supabaseEnv().url}
-          verses={sura.verses}
-        />
-      </VStack>
-    </>
+    <SuraPage
+      key={`${p.id} ${chapter}`}
+      reciter={{ id: p.id, name: sura.reciter.name }}
+      chapter={chapter}
+      title={sura.title}
+      last={sura.last}
+      lang={words?.lang ?? "ar"}
+      verses={sura.verses.map((v) => ({
+        verse: v.verse,
+        text: v.text,
+        // Its last change is in its address, so a file replaced is not heard as it was.
+        src: v.updated
+          ? `${recitationUrl(url, p.id, chapter, v.verse)}?v=${encodeURIComponent(v.updated)}`
+          : null,
+      }))}
+    />
   );
 }

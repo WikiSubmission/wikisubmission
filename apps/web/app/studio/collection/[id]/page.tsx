@@ -1,7 +1,7 @@
 import { site } from "@ws/site";
 import { ChipGroup, ChipLink, Page, PageHeader, VStack } from "@ws/ui";
 import { notFound } from "next/navigation";
-import { AiMark } from "../../../../components/studio/ai-mark";
+import { StudioMarks } from "../../../../components/studio/studio-marks";
 import { JsonLd } from "../../../../lib/meta/json-ld";
 import { type PageMeta, pageMeta } from "../../../../lib/meta/page-meta";
 import { namesOf } from "../../../../lib/names";
@@ -9,10 +9,12 @@ import {
   albumHref,
   albumSaveHref,
   countOf,
+  creditLine,
   isShelf,
   shelfHref,
   shelves,
   sizeOf,
+  termMarks,
 } from "../../../../lib/studio";
 import { albumShown, studioAlbum } from "../../../../lib/studio/catalog";
 import { StudioFiles } from "../../studio-files";
@@ -68,20 +70,25 @@ export default async function StudioCollectionPage({ params, searchParams }: Pro
   // Said of the files as they stand: an open collection holds more than one person's.
   const by = [...new Set(album.files.map((a) => a.credit))];
   const terms = [...new Set(album.files.map((a) => a.terms))];
+  const shared = terms.length === 1 ? { terms: terms[0] ?? "" } : null;
   const lede = [
     `${countOf(album.files)}, credited to ${
       by.length > NAMED ? `${by.slice(0, NAMED).join(", ")} and others` : namesOf(by)
     }.`,
-    ...(terms.length === 1 && terms[0] ? [`${terms[0].replace(/\.$/u, "")}.`] : []),
+    // Terms of its own are read in full; the offered ones are marks beneath.
+    ...(shared && !termMarks(shared) ? [`${shared.terms.replace(/\.$/u, "")}.`] : []),
   ].join(" ");
   return (
     <Page
       header={
-        <PageHeader
-          title={album.title}
-          lede={lede}
-          {...(album.ai_label ? { aside: <AiMark large /> } : {})}
-        />
+        <VStack spacing="md" alignment="leading">
+          <PageHeader title={album.title} lede={lede} />
+          <StudioMarks
+            ai={album.ai_label}
+            of={shared}
+            credit={creditLine({ title: album.title, credit: namesOf(by) })}
+          />
+        </VStack>
       }
       backdrop="window"
     >

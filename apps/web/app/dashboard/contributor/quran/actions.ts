@@ -110,3 +110,18 @@ export async function setRecitationPublished(id: unknown, next: unknown): Promis
   refresh();
   return null;
 }
+
+/** Takes away a recitation added by mistake: one readers do not hear, with no file here or in Studio. */
+export async function removeRecitation(id: string): Promise<string | null> {
+  await requireViewer(toolById("quran-recitations").minimum);
+  if (!RECITER_ID.test(id)) return NOT_SAVED_SHORT;
+  const { error } = await (await authClient()).rpc("remove_quran_reciter", { p_id: id });
+  if (error)
+    return error.code === "55000"
+      ? "Take it down first."
+      : error.code === "23503"
+        ? "Remove its files first."
+        : said(error);
+  refresh();
+  return null;
+}

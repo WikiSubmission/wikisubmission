@@ -496,6 +496,12 @@ same change.
 - Where files come in is a well with a dashed edge (`UploadCard`), the same in every section, which lights as files are dragged over the page. Where they could go to several places the place is chosen before the well is shown, and files are never sorted by a guess.
 - A list that will grow is parted into sections by kind, the newest first, each name opening all of it. Filters narrow, and are not the only way through.
 - A picture or a clip shown whole has nothing drawn behind it: a frame of another shape shows as bars.
+- What a thing is, said in a word or two under its title, is a `Pill` drawn by its nature: a fact
+  quiet, a permission in the success ink, a condition outlined, each with its glyph. Never one
+  square box for all of them.
+- Where a thing stands (Live, Unlisted) is one button that says it and changes it, Delete last in
+  its menu. Never Take down beside Make live beside Delete.
+- A picture beside a page's name starts level with the name, and what follows runs down on its own.
 - A set of doors (Studio's categories) is a glyph and a name on the one card surface: no color each, no pattern, no pictures.
   With only one or two of them, each keeps the width of a column and never stretches across the page.
 - A bar that repeats choices already on the page waits until those have scrolled past.

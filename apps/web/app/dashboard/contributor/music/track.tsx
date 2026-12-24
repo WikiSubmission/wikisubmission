@@ -37,6 +37,7 @@ import {
   VStack,
   Waveform,
 } from "@ws/ui";
+import { useRouter } from "next/navigation";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { tried } from "../../../../lib/dashboard/refusals";
 import { longDay } from "../../../../lib/format";
@@ -49,13 +50,14 @@ import {
   FlowName,
   FlowPicture,
   FlowProgress,
+  FlowStanding,
   FlowText,
   type FlowWord,
   namesOf,
   useFlow,
 } from "../../_frame/flow";
 import { PublicPage } from "../../_frame/public-page";
-import { RemoveDialog, RemoveRecord } from "../../_frame/remove-record";
+import { RemoveDialog } from "../../_frame/remove-record";
 import {
   chooseTake,
   dropDraft,
@@ -439,7 +441,8 @@ function Head({
 }) {
   const { track } = props;
   const { piece } = track;
-  const { editable, run, need, open, close } = useFlow();
+  const { editable, run, need, open, close, say } = useFlow();
+  const router = useRouter();
   const [busy, setBusy] = useState(false);
   const gap = gapOf({
     studio: piece !== null,
@@ -475,18 +478,33 @@ function Head({
     setBusy(false);
     return kept;
   };
-  const remove = (
-    <RemoveRecord
-      label="Remove track"
-      brief="Remove"
-      note={
-        track.live
+  const standing = (
+    <FlowStanding
+      value={track.live ? "live" : "unlisted"}
+      busy={busy}
+      choices={[
+        { value: "live", label: "Live", says: "Listeners hear it", live: true },
+        { value: "unlisted", label: "Unlisted", says: "Only the team hears it" },
+      ]}
+      choose={(next) => {
+        if (next === "unlisted")
+          return void act(setHeard(track.id, false), `${track.title} is unlisted`, () =>
+            setHeard(track.id, true, track.featured),
+          );
+        if (gap === "recording") return say("It needs a recording first.");
+        if (gap) return need(gap);
+        void act(makeLive(track.id, chosen?.id ?? null), `${track.title} is live`, () =>
+          setHeard(track.id, false),
+        );
+      }}
+      remove={{
+        label: "Delete track",
+        note: track.live
           ? "Listeners no longer hear it. This cannot be undone."
-          : "This cannot be undone."
-      }
-      remove={() => removeTrack(track.id)}
-      back={musicHome}
-      size="large"
+          : "This cannot be undone.",
+        remove: () => removeTrack(track.id),
+        onRemoved: () => router.push(musicHome, { scroll: false }),
+      }}
     />
   );
   return (
@@ -517,18 +535,7 @@ function Head({
             <>
               {editable ? (
                 <>
-                  <Button
-                    size="large"
-                    disabled={busy}
-                    onClick={() =>
-                      void act(setHeard(track.id, false), "Taken down", () =>
-                        setHeard(track.id, true, track.featured),
-                      )
-                    }
-                  >
-                    Take down
-                  </Button>
-                  {remove}
+                  {standing}
                   <GlyphButton
                     aria-label="Featured"
                     title={track.featured ? "Featured" : "Feature"}
@@ -555,23 +562,8 @@ function Head({
                 <OpenTrack track={track} />
               </div>
             </>
-          ) : !editable ? null : (
-            <>
-              <Button
-                size="large"
-                variant="primary"
-                disabled={busy || gap === "recording"}
-                onClick={() => {
-                  if (gap) return need(gap);
-                  void act(makeLive(track.id, chosen?.id ?? null), `${track.title} is live`, () =>
-                    setHeard(track.id, false),
-                  );
-                }}
-              >
-                Make live
-              </Button>
-              {remove}
-            </>
+          ) : (
+            standing
           )
         }
       />

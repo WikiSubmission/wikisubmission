@@ -299,7 +299,7 @@ export const studioFile = cache(async (id: string): Promise<StudioFile | null> =
 export async function studioRaw(id: string) {
   const { data, error } = await guest()
     .from("studio_assets")
-    .select("id,filename,bytes,mime,rights,terms")
+    .select("id,filename,bytes,mime,rights,terms,updated_at")
     .eq("state", "review")
     .eq("id", id)
     .maybeSingle();

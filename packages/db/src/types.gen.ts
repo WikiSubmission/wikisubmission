@@ -1773,6 +1773,64 @@ isOneToOne: true
                   Relationships: [
 
                   ]
+                },"quran_reciter_albums": {
+                  Row: {
+                    "album": string,"created_at": string,"origin": string,"reciter": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "album": string,"created_at"?: string,"origin": string,"reciter": string
+                  }
+                  Update: {
+                    "album"?: string,"created_at"?: string,"origin"?: string,"reciter"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "quran_reciter_albums_album_fkey"
+      columns: ["album"]
+isOneToOne: true
+      referencedRelation: "studio_albums"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "quran_reciter_albums_reciter_fkey"
+      columns: ["reciter"]
+isOneToOne: true
+      referencedRelation: "quran_reciters"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"quran_reciter_assets": {
+                  Row: {
+                    "asset": string,"chapter_number": number,"made_of": string,"reciter": string,"stood": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "asset": string,"chapter_number": number,"made_of"?: string,"reciter": string,"stood"?: string
+                  }
+                  Update: {
+                    "asset"?: string,"chapter_number"?: number,"made_of"?: string,"reciter"?: string,"stood"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "quran_reciter_assets_asset_fkey"
+      columns: ["asset"]
+isOneToOne: true
+      referencedRelation: "studio_assets"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "quran_reciter_assets_chapter_number_fkey"
+      columns: ["chapter_number"]
+isOneToOne: false
+      referencedRelation: "quran_chapters"
+      referencedColumns: ["chapter_number"]
+    },{
+      foreignKeyName: "quran_reciter_assets_reciter_fkey"
+      columns: ["reciter"]
+isOneToOne: false
+      referencedRelation: "quran_reciter_albums"
+      referencedColumns: ["reciter"]
+    }
+                  ]
                 },"quran_reciters": {
                   Row: {
                     "created_at": string,"id": string,"in_progress": boolean,"language": string,"name": string,"position": number,"published": boolean,"short_name": string,"updated_at": string
@@ -2475,6 +2533,9 @@ isOneToOne: false
 "finish_notification_delivery":
 { Args: { "p_claimed_at": string,"p_delivery": string,"p_error"?: string,"p_outcome": string,"p_payload"?: Json,"p_retry_at"?: string }; Returns: boolean
                            },
+"finish_quran_reciter_sura":
+{ Args: { "p_chapter": number,"p_made_of": string,"p_reciter": string }; Returns: undefined
+                           },
 "finish_studio_asset":
 { Args: { "p_id": string }; Returns: undefined
                            },
@@ -2694,6 +2755,9 @@ isOneToOne: false
               "body": string,"channel": string,"device": string,"due": string,"error": string,"grp": string,"id": string,"label": string,"owner": string,"sent_at": string,"status": string,"stream": string,"test": boolean,"title": string
             }[]
                            },
+"offer_quran_reciter":
+{ Args: { "p_ai_label": boolean,"p_credit": string,"p_origin": string,"p_reciter": string,"p_rights": string,"p_source": string,"p_terms": string,"p_title": string }; Returns: string
+                           },
 "order_whats_new_features":
 { Args: { "p_edition": string,"p_order": (string)[] }; Returns: undefined
                            },
@@ -2738,6 +2802,11 @@ isOneToOne: false
 "quran_reciter_files":
 { Args: { "p_reciter": string }; Returns: {
               "chapter_number": number,"files": number
+            }[]
+                           },
+"quran_reciter_suras":
+{ Args: { "p_reciter": string }; Returns: {
+              "asset": string,"chapter_number": number,"held": number,"held_of": string,"made_of": string,"state": string,"title": string,"verses": number
             }[]
                            },
 "quran_recorded":
@@ -2844,6 +2913,9 @@ isOneToOne: false
                            },
 "remove_practice_place":
 { Args: Record<PropertyKey, never>; Returns: undefined
+                           },
+"remove_quran_reciter":
+{ Args: { "p_id": string }; Returns: undefined
                            },
 "remove_religion":
 { Args: Record<PropertyKey, never>; Returns: undefined
@@ -3172,6 +3244,9 @@ isOneToOne: false
 "start_music_track":
 { Args: { "p_artist": string,"p_from"?: string,"p_named"?: boolean,"p_said": string,"p_seconds"?: number,"p_slug": string,"p_sound"?: string,"p_sung"?: boolean,"p_title": string,"p_to"?: string,"p_voice"?: string,"p_words"?: string }; Returns: string
                            },
+"start_quran_reciter_sura":
+{ Args: { "p_bytes": number,"p_chapter": number,"p_language": string,"p_reciter": string }; Returns: string
+                           },
 "start_studio_album":
 { Args: { "p_shelf": string,"p_title": string }; Returns: string
                            },
@@ -3230,6 +3305,9 @@ isOneToOne: false
 "take_ai_service_allowance":
 { Args: { "p_allowance": string }; Returns: boolean
                            },
+"take_quran_reciter_down":
+{ Args: { "p_reciter": string }; Returns: (string)[]
+                           },
 "takes_announcements":
 { Args: { "p_settings": Json,"p_user": string }; Returns: boolean
                            },
@@ -3287,6 +3365,9 @@ isOneToOne: false
                            },
 "withdraw_notification_announcement":
 { Args: { "p_announcement": string }; Returns: undefined
+                           },
+"withdraw_quran_reciter":
+{ Args: { "p_reciter": string }; Returns: undefined
                            },
 "write_quran_day":
 { Args: { "p_day": Json,"p_force"?: boolean,"p_job"?: string,"p_model": string,"p_prompt_version": string }; Returns: string

@@ -1358,7 +1358,6 @@
   .flow-head[data-compact] {
     grid-template-columns: var(--spacing-figure-card) minmax(0, 1fr);
     gap: var(--spacing-md);
-    align-items: center;
   }
   /* The picture is the thing: whole, as large as the page and most of a window hold. */
   .flow-head[data-wide] {
@@ -1381,6 +1380,19 @@
   .flow-head[data-compact] .flow-picture-mark {
     inset-inline-end: calc(-1 * var(--spacing-xs));
     inset-block-end: calc(-1 * var(--spacing-xs));
+  }
+  /* A thing's state in its button and its menu: filled in the success ink where it is live. */
+  .standing-dot {
+    flex-shrink: 0;
+    width: var(--spacing-xs);
+    height: var(--spacing-xs);
+    margin-inline: calc(var(--spacing-xs) * 0.5);
+    border: var(--spacing-hairline) solid currentColor;
+    border-radius: var(--radius-pill);
+  }
+  .standing-dot[data-live] {
+    border-color: var(--color-success);
+    background-color: var(--color-success);
   }
   .flow-body {
     padding-bottom: calc(var(--spacing-hit-lg) + var(--spacing-xl));

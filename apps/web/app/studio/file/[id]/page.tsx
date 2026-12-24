@@ -20,12 +20,13 @@ import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import { CopyText } from "../../../../components/copy-text";
 import { SharePage } from "../../../../components/share-page";
+import { StudioMarks } from "../../../../components/studio/studio-marks";
 import { JsonLd } from "../../../../lib/meta/json-ld";
 import { DESCRIPTION, type PageMeta, pageMeta } from "../../../../lib/meta/page-meta";
 import {
-  ASK_FIRST,
   albumHref,
   archiveFields,
+  creditLine,
   fields,
   fileHref,
   isShelf,
@@ -38,12 +39,12 @@ import {
   shelves,
   sizeOf,
   TERMS_HREF,
+  termMarks,
   typeOf,
 } from "../../../../lib/studio";
 import { studioAlbum, studioAlike, studioFile } from "../../../../lib/studio/catalog";
 import { StudioRoll } from "../../studio-roll";
 import { StudioSection } from "../../studio-section";
-import { CopyCredit } from "./copy-credit";
 import { StudioStage } from "./studio-stage";
 import "../../studio.css";
 
@@ -137,6 +138,11 @@ export default async function StudioFilePage({ params }: Props) {
                     </Text>
                     {file.description ? <Lede width="reading">{file.description}</Lede> : null}
                   </VStack>
+                  <StudioMarks
+                    ai={file.origin === "generated"}
+                    of={file}
+                    credit={creditLine(file)}
+                  />
                   <HStack spacing="sm" wrap>
                     {save ? (
                       <ButtonLink
@@ -150,7 +156,6 @@ export default async function StudioFilePage({ params }: Props) {
                         Download, {sizeOf(file.bytes)}
                       </ButtonLink>
                     ) : null}
-                    <CopyCredit words={`${file.title}, ${file.credit}, WikiSubmission Studio`} />
                     <SharePage path={fileHref(file.id)} title={file.title} size="large" />
                   </HStack>
                   {styled.length > 1 ? (
@@ -179,14 +184,16 @@ export default async function StudioFilePage({ params }: Props) {
                     </Fact>
                   ) : null}
                   <Fact name="Type">{typeOf(file)}</Fact>
-                  {file.origin ? (
+                  {file.origin && file.origin !== "generated" ? (
                     <Fact name="Made">{capital(origins[file.origin]?.[1] ?? file.origin)}</Fact>
                   ) : null}
                   <Fact name="Credit">{file.credit}</Fact>
                   {file.source ? <Fact name="Source">{file.source}</Fact> : null}
-                  <Fact name="Terms" href={TERMS_HREF}>
-                    {file.rights === "reference" ? ASK_FIRST : file.terms || ASK_FIRST}
-                  </Fact>
+                  {termMarks(file) ? null : (
+                    <Fact name="Terms" href={TERMS_HREF}>
+                      {file.terms}
+                    </Fact>
+                  )}
                   {detailsOf(file).map((d) => (
                     <Fact key={d.key} name={d.name}>
                       {d.value}

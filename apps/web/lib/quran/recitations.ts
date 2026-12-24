@@ -91,6 +91,20 @@ export function isVerseFile(name: string): boolean {
   return verse === 0 ? chapter <= CHAPTER_COUNT && hasOpening(chapter) : hasVerse(chapter, verse);
 }
 
+/**
+ * Which verse a file is, from the ways recitations are named: `2-255.mp3`, `002-255.mp3`,
+ * `2_255.mp3`, `2.255.mp3`, `2 255.mp3` and `002255.mp3`. Null where the name says no verse the
+ * Quran has, or says it with other words that might mean something else.
+ */
+export function verseOfFile(name: string): { chapter: number; verse: number } | null {
+  const m =
+    /^(\d{1,3})\s*[-_.:\s]\s*(\d{1,3})\.mp3$/i.exec(name.trim()) ??
+    /^(\d{3})(\d{3})\.mp3$/i.exec(name.trim());
+  if (!m) return null;
+  const [chapter, verse] = [Number(m[1]), Number(m[2])];
+  return isVerseFile(verseFile(chapter, verse)) ? { chapter, verse } : null;
+}
+
 /** Where a verse's recitation streams from: the bucket's public address, straight from Storage. */
 export const recitationUrl = (backend: string, reciter: string, chapter: number, verse: number) =>
   `${backend}/storage/v1/object/public/${RECITATION_BUCKET}/${reciter}/${verseFile(chapter, verse)}`;

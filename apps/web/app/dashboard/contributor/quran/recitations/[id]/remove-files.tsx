@@ -17,6 +17,7 @@ export function RemoveFiles({
   name,
   chapter,
   held,
+  inStudio = false,
 }: {
   reciter: string;
   /** The reciter's name, as the dialog says whose files go. */
@@ -24,6 +25,8 @@ export function RemoveFiles({
   chapter?: number;
   /** How many files there are to remove. */
   held: number;
+  /** It is in Studio too, where its files are copies that stay. */
+  inStudio?: boolean;
 }) {
   const router = useRouter();
   const editable = useEditAccess();
@@ -32,12 +35,11 @@ export function RemoveFiles({
   const [pending, start] = useTransition();
   if (!editable || held === 0) return null;
   const files = held === 1 ? "1 file" : `${count(held)} files`;
-  const label = chapter === undefined ? "Remove all files" : `Remove sura ${chapter}'s files`;
+  const label = chapter === undefined ? "Remove all files" : "Remove its files";
   return (
     <>
       <Button
         destructive
-        className="self-start"
         onClick={() => {
           setWhy(null);
           setOpen(true);
@@ -48,8 +50,8 @@ export function RemoveFiles({
       <FieldDialog
         open={open}
         onClose={() => setOpen(false)}
-        title={label}
-        note={`${name}'s ${files}${chapter === undefined ? "" : ` in sura ${chapter}`} are deleted and cannot be brought back. Readers skip those verses until others are added.`}
+        title={chapter === undefined ? label : `Remove sura ${chapter}'s files`}
+        note={`${name}'s ${files}${chapter === undefined ? "" : ` in sura ${chapter}`} are deleted and cannot be brought back. Readers skip those verses until others are added.${inStudio ? " Its files in Studio stay." : ""}`}
         destructive
         busy={pending}
         error={why ?? undefined}

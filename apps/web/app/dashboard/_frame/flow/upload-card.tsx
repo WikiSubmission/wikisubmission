@@ -5,6 +5,24 @@ import { type Ref, useEffect, useImperativeHandle, useRef, useState } from "reac
 
 const carriesFiles = (e: DragEvent) => !!e.dataTransfer?.types.includes("Files");
 
+/** Every file in what was dropped, those inside folders too. */
+async function droppedFiles(items: DataTransferItemList): Promise<File[]> {
+  const entries = [...items].flatMap((i) => i.webkitGetAsEntry() ?? []);
+  const inside = async (entry: FileSystemEntry): Promise<File[]> => {
+    if (entry.isFile)
+      return [await new Promise<File>((ok, no) => (entry as FileSystemFileEntry).file(ok, no))];
+    const reader = (entry as FileSystemDirectoryEntry).createReader();
+    const held: FileSystemEntry[] = [];
+    // A folder is read a batch at a time until a batch is empty.
+    for (;;) {
+      const more = await new Promise<FileSystemEntry[]>((ok, no) => reader.readEntries(ok, no));
+      if (!more.length) return (await Promise.all(held.map(inside))).flat();
+      held.push(...more);
+    }
+  };
+  return (await Promise.all(entries.map(inside))).flat();
+}
+
 /** Opens the card's chooser from elsewhere on the page: a section's own Add. */
 export interface UploadHandle {
   choose: () => void;
@@ -23,6 +41,7 @@ export function UploadCard({
   accept,
   busy,
   multiple = false,
+  folders = false,
   bring,
 }: {
   ref?: Ref<UploadHandle>;
@@ -33,9 +52,12 @@ export function UploadCard({
   accept: string;
   busy: boolean;
   multiple?: boolean;
+  /** Whole folders are taken too: dropped, or chosen by a button of their own. */
+  folders?: boolean;
   bring: (files: File[]) => void;
 }) {
   const field = useRef<HTMLInputElement>(null);
+  const folder = useRef<HTMLInputElement>(null);
   const well = useRef<HTMLDivElement>(null);
   const [drag, setDrag] = useState<"near" | "over" | null>(null);
 
@@ -66,7 +88,7 @@ export function UploadCard({
     };
   }, [busy]);
 
-  function take(files: FileList | null) {
+  function take(files: ArrayLike<File> | null) {
     if (busy || !files?.length) return;
     const taken = Array.from(files).slice(0, multiple ? files.length : 1);
     // Asked for from further down the page, how far it has come is still seen.
@@ -90,7 +112,12 @@ export function UploadCard({
         onClick={(e) => {
           if (!busy && !(e.target as Element).closest("button, input")) field.current?.click();
         }}
-        onDrop={(e) => take(e.dataTransfer.files)}
+        onDrop={(e) => {
+          if (!folders) return take(e.dataTransfer.files);
+          // What was let go of is only there to read before this returns.
+          const all = droppedFiles(e.dataTransfer.items);
+          void all.then(take, () => take(null));
+        }}
       >
         <HStack spacing="md" wrap>
           <ArrowGlyph aria-hidden className="drop-well-mark" />
@@ -103,6 +130,11 @@ export function UploadCard({
               {note}
             </Text>
           </div>
+          {folders ? (
+            <Button size="large" disabled={busy} onClick={() => folder.current?.click()}>
+              Add a folder
+            </Button>
+          ) : null}
           <Button
             size="large"
             variant="primary"
@@ -114,6 +146,19 @@ export function UploadCard({
             {busy ? "Adding" : action}
           </Button>
         </HStack>
+        {folders ? (
+          <input
+            ref={folder}
+            type="file"
+            hidden
+            multiple
+            {...{ webkitdirectory: "" }}
+            onChange={(e) => {
+              take(e.target.files);
+              e.target.value = "";
+            }}
+          />
+        ) : null}
         <input
           ref={field}
           type="file"

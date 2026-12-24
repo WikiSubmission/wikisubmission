@@ -322,6 +322,7 @@ export const TOOLS = [
     id: "quran-translations",
     href: tabById("quran").href,
     root: true,
+    records: "page",
     title: "Translations",
     description:
       "The Quran in each language, verse by verse: how far each has come, and where to pick up writing its words, subtitles and footnotes.",
@@ -331,9 +332,10 @@ export const TOOLS = [
   {
     id: "quran-recitations",
     href: at("quran", "recitations"),
+    records: "page",
     title: "Recitations",
     description:
-      "The Quran recited, a file a verse: each reciter, how many verses are in, the files to add, and whether readers hear it.",
+      "The Quran recited, a file a verse: add a reciter and their files, choose when readers hear them, and offer them in Studio.",
     tab: "quran",
     minimum: "contributor",
   },

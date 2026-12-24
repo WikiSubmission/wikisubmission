@@ -14,9 +14,16 @@ import {
   sizeOf,
   type TeamFile,
 } from "../../../../lib/studio";
-import { Flow, FlowBody, FlowHead, FlowName, FlowProse, useFlow } from "../../_frame/flow";
+import {
+  Flow,
+  FlowBody,
+  FlowHead,
+  FlowName,
+  FlowProse,
+  FlowStanding,
+  useFlow,
+} from "../../_frame/flow";
 import { PublicPage } from "../../_frame/public-page";
-import { RemoveRecord } from "../../_frame/remove-record";
 import { useUnsaved } from "../../_frame/unsaved";
 import { finishFile, removeFiles, saveFiles } from "./actions";
 import { Filed, useSentence } from "./filed";
@@ -44,10 +51,17 @@ interface FileProps {
   account: string;
 }
 
+const STANDINGS = [
+  { value: "review", label: "Live", says: "Anyone can use it", live: true },
+  { value: "draft", label: "Unlisted", says: "Only the team sees it" },
+  { value: "archived", label: "Put away", says: "Kept, and out of the way" },
+] as const;
+
 const DESCRIBE = "What it shows, and what someone should know before using it";
 
 function Page({ file, said, account }: FileProps) {
   const { editable, need, run } = useFlow();
+  const router = useRouter();
   const all = [file];
   const above = useMemo(
     () => wayTo(said.collections.find((c) => c.id === file.album)),
@@ -69,19 +83,30 @@ function Page({ file, said, account }: FileProps) {
     if (gap) need(gap);
     else stand("review", `${file.title} is live`);
   };
-  // A live file is taken down before it can go.
-  const remove =
-    file.state === "review" ? null : (
-      <RemoveRecord
-        label="Delete file"
-        brief="Delete"
-        confirm="Delete"
-        note={`${file.title} and everything said of it are deleted. This cannot be undone.`}
-        remove={() => removeFiles([file.id])}
-        back={collectionPage(file.album)}
-        size="large"
-      />
-    );
+  const standing = (
+    <FlowStanding
+      value={file.state}
+      choices={file.mime ? STANDINGS : STANDINGS.filter((c) => c.value === "draft")}
+      choose={(state) =>
+        state === "review"
+          ? makeLive()
+          : stand(
+              state as State,
+              state === "draft" ? `${file.title} is unlisted` : `${file.title} is put away`,
+            )
+      }
+      remove={{
+        label: "Delete file",
+        note: `${file.title} and everything said of it are deleted, and links to it stop working. This cannot be undone.`,
+        // A live file is unlisted before it can go.
+        remove: async () =>
+          (file.state === "review"
+            ? await saveFiles([{ id: file.id, patch: { state: "draft" } }])
+            : null) ?? removeFiles([file.id]),
+        onRemoved: () => router.push(collectionPage(file.album), { scroll: false }),
+      }}
+    />
+  );
   const shown = /^(image|video)\//.test(file.mime ?? "") && file.src;
   return (
     <FlowBody>
@@ -109,25 +134,7 @@ function Page({ file, said, account }: FileProps) {
         acts={
           file.mime ? (
             <>
-              {!editable ? null : file.state === "draft" ? (
-                <Button
-                  size="large"
-                  // One act leads at a time: details waiting to be kept come first.
-                  variant={from.count ? "bordered" : "primary"}
-                  onClick={makeLive}
-                >
-                  Make live
-                </Button>
-              ) : (
-                <Button
-                  size="large"
-                  onClick={() =>
-                    stand("draft", file.state === "review" ? "Taken down" : "It is a draft again")
-                  }
-                >
-                  {file.state === "review" ? "Take down" : "Bring back"}
-                </Button>
-              )}
+              {standing}
               {editable ? <SuggestActs from={from} size="large" /> : null}
               {file.src ? (
                 <ButtonLink size="large" href={saveHref(file) ?? ""} download={file.filename}>
@@ -135,12 +142,6 @@ function Page({ file, said, account }: FileProps) {
                   Download, {sizeOf(file.bytes)}
                 </ButtonLink>
               ) : null}
-              {editable && file.state !== "archived" ? (
-                <Button size="large" onClick={() => stand("archived", `${file.title} is put away`)}>
-                  Put away
-                </Button>
-              ) : null}
-              {remove}
               {editable ? (
                 <div className="basis-full empty:hidden">
                   <SuggestNote from={from} />
@@ -156,7 +157,7 @@ function Page({ file, said, account }: FileProps) {
           ) : editable ? (
             <>
               <Resume file={file} account={account} />
-              {remove}
+              {standing}
             </>
           ) : null
         }

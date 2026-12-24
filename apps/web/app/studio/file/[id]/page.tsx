@@ -23,8 +23,10 @@ import { CopyText } from "../../../../components/copy-text";
 import { SharePage } from "../../../../components/share-page";
 import { StudioMarks } from "../../../../components/studio/studio-marks";
 import { supabaseEnv } from "../../../../lib/auth/env";
+import { plural } from "../../../../lib/format";
 import { JsonLd } from "../../../../lib/meta/json-ld";
 import { DESCRIPTION, type PageMeta, pageMeta } from "../../../../lib/meta/page-meta";
+import type { Playable } from "../../../../lib/music";
 import { getReading, getReciters } from "../../../../lib/quran";
 import { recitationUrl, verseFile } from "../../../../lib/quran/recitations";
 import {
@@ -56,9 +58,10 @@ import {
   studioFile,
   studioRecitation,
 } from "../../../../lib/studio/catalog";
+import { DownloadMenu } from "../../studio-downloads";
 import { StudioRoll } from "../../studio-roll";
 import { StudioSection } from "../../studio-section";
-import { StudioPlayer } from "./studio-player";
+import { StudioListen } from "./studio-listen";
 import { StudioStage } from "./studio-stage";
 import { StudioVerses, type VerseLine } from "./studio-verses";
 import "../../studio.css";
@@ -116,8 +119,27 @@ const AtEnd = ({ children }: { children: ReactNode }) => (
 
 const capital = (s: string) => `${s[0]?.toUpperCase() ?? ""}${s.slice(1)}`;
 
+/** A sound as the site's player holds it. */
+const playable = (
+  file: Pick<StudioFile, "id">,
+  {
+    key = file.id,
+    ...said
+  }: { key?: string; title: string; by: string; src: string; artwork: string | null },
+): Playable => ({
+  id: `studio:${key}`,
+  slug: file.id,
+  title: said.title,
+  artists: [],
+  artwork: said.artwork,
+  src: said.src,
+  duration: 0,
+  lyrics: false,
+  file: { id: file.id, by: said.by },
+});
+
 /** A recitation's sura by the verse, with the words recited; null for any other file. */
-async function versesOf(file: StudioFile) {
+async function versesOf(file: StudioFile, artwork: string | null) {
   const held = await studioRecitation(file.id).catch((error: unknown) => {
     console.error(`studio verses ${file.id}:`, error);
     return null;
@@ -131,11 +153,18 @@ async function versesOf(file: StudioFile) {
   const { url } = supabaseEnv();
   const verses = sura.verses.map(({ verse, mark }): VerseLine => {
     const src = recitationUrl(url, held.reciter, sura.chapter, verse);
+    const key = `${sura.chapter}:${verse}`;
     return {
-      key: `${sura.chapter}:${verse}`,
+      key,
       words: words.get(verse) ?? "",
-      // Its mark changes with the file, so one recorded again is never played from a cache.
-      src: `${src}?v=${mark.replace(/\W/g, "")}`,
+      sound: playable(file, {
+        key: `${file.id}:${verse}`,
+        title: `Verse ${key}`,
+        by: file.title,
+        // Its mark changes with the file, so one recorded again is never played from a cache.
+        src: `${src}?v=${mark.replace(/\W/g, "")}`,
+        artwork,
+      }),
       save: `${src}?download=${encodeURIComponent(verseFile(sura.chapter, verse))}`,
       link: linkable(file) ? absolute(verseRawHref(file.id, sura.chapter, verse)) : null,
     };
@@ -153,10 +182,11 @@ export default async function StudioFilePage({ params }: Props) {
   const { id } = await params;
   const file = await studioFile(id);
   if (!file) notFound();
-  const [alike, album, recitation] = await Promise.all([
+  const album = file.album ? await studioAlbum(file.album) : null;
+  const cover = album?.picture ?? null;
+  const [alike, recitation] = await Promise.all([
     studioAlike(file, ALIKE),
-    file.album ? studioAlbum(file.album) : null,
-    isAudio(file) ? versesOf(file) : null,
+    isAudio(file) ? versesOf(file, cover) : null,
   ]);
   // Its neighbors are of its own style; the same thing in another style is a press away.
   const run = album?.files.filter((a) => a.style === file.style) ?? [];
@@ -170,147 +200,172 @@ export default async function StudioFilePage({ params }: Props) {
   const save = saveHref(file);
   const link = linkable(file) ? absolute(rawHref(file)) : null;
   const shelf = isShelf(file.medium) ? file.medium : null;
+  // It plays on through its collection, from addresses that last: a signed one is only for a file
+  // whose terms ask first, which is heard alone.
+  const heard = (a: Pick<StudioFile, "id" | "title" | "credit">, src: string) =>
+    playable(a, { title: a.title, by: album?.title || a.credit, src, artwork: cover });
+  const sound = isAudio(file) && file.src ? heard(file, link ? rawHref(file) : file.src) : null;
+  const after = run.filter((a) => isAudio(a) && linkable(a)).map((a) => heard(a, rawHref(a)));
   return (
     <Page>
       <JsonLd page={meta(id, file)} />
-      <StudioPlayer>
-        <Bands>
-          <Band index={0}>
-            <div className="studio-file">
-              <div className="studio-file-parts" data-wide={isWide(file) || undefined}>
-                <StudioStage file={file} cover={album?.picture ?? null} />
-                <div className="studio-file-words">
-                  <VStack spacing="md" alignment="leading">
-                    <VStack spacing="sm" alignment="leading">
-                      <Text as="h1" font="page-title">
-                        {file.title}
-                      </Text>
-                      {file.description ? <Lede width="reading">{file.description}</Lede> : null}
-                    </VStack>
-                    <StudioMarks
-                      language={album?.language ?? ""}
-                      ai={file.origin === "generated"}
-                      of={file}
-                      credit={creditLine(file)}
-                    />
-                    <HStack spacing="sm" wrap>
-                      {save ? (
-                        <ButtonLink
-                          as="a"
-                          size="large"
-                          variant="primary"
-                          href={save}
-                          download={file.filename}
-                        >
-                          <DownloadGlyph aria-hidden />
-                          Download, {sizeOf(file.bytes)}
-                        </ButtonLink>
-                      ) : null}
-                      <SharePage path={fileHref(file.id)} title={file.title} size="large" />
-                    </HStack>
-                    {styled.length > 1 ? (
-                      <HStack spacing="xs" wrap aria-label="Style" role="group">
-                        {styled.map((a) => (
-                          <ChipLink key={a.id} href={fileHref(a.id)} selected={a.id === file.id}>
-                            {a.style || "Other"}
-                          </ChipLink>
-                        ))}
-                      </HStack>
-                    ) : null}
-                    {shelf && file.subjects.length ? (
-                      <HStack spacing="xs" wrap aria-label="Subjects" role="group">
-                        {file.subjects.map((s) => (
-                          <ChipLink key={s} href={shelfHref(shelf, s)}>
-                            {s}
-                          </ChipLink>
-                        ))}
-                      </HStack>
-                    ) : null}
+      <Bands>
+        <Band index={0}>
+          <div className="studio-file">
+            <div className="studio-file-parts" data-wide={isWide(file) || undefined}>
+              <StudioStage file={file} cover={cover} />
+              <div className="studio-file-words">
+                <VStack spacing="md" alignment="leading">
+                  <VStack spacing="sm" alignment="leading">
+                    <Text as="h1" font="page-title">
+                      {file.title}
+                    </Text>
+                    {file.description ? <Lede width="reading">{file.description}</Lede> : null}
                   </VStack>
-                  <Facts label="About this file">
-                    {album ? (
-                      <Fact name="Collection">
-                        <TextLink href={albumHref(album.id, file.style)}>{album.title}</TextLink>
-                      </Fact>
+                  <StudioMarks
+                    language={album?.language ?? ""}
+                    ai={file.origin === "generated"}
+                    of={file}
+                    credit={creditLine(file)}
+                  />
+                  <HStack spacing="sm" wrap>
+                    {sound ? <StudioListen sound={sound} list={after} /> : null}
+                    {save && recitation ? (
+                      <DownloadMenu
+                        size="large"
+                        variant="primary"
+                        downloads={[
+                          {
+                            title: "Full chapter",
+                            says: `One MP3, ${sizeOf(file.bytes)}`,
+                            href: save,
+                          },
+                          {
+                            title: "Separate verses",
+                            says: `${plural(recitation.verses.length, "MP3", "MP3s")} in a ZIP, ${recitation.size}`,
+                            href: versesSaveHref(file.id),
+                          },
+                        ]}
+                      />
+                    ) : save ? (
+                      <ButtonLink
+                        as="a"
+                        size="large"
+                        variant="primary"
+                        href={save}
+                        download={file.filename}
+                      >
+                        <DownloadGlyph aria-hidden />
+                        Download, {sizeOf(file.bytes)}
+                      </ButtonLink>
                     ) : null}
-                    <Fact name="Type">{typeOf(file)}</Fact>
-                    {file.origin && file.origin !== "generated" ? (
-                      <Fact name="Made">{capital(origins[file.origin]?.[1] ?? file.origin)}</Fact>
-                    ) : null}
-                    <Fact name="Credit">{file.credit}</Fact>
-                    {file.source ? <Fact name="Source">{file.source}</Fact> : null}
-                    {termMarks(file) ? null : (
-                      <Fact name="Terms" href={TERMS_HREF}>
-                        {file.terms}
-                      </Fact>
-                    )}
-                    {detailsOf(file).map((d) => (
-                      <Fact key={d.key} name={d.name}>
-                        {d.value}
-                      </Fact>
-                    ))}
-                    {file.themes.length ? (
-                      <Fact name="Themes">{file.themes.join(", ")}</Fact>
-                    ) : null}
-                    {file.moods.length ? <Fact name="Mood">{file.moods.join(", ")}</Fact> : null}
-                    {file.uses.length ? <Fact name="Good for">{file.uses.join(", ")}</Fact> : null}
+                    <SharePage
+                      path={fileHref(file.id)}
+                      title={file.title}
+                      size="large"
+                      brief={Boolean(sound && save)}
+                    />
+                  </HStack>
+                  {styled.length > 1 ? (
+                    <HStack spacing="xs" wrap aria-label="Style" role="group">
+                      {styled.map((a) => (
+                        <ChipLink key={a.id} href={fileHref(a.id)} selected={a.id === file.id}>
+                          {a.style || "Other"}
+                        </ChipLink>
+                      ))}
+                    </HStack>
+                  ) : null}
+                  {shelf && file.subjects.length ? (
+                    <HStack spacing="xs" wrap aria-label="Subjects" role="group">
+                      {file.subjects.map((s) => (
+                        <ChipLink key={s} href={shelfHref(shelf, s)}>
+                          {s}
+                        </ChipLink>
+                      ))}
+                    </HStack>
+                  ) : null}
+                </VStack>
+                <Facts label="About this file">
+                  {album ? (
+                    <Fact name="Collection">
+                      <TextLink href={albumHref(album.id, file.style)}>{album.title}</TextLink>
+                    </Fact>
+                  ) : null}
+                  <Fact name="Type">{typeOf(file)}</Fact>
+                  {file.origin && file.origin !== "generated" ? (
+                    <Fact name="Made">{capital(origins[file.origin]?.[1] ?? file.origin)}</Fact>
+                  ) : null}
+                  <Fact name="Credit">{file.credit}</Fact>
+                  {file.source ? <Fact name="Source">{file.source}</Fact> : null}
+                  {termMarks(file) ? null : (
+                    <Fact name="Terms" href={TERMS_HREF}>
+                      {file.terms}
+                    </Fact>
+                  )}
+                  {detailsOf(file).map((d) => (
+                    <Fact key={d.key} name={d.name}>
+                      {d.value}
+                    </Fact>
+                  ))}
+                  {file.themes.length ? <Fact name="Themes">{file.themes.join(", ")}</Fact> : null}
+                  {file.moods.length ? <Fact name="Mood">{file.moods.join(", ")}</Fact> : null}
+                  {file.uses.length ? <Fact name="Good for">{file.uses.join(", ")}</Fact> : null}
+                  <Fact
+                    name="ID"
+                    long
+                    accessory={
+                      <AtEnd>
+                        <CopyText text={file.id} label="Copy the ID" />
+                      </AtEnd>
+                    }
+                  >
+                    {file.id}
+                  </Fact>
+                  {link ? (
                     <Fact
-                      name="ID"
+                      name="File link"
                       long
                       accessory={
                         <AtEnd>
-                          <CopyText text={file.id} label="Copy the ID" />
+                          <CopyText text={link} label="Copy the file link" />
                         </AtEnd>
                       }
                     >
-                      {file.id}
+                      <TextLink href={rawHref(file)} target="_blank">
+                        {link.replace("https://", "")}
+                      </TextLink>
                     </Fact>
-                    {link ? (
-                      <Fact
-                        name="File link"
-                        long
-                        accessory={
-                          <AtEnd>
-                            <CopyText text={link} label="Copy the file link" />
-                          </AtEnd>
-                        }
-                      >
-                        <TextLink href={rawHref(file)} target="_blank">
-                          {link.replace("https://", "")}
-                        </TextLink>
-                      </Fact>
-                    ) : null}
-                  </Facts>
-                </div>
+                  ) : null}
+                </Facts>
               </div>
             </div>
-            {run.length > 1 ? (
-              <div className="pt-lg">
-                <Pagination
-                  label={album?.title ?? ""}
-                  page={at + 1}
-                  pages={run.length}
-                  says={`${at + 1} of ${run.length}`}
-                  previous={beside(-1)}
-                  next={beside(1)}
-                />
-              </div>
-            ) : null}
+          </div>
+        </Band>
+        {recitation ? (
+          <Band index={1}>
+            <StudioVerses verses={recitation.verses} dir={recitation.dir} lang={recitation.lang} />
           </Band>
-          {recitation ? (
-            <Band index={1}>
-              <StudioVerses {...recitation} download={versesSaveHref(file.id)} />
-            </Band>
-          ) : null}
-          {alike.length ? (
-            <Band index={recitation ? 2 : 1}>
-              <StudioSection id="studio-alike" title="More like this">
-                <StudioRoll files={alike} label="More like this" />
-              </StudioSection>
-            </Band>
-          ) : null}
-        </Bands>
-      </StudioPlayer>
+        ) : null}
+        {alike.length ? (
+          <Band index={recitation ? 2 : 1}>
+            <StudioSection id="studio-alike" title="More like this">
+              <StudioRoll files={alike} label="More like this" />
+            </StudioSection>
+          </Band>
+        ) : null}
+        {run.length > 1 ? (
+          <Band index={1 + Number(!!recitation) + Number(alike.length > 0)}>
+            <Pagination
+              label={album?.title ?? ""}
+              page={at + 1}
+              pages={run.length}
+              says={`${at + 1} of ${run.length}`}
+              previous={beside(-1)}
+              next={beside(1)}
+            />
+          </Band>
+        ) : null}
+      </Bands>
     </Page>
   );
 }

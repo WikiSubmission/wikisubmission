@@ -1,25 +1,14 @@
 "use client";
 
-import { FileHeard, FileWhole } from "../../../../components/studio/file-whole";
+import { FileWhole } from "../../../../components/studio/file-whole";
 import { StudioPicture } from "../../../../components/studio/studio-picture";
-import { isAudio, isImage, isVideo, type StudioFile } from "../../../../lib/studio";
+import { isImage, isVideo, type StudioFile } from "../../../../lib/studio";
 
-/** The file itself: its picture or clip whole, or its sound to play, under its collection's picture. `StudioPlayer` plays it. */
+/** The file itself: its picture or clip whole, or the picture that stands for a sound or a document. */
 export function StudioStage({ file, cover }: { file: StudioFile; cover: string | null }) {
   if (file.src && (isVideo(file) || isImage(file))) return <FileWhole file={file} />;
-  if (file.src && isAudio(file))
-    return (
-      <div className="w-full">
-        {cover ? (
-          <div className="mb-lg w-figure-section max-w-full">
-            <StudioPicture file={file} cover={cover} />
-          </div>
-        ) : null}
-        <FileHeard file={file} src={file.src} />
-      </div>
-    );
   return (
-    <div className="w-figure-hero max-w-full">
+    <div className="w-figure-hero max-w-full max-md:w-full">
       <StudioPicture file={file} cover={cover} />
     </div>
   );

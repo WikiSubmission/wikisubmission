@@ -16,6 +16,7 @@ import {
   MediaScroll,
   MediaStage,
   NavLink,
+  PhotoGlyph,
   PlayButton,
   PlayerToggle,
   QueueGlyph,
@@ -34,7 +35,8 @@ import {
 import { Fragment, memo, useEffect, useRef, useState } from "react";
 import { browserAuth } from "../../lib/auth/client";
 import { currentCue, type TranscriptCue, transcriptCues } from "../../lib/library/transcript";
-import { artistHref, creditLine, SKIP_BACK, SKIP_FORWARD } from "../../lib/music";
+import { artistHref, creditLine, playableLine, SKIP_BACK, SKIP_FORWARD } from "../../lib/music";
+import { fileHref } from "../../lib/studio";
 import { Favorite } from "./favorite";
 import { useMusic, usePlayhead, VideoStage } from "./music";
 import { shareLink, shareTrack } from "./share-track";
@@ -62,7 +64,8 @@ const REPEAT_SAID = {
  * put away. A Library recording, as the app's: its credit, Share (its page's link) and no heart;
  * fifteen-second skips in the transport, with no shuffle or repeat; and at the foot its transcript,
  * lit line by line in the artwork's place, which it opens on, and the way to its page in the
- * Library. A video shows its picture in the artwork's place.
+ * Library. A sound from Studio steps along its collection, with no shuffle, repeat, lyrics or heart,
+ * and has the way to its page there. A video shows its picture in the artwork's place.
  */
 export function NowPlaying() {
   const music = useMusic();
@@ -72,6 +75,7 @@ export function NowPlaying() {
   const track = music?.current;
   const open = Boolean(music?.expanded && track);
   const work = track?.work;
+  const file = track?.file;
   const cues = useTranscript(work?.id);
   // Each time the sheet comes up a track stands on its artwork, whatever was open when it was left.
   const [stood, setStood] = useState(false);
@@ -110,12 +114,14 @@ export function NowPlaying() {
     const said = work
       ? // A recording is shared by its page in the Library.
         await shareLink(`${window.location.origin}/library/work/${work.slug}`, track.title)
-      : await shareTrack(track.slug, track.title, creditLine(track.artists));
+      : file
+        ? await shareLink(`${window.location.origin}${fileHref(file.id)}`, track.title)
+        : await shareTrack(track.slug, track.title, creditLine(track.artists));
     if (said) show(said);
   };
   const by = (font: "lead" | "subhead") =>
-    work
-      ? work.credit
+    work || file
+      ? playableLine(track)
       : track.artists.map((a, i) => (
           <Fragment key={a.slug}>
             {i ? (i === track.artists.length - 1 ? " & " : ", ") : null}
@@ -179,7 +185,7 @@ export function NowPlaying() {
         ) : null}
         <PlaceInTrack title={track.title} onSeek={music.seek} />
         <HStack spacing="sm" alignment="center" className="-mx-xs justify-between">
-          {work ? null : (
+          {work || file ? null : (
             <PlayerToggle
               label={music.shuffle ? "Shuffle is on" : "Shuffle is off"}
               pressed={music.shuffle}
@@ -211,7 +217,7 @@ export function NowPlaying() {
           >
             <ForwardGlyph className="size-icon-lg" />
           </GlyphButton>
-          {work ? null : (
+          {work || file ? null : (
             <RepeatButton
               mode={music.repeat}
               onClick={() => {
@@ -246,16 +252,29 @@ export function NowPlaying() {
           </HStack>
         ) : (
           <HStack spacing="sm" className="justify-around">
-            <PlayerToggle
-              label="Lyrics"
-              pressed={view === "lyrics"}
-              available={track.lyrics}
-              disabled={!track.lyrics}
-              onClick={() => toggleView("lyrics")}
-            >
-              <LyricsGlyph />
-            </PlayerToggle>
-            <Favorite id={track.id} title={track.title} />
+            {file ? (
+              <GlyphLink
+                href={fileHref(file.id)}
+                aria-label="Open in Studio"
+                title="Open in Studio"
+                onClick={close}
+              >
+                <PhotoGlyph />
+              </GlyphLink>
+            ) : (
+              <>
+                <PlayerToggle
+                  label="Lyrics"
+                  pressed={view === "lyrics"}
+                  available={track.lyrics}
+                  disabled={!track.lyrics}
+                  onClick={() => toggleView("lyrics")}
+                >
+                  <LyricsGlyph />
+                </PlayerToggle>
+                <Favorite id={track.id} title={track.title} />
+              </>
+            )}
             <PlayerToggle
               label="Playing next"
               pressed={view === "queue"}
@@ -426,8 +445,8 @@ function Queue() {
                 <TrackRow
                   artwork={<Artwork src={s.artwork} seed={s.id} />}
                   title={s.title}
-                  subtitle={creditLine(s.artists)}
-                  trailing={clock(s.duration)}
+                  subtitle={playableLine(s)}
+                  {...(s.duration ? { trailing: clock(s.duration) } : {})}
                   onPlay={() => music.jump(music.at + 1 + i)}
                 />
               </li>

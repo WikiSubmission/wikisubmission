@@ -80,6 +80,7 @@ export default async function StudioCollectionPage({ params, searchParams }: Pro
   ]);
   if (!album) notFound();
   const verses = recitation?.suras.flatMap((s) => s.verses) ?? [];
+  const size = sizeOf(album.files.reduce((n, a) => n + a.bytes, 0));
   const asked = (await searchParams).style;
   const style = album.styles.find((s) => s === asked) ?? album.styles[0] ?? "";
   const files = await albumShown(album.files.filter((a) => a.style === style));
@@ -128,15 +129,27 @@ export default async function StudioCollectionPage({ params, searchParams }: Pro
       <CollectionActions
         title={album.title}
         path={albumHref(id)}
-        download={albumSaveHref(id)}
-        holds={`${countOf(album.files)}, ${sizeOf(album.files.reduce((n, a) => n + a.bytes, 0))}`}
-        verses={
+        downloads={
           verses.length
-            ? {
-                download: albumSaveHref(id, true),
-                holds: `${plural(verses.length, "verse", "verses")}, ${sizeOf(verses.reduce((n, v) => n + v.bytes, 0))}`,
-              }
-            : undefined
+            ? [
+                {
+                  title: "Full chapters",
+                  says: `${plural(album.files.length, "MP3", "MP3s")} in a ZIP, ${size}`,
+                  href: albumSaveHref(id),
+                },
+                {
+                  title: "Separate verses",
+                  says: `${plural(verses.length, "MP3", "MP3s")} in a ZIP, ${sizeOf(verses.reduce((n, v) => n + v.bytes, 0))}`,
+                  href: albumSaveHref(id, true),
+                },
+              ]
+            : [
+                {
+                  title: "Download",
+                  says: `${countOf(album.files)} in a ZIP, ${size}`,
+                  href: albumSaveHref(id),
+                },
+              ]
         }
       />
       <VStack spacing="lg">

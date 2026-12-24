@@ -1,105 +1,102 @@
 "use client";
 
-import {
-  Button,
-  ButtonLink,
-  DownloadGlyph,
-  GlyphLink,
-  List,
-  PauseGlyph,
-  PlayGlyph,
-  TrackRow,
-  VStack,
-} from "@ws/ui";
-import { useState } from "react";
+import { DownloadGlyph, GlyphLink, PauseGlyph, PlayGlyph, Table, TableRow, Text } from "@ws/ui";
 import { CopyText } from "../../../../components/copy-text";
-import { useRecording } from "../../../../components/recording";
+import type { Playable } from "../../../../lib/music";
 import { StudioSection } from "../../studio-section";
+import { useHeard } from "./studio-listen";
 
 export interface VerseLine {
   key: string;
   /** What is recited, in the recitation's language. */
   words: string;
-  src: string;
+  /** As the site's player holds it. */
+  sound: Playable;
   save: string;
   /** Where another site may point to it, or null where the terms ask first. */
   link: string | null;
 }
 
-/** How many stand before the rest are asked for. */
-const FIRST = 7;
-
 /**
- * A recitation's sura a verse at a time: each heard where it stands, saved, or linked to, from the
- * recitation's own files, so a verse recorded again is the one had here.
+ * A recitation's sura a verse at a time, all of it: a press on one hears it in the site's player,
+ * which goes on to the verses after it, and each is saved or linked to. They are the recitation's
+ * own files, so a verse recorded again is the one had here.
  */
 export function StudioVerses({
   verses,
   dir,
   lang,
-  download,
-  size,
 }: {
   verses: readonly VerseLine[];
   dir: "ltr" | "rtl";
   lang: string;
-  /** Where all of them come from as one, and how large that is. */
-  download: string;
-  size: string;
 }) {
-  const [all, setAll] = useState(false);
-  const folded = !all && verses.length > FIRST + 1;
+  const sounds = verses.map((v) => v.sound);
   return (
-    <StudioSection
-      id="studio-verses"
-      title="Verses"
-      action={
-        <ButtonLink as="a" href={download} download>
-          <DownloadGlyph aria-hidden />
-          Download all, {size}
-        </ButtonLink>
-      }
-    >
-      <VStack spacing="md">
-        <List as="ul">
-          {(folded ? verses.slice(0, FIRST) : verses).map((v) => (
-            <li key={v.key}>
-              <Line verse={v} dir={dir} lang={lang} />
-            </li>
-          ))}
-        </List>
-        {folded ? (
-          <Button className="self-start" onClick={() => setAll(true)}>
-            Show all {verses.length} verses
-          </Button>
-        ) : null}
-      </VStack>
+    <StudioSection id="studio-verses" title="Verses">
+      <Table
+        label="Verses"
+        head={false}
+        columns={[
+          { key: "verse", header: "Verse", kind: "mono" },
+          { key: "words", header: "Words", name: true, wrap: true },
+          { key: "acts", header: "", kind: "control", alignment: "trailing" },
+        ]}
+      >
+        {verses.map((v) => (
+          <Line key={v.key} verse={v} sounds={sounds} dir={dir} lang={lang} />
+        ))}
+      </Table>
     </StudioSection>
   );
 }
 
-function Line({ verse: v, dir, lang }: { verse: VerseLine; dir: "ltr" | "rtl"; lang: string }) {
-  const { on, toggle } = useRecording({ id: v.key, src: v.src });
+function Line({
+  verse: v,
+  sounds,
+  dir,
+  lang,
+}: {
+  verse: VerseLine;
+  sounds: readonly Playable[];
+  dir: "ltr" | "rtl";
+  lang: string;
+}) {
+  const { live, on, press } = useHeard(v.sound, sounds);
   return (
-    <TrackRow
-      artwork={null}
-      title={v.key}
-      subtitle={
-        <span dir={dir} lang={lang}>
-          {v.words}
-        </span>
-      }
-      trailing={on ? <PauseGlyph aria-hidden /> : <PlayGlyph aria-hidden />}
-      live={on}
-      onPlay={toggle}
-      actions={
-        <>
-          {v.link ? <CopyText text={v.link} label={`Copy the link to ${v.key}`} /> : null}
-          <GlyphLink as="a" href={v.save} download aria-label={`Download ${v.key}`}>
-            <DownloadGlyph />
-          </GlyphLink>
-        </>
-      }
+    <TableRow
+      selected={live}
+      onSelect={press}
+      cells={{
+        verse: v.key,
+        words: (
+          <Text as="span" font="subhead" color={live ? "accent" : "primary"} dir={dir} lang={lang}>
+            {v.words || v.key}
+          </Text>
+        ),
+        acts: (
+          <>
+            <span aria-hidden className="flex size-hit-xs items-center justify-center">
+              {on ? <PauseGlyph color="accent" /> : <PlayGlyph color="tertiary" />}
+            </span>
+            {/* A link to one verse is for whoever builds with it, and a phone's words need the room. */}
+            {v.link ? (
+              <span className="max-md:hidden">
+                <CopyText text={v.link} label={`Copy the link to ${v.key}`} />
+              </span>
+            ) : null}
+            <GlyphLink
+              as="a"
+              href={v.save}
+              download
+              className="size-hit-xs"
+              aria-label={`Download ${v.key}`}
+            >
+              <DownloadGlyph color="tertiary" />
+            </GlyphLink>
+          </>
+        ),
+      }}
     />
   );
 }

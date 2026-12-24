@@ -14,7 +14,7 @@ import {
 } from "../../lib/studio";
 import { StudioSounds } from "./studio-sounds";
 
-/** Files as their shelf shows them: sound as rows that play, clips wide, everything else square. */
+/** Files as their shelf shows them: sound as rows, clips wide, everything else square. */
 export function StudioFiles({
   files,
   shelf,

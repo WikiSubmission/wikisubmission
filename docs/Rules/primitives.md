@@ -375,7 +375,8 @@ What plays a catalog (music) is drawn from one set, as Apple Music draws it
   `drawing` puts a set's own line drawing in the note's place, for a piece known by the set it
   belongs to (a track by its sound, on the dashboard).
 - **TrackRow** is a track in a `List`: artwork, title on one line, who it is by, length. The row is one press
-  (play); a control of its own stands after it, apart. The live track takes the accent's wash.
+  (play, or with `href` the way to its page, a chevron at its end); a control of its own stands after
+  it, apart. The live track takes the accent's wash.
 - **MediaTile** is a track on a `Shelf`: artwork at the tile's width, its words beneath, no card. With
   `chosen` it is picked rather than opened, its mark on the artwork's corner. With `onChoose` as
   well it opens, and the mark alone picks it.

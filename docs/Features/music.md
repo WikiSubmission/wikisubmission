@@ -127,6 +127,10 @@ A Library recording plays in this player too (`submission-library.md`): its cred
 heart, fifteen-second skips in place of the steps, no shuffle or repeat, Open in Library, and
 its transcript at the foot.
 
+A sound from Studio plays here as well (`studio.md`): its collection as the line beneath it, the steps
+going to the chapters or verses beside it, in order and once whatever shuffle and repeat are set to,
+no lyrics or heart, and Open in Studio at the foot.
+
 Outside the Quran the mini player rides in the site's dock, which stays up as the player alone
 (the Dock's `bare`) while a track is in the player; on a page that rests a search the player
 takes the search's row, the search drawn in to a round button at its trailing end

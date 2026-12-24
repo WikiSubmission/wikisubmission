@@ -112,6 +112,12 @@ export interface Playable {
    * between tracks, shows its transcript where a track shows its lyrics, and is no one's favorite.
    */
   work?: { id: string; slug: string; credit: string } | undefined;
+  /**
+   * A sound from Studio, by its file: it steps along its collection as a track does, but plays once
+   * and in order whatever shuffle and repeat are set to, is shared by its page there, and is no one's
+   * favorite. `by` is the line beneath its title.
+   */
+  file?: { id: string; by: string } | undefined;
   /** A video: its picture shows where a place asks for it (`MusicValue.host`). */
   video?: boolean | undefined;
 }
@@ -125,8 +131,8 @@ export const SKIP_SECONDS = 15;
 export const SKIP_BACK = `Back ${SKIP_SECONDS} seconds`;
 export const SKIP_FORWARD = `Forward ${SKIP_SECONDS} seconds`;
 
-/** Who or what a playing item is by, as one line: a track's artists, a recording's credit. */
-export const playableLine = (p: Playable) => (p.work ? p.work.credit : creditLine(p.artists));
+/** Who or what a playing item is by, as one line: a track's artists, a recording's credit, a sound's collection. */
+export const playableLine = (p: Playable) => p.work?.credit ?? p.file?.by ?? creditLine(p.artists);
 
 /** How long a track counts as new after its release. */
 const NEW_FOR_DAYS = 7;

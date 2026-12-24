@@ -12,6 +12,7 @@ export function SharePage({
   title,
   variant,
   size,
+  brief = false,
 }: {
   path: string;
   title: string;
@@ -19,6 +20,8 @@ export function SharePage({
   variant?: "glass";
   /** `large` beside a page's own large actions. */
   size?: "large";
+  /** Its glyph alone on a phone, where two other large actions leave no room for the word. */
+  brief?: boolean;
 }) {
   const { toast, show } = useToast();
   return (
@@ -33,7 +36,7 @@ export function SharePage({
         }}
       >
         <ShareGlyph aria-hidden />
-        Share
+        <span className={brief ? "max-md:sr-only" : undefined}>Share</span>
       </Button>
       {toast}
     </>

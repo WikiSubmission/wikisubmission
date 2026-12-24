@@ -152,7 +152,8 @@ function shuffled(list: ReadonlyArray<Playable>, first: Playable): Playable[] {
  * controls (a lock screen, a headset) pause it, step it and move its place. Where it was is kept
  * in this browser, so a return finds the track paused where it was left. A Library recording plays
  * here too, so it plays on across pages: it skips fifteen seconds within itself where a track
- * steps to the next, and plays once whatever repeat is set to. It shares the sound with
+ * steps to the next, and plays once whatever repeat is set to. A sound from Studio plays here as well,
+ * stepping along its collection. It shares the sound with
  * the Quran's recitation: whichever begins, the other stops. The volume is kept in this browser,
  * where the browser lets a page set it. A signed-in listener's favorites are read once and kept as
  * they change; a guest's are kept in this browser and go to the account on signing in, as the
@@ -242,7 +243,8 @@ export function MusicProvider({ children }: { children: ReactNode }) {
     [refused],
   );
   const current = queue[at] ?? null;
-  const recording = Boolean(current?.work);
+  // A recording and a sound from Studio play once, whatever repeat is set to.
+  const once = Boolean(current?.work || current?.file);
   const video = Boolean(current?.video);
 
   const [volume, setVolumeState] = useState(1);
@@ -455,7 +457,8 @@ export function MusicProvider({ children }: { children: ReactNode }) {
     ) => {
       settle();
       const list = from?.some((s) => s.id === track.id) ? from : [track];
-      const mixed = options?.shuffle ?? shuffle;
+      // Chapters and verses are heard in their order, and shuffle stands as it was for the next track.
+      const mixed = !track.file && (options?.shuffle ?? shuffle);
       if (options?.shuffle !== undefined) setShuffleState(options.shuffle);
       const order = mixed ? shuffled(list, track) : list;
       autoplay.current = true;
@@ -528,13 +531,12 @@ export function MusicProvider({ children }: { children: ReactNode }) {
         if (player) player.currentTime = 0;
         return;
       }
-      // Past the list's end: again from its start with repeat, else it ends where it is. A
-      // recording plays once.
-      if (repeat === "all" && queue.length && !recording) return jump(0);
+      // Past the list's end: again from its start with repeat, else it ends where it is.
+      if (repeat === "all" && queue.length && !once) return jump(0);
       player?.pause();
       if (player) player.currentTime = 0;
     },
-    [at, queue.length, repeat, recording, jump, settle],
+    [at, queue.length, repeat, once, jump, settle],
   );
 
   const seek = useCallback(
@@ -608,7 +610,7 @@ export function MusicProvider({ children }: { children: ReactNode }) {
       [
         "ended",
         from((p) => {
-          if (repeat === "one" && !recording) {
+          if (repeat === "one" && !once) {
             p.currentTime = 0;
             start(p);
           } else step(1);
@@ -642,14 +644,14 @@ export function MusicProvider({ children }: { children: ReactNode }) {
       for (const player of players)
         for (const [name, handler] of handlers) player.removeEventListener(name, handler);
     };
-  }, [step, repeat, recording, start, tell, settle]);
+  }, [step, repeat, once, start, tell, settle]);
 
   // A song within `CROSSFADE` of its end starts the next on the spare element, silent, and the two
   // volumes cross, each read from its own song's clock so a stall in one never jumps the other.
   // The player moves to the next song once it has begun, as Apple Music's does, so the controls
   // and the lock screen name the song coming in. Where the browser will not start the spare
   // element unasked (Safari may hold an element no press has played), the old song plays to its
-  // end and the next starts after it, as before. Only song to song: a Library recording or a
+  // end and the next starts after it, as before. Only song to song: a Library recording, a sound from Studio or a
   // video ends and starts as it always has, and a browser that keeps the volume to itself (iOS)
   // plays one song after the other.
   const crossfade = useCallback(
@@ -693,10 +695,10 @@ export function MusicProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const player = audio.current;
     if (!canSetVolume || paused || fade.current || !player || player !== sound.current) return;
-    if (!current || current.work || current.video || repeat === "one") return;
+    if (!current || current.work || current.file || current.video || repeat === "one") return;
     const nextAt = at + 1 < queue.length ? at + 1 : repeat === "all" ? 0 : -1;
     const next = queue[nextAt];
-    if (!next || next.work || next.video || next.src === current.src) return;
+    if (!next || next.work || next.file || next.video || next.src === current.src) return;
     const left = player.duration - player.currentTime;
     if (!Number.isFinite(left) || left > CROSSFADE || left < CROSSFADE_LEAST) return;
     crossfade(nextAt, left);

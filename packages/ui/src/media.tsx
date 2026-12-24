@@ -169,7 +169,9 @@ export interface TrackRowProps {
   /** The track in the player: its words in the accent, on the accent's wash. */
   live?: boolean;
   /** A press on the row: play it. */
-  onPlay: () => void;
+  onPlay?: () => void;
+  /** Where the row goes instead, for a list whose sounds are played on pages of their own. */
+  href?: string;
   /** Controls of its own after the row's press (a favorite), each a button apart from it. */
   actions?: ReactNode;
   className?: string;
@@ -189,9 +191,24 @@ export function TrackRow({
   trailing,
   live = false,
   onPlay,
+  href,
   actions,
   className,
 }: TrackRowProps) {
+  const press = cn("flex min-w-0 flex-1 items-center gap-sm py-xs ps-sm text-start", focusRing);
+  const inner = (
+    <>
+      {artwork}
+      <TrackWords title={title} subtitle={subtitle} badge={badge} live={live} />
+      {trailing !== undefined ? (
+        <span
+          className={cn("text-subhead shrink-0 tabular-nums", live ? "text-accent" : "text-ink-3")}
+        >
+          {trailing}
+        </span>
+      ) : null}
+    </>
+  );
   return (
     <div
       className={cn(
@@ -200,25 +217,20 @@ export function TrackRow({
         className,
       )}
     >
-      <button
-        type="button"
-        onClick={onPlay}
-        aria-current={live ? "true" : undefined}
-        className={cn("flex min-w-0 flex-1 items-center gap-sm py-xs ps-sm text-start", focusRing)}
-      >
-        {artwork}
-        <TrackWords title={title} subtitle={subtitle} badge={badge} live={live} />
-        {trailing !== undefined ? (
-          <span
-            className={cn(
-              "text-subhead shrink-0 tabular-nums",
-              live ? "text-accent" : "text-ink-3",
-            )}
-          >
-            {trailing}
-          </span>
-        ) : null}
-      </button>
+      {href ? (
+        <LinkElement href={href} aria-current={live ? "true" : undefined} className={press}>
+          {inner}
+        </LinkElement>
+      ) : (
+        <button
+          type="button"
+          onClick={onPlay}
+          aria-current={live ? "true" : undefined}
+          className={press}
+        >
+          {inner}
+        </button>
+      )}
       {actions}
     </div>
   );

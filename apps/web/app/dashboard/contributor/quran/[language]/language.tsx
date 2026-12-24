@@ -1,6 +1,6 @@
 "use client";
 
-import { Artwork, HStack, Text, VStack } from "@ws/ui";
+import { Artwork, Button } from "@ws/ui";
 import { useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 import { tried } from "../../../../../lib/dashboard/refusals";
@@ -8,11 +8,11 @@ import { languageLabel } from "../../../../../lib/quran/recitations";
 import {
   Flow,
   FlowBody,
+  FlowIntro,
   FlowName,
   FlowPart,
   FlowRow,
   FlowRows,
-  FlowWords,
   useFlow,
 } from "../../../_frame/flow";
 import { SectionAdd } from "../../../_frame/section-add";
@@ -34,13 +34,7 @@ export function LanguageFrame({
   return (
     <Flow>
       <FlowBody>
-        <VStack spacing="md">
-          <FlowName label="Language" value={title} />
-          <FlowWords parts={[said]} />
-          <HStack spacing="sm" wrap className="empty:hidden">
-            {acts}
-          </HStack>
-        </VStack>
+        <FlowIntro name={<FlowName label="Language" value={title} />} parts={[said]} acts={acts} />
         {children}
       </FlowBody>
     </Flow>
@@ -59,7 +53,14 @@ export function ReciterRows({
   mayAdd,
 }: {
   language: string;
-  reciters: readonly { id: string; name: string; published: boolean; in_progress: boolean }[];
+  reciters: readonly {
+    id: string;
+    name: string;
+    published: boolean;
+    in_progress: boolean;
+    /** Their picture, where one was given. */
+    src: string | null;
+  }[];
   mayAdd: boolean;
 }) {
   const { ask, editable } = useFlow();
@@ -68,28 +69,25 @@ export function ReciterRows({
   // The Line that asks is this language's to write in, so one who may not adds from Recitations.
   const adds = mayAdd && editable;
   if (!reciters.length && !adds) return null;
+  const add = () =>
+    ask({
+      key: "recitation",
+      text: "New recitation",
+      ask: { prompt: `Who recites it in ${label}?` },
+      save: async (name) => {
+        const made = await tried(addRecitation(name, language));
+        if (typeof made === "string") return made;
+        if ("error" in made) return made.error;
+        router.push(made.href);
+        return null;
+      },
+    });
   return (
     <FlowPart
       title="Recitations"
       add={
-        adds ? (
-          <SectionAdd
-            label={`Add a recitation in ${label}`}
-            onClick={() =>
-              ask({
-                key: "recitation",
-                text: "New recitation",
-                ask: { prompt: `Who recites it in ${label}?` },
-                save: async (name) => {
-                  const made = await tried(addRecitation(name, language));
-                  if (typeof made === "string") return made;
-                  if ("error" in made) return made.error;
-                  router.push(made.href);
-                  return null;
-                },
-              })
-            }
-          />
+        adds && reciters.length ? (
+          <SectionAdd label={`Add a recitation in ${label}`} onClick={add} />
         ) : null
       }
     >
@@ -99,14 +97,16 @@ export function ReciterRows({
             <FlowRow
               key={r.id}
               href={recitationHref(r.id)}
-              picture={<Artwork seed={r.id} glyph />}
+              picture={<Artwork src={r.src} seed={r.id} glyph={!r.src} />}
               title={r.name}
               note={r.published ? (r.in_progress ? "Live as it is recorded" : "Live") : "Not live"}
             />
           ))}
         </FlowRows>
       ) : (
-        <Text color="secondary">None yet.</Text>
+        <Button className="self-start" onClick={add}>
+          Add a recitation
+        </Button>
       )}
     </FlowPart>
   );

@@ -17,7 +17,7 @@ import { Failure } from "../../../../../../../components/failure";
 import type { QuranKey, QuranTable } from "../../../../../../../lib/dashboard/quran-data";
 import { tried } from "../../../../../../../lib/dashboard/refusals";
 import { useEditAccess } from "../../../../../_frame/edit-access";
-import { Flow, FlowBody, FlowName, FlowWords } from "../../../../../_frame/flow";
+import { Flow, FlowBody, FlowIntro, FlowName } from "../../../../../_frame/flow";
 import { saveQuranText } from "../../../../../_frame/quran-actions";
 import { useUnsaved } from "../../../../../_frame/unsaved";
 
@@ -125,10 +125,10 @@ export function VerseWork({
   return (
     <Flow>
       <FlowBody>
-        <VStack spacing="md">
-          <FlowName label="Verse" value={id} above={above} />
-          <FlowWords parts={[`From ${sura}, to write in ${language.label}.`]} />
-        </VStack>
+        <FlowIntro
+          name={<FlowName label="Verse" value={id} above={above} />}
+          parts={[`From ${sura}, to write in ${language.label}.`]}
+        />
         <form
           onSubmit={(e) => {
             e.preventDefault();

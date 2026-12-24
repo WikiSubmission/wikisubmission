@@ -1,9 +1,13 @@
-// The Quran as a book, set by quran-pdf.mjs, which hands the text over shaped (quran-book.mjs).
+// The Quran as a book, set by `pnpm db quran:pdf` and by the dashboard, which hand the text over
+// shaped (shape.ts).
 // One language runs in two columns with its notes at the foot of the column; a second language,
 // or the Arabic, stands beside it verse by verse; the Arabic over two languages runs across the
 // pair. Paths from the root are read from the repository's root, the compiler's workspace.
 #let book = json(bytes(sys.inputs.book))
 #let L = book.langs
+// Tags for assistive readers about double a file. The command leaves them out as it writes one; the
+// browser's compiler cannot, so there the text is marked as having none.
+#let untagged(it) = if sys.inputs.at("untagged", default: "") == "1" { pdf.artifact(it) } else { it }
 #let P = L.first()
 #let ltr-book = P.dir == "ltr"
 #let flow = L.len() == 1 and not book.arabic
@@ -232,13 +236,21 @@
   str(a.c) + ":" + str(a.v)
 }
 // The head names what the page holds, at the outer corner where a thumb finds it.
+// The first and last verse of every page, gathered once a pass: asked page by page, each of the
+// book's pages went through every verse, and the Arabic's took more memory than a browser has.
+#let pages-held() = {
+  let held = (:)
+  for m in query(<v>) {
+    let p = str(m.location().page())
+    if p in held { held.at(p).at(1) = m.value } else { held.insert(p, (m.value, m.value)) }
+  }
+  held
+}
 #let running-head = context {
-  let p = here().page()
-  let on = query(<v>).filter(m => m.location().page() == p)
-  if on.len() > 0 {
-    let a = on.first().value
-    let b = on.last().value
-    let outer-right = calc.odd(p) == ltr-book
+  let on = pages-held().at(str(here().page()), default: none)
+  if on != none {
+    let (a, b) = on
+    let outer-right = calc.odd(here().page()) == ltr-book
     let s = book.suras.find(s => s.n == (if outer-right { b.c } else { a.c }))
     let range = latin(text(weight: "bold", number-type: "lining", verse-ref(a, b)))
     let title = in-lang(P, size: 7.5pt, s.titles.first())
@@ -410,5 +422,5 @@
 #set par(first-line-indent: if flow { (amount: 0.9em, all: true) } else { 0pt })
 #metadata(none)<body>
 #for s in book.suras {
-  if flow { flow-sura(s) } else { parallel-sura(s) }
+  untagged(if flow { flow-sura(s) } else { parallel-sura(s) })
 }

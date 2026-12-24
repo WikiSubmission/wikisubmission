@@ -1,13 +1,41 @@
-// The Quran's rows shaped into the book quran-book.typ sets: a sura's verses as rows, a language
-// a cell, each footnote marker bound to its note. Nothing here reads a database or a file, so
-// the shaping is tested alone (src/quran-book.test.mjs).
-import { inflateSync } from "node:zlib";
+/*
+ * The Quran's rows shaped into the book `book.typ` sets: a sura's verses as rows, a language a
+ * cell, each footnote marker bound to its note. Nothing here reads a database or a file, so the
+ * command and the dashboard shape a book alike and the shaping is tested alone.
+ */
+
+/** A language as the book needs it; `translator` is its credit, blank where it has none. */
+export interface BookLanguage {
+  key: string;
+  label: string;
+  native: string;
+  dir: string;
+  lang: string;
+  translator?: string;
+}
+/** A footnote: its sign, its reference where it gives one, its paragraphs. */
+export interface Note {
+  mark: string;
+  ref: string;
+  paras: string[];
+}
+/** Words, or a sign with its note where one was waiting for it. */
+export type Part = string | { mark: string; ref?: string; paras?: string[]; loose?: true };
+/** A row of the database, its language columns named by the edition. */
+export type BookRow = Record<string, string | number | null | undefined>;
+
+export interface BookText {
+  chapters: readonly BookRow[];
+  verses: readonly BookRow[];
+  subtitles: ReadonlyMap<string, BookRow>;
+  footnotes: ReadonlyMap<string, BookRow>;
+}
 
 /** A credited translator that is a machine: the notice says so, and that the English was its source. */
 export const MACHINE = new Set(["DeepL"]);
 
 /** The face a language is set in, by its script. */
-export const scriptOf = (language) =>
+export const scriptOf = (language: string) =>
   language === "persian"
     ? "arabic"
     : language === "urdu"
@@ -18,12 +46,18 @@ export const scriptOf = (language) =>
           ? "tamil"
           : "latin";
 
+export interface BookEdition {
+  key: string;
+  languages: string[];
+  arabic: boolean;
+}
+
 /**
  * An edition as its key names it: the languages whose columns it holds, in order, and whether
  * the Arabic stands with them ("english", "english+arabic", "english+turkish+arabic"). The key
  * is what the reader asks for and what `quran_editions` keeps, so the Arabic is always last.
  */
-export function editionOf(key, known) {
+export function editionOf(key: string, known: readonly string[]): BookEdition {
   const names = key.split("+");
   const arabic = names.at(-1) === "arabic";
   const languages = arabic ? names.slice(0, -1) : names;
@@ -36,7 +70,8 @@ export function editionOf(key, known) {
 }
 
 /** The editions every publish builds: each language alone, and each with the Arabic. */
-export const standardEditions = (known) => known.flatMap((l) => [l, `${l}+arabic`]);
+export const standardEditions = (known: readonly string[]) =>
+  known.flatMap((l) => [l, `${l}+arabic`]);
 
 // A note's reference, "2:1" or "২:১" or "2:1-5"; the digits may be the script's own.
 const DIGITS = "\\d\\u0660-\\u0669\\u06f0-\\u06f9\\u09e6-\\u09ef\\u0be6-\\u0bef";
@@ -49,14 +84,15 @@ const NOTE_HEAD = new RegExp(
  * in paragraphs; a paragraph with no marker belongs to the note before it. The marker is kept
  * at its length, so a verse's second note prints with two signs as the book has it.
  */
-export function notesOf(text) {
-  const out = [];
+export function notesOf(text: unknown): Note[] {
+  const out: Note[] = [];
   for (const para of String(text ?? "").split(/\n\s*\n/)) {
     const m = para.match(NOTE_HEAD);
     const body = (m ? para.slice(m[0].length) : para).replace(/±/g, "*").trim();
-    if (m || !out.length)
-      out.push({ mark: "*".repeat(m ? m[1].length : 1), ref: m?.[2] ?? "", paras: [body] });
-    else out.at(-1).paras.push(body);
+    const last = out.at(-1);
+    if (m || !last)
+      out.push({ mark: "*".repeat(m?.[1]?.length ?? 1), ref: m?.[2] ?? "", paras: [body] });
+    else last.paras.push(body);
   }
   return out.filter((n) => n.paras.some(Boolean));
 }
@@ -65,8 +101,8 @@ export function notesOf(text) {
  * Text as strings and markers. Each marker takes the next note waiting for its verse, in the
  * order the text reaches them; one with no note left stays a bare sign.
  */
-export function parts(text, queue) {
-  const out = [];
+export function parts(text: unknown, queue: Note[]): Part[] {
+  const out: Part[] = [];
   for (const piece of String(text ?? "").split(/\s*([±*]+)/)) {
     if (!piece) continue;
     if (/^[±*]+$/.test(piece)) {
@@ -81,8 +117,8 @@ export function parts(text, queue) {
 }
 
 /** The notice's sentence on whose translation this is, a language at a time. */
-export function noticeOf(langs) {
-  if (langs.length === 1 && langs[0].key === "english")
+export function noticeOf(langs: readonly BookLanguage[]) {
+  if (langs.length === 1 && langs[0]?.key === "english")
     return "Authorized English Version, translated from the original by Rashad Khalifa, Ph.D.";
   return [
     "Translated from the original into English by Rashad Khalifa, Ph.D.",
@@ -103,8 +139,20 @@ export function noticeOf(langs) {
  * translator }`; `subtitles` and `footnotes` as maps from a verse's id to its row. A subtitle's
  * markers take their notes before the verse's, since the subtitle prints first.
  */
-export function shapeBook({ langs, arabic, chapters, verses, subtitles, footnotes }) {
-  const byChapter = Map.groupBy(verses, (v) => v.chapter_number);
+export function shapeBook({
+  langs,
+  arabic,
+  chapters,
+  verses,
+  subtitles,
+  footnotes,
+}: BookText & { langs: readonly BookLanguage[]; arabic: boolean }) {
+  const byChapter = new Map<unknown, BookRow[]>();
+  for (const v of verses) {
+    const held = byChapter.get(v.chapter_number);
+    if (held) held.push(v);
+    else byChapter.set(v.chapter_number, [v]);
+  }
   const keys = langs.map((l) => l.key);
   return {
     title: `Quran: The Final Testament (${langs.map((l) => l.label).join(", ")})`,
@@ -134,58 +182,14 @@ export function shapeBook({ langs, arabic, chapters, verses, subtitles, footnote
         v: v.verse_number,
         ar: arabic ? (v.arabic ?? "") : "",
         cells: keys.map((k) => {
-          const queue = notesOf(footnotes.get(v.verse_id)?.[k]);
-          const sub = subtitles.get(v.verse_id)?.[k];
+          const queue = notesOf(footnotes.get(String(v.verse_id))?.[k]);
+          const sub = subtitles.get(String(v.verse_id))?.[k];
           const cell = { sub: sub ? parts(sub, queue) : null, parts: parts(v[k], queue) };
           // A note no marker claimed still prints, after its verse.
-          cell.parts.push(...queue.map((n) => ({ ...n, loose: true })));
+          cell.parts.push(...queue.map((n) => ({ ...n, loose: true as const })));
           return cell;
         }),
       })),
     })),
   };
-}
-
-/**
- * A WOFF file as the TrueType or OpenType file it wraps. The typesetter reads only those, and
- * the faces the repository holds (@fontsource) come as WOFF.
- */
-export function woffToSfnt(woff) {
-  if (woff.toString("latin1", 0, 4) !== "wOFF") throw new Error("not a WOFF file");
-  const flavor = woff.readUInt32BE(4);
-  const count = woff.readUInt16BE(12);
-  const tables = [];
-  for (let i = 0; i < count; i++) {
-    const at = 44 + i * 20;
-    const offset = woff.readUInt32BE(at + 4);
-    const packed = woff.readUInt32BE(at + 8);
-    const length = woff.readUInt32BE(at + 12);
-    const raw = woff.subarray(offset, offset + packed);
-    tables.push({
-      tag: woff.subarray(at, at + 4),
-      sum: woff.readUInt32BE(at + 16),
-      data: packed < length ? inflateSync(raw) : raw,
-    });
-  }
-  const pow = 2 ** Math.floor(Math.log2(count));
-  const head = Buffer.alloc(12 + count * 16);
-  head.writeUInt32BE(flavor, 0);
-  head.writeUInt16BE(count, 4);
-  head.writeUInt16BE(pow * 16, 6);
-  head.writeUInt16BE(Math.log2(pow), 8);
-  head.writeUInt16BE(count * 16 - pow * 16, 10);
-  let offset = head.length;
-  const bodies = [];
-  tables.forEach((t, i) => {
-    const at = 12 + i * 16;
-    t.tag.copy(head, at);
-    head.writeUInt32BE(t.sum, at + 4);
-    head.writeUInt32BE(offset, at + 8);
-    head.writeUInt32BE(t.data.length, at + 12);
-    // Tables start on four-byte boundaries.
-    const pad = (4 - (t.data.length % 4)) % 4;
-    bodies.push(t.data, Buffer.alloc(pad));
-    offset += t.data.length + pad;
-  });
-  return Buffer.concat([head, ...bodies]);
 }

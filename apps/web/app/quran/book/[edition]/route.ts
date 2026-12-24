@@ -5,7 +5,8 @@ import { getEdition } from "../../../../lib/quran/book";
 
 /**
  * The Quran as a book, at /quran/book/<edition>.pdf: the PDF built for a translation alone
- * ("english.pdf") or with the Arabic beside it ("english+arabic.pdf"), shown in the browser
+ * ("english.pdf"), with the Arabic beside it ("english+arabic.pdf") or with a second translation
+ * ("english+french.pdf"), shown in the browser
  * unless `?download` asks to save it. The address stays the same while the file behind it is
  * replaced at each publish, so a link to the book never goes stale; the file's hash is its
  * validator. It ends in `.pdf` so that the app, which opens the site's addresses as its own

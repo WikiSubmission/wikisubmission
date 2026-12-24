@@ -1,31 +1,35 @@
 import { isTranslation, TRANSLATIONS, type Translation } from "./translations.ts";
 
 /**
- * A book edition of the Quran as a reader's choices name it: a translation alone, or with the
- * Arabic beside it. These are the editions every publish builds (`pnpm db quran:pdf all`), so
- * one is always there to open.
+ * A book edition of the Quran: a translation, a second one beside it, the Arabic with them. A
+ * translation alone and with the Arabic are what every publish builds (`pnpm db quran:pdf all`)
+ * and what a reader's choices name, so one is always there to open. Two side by side are built on
+ * the dashboard, and opened by their address.
  */
 export interface Edition {
   language: Translation;
+  beside?: Translation | undefined;
   arabic: boolean;
 }
 
 /**
- * The key an edition is kept under in `quran_editions` and asked for by: the language, then the
- * Arabic when it stands with it ("english", "english+arabic"). A wire value: the site's address
- * for the book and the app both spell it.
+ * The key an edition is kept under in `quran_editions` and asked for by: its languages, then the
+ * Arabic when it stands with them ("english", "english+arabic", "english+french+arabic"). A wire
+ * value: the site's address for the book and the app both spell it.
  */
-export const editionKey = ({ language, arabic }: Edition) =>
-  arabic ? `${language}+arabic` : language;
+export const editionKey = ({ language, beside, arabic }: Edition) =>
+  [language, beside, arabic ? "arabic" : null].filter(Boolean).join("+");
 
-/** The edition a key names, or null when it names none a reader is offered. */
+/** The edition a key names, or null when it names none. */
 export function editionOf(key: string): Edition | null {
-  const [language, beside, ...rest] = key.split("+");
-  if (rest.length || (beside !== undefined && beside !== "arabic") || !isTranslation(language))
-    return null;
-  return { language, arabic: beside === "arabic" };
+  const names = key.split("+");
+  const arabic = names.at(-1) === "arabic";
+  const [language = "", beside, ...rest] = arabic ? names.slice(0, -1) : names;
+  if (rest.length || !isTranslation(language) || beside === language) return null;
+  if (beside === undefined) return { language, arabic };
+  return isTranslation(beside) ? { language, beside, arabic } : null;
 }
 
-/** An edition as a row names it: "English", "English with Arabic". */
-export const editionLabel = ({ language, arabic }: Edition) =>
-  `${TRANSLATIONS[language].label}${arabic ? " with Arabic" : ""}`;
+/** An edition as a row names it: "English", "English and French with Arabic". */
+export const editionLabel = ({ language, beside, arabic }: Edition) =>
+  `${TRANSLATIONS[language].label}${beside ? ` and ${TRANSLATIONS[beside].label}` : ""}${arabic ? " with Arabic" : ""}`;

@@ -5,7 +5,10 @@
   "license": "AGPL-3.0-only",
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./book": "./src/book/index.ts",
+    "./book.typ": "./src/book/book.typ",
+    "./fonts/*": "./src/book/fonts/*"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

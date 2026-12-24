@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { deflateSync } from "node:zlib";
 import {
+  builtFrom,
   editionOf,
   notesOf,
   noticeOf,
@@ -10,7 +11,7 @@ import {
   shapeBook,
   standardEditions,
   woffToSfnt,
-} from "../scripts/quran-book.mjs";
+} from "./index.ts";
 
 const english = { key: "english", label: "English", native: "English", dir: "ltr", lang: "en" };
 const turkish = { key: "turkish", label: "Turkish", native: "Türkçe", dir: "ltr", lang: "tr" };
@@ -60,7 +61,7 @@ test("a note's reference may be in its script's own digits, or absent", () => {
 });
 
 test("a marker inside a note prints as the sign", () => {
-  assert.deepEqual(notesOf("±3:7 See ±4:1 too.")[0].paras, ["See *4:1 too."]);
+  assert.deepEqual(notesOf("±3:7 See ±4:1 too.")[0]?.paras, ["See *4:1 too."]);
 });
 
 test("each marker takes the next note of its verse, and keeps its length", () => {
@@ -150,11 +151,11 @@ test("a book holds a row a verse and a cell a language", () => {
   );
   const [sura] = book.suras;
   // A language with no title of its own takes the English.
-  assert.deepEqual(sura.titles, ["The Key", "The Key"]);
-  assert.equal(sura.rows.length, 2);
+  assert.deepEqual(sura?.titles, ["The Key", "The Key"]);
+  assert.equal(sura?.rows.length, 2);
   // Without the Arabic asked for, none is carried.
-  assert.equal(sura.rows[0].ar, "");
-  assert.deepEqual(sura.rows[0].cells[0].parts, [
+  assert.equal(sura?.rows[0]?.ar, "");
+  assert.deepEqual(sura?.rows[0]?.cells[0]?.parts, [
     "In the name of GOD.",
     { mark: "*", ref: "1:1", paras: ["A note."] },
   ]);
@@ -162,9 +163,9 @@ test("a book holds a row a verse and a cell a language", () => {
 
 test("a note no marker claims still prints, after its verse", () => {
   const book = shapeBook({ langs: [turkish], arabic: true, ...quran });
-  const [first] = book.suras[0].rows;
-  assert.equal(first.ar, "بسم الله");
-  assert.deepEqual(first.cells[0].parts, [
+  const first = book.suras[0]?.rows[0];
+  assert.equal(first?.ar, "بسم الله");
+  assert.deepEqual(first?.cells[0]?.parts, [
     "Tanrı'nın adıyla.",
     { mark: "*", ref: "1:1", paras: ["Yersiz bir not."], loose: true },
   ]);
@@ -172,9 +173,9 @@ test("a note no marker claims still prints, after its verse", () => {
 
 test("a subtitle's marker takes its note before the verse's", () => {
   const book = shapeBook({ langs: [english], arabic: false, ...quran });
-  const cell = book.suras[0].rows[1].cells[0];
-  assert.deepEqual(cell.sub, ["Praise", { mark: "*", ref: "1:2", paras: ["On the subtitle."] }]);
-  assert.deepEqual(cell.parts, ["Praise be to GOD."]);
+  const cell = book.suras[0]?.rows[1]?.cells[0];
+  assert.deepEqual(cell?.sub, ["Praise", { mark: "*", ref: "1:2", paras: ["On the subtitle."] }]);
+  assert.deepEqual(cell?.parts, ["Praise be to GOD."]);
 });
 
 test("a machine is credited in the notice, never on the title page or as an author", () => {
@@ -183,19 +184,19 @@ test("a machine is credited in the notice, never on the title page or as an auth
     arabic: false,
     ...quran,
   });
-  assert.equal(book.langs[0].credit, "");
+  assert.equal(book.langs[0]?.credit, "");
   assert.deepEqual(book.authors, ["Rashad Khalifa, Ph.D."]);
   assert.match(book.notice, /by machine \(DeepL\)/);
 });
 
 /** A WOFF file around the given tables, the second one compressed. */
-function woff(tables) {
+function woff(tables: [string, Buffer][]) {
   const head = Buffer.alloc(44 + tables.length * 20);
   head.write("wOFF", 0, "latin1");
   head.writeUInt32BE(0x00010000, 4);
   head.writeUInt16BE(tables.length, 12);
   let offset = head.length;
-  const bodies = [];
+  const bodies: Buffer[] = [];
   tables.forEach(([tag, data], i) => {
     const packed = i === 1 ? deflateSync(data) : data;
     const at = 44 + i * 20;
@@ -207,18 +208,20 @@ function woff(tables) {
     bodies.push(packed);
     offset += packed.length;
   });
-  return Buffer.concat([head, ...bodies]);
+  return new Uint8Array(Buffer.concat([head, ...bodies]));
 }
 
-test("a WOFF file unpacks into the font it wraps", () => {
+test("a WOFF file unpacks into the font it wraps", async () => {
   const cmap = Buffer.from("abcde");
   const glyf = Buffer.alloc(400, "g");
-  const sfnt = woffToSfnt(
-    woff([
-      ["cmap", cmap],
-      ["glyf", glyf],
-      ["head", Buffer.from("1234")],
-    ]),
+  const sfnt = Buffer.from(
+    await woffToSfnt(
+      woff([
+        ["cmap", cmap],
+        ["glyf", glyf],
+        ["head", Buffer.from("1234")],
+      ]),
+    ),
   );
   assert.equal(sfnt.readUInt32BE(0), 0x00010000);
   assert.equal(sfnt.readUInt16BE(4), 3);
@@ -226,7 +229,7 @@ test("a WOFF file unpacks into the font it wraps", () => {
   assert.equal(sfnt.readUInt16BE(6), 32);
   assert.equal(sfnt.readUInt16BE(8), 1);
   assert.equal(sfnt.readUInt16BE(10), 16);
-  const table = (i) => {
+  const table = (i: number) => {
     const at = 12 + i * 16;
     const offset = sfnt.readUInt32BE(at + 8);
     assert.equal(offset % 4, 0);
@@ -239,14 +242,40 @@ test("a WOFF file unpacks into the font it wraps", () => {
   assert.deepEqual(table(0), { tag: "cmap", sum: 1, data: cmap });
   assert.deepEqual(table(1), { tag: "glyf", sum: 2, data: glyf });
   assert.equal(table(2).data.toString(), "1234");
-  assert.throws(() => woffToSfnt(Buffer.from("OTTO and the rest")), /not a WOFF/);
+  await assert.rejects(woffToSfnt(new TextEncoder().encode("OTTO and the rest")), /not a WOFF/);
 });
 
 test("the template reads only what the shaping gives it", () => {
-  const template = readFileSync(new URL("../scripts/quran-book.typ", import.meta.url), "utf8");
+  const template = readFileSync(new URL("./book.typ", import.meta.url), "utf8");
   const book = shapeBook({ langs: [english], arabic: false, ...quran });
   const given = new Set([...Object.keys(book), "edition"]);
   // Not the file names in its comments, which a hyphen leads.
   for (const [, field] of template.matchAll(/(?<![-\w])book\.([a-z]+)/g))
-    assert.ok(given.has(field), `the template reads book.${field}, which the shaping does not set`);
+    assert.ok(
+      given.has(field ?? ""),
+      `the template reads book.${field}, which the shaping does not set`,
+    );
+});
+
+test("an edition is named by its text and by everything that sets it", async () => {
+  const bytes = (s: string) => new TextEncoder().encode(s);
+  const made = {
+    typesetter: "1",
+    template: bytes("t"),
+    mark: bytes("m"),
+    fonts: [bytes("a"), bytes("b")],
+    book: { title: "Quran" },
+  };
+  const from = await builtFrom(made);
+  assert.match(from, /^[0-9a-f]{64}$/);
+  assert.equal(await builtFrom({ ...made }), from);
+  for (const change of [
+    { typesetter: "2" },
+    { tags: true },
+    { template: bytes("u") },
+    { mark: bytes("n") },
+    { fonts: [bytes("b"), bytes("a")] },
+    { book: { title: "Qur'an" } },
+  ])
+    assert.notEqual(await builtFrom({ ...made, ...change }), from);
 });

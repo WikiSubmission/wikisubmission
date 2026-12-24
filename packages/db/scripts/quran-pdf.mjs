@@ -1,6 +1,6 @@
 // The Quran as a PDF in any language the site holds, from the database as it stands, for the
-// reader's Book row and the Library's International shelf. It is set as a book by Typst (quran-book.typ, through the
-// compiler's Node binding; nothing else is installed or downloaded): verses in two justified
+// reader's Book row and the Library's International shelf. It is set as a book by Typst (book.typ in
+// packages/quran/src/book, which the dashboard builds an edition from too, through the compiler's Node binding; nothing else is installed or downloaded): verses in two justified
 // columns with their notes at the foot of the column, a running head that names the verses on
 // the page, and the suras listed with the pages they open on. Open faces are embedded, one a
 // script (Libertinus Serif, Noto Naskh Arabic, Noto Nastaliq Urdu, Noto Serif Bengali, Noto
@@ -27,18 +27,18 @@
 // finds it, and for a language alone adds or refreshes its work on the International shelf with
 // the same file. Two languages side by side are built to read and are not recorded. Nothing
 // here writes to a database.
-import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { NodeCompiler } from "@myriaddreamin/typst-ts-node-compiler";
-import { editionOf, shapeBook, standardEditions, woffToSfnt } from "./quran-book.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, "../../..");
 const { TRANSLATIONS } = await import(
   pathToFileURL(resolve(root, "packages/quran/src/translations.ts")).href
 );
+const { builtFrom, editionOf, FACES, sha256, shapeBook, standardEditions, woffToSfnt } =
+  await import(pathToFileURL(resolve(root, "packages/quran/src/book/index.ts")).href);
 
 const args = process.argv.slice(2);
 const option = (name) => {
@@ -166,44 +166,45 @@ const footnotes = new Map(footnoteRows.map((f) => [f.verse_id, f]));
 
 // ---- the typesetter and what it sets with
 
-const sha = (bytes) => createHash("sha256").update(bytes).digest("hex");
-const fontsource = (pkg, subset, weights) =>
-  weights.map((w) =>
-    woffToSfnt(
-      readFileSync(
-        resolve(here, `../node_modules/@fontsource/${pkg}/files/${pkg}-${subset}-${w}-normal.woff`),
-      ),
-    ),
-  );
+/** A file's bytes on their own, not a view into the buffer Node reads small files into. */
+const bytesOf = (path) => new Uint8Array(readFileSync(path));
 // Handed over from memory, so no font file is kept beside the ones the repository already holds.
 const fonts = [
-  readFileSync(resolve(root, "apps/web/app/fonts/AmiriQuran-Regular.ttf")),
-  ...fontsource("noto-naskh-arabic", "arabic", [400, 700]),
-  ...fontsource("noto-nastaliq-urdu", "arabic", [400, 700]),
-  ...fontsource("noto-serif-bengali", "bengali", [400, 700]),
-  ...fontsource("noto-serif-tamil", "tamil", [400, 700]),
-  ...fontsource("inter", "latin", [400, 500, 600]),
+  bytesOf(resolve(root, "apps/web/app/fonts/AmiriQuran-Regular.ttf")),
+  ...(await Promise.all(
+    FACES.flatMap(([pkg, subset, weights]) =>
+      weights.map((w) =>
+        woffToSfnt(
+          bytesOf(
+            resolve(
+              here,
+              `../node_modules/@fontsource/${pkg}/files/${pkg}-${subset}-${w}-normal.woff`,
+            ),
+          ),
+        ),
+      ),
+    ),
+  )),
 ];
-const template = resolve(here, "quran-book.typ");
+const template = resolve(root, "packages/quran/src/book/book.typ");
 const typesetter = JSON.parse(
   readFileSync(
     resolve(here, "../node_modules/@myriaddreamin/typst-ts-node-compiler/package.json"),
     "utf8",
   ),
 ).version;
-// Everything but the text that decides how a page comes out. It is part of an edition's hash, so
-// a change to the template, a face or the typesetter builds every edition again on the next publish.
-const setWith = sha(
-  JSON.stringify({
-    typesetter,
-    tags,
-    template: sha(readFileSync(template)),
-    mark: sha(readFileSync(resolve(root, "packages/ui/assets/logo.png"))),
-    fonts: fonts.map(sha),
-  }),
-);
+const setting = {
+  typesetter,
+  tags,
+  template: bytesOf(template),
+  mark: bytesOf(resolve(root, "packages/ui/assets/logo.png")),
+  fonts,
+};
 // The workspace is the repository, so the template reads the mark where the site keeps it.
-const compiler = NodeCompiler.create({ workspace: root, fontArgs: [{ fontBlobs: fonts }] });
+const compiler = NodeCompiler.create({
+  workspace: root,
+  fontArgs: [{ fontBlobs: fonts.map((f) => Buffer.from(f)) }],
+});
 
 // ---- set, keep, and the SQL
 
@@ -242,15 +243,15 @@ for (const { key: edition, languages: columnsOf, arabic } of editions) {
   const translators = langs.map((l) => l.translator).filter(Boolean);
   const book = shapeBook({ langs, arabic, chapters, verses, subtitles, footnotes });
   // What the edition is made from: the text, its titles, the credits and what sets the page.
-  const builtFrom = sha(`${setWith}${JSON.stringify(book)}`);
-  if (recorded && !force && builtFrom === kept.get(edition)) {
+  const from = await builtFrom({ ...setting, book });
+  if (recorded && !force && from === kept.get(edition)) {
     report.push({ edition, translators, unchanged: true });
     console.log(`${label}: unchanged, kept as it is`);
     continue;
   }
   const set = compiler.compile({
     mainFilePath: template,
-    inputs: { book: JSON.stringify({ ...book, edition: builtFrom.slice(0, 8) }) },
+    inputs: { book: JSON.stringify({ ...book, edition: from.slice(0, 8) }) },
   });
   set.printDiagnostics();
   if (!set.result) throw new Error(`${label}: the book did not set`);
@@ -258,7 +259,7 @@ for (const { key: edition, languages: columnsOf, arabic } of editions) {
   const pdf = compiler.pdf(set.result, { pdfTags: tags });
   // A book's layout is remembered for the next compile; no two editions share one.
   compiler.evictCache(0);
-  const hash = sha(pdf);
+  const hash = await sha256(new Uint8Array(pdf));
   const file = `${hash}.pdf`;
   const name = `quran-${edition}`;
   writeFileSync(resolve(out, `${name}.pdf`), pdf);
@@ -283,7 +284,7 @@ for (const { key: edition, languages: columnsOf, arabic } of editions) {
   uploads.push({ file, path: `retained/${file}`, hash, media_type: "application/pdf" });
   sql.push(
     `insert into public.quran_editions (key, storage_path, file_hash, size_bytes, built_from)
-  values (${lit(edition)}, ${lit(`retained/${file}`)}, ${lit(hash)}, ${pdf.length}, ${lit(builtFrom)})
+  values (${lit(edition)}, ${lit(`retained/${file}`)}, ${lit(hash)}, ${pdf.length}, ${lit(from)})
   on conflict (key) do update set storage_path = excluded.storage_path, file_hash = excluded.file_hash, size_bytes = excluded.size_bytes, built_from = excluded.built_from;`,
   );
   // The Library lists a language once, without the Arabic; the reader's Book row opens the rest.

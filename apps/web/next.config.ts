@@ -15,12 +15,14 @@ if (existsSync(rootEnv)) process.loadEnvFile(rootEnv);
  * Scripts come from the site alone, and no element carries one in an attribute (onclick and its
  * kind), which React never writes. Inline scripts stay allowed: the theme script, the notices and
  * Next's own payload are inline, and a nonce for them would render every page per request.
- * Development adds eval, which fast refresh needs.
+ * WebAssembly may be compiled, which the Quran's editions are set with on the dashboard and which
+ * runs no script from a string; it is allowed on every page because a page reached without a load
+ * keeps the policy of the one first opened. Development adds eval, which fast refresh needs.
  *
  * A second policy goes out report-only (`lib/browser-policy.ts`): what a page may load of every
  * other kind, refused nowhere yet and reported where it would be.
  */
-const SCRIPTS = `script-src 'self' 'unsafe-inline'${process.env.NODE_ENV === "production" ? "" : " 'unsafe-eval'"}; script-src-attr 'none'`;
+const SCRIPTS = `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'${process.env.NODE_ENV === "production" ? "" : " 'unsafe-eval'"}; script-src-attr 'none'`;
 const HEADERS = [
   { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" },
   { key: "X-Content-Type-Options", value: "nosniff" },

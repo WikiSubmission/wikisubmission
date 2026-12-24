@@ -1,10 +1,18 @@
 "use server";
 
+import { editionOf, TRANSLATIONS } from "@ws/quran";
 import { revalidatePath, revalidateTag } from "next/cache";
 import { NOT_SAVED_SHORT } from "../../../../content/errors";
 import { authClient, requireViewer } from "../../../../lib/auth/server";
-import { GONE, NOT_YOURS, type Refusal, refusalOf } from "../../../../lib/dashboard/refusals";
+import {
+  GONE,
+  NEWER_CHANGE,
+  NOT_YOURS,
+  type Refusal,
+  refusalOf,
+} from "../../../../lib/dashboard/refusals";
 import { tabById, toolById } from "../../../../lib/dashboard/tools";
+import { LIBRARY_TAG } from "../../../../lib/library";
 import { CACHE_TAG } from "../../../../lib/quran";
 import { RECITATION_LANGUAGES, RECITER_ID, reciterId } from "../../../../lib/quran/recitations";
 import { recitationHref } from "./links";
@@ -12,6 +20,7 @@ import { recitationHref } from "./links";
 /** The database's refusals, in the dashboard's words. */
 const REFUSALS: ReadonlyArray<Refusal> = [
   ["once every verse", "Every verse needs its file before readers hear it."],
+  ["readers start with", "Readers start with this one. Make another the default first."],
   NOT_YOURS,
   GONE,
 ];
@@ -111,6 +120,39 @@ export async function setRecitationPublished(id: unknown, next: unknown): Promis
   return null;
 }
 
+/** The recitation readers hear until they choose one. */
+export async function setDefaultRecitation(id: string): Promise<string | null> {
+  await requireViewer(toolById("quran-recitations").minimum);
+  if (!RECITER_ID.test(id)) return NOT_SAVED_SHORT;
+  const { error } = await (await authClient()).rpc("set_default_quran_reciter", { p_id: id });
+  if (error) return error.code === "55000" ? "Make it live first." : said(error);
+  refresh();
+  return null;
+}
+
+/** Every reciter in the order readers are offered them, a language's together. */
+export async function orderRecitations(ids: string[]): Promise<string | null> {
+  await requireViewer(toolById("quran-recitations").minimum);
+  if (!Array.isArray(ids) || !ids.every((id) => RECITER_ID.test(id))) return NOT_SAVED_SHORT;
+  const { error } = await (await authClient()).rpc("order_quran_reciters", { p_ids: ids });
+  if (error) return error.code === "40001" ? NEWER_CHANGE : said(error);
+  refresh();
+  return null;
+}
+
+/** A reciter's picture, by where it was sent, or none. */
+export async function setRecitationPicture(id: string, path: string): Promise<string | null> {
+  await requireViewer(toolById("quran-recitations").minimum);
+  if (!RECITER_ID.test(id) || typeof path !== "string") return NOT_SAVED_SHORT;
+  const { error } = await (await authClient()).rpc("set_quran_reciter_picture", {
+    p_id: id,
+    p_path: path,
+  });
+  if (error) return said(error);
+  refresh();
+  return null;
+}
+
 /** Takes away a recitation added by mistake: one readers do not hear, with no file here or in Studio. */
 export async function removeRecitation(id: string): Promise<string | null> {
   await requireViewer(toolById("quran-recitations").minimum);
@@ -122,6 +164,59 @@ export async function removeRecitation(id: string): Promise<string | null> {
       : error.code === "23503"
         ? "Remove its files first."
         : said(error);
+  refresh();
+  return null;
+}
+
+const HASH = /^[0-9a-f]{64}$/;
+
+/**
+ * An edition built in the viewer's browser and already kept in the Library's files, put where the
+ * reader and the Library find it. The database checks the file is there and who may publish it.
+ */
+export async function publishEdition(
+  key: string,
+  built: { from: string; hash: string; size: number },
+): Promise<string | null> {
+  await requireViewer(toolById("quran-translations").minimum);
+  const edition = typeof key === "string" ? editionOf(key) : null;
+  if (
+    !edition ||
+    !HASH.test(built?.from) ||
+    !HASH.test(built.hash) ||
+    !Number.isSafeInteger(built.size)
+  )
+    return NOT_SAVED_SHORT;
+  const t = TRANSLATIONS[edition.language];
+  const { error } = await (await authClient()).rpc("publish_quran_edition", {
+    p_key: key,
+    p_hash: built.hash,
+    p_size: built.size,
+    p_built_from: built.from,
+    // Its work in the Library, where a language alone has none yet; one there keeps its words.
+    p_title: t.label,
+    p_description: `Quran: The Final Testament in ${t.label} (${t.native}), the whole translation with its sura titles, subtitles and footnotes, as a PDF to read, print and share.`,
+    p_position: Object.keys(TRANSLATIONS).indexOf(edition.language),
+    p_meta: {
+      language: edition.language,
+      native: t.native,
+      lang: t.lang,
+      dir: t.dir,
+      arabic: false,
+    },
+  });
+  if (error) return said(error);
+  refresh();
+  revalidateTag(LIBRARY_TAG, { expire: 0 });
+  return null;
+}
+
+/** Takes away an edition of two languages. Those a reader is offered are only ever built again. */
+export async function removeEdition(key: string): Promise<string | null> {
+  await requireViewer(toolById("quran-translations").minimum);
+  if (typeof key !== "string" || !editionOf(key)?.beside) return NOT_SAVED_SHORT;
+  const { error } = await (await authClient()).rpc("remove_quran_edition", { p_key: key });
+  if (error) return said(error);
   refresh();
   return null;
 }

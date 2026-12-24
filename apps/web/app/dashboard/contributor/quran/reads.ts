@@ -5,6 +5,7 @@ import { CHAPTER_COUNT } from "@ws/quran";
 import { authClient } from "../../../../lib/auth/server";
 import { LANGUAGES } from "../../../../lib/dashboard/quran-data";
 import { readAll } from "../../../../lib/read-all";
+import { following } from "./recitations/keep-up";
 
 /** What English, the one every language is translated from, holds: the whole of each kind. */
 export interface Whole {
@@ -111,6 +112,8 @@ export interface Recitation {
   position: number;
   published: boolean;
   in_progress: boolean;
+  picture_path: string;
+  is_default: boolean;
   /** Its verses with a file, and whether the first of them all has one. */
   held: number;
   opens: boolean;
@@ -186,6 +189,7 @@ export async function recitation(id: string) {
           keeper: album.data.keeper,
           mine: album.data.mine,
           keeps: album.data.keeps,
+          following: following(id),
         }
       : null,
   };
@@ -245,19 +249,20 @@ async function stored(db: Awaited<ReturnType<typeof authClient>>, id: string, ch
 export const languageWorkSlug = (language: string) => `quran-the-final-testament-${language}`;
 
 /**
- * Everything a language's sheet holds beside its writing: its standard editions as kept (the
- * language alone and with the Arabic, either missing until a publish builds it), its work in the
- * Library with the credits the editions are signed with, and the recitations in the language.
+ * Everything a language's page holds beside its writing: its editions as kept (the language alone
+ * and with the Arabic, either missing until it is built, then those it shares with a second
+ * language), its work in the Library with the credits the editions are signed with, and the
+ * recitations in the language.
  */
 export async function languageShelf(language: string) {
   const db = await authClient();
-  const keys = [language, `${language}+arabic`];
+  const standard = [language, `${language}+arabic`];
   const [editions, work, reciters] = await Promise.all([
-    db.from("quran_editions").select("key, size_bytes, built_from").in("key", keys),
+    db.from("quran_editions").select("key, size_bytes, built_from").order("key"),
     db.from("library_works").select("id").eq("slug", languageWorkSlug(language)).maybeSingle(),
     db
       .from("quran_reciters")
-      .select("id, name, published, in_progress")
+      .select("id, name, published, in_progress, picture_path")
       .eq("language", language)
       .order("position")
       .order("name"),
@@ -266,10 +271,12 @@ export async function languageShelf(language: string) {
   if (work.error) throw work.error;
   if (reciters.error) throw reciters.error;
   const credited = work.data ? await libraryWork(db, work.data.id) : null;
+  const shared = editions.data
+    .map((e) => e.key)
+    .filter((key) => !standard.includes(key) && key.split("+").includes(language));
   return {
-    editions: keys.map((key) => ({
+    editions: [...standard, ...shared].map((key) => ({
       key,
-      arabic: key !== language,
       kept: editions.data.find((e) => e.key === key) ?? null,
     })),
     work: credited?.work ? { id: credited.work.id, authors: credited.authors } : null,

@@ -87,6 +87,24 @@ export function validate(t) {
     if (!(v.bounce >= 0 && v.bounce < 1))
       fail(`motion.spring.${k}.bounce is not from 0 to under 1`);
   }
+  // Quran Study's own look: colors and roles held to the same rules as the shared ones.
+  if (!t.study || typeof t.study !== "object") fail("the study group is missing");
+  for (const [k, v] of Object.entries(t.study.color ?? {}))
+    for (const mode of ["light", "dark"])
+      if (!/^#[0-9a-f]{6}$|^rgba?\([^)]+\)$/i.test(v?.[mode] ?? ""))
+        fail(`study.color.${k}.${mode} is not a six digit hex or an rgb color`);
+  for (const [k, v] of Object.entries(t.study.type ?? {})) {
+    const face = t.face[v.face];
+    if (!face) fail(`study.type.${k}.face names no face: ${v.face}`);
+    for (const f of ["size", "lineHeight", "weight", "tracking"])
+      number(v[f], `study.type.${k}.${f}`);
+    if (!WEIGHT[v.weight]) fail(`study.type.${k}.weight ${v.weight} is not 400, 500, 600 or 700`);
+    if (!v.textStyle) fail(`study.type.${k} names no textStyle`);
+    if (v.style !== undefined && v.style !== "italic") fail(`study.type.${k}.style is not italic`);
+    if (v.size < face.floor)
+      fail(`study.type.${k} is ${v.size}, below the ${v.face} face's floor of ${face.floor}`);
+  }
+  for (const [k, v] of values(t.study.radius)) number(v, `study.radius.${k}`);
   number(t.motion.enter?.rise, "motion.enter.rise");
   for (const f of ["share", "speed"]) number(t.motion.pull?.[f], `motion.pull.${f}`);
   for (const [k, v] of values(t["section-y"]))
@@ -507,6 +525,30 @@ export function generateSwift(t) {
     sw.push(
       `      public static func ${camel(k)}(_ duration: Double) -> Animation { .timingCurve(${v.join(", ")}, duration: duration) }`,
     );
+  sw.push("    }");
+  sw.push("  }");
+  // Quran Study's own look (the manifest's `study`), which only that app draws.
+  sw.push(
+    "  /// Quran Study's own look: paper, ink, rules and one rubric red, set in the voice face.",
+  );
+  sw.push("  public enum Study {");
+  sw.push("    public enum Color {");
+  for (const [k, v] of Object.entries(t.study.color)) {
+    sw.push(
+      `      public static let ${camel(k)} = SwiftUI.Color(light: ${swColor(v.light)}, dark: ${swColor(v.dark)})`,
+    );
+  }
+  sw.push("    }");
+  sw.push("    public enum Role {");
+  for (const [k, v] of Object.entries(t.study.type)) {
+    sw.push(
+      `      public static let ${camel(k)} = TextRole(face: .${camel(v.face)}, size: ${v.size}, lineHeight: ${v.lineHeight}, weight: ${WEIGHT[v.weight]}, tracking: ${v.tracking}, design: ${design(v.face)}, textStyle: .${v.textStyle}, italic: ${v.style === "italic"}, compactRoles: [])`,
+    );
+  }
+  sw.push("    }");
+  sw.push("    public enum Radius {");
+  for (const [k, v] of values(t.study.radius))
+    sw.push(`      public static let ${camel(k)}: CGFloat = ${v}`);
   sw.push("    }");
   sw.push("  }");
   sw.push("}\n");

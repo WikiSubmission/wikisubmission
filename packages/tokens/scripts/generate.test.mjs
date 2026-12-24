@@ -194,14 +194,44 @@ describe("contrast", () => {
 describe("generateSwift", () => {
   const swift = generateSwift(tokens);
 
+  test("writes Quran Study's own colors and roles apart from the shared ones", () => {
+    assert.match(swift, /public enum Study \{/);
+    for (const k of Object.keys(tokens.study.color)) {
+      const name = k.replace(/-(\w)/g, (_, c) => c.toUpperCase());
+      assert.match(swift, new RegExp(`^      public static let ${name} = SwiftUI\\.Color\\(`, "m"));
+    }
+    for (const k of Object.keys(tokens.study.type))
+      assert.match(
+        swift,
+        new RegExp(`^      public static let ${k} = TextRole\\(face: \\.voice`, "m"),
+      );
+    // Only the Swift is written: the site and the Android app do not draw it.
+    assert.doesNotMatch(generateCss(tokens), /rubric/);
+    assert.doesNotMatch(generateKotlin(tokens), /rubric/);
+  });
+
+  test("refuses a study color that is not a color and a study role under its face's floor", () => {
+    assert.throws(
+      () => validate(changed((t) => (t.study.color.paper.dark = "cream"))),
+      /study\.color\.paper\.dark/,
+    );
+    assert.throws(
+      () => validate(changed((t) => (t.study.type.small.size = 12))),
+      /study\.type\.small/,
+    );
+  });
+
   test("declares the tokens enum with a color and a role for each token", () => {
     assert.ok(swift.startsWith("// GENERATED from tokens.json."));
     assert.ok(swift.includes("public enum WSTokens {"));
     assert.equal(
       (swift.match(/public static let \w+ = SwiftUI\.Color\(light:/g) ?? []).length,
-      Object.keys(tokens.color).length,
+      Object.keys(tokens.color).length + Object.keys(tokens.study.color).length,
     );
-    assert.equal((swift.match(/= TextRole\(face:/g) ?? []).length, Object.keys(tokens.type).length);
+    assert.equal(
+      (swift.match(/= TextRole\(face:/g) ?? []).length,
+      Object.keys(tokens.type).length + Object.keys(tokens.study.type).length,
+    );
     assert.equal(swift.includes("undefined"), false);
   });
 

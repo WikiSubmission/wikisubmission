@@ -200,6 +200,37 @@ public enum WSTokens {
       public static func turn(_ duration: Double) -> Animation { .timingCurve(0.65, 0, 0.35, 1, duration: duration) }
     }
   }
+  /// Quran Study's own look: paper, ink, rules and one rubric red, set in the voice face.
+  public enum Study {
+    public enum Color {
+      public static let paper = SwiftUI.Color(light: (0.9529, 0.9176, 0.8471, 1), dark: (0.0902, 0.0745, 0.0588, 1))
+      public static let leaf = SwiftUI.Color(light: (0.9843, 0.9647, 0.9176, 1), dark: (0.1294, 0.1059, 0.0824, 1))
+      public static let ink1 = SwiftUI.Color(light: (0.1686, 0.1294, 0.0941, 1), dark: (0.9373, 0.9020, 0.8275, 1))
+      public static let ink2 = SwiftUI.Color(light: (0.3608, 0.2980, 0.2275, 1), dark: (0.7961, 0.7490, 0.6588, 1))
+      public static let ink3 = SwiftUI.Color(light: (0.4784, 0.4078, 0.3216, 1), dark: (0.6392, 0.5843, 0.4863, 1))
+      public static let rule = SwiftUI.Color(light: (0.8392, 0.7765, 0.6431, 1), dark: (0.2314, 0.1922, 0.1529, 1))
+      public static let gilt = SwiftUI.Color(light: (0.6902, 0.5529, 0.3098, 1), dark: (0.7255, 0.5922, 0.3529, 1))
+      public static let rubric = SwiftUI.Color(light: (0.6353, 0.2314, 0.1333, 1), dark: (0.8784, 0.4549, 0.3529, 1))
+      public static let rubricWash = SwiftUI.Color(light: (0.6353, 0.2314, 0.1333, 0.1), dark: (0.8784, 0.4549, 0.3529, 0.16))
+      public static let onInk = SwiftUI.Color(light: (0.9843, 0.9647, 0.9176, 1), dark: (0.0902, 0.0745, 0.0588, 1))
+    }
+    public enum Role {
+      public static let display = TextRole(face: .voice, size: 34, lineHeight: 40, weight: .semibold, tracking: -0.4, design: .serif, textStyle: .largeTitle, italic: false, compactRoles: [])
+      public static let title = TextRole(face: .voice, size: 26, lineHeight: 32, weight: .semibold, tracking: -0.2, design: .serif, textStyle: .title, italic: false, compactRoles: [])
+      public static let heading = TextRole(face: .voice, size: 20, lineHeight: 26, weight: .semibold, tracking: 0, design: .serif, textStyle: .title3, italic: false, compactRoles: [])
+      public static let gloss = TextRole(face: .voice, size: 24, lineHeight: 30, weight: .medium, tracking: -0.2, design: .serif, textStyle: .title2, italic: false, compactRoles: [])
+      public static let verse = TextRole(face: .voice, size: 19, lineHeight: 30, weight: .regular, tracking: 0, design: .serif, textStyle: .body, italic: false, compactRoles: [])
+      public static let label = TextRole(face: .voice, size: 17, lineHeight: 22, weight: .medium, tracking: 0, design: .serif, textStyle: .body, italic: false, compactRoles: [])
+      public static let note = TextRole(face: .voice, size: 15, lineHeight: 21, weight: .regular, tracking: 0, design: .serif, textStyle: .subheadline, italic: false, compactRoles: [])
+      public static let said = TextRole(face: .voice, size: 15, lineHeight: 21, weight: .regular, tracking: 0, design: .serif, textStyle: .subheadline, italic: true, compactRoles: [])
+      public static let lead = TextRole(face: .voice, size: 18, lineHeight: 26, weight: .regular, tracking: 0, design: .serif, textStyle: .body, italic: true, compactRoles: [])
+      public static let small = TextRole(face: .voice, size: 14, lineHeight: 18, weight: .regular, tracking: 0, design: .serif, textStyle: .footnote, italic: false, compactRoles: [])
+      public static let numeral = TextRole(face: .voice, size: 40, lineHeight: 40, weight: .semibold, tracking: -0.6, design: .serif, textStyle: .largeTitle, italic: false, compactRoles: [])
+    }
+    public enum Radius {
+      public static let leaf: CGFloat = 4
+    }
+  }
 }
 
 public extension View {

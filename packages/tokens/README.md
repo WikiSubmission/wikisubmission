@@ -26,6 +26,9 @@ derives from it, so a color or type size is never chosen inside a component.
   padding, which grows with the viewport's width), `focus` (the keyboard ring), the faces' font
   stacks, `wrap`, `breakpoint` (iOS has size classes), and `layer` (SwiftUI stacks views in the
   order it draws them).
+- `study` is Quran Study's own palette, serif roles and radius (`docs/Features/quran-study.md`),
+  written to Swift alone as `WSTokens.Study`: no site or Android app draws them. Its roles are
+  held to their face's floor as every role is.
 - Retiring a name: remove it and move every caller, the iOS app's included, in the same change.
   The app lives in this repository, so no deprecated alias is kept for it.
 

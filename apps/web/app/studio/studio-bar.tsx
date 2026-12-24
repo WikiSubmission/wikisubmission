@@ -7,6 +7,7 @@ import { BarTrail } from "../../components/bar-trail";
 import { PageSearch } from "../../components/page-search";
 import type { SearchSuggestion } from "../../lib/search/types";
 import { isShelf, RECENT, recentHref, type Shelf, shelfHref, shelves } from "../../lib/studio";
+import { BarSlot } from "./bar-slot";
 import { useCardsPast } from "./cards-past";
 import { matchStudio, type StudioEntry } from "./match";
 
@@ -69,6 +70,7 @@ export function StudioBar({ entries }: { entries: StudioEntry[] }) {
               <Spacer />
             </>
           )}
+          <BarSlot />
           <PageSearch
             label="Search Studio"
             search={{

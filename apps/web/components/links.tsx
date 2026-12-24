@@ -13,6 +13,7 @@ const HANDLERS = [
   "/library/file/",
   "/library/captions/",
   "/quran/book/",
+  "/studio/raw/",
   "/auth/",
   "/og",
   "/revalidate",

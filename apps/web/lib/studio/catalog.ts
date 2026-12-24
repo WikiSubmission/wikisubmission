@@ -200,6 +200,27 @@ export async function studioShapes(): Promise<StudioFile[]> {
   return files.length === SHAPES ? files : [];
 }
 
+/**
+ * The newest works to draw a shelf's card from, or Studio's own: light pictures, and what is heard
+ * on the shelves of sound, whose tiles stand for it. All of Studio is taken in turn from each medium.
+ */
+export async function studioCovers(shelf: Shelf | null, most: number): Promise<StudioFile[]> {
+  const db = guest();
+  const newest = await inTurn(db, shelf).limit(IDS);
+  if (newest.error) throw newest.error;
+  const ids = newest.data.map((f) => f.id);
+  if (!ids.length) return [];
+  const heard = shelf === "music" || shelf === "sound";
+  const read = live(db).in("id", ids);
+  const { data, error } = await (heard
+    ? read.like("mime", "audio/%")
+    : read.like("mime", "image/%").lte("bytes", LIGHT));
+  if (error) throw error;
+  const rows = new Map(data.map((a) => [a.id, a]));
+  const works = ids.flatMap((id) => rows.get(id) ?? []);
+  return shown((shelf ? works : inTurns(works)).slice(0, most));
+}
+
 interface ShelfAsked {
   about: string;
   page: number;
@@ -273,6 +294,18 @@ export const studioFile = cache(async (id: string): Promise<StudioFile | null> =
   if (error) throw error;
   return data ? ((await shown([data]))[0] ?? null) : null;
 });
+
+/** What serving a live file from its own address asks of it, or null. It signs nothing. */
+export async function studioRaw(id: string) {
+  const { data, error } = await guest()
+    .from("studio_assets")
+    .select("id,filename,bytes,mime,rights,terms")
+    .eq("state", "review")
+    .eq("id", id)
+    .maybeSingle();
+  if (error) throw error;
+  return data;
+}
 
 /** The most files an album shows. */
 const ALBUM = 1000;

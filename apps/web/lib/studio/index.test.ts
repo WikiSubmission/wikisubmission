@@ -1,6 +1,20 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { acceptOf, fields, fileInfo, holds, kinds, media, mediumIn, terms } from "./index.ts";
+import {
+  ASK_FIRST,
+  acceptOf,
+  DEFAULT_TERMS,
+  fields,
+  fileInfo,
+  holds,
+  kinds,
+  linkable,
+  media,
+  mediumIn,
+  namesInZip,
+  rawHref,
+  terms,
+} from "./index.ts";
 
 test("files open in the right starting medium and keep dots in the title", () => {
   assert.deepEqual(fileInfo("High.tide.MOV", 300), {
@@ -53,4 +67,34 @@ test("every medium but a community share offers types and details, with archival
     assert.ok(Object.keys(fields[medium] ?? {}).length);
   }
   assert.equal(media.archives, undefined);
+});
+test("a picture or a recording free to use has a link other apps may point to", () => {
+  const file = { mime: "image/webp", bytes: 150_000, rights: "original", terms: DEFAULT_TERMS };
+  assert.ok(linkable(file));
+  assert.ok(linkable({ ...file, mime: "audio/mpeg" }));
+  for (const not of [
+    { mime: "video/mp4" },
+    { mime: "application/pdf" },
+    { mime: null },
+    { bytes: 60_000_000 },
+    { rights: "reference" },
+    { terms: "" },
+    { terms: ASK_FIRST },
+  ])
+    assert.ok(!linkable({ ...file, ...not }), JSON.stringify(not));
+  assert.equal(rawHref({ id: "x", filename: "Dawn #1.webp" }), "/studio/raw/x/Dawn%20%231.webp");
+});
+test("files keep their names in a collection's ZIP, and no two share one", () => {
+  const of = (filename: string, style = "") => ({ filename, style });
+  assert.deepEqual(namesInZip([of("a.webp"), of("A.webp"), of("a.webp"), of("b/c.png")]), [
+    "a.webp",
+    "A 2.webp",
+    "a 3.webp",
+    "b_c.png",
+  ]);
+  assert.deepEqual(namesInZip([of("a.webp", "Night"), of("a.webp"), of("a.webp", "../x")]), [
+    "Night/a.webp",
+    "Other/a.webp",
+    "__x/a.webp",
+  ]);
 });

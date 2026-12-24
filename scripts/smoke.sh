@@ -137,6 +137,8 @@ expect 200 /studio/recent
 expect 404 /studio/nope
 expect 404 /studio/file/nope
 expect 404 /studio/collection/nope
+expect 404 /studio/collection/nope/download
+expect 404 /studio/raw/nope
 expect 200 /studio/sitemap.xml
 expect 200 /library --link /library/work/
 expect 200 "/library?q=nine"
@@ -232,6 +234,8 @@ rev=$(sed -n 's/^const CARD_VERSION = "\([0-9][0-9]*\)";/\1/p' apps/web/lib/meta
 expect 200 "/og?k=default&rev=$rev"
 expect 200 "/og?k=verse&c=2&v=255&rev=$rev"
 # The card route draws only what the site links.
+expect 200 "/og?k=studio-shelf&s=graphic&rev=$rev"
+expect 404 "/og?k=studio-shelf&s=nope"
 expect 404 "/og?k=text&title=anything"
 expect 404 "/og?k=verse&c=1&v=8"
 # A preview is made only for a track that is live.

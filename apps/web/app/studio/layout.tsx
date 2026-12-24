@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { studioEntries } from "../../lib/studio/catalog";
+import { BarSlotProvider } from "./bar-slot";
 import { CardsPast } from "./cards-past";
 import { StudioBar, type StudioEntry } from "./studio-bar";
 
@@ -17,8 +18,10 @@ async function entries(): Promise<StudioEntry[]> {
 export default async function StudioLayout({ children }: { children: ReactNode }) {
   return (
     <CardsPast>
-      <StudioBar entries={await entries()} />
-      {children}
+      <BarSlotProvider>
+        <StudioBar entries={await entries()} />
+        {children}
+      </BarSlotProvider>
     </CardsPast>
   );
 }

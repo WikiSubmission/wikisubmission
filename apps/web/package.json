@@ -23,6 +23,7 @@
     "@ws/site": "workspace:*",
     "@ws/tokens": "workspace:*",
     "@ws/ui": "workspace:*",
+    "client-zip": "2.6.0",
     "geo-tz": "8.1.11",
     "libphonenumber-js": "^1.13.18",
     "next": "16.5.3",

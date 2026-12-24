@@ -20,6 +20,8 @@ import { NOTE_PATH, standInArtwork } from "./track-art";
  *   the foot.
  * - A track or an artist is set the same way, its artwork square on the trailing side: its cover, or
  *   the note on its tone that stands in for one where it plays. Music itself is a wall of them.
+ * - A file in Studio is set so too, a poster where it stands taller than it is wide. Studio, each of
+ *   its shelves and a collection are walls of their own works.
  * - Any other page is plain: the page's deepest tone with the meridians across it, and its words
  *   alone, the area named above the title where the title does not say it.
  * - The site's own card is a wall of the book's paintings leaning off the trailing edge, its
@@ -199,21 +201,25 @@ const artworks = new Map<string, Promise<Buffer>>();
 /**
  * A track's or an artist's artwork, as large as a card draws it: the picture at its address in the
  * site's own bucket, else what stands in for one, picked by the seed (`standInArtwork`). Kept per
- * address, whose name is new each time a file is replaced; one that could not be had is asked for
- * again next time.
+ * address, whose name is new each time a file is replaced, or per `kept`; one that could not be had
+ * is asked for again next time.
  */
-function artwork({ picture, seed }: Artwork): Promise<Buffer> {
-  const key = picture ?? seed;
+function artwork({ picture, seed, kept: name, heard, upright }: Artwork): Promise<Buffer> {
+  const key = (picture && name) || (picture ?? seed);
   const kept = artworks.get(key);
   if (kept) return kept;
   const side = TILE.height * 2;
-  const standIn = () => standInArtwork(seed, side);
+  const standIn = () => standInArtwork(seed, side, heard);
   const drawn = picture
     ? fetch(picture, { signal: AbortSignal.timeout(ARTWORK_MS) })
         .then(async (answer) => {
           if (!answer.ok) throw new Error(`the artwork answered ${answer.status}`);
-          return sharp(Buffer.from(await answer.arrayBuffer()))
-            .resize(side, side, { fit: "cover" })
+          const file = Buffer.from(await answer.arrayBuffer());
+          const poster = upright && (await isUpright(file));
+          // Turned as a camera says it was held, which is how a browser shows it.
+          return sharp(file)
+            .rotate()
+            .resize(poster ? TILE.width * 2 : side, side, { fit: "cover" })
             .jpeg({ quality: 88 })
             .toBuffer();
         })
@@ -230,16 +236,31 @@ function artwork({ picture, seed }: Artwork): Promise<Buffer> {
 export interface Artwork {
   picture: string | null;
   seed: string;
+  /** What it is kept under, where its address changes though the picture does not (a signed one). */
+  kept?: string;
+  /** False where it is seen rather than heard, so what stands in for it carries no note. */
+  heard?: boolean;
+  /** Let it stand as a poster where the picture is taller than it is wide, rather than cut square. */
+  upright?: boolean;
 }
 
-/** A track's or an artist's artwork as a page's cover: the square, and the light it casts. */
+/** How much taller than wide a picture is before it stands as a poster. */
+const UPRIGHT = 1.15;
+async function isUpright(file: Buffer): Promise<boolean> {
+  const { width = 1, height = 1, orientation = 1 } = await sharp(file).metadata();
+  // Past the fourth orientation the camera was held on its side.
+  return (orientation > 4 ? width / height : height / width) > UPRIGHT;
+}
+
+/** A work's artwork as a page's cover: the square or the poster, and the light it casts. */
 export async function artworkPicture(of: Artwork): Promise<Cover> {
   const file = await artwork(of);
-  const [square, light] = await Promise.all([
+  const [cover, light, poster] = await Promise.all([
     sharp(file).jpeg({ quality: 86 }).toBuffer(),
     castLight(file),
+    isUpright(file),
   ]);
-  return { src: jpegUri(square), light: jpegUri(light), square: true };
+  return { src: jpegUri(cover), light: jpegUri(light), ...(poster ? {} : { square: true }) };
 }
 
 /*
@@ -258,14 +279,14 @@ const WALL = {
   top: -150,
   lean: -8,
 } as const;
-/** Music's wall: the newest tracks' artwork, square, set as the paintings are. */
-const TRACK_WALL = { ...WALL, tile: { width: 212, height: 212, radius: 22 }, top: -110 } as const;
+/** A wall of squares, set as the paintings are: the newest tracks' artwork, or Studio's works. */
+const SQUARE_WALL = { ...WALL, tile: { width: 212, height: 212, radius: 22 }, top: -110 } as const;
 /** The wall's places, those in clear view first: the leading ones fade and the outer ones are cut. */
 const SEEN = [5, 6, 9, 10, 1, 2, 13, 14, 4, 8, 7, 11, 3, 0, 12, 15] as const;
-/** How many tracks fill it. */
-export const TRACK_WALL_COUNT = SEEN.length;
+/** How many works fill a wall of squares. */
+export const WALL_COUNT = SEEN.length;
 /** A wall's pictures, in order, the light behind them, and how they are set. */
-export type Wall = { tiles: string[]; light: string; set: typeof WALL | typeof TRACK_WALL };
+export type Wall = { tiles: string[]; light: string; set: typeof WALL | typeof SQUARE_WALL };
 let wall: Promise<Wall | undefined> | null = null;
 /** The wall's paintings as JPEGs the card can draw. Read once per process. */
 export function wallPictures(): Promise<Wall | undefined> {
@@ -288,11 +309,21 @@ export function wallPictures(): Promise<Wall | undefined> {
   return wall;
 }
 
-/** The wall of tracks' artwork on Music's own card, the first of them where they are seen best. */
-export async function trackWall(tracks: readonly Artwork[]): Promise<Wall | undefined> {
-  if (tracks.length < TRACK_WALL_COUNT) return undefined;
-  const files = await Promise.all(tracks.slice(0, TRACK_WALL_COUNT).map(artwork));
-  const { width, height } = TRACK_WALL.tile;
+/**
+ * A wall of works' artwork, the first of them where they are seen best: Music's tracks, or a shelf
+ * or a collection of Studio's. They are squares, or posters where most of them stand upright, which
+ * takes fewer to fill. Undefined with too few.
+ */
+export async function artworkWall(works: readonly Artwork[]): Promise<Wall | undefined> {
+  if (works.length < WALL.suras.length) return undefined;
+  const all = await Promise.all(works.slice(0, WALL_COUNT).map(artwork));
+  const upright = await Promise.all(all.map(isUpright));
+  const posters = upright.filter(Boolean).length > all.length / 2;
+  const places = posters ? SEEN.filter((place) => place < WALL.suras.length) : SEEN;
+  if (all.length < places.length) return undefined;
+  const files = all.slice(0, places.length);
+  const set = posters ? WALL : SQUARE_WALL;
+  const { width, height } = set.tile;
   const [light, ...tiles] = await Promise.all([
     castLight(files[0] as Buffer),
     ...files.map((file) =>
@@ -303,8 +334,8 @@ export async function trackWall(tracks: readonly Artwork[]): Promise<Wall | unde
     ),
   ]);
   const placed: string[] = [];
-  for (const [i, place] of SEEN.entries()) placed[place] = jpegUri(tiles[i] as Buffer);
-  return { tiles: placed, light: jpegUri(light), set: TRACK_WALL };
+  for (const [i, place] of places.entries()) placed[place] = jpegUri(tiles[i] as Buffer);
+  return { tiles: placed, light: jpegUri(light), set };
 }
 
 /**
@@ -509,11 +540,13 @@ const LETTER = 0.56;
  * A title beside a square, a step smaller, and never so large that its longest word is wider than
  * the room: a word does not break, so it would run under the artwork.
  */
-const titleBesideSquare = (title: string) => {
+const titleBesideSquare = (title: string) =>
+  fitted(title, title.length > 36 ? 52 : title.length > 22 ? 64 : 80, BESIDE_SQUARE);
+/** A size for a title, or less where its longest word is wider than its room at that size. */
+function fitted(title: string, size: number, room: number) {
   const longest = Math.max(...title.split(/\s+/).map((word) => word.length));
-  const size = title.length > 36 ? 52 : title.length > 22 ? 64 : 80;
-  return Math.min(size, Math.floor(BESIDE_SQUARE / (longest * LETTER)));
-};
+  return Math.min(size, Math.floor(room / (longest * LETTER)));
+}
 
 /** The line under a title, and the kicker over it, at the size a feed's preview still reads. */
 const LINE = 32;
@@ -603,7 +636,11 @@ function Words({ content, onColor }: { content: CardContent; onColor: boolean })
       <div
         style={{
           display: "block",
-          fontSize: besideSquare ? titleBesideSquare(title) : titleSize(title, quote),
+          fontSize: besideSquare
+            ? titleBesideSquare(title)
+            : content.wall
+              ? fitted(title, titleSize(title, quote), BESIDE_WALL.words)
+              : titleSize(title, quote),
           fontWeight: quote ? 400 : 600,
           letterSpacing: quote ? "0" : TIGHT,
           lineHeight: quote ? 1.4 : 1.05,

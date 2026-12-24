@@ -1,4 +1,5 @@
 import { site } from "@ws/site";
+import { absolute } from "@ws/site/meta";
 import {
   Band,
   Bands,
@@ -8,6 +9,7 @@ import {
   Fact,
   Facts,
   HStack,
+  Lede,
   Page,
   Pagination,
   Text,
@@ -15,6 +17,8 @@ import {
   VStack,
 } from "@ws/ui";
 import { notFound } from "next/navigation";
+import type { ReactNode } from "react";
+import { CopyText } from "../../../../components/copy-text";
 import { SharePage } from "../../../../components/share-page";
 import { JsonLd } from "../../../../lib/meta/json-ld";
 import { DESCRIPTION, type PageMeta, pageMeta } from "../../../../lib/meta/page-meta";
@@ -25,7 +29,9 @@ import {
   fields,
   fileHref,
   isShelf,
+  linkable,
   origins,
+  rawHref,
   type StudioFile,
   saveHref,
   shelfHref,
@@ -57,7 +63,7 @@ function meta(id: string, file: StudioFile | null): PageMeta {
       : said
     ).slice(0, DESCRIPTION.max),
     path: fileHref(id),
-    image: { kind: "page", p: "studio" },
+    image: file ? { kind: "studio-file", id } : { kind: "page", p: "studio" },
     ...(file
       ? {
           breadcrumbs: [
@@ -87,6 +93,11 @@ function detailsOf(file: StudioFile) {
   });
 }
 
+/** A fact's own act, at the trailing edge of its row, so one stands under another. */
+const AtEnd = ({ children }: { children: ReactNode }) => (
+  <span className="ms-auto shrink-0 ps-sm">{children}</span>
+);
+
 const capital = (s: string) => `${s[0]?.toUpperCase() ?? ""}${s.slice(1)}`;
 
 /** One file: seen or heard whole, saved, credited, and what goes with it. */
@@ -108,6 +119,7 @@ export default async function StudioFilePage({ params }: Props) {
   const styled =
     album && file.place !== null ? album.files.filter((a) => a.place === file.place) : [];
   const save = saveHref(file);
+  const link = linkable(file) ? absolute(rawHref(file)) : null;
   const shelf = isShelf(file.medium) ? file.medium : null;
   return (
     <Page>
@@ -119,14 +131,12 @@ export default async function StudioFilePage({ params }: Props) {
               <StudioStage file={file} />
               <div className="studio-file-words">
                 <VStack spacing="md" alignment="leading">
-                  <Text as="h1" font="page-title">
-                    {file.title}
-                  </Text>
-                  {file.description ? (
-                    <Text font="body" color="secondary" width="reading">
-                      {file.description}
+                  <VStack spacing="sm" alignment="leading">
+                    <Text as="h1" font="page-title">
+                      {file.title}
                     </Text>
-                  ) : null}
+                    {file.description ? <Lede width="reading">{file.description}</Lede> : null}
+                  </VStack>
                   <HStack spacing="sm" wrap>
                     {save ? (
                       <ButtonLink
@@ -185,6 +195,32 @@ export default async function StudioFilePage({ params }: Props) {
                   {file.themes.length ? <Fact name="Themes">{file.themes.join(", ")}</Fact> : null}
                   {file.moods.length ? <Fact name="Mood">{file.moods.join(", ")}</Fact> : null}
                   {file.uses.length ? <Fact name="Good for">{file.uses.join(", ")}</Fact> : null}
+                  <Fact
+                    name="ID"
+                    long
+                    accessory={
+                      <AtEnd>
+                        <CopyText text={file.id} label="Copy the ID" />
+                      </AtEnd>
+                    }
+                  >
+                    {file.id}
+                  </Fact>
+                  {link ? (
+                    <Fact
+                      name="File link"
+                      long
+                      accessory={
+                        <AtEnd>
+                          <CopyText text={link} label="Copy the file link" />
+                        </AtEnd>
+                      }
+                    >
+                      <TextLink href={rawHref(file)} target="_blank">
+                        {link.replace("https://", "")}
+                      </TextLink>
+                    </Fact>
+                  ) : null}
                 </Facts>
               </div>
             </div>

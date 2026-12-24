@@ -4,9 +4,18 @@ import { notFound } from "next/navigation";
 import { JsonLd } from "../../../../lib/meta/json-ld";
 import { type PageMeta, pageMeta } from "../../../../lib/meta/page-meta";
 import { namesOf } from "../../../../lib/names";
-import { albumHref, countOf, isShelf, shelfHref, shelves } from "../../../../lib/studio";
+import {
+  albumHref,
+  albumSaveHref,
+  countOf,
+  isShelf,
+  shelfHref,
+  shelves,
+  sizeOf,
+} from "../../../../lib/studio";
 import { albumShown, studioAlbum } from "../../../../lib/studio/catalog";
 import { StudioFiles } from "../../studio-files";
+import { CollectionActions } from "./collection-actions";
 
 export const dynamic = "force-dynamic";
 
@@ -26,7 +35,7 @@ function meta(id: string, album: Album | null): PageMeta {
     title,
     description: `${title}, a collection in WikiSubmission's Studio${album ? ` of ${countOf(album.files)}` : ""}, to look through in order and save for your own projects.`,
     path: albumHref(id),
-    image: { kind: "page", p: "studio" },
+    image: album ? { kind: "studio-collection", id } : { kind: "page", p: "studio" },
     ...(album
       ? {
           breadcrumbs: [
@@ -67,6 +76,12 @@ export default async function StudioCollectionPage({ params, searchParams }: Pro
   return (
     <Page header={<PageHeader title={album.title} lede={lede} />} backdrop="window">
       <JsonLd page={meta(id, album)} />
+      <CollectionActions
+        title={album.title}
+        path={albumHref(id)}
+        download={albumSaveHref(id)}
+        holds={`${countOf(album.files)}, ${sizeOf(album.files.reduce((n, a) => n + a.bytes, 0))}`}
+      />
       <VStack spacing="lg">
         {album.styles.length > 1 ? (
           <ChipGroup label="Style" scroll>

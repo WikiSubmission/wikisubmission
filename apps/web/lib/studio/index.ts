@@ -106,6 +106,47 @@ export const sizeOf = (bytes: number) =>
       ? `${Math.round(bytes / 1e6)} MB`
       : `${Math.max(1, Math.round(bytes / 1e3))} KB`;
 
+/** The largest file another app may show from its place here. A larger one is for saving. */
+const LINKED_MOST = 50_000_000;
+/**
+ * Whether a live file has an address of its own that other apps and sites may point to: a picture
+ * or a recording, not too large to send at every view, whose terms let it be used without asking.
+ */
+export const linkable = (a: Pick<Asset, "mime" | "bytes" | "rights" | "terms">): boolean =>
+  (isImage(a) || isAudio(a)) &&
+  a.bytes <= LINKED_MOST &&
+  a.rights !== "reference" &&
+  !!a.terms &&
+  a.terms !== ASK_FIRST;
+/**
+ * That address, which stays the same for as long as the file is live. It ends in the file's own
+ * name because the edge keeps what it serves by the extension alone; the route reads only the id.
+ */
+export const rawHref = (a: Pick<Asset, "id" | "filename">) =>
+  `${site.studio}/raw/${a.id}/${encodeURIComponent(a.filename)}`;
+
+/** The address that saves every file of a collection as one ZIP. */
+export const albumSaveHref = (id: string) => `${site.studio}/collection/${id}/download`;
+
+/**
+ * What each file is called inside that ZIP, in their order: its own name, in a folder for its style
+ * where there are several, and numbered where another already has the name, whatever its case.
+ */
+export function namesInZip(files: readonly Pick<Asset, "filename" | "style">[]): string[] {
+  const plain = (s: string) =>
+    [...s].map((c) => (c < " " || '\\/:*?"<>|'.includes(c) ? "_" : c)).join("");
+  const styled = new Set(files.map((a) => a.style)).size > 1;
+  const taken = new Set<string>();
+  return files.map((a) => {
+    const folder = styled ? `${plain(a.style || "Other").replace(/^\.+/, "_")}/` : "";
+    const [, stem = "", ext = ""] = plain(a.filename).match(/^(.*?)(\.[^.]*)?$/) ?? [];
+    let name = `${folder}${stem}${ext}`;
+    for (let n = 2; taken.has(name.toLowerCase()); n++) name = `${folder}${stem} ${n}${ext}`;
+    taken.add(name.toLowerCase());
+    return name;
+  });
+}
+
 /** The address that saves a file under its own name. */
 export const saveHref = (file: StudioFile) =>
   file.src ? `${file.src}&download=${encodeURIComponent(file.filename)}` : null;

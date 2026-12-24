@@ -14,8 +14,12 @@ import { artist, track, tracks } from "../music/catalog";
 import { getAppendices, getReading } from "../quran";
 import { suraFacts } from "../quran/sura-facts";
 import { getTopic } from "../quran/topics";
+import { countOf, isAudio, isImage, RECENT, type StudioFile, shelves, typeOf } from "../studio";
+import { albumShown, studioAlbum, studioCovers, studioFile } from "../studio/catalog";
 import {
+  type Artwork,
   artworkPicture,
+  artworkWall,
   Card,
   type CardContent,
   cardAssets,
@@ -23,8 +27,7 @@ import {
   coverPicture,
   devicesPicture,
   photoPicture,
-  TRACK_WALL_COUNT,
-  trackWall,
+  WALL_COUNT,
   wallPictures,
 } from "./card";
 import { CARD_AREAS, CARD_PAGES, type CardArea } from "./card-pages";
@@ -48,9 +51,23 @@ const count = (n: number, one: string, many: string) =>
 async function musicWall() {
   const list = await tracks().catch(() => []);
   const covered = [...list].sort((a, b) => Number(!a.artwork) - Number(!b.artwork));
-  return trackWall(
-    covered.slice(0, TRACK_WALL_COUNT).map((s) => ({ picture: s.artwork, seed: s.id })),
-  );
+  return artworkWall(covered.slice(0, WALL_COUNT).map((s) => ({ picture: s.artwork, seed: s.id })));
+}
+/** The largest picture read whole to draw a card from. */
+const PICTURE_MOST = 25_000_000;
+/** A file of Studio's as a card draws it: its picture, or what stands in for it on the site. */
+const studioArtwork = (file: StudioFile): Artwork => ({
+  picture: isImage(file) && file.bytes <= PICTURE_MOST ? file.src : null,
+  seed: file.id,
+  kept: file.id,
+  heard: isAudio(file),
+  upright: true,
+});
+/** A shelf's works as a wall, or all of Studio's while the shelf has too few to fill one. */
+async function studioWall(shelf: Parameters<typeof studioCovers>[0]) {
+  const wall = async (of: typeof shelf) =>
+    artworkWall((await studioCovers(of, WALL_COUNT).catch(() => [])).map(studioArtwork));
+  return (await wall(shelf)) ?? (shelf ? await wall(null) : undefined);
 }
 /** The topic's kinds, as its card names it over its title. */
 const TOPIC_LABELS = { topic: "Topic", theme: "Theme", figure: "Figure" } as const;
@@ -74,9 +91,42 @@ async function contentOf(spec: CardSpec): Promise<CardContent | null> {
         ...(page.title.includes(area) ? {} : { kicker: area }),
         title: page.title,
         ...(page.area === "music" ? { note: true, wall: await musicWall() } : {}),
+        ...(page.area === "studio" ? { wall: await studioWall(null) } : {}),
         ...(page.line ? { line: page.line } : {}),
         // The Quran's own card shows the book's first painting, the introduction's.
         ...(spec.p === "quran" ? { picture: await coverPicture("introduction") } : {}),
+      };
+    }
+    case "studio-shelf":
+      return {
+        kicker: CARD_AREAS.studio,
+        title: spec.shelf === "recent" ? RECENT : shelves[spec.shelf],
+        wall: await studioWall(spec.shelf === "recent" ? null : spec.shelf),
+      };
+    case "studio-file": {
+      const file = await studioFile(spec.id).catch(() => null);
+      if (!file) return null;
+      return {
+        kicker: CARD_AREAS.studio,
+        title: file.title,
+        line: [typeOf(file), file.credit].filter(Boolean).join(" · "),
+        picture: await artworkPicture(studioArtwork(file)),
+      };
+    }
+    case "studio-collection": {
+      const album = await studioAlbum(spec.id).catch(() => null);
+      if (!album) return null;
+      const works = (await albumShown(album.files.slice(0, WALL_COUNT)).catch(() => [])).map(
+        studioArtwork,
+      );
+      const wall = await artworkWall(works);
+      const [first] = works;
+      return {
+        kicker: CARD_AREAS.studio,
+        title: album.title,
+        line: [countOf(album.files), album.credit].filter(Boolean).join(" · "),
+        // Too few for a wall, it is its first work, as its own first file's card is.
+        ...(wall ? { wall } : first ? { picture: await artworkPicture(first) } : {}),
       };
     }
     case "topic": {

@@ -63,8 +63,11 @@ function litDots(seed: string): Array<[number, number]> {
   return dots;
 }
 
-/** What stands in for a cover, square at a size in pixels, as a PNG. The seed is the track's id. */
-export function standInArtwork(seed: string, size: number): Promise<Buffer> {
+/**
+ * What stands in for a cover, square at a size in pixels, as a PNG. The seed is the track's id. The
+ * note is for what is heard: a clip or a document in Studio is the tone and its dots alone.
+ */
+export function standInArtwork(seed: string, size: number, heard = true): Promise<Buffer> {
   const tone = designTokens.color[`tile-${geometryFor(seed).tone}`].dark;
   const white = designTokens.color["accent-ink"].light;
   const dots = litDots(seed)
@@ -76,7 +79,9 @@ export function standInArtwork(seed: string, size: number): Promise<Buffer> {
       `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}">` +
         `<rect width="100%" height="100%" fill="${tone}"/>` +
         `<g transform="scale(${size / DOTS.across})" fill="${white}" opacity="${(1 - DOTS.keep) * DOTS.strength}">${dots}</g>` +
-        `<g transform="translate(${note} ${note}) scale(${note / 24})" fill="none" stroke="${white}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="${NOTE_PATH}"/></g>` +
+        (heard
+          ? `<g transform="translate(${note} ${note}) scale(${note / 24})" fill="none" stroke="${white}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="${NOTE_PATH}"/></g>`
+          : "") +
         "</svg>",
     ),
   )

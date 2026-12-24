@@ -35,8 +35,35 @@ function idleBounded(body: ReadableStream<Uint8Array>, abort: () => void) {
 }
 
 /**
- * A file the Library's bucket keeps, streamed from Storage as it arrives: the second half of
- * every route that serves one, once the route has found the row that names the file and said
+ * A kept file's bytes alone, as any reader may have them, for a route that puts several together.
+ * Held to the same waits as one served by itself. It throws where Storage does not send the file.
+ */
+export async function keptBody(bucket: string, path: string, signal: AbortSignal, what: string) {
+  const { url, key } = serverSupabaseEnv();
+  const upstream = new AbortController();
+  const abort = () => upstream.abort();
+  signal.addEventListener("abort", abort, { once: true });
+  const waiting = setTimeout(abort, HEADERS_MS);
+  try {
+    signal.throwIfAborted();
+    const answer = await fetch(`${url}${storagePath(bucket, path)}`, {
+      headers: { apikey: key, authorization: `Bearer ${key}`, "accept-encoding": "identity" },
+      signal: upstream.signal,
+      cache: "no-store",
+    });
+    if (!answer.ok || !answer.body) throw new Error(`Storage ${answer.status}`);
+    return idleBounded(answer.body, abort);
+  } catch (error) {
+    if (!signal.aborted) console.error(`${what}:`, error);
+    throw error;
+  } finally {
+    clearTimeout(waiting);
+  }
+}
+
+/**
+ * A file a bucket keeps, the Library's unless `bucket` says another, streamed from Storage as it
+ * arrives: the second half of every route that serves one, once the route has found the row that names the file and said
  * what to call it (`headers`: its type, disposition and cache policy). `hash` and `size` are the
  * row's, for the validator and the length; `token` gives the reader Storage answers as (none is
  * any reader), whose policies decide whether the object is there at all, and is asked only once
@@ -47,6 +74,7 @@ export async function serveKept(
   request: Request,
   file: {
     what: string;
+    bucket?: string;
     path: string;
     hash: string | null;
     size: number | null;
@@ -79,7 +107,7 @@ export async function serveKept(
   const waiting = setTimeout(abort, HEADERS_MS);
   let upstream: Response;
   try {
-    upstream = await fetch(`${url}${storagePath("library", file.path)}`, {
+    upstream = await fetch(`${url}${storagePath(file.bucket ?? "library", file.path)}`, {
       method: request.method,
       headers: {
         apikey: key,

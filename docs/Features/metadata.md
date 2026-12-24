@@ -130,6 +130,11 @@ document, track, artist, apps, page, topic, work, community and vicinity.
   no picture of its own, and a shared chat, take it too. A shared chat's card never quotes its
   words: a preview a messenger or a cache keeps would show the question after its owner stopped
   sharing it.
+- Studio, each of its categories (`studio-shelf`) and a collection (`studio-collection`) are walls of
+  their own works (`artworkWall`), posters where most stand upright and squares otherwise. A category
+  with too few takes all of Studio's; a collection with too few takes its first file's card. A file
+  (`studio-file`) takes the painted card's layout with its picture, or the tile that stands for it on
+  the site: a clip's card shows no frame of it.
 - A community's photograph fills its card, its words in white over a shade at the foot; one
   without a photograph takes the Communities' tone.
 - The site's own card is a wall of twelve of the book's paintings leaning off the trailing edge

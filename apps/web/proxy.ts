@@ -104,13 +104,13 @@ export async function proxy(request: NextRequest) {
 
 /*
  * Under a shared-secret signing key each refresh is a round trip to Auth, so it runs only where a
- * session can matter. Static files, the web app manifest, the link cards, the document figures
- * and the health checks carry nothing a session changes. Router prefetches still come through:
+ * session can matter. Static files, the web app manifest, the link cards, the document figures,
+ * Studio's file links and the health checks carry nothing a session changes. Router prefetches still come through:
  * the dashboard's layout reads the session above its loading boundary, so a prefetch with a
  * stale token would carry a redirect to sign in.
  */
 export const config = {
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|manifest.webmanifest|og$|health(?:/jobs)?$|quran/figures/|.*\\.(?:png|jpg|jpeg|gif|svg|webp|ico|txt|xml)$).*)",
+    "/((?!_next/static|_next/image|favicon.ico|manifest.webmanifest|og$|health(?:/jobs)?$|quran/figures/|studio/raw/|.*\\.(?:png|jpg|jpeg|gif|svg|webp|ico|txt|xml)$).*)",
   ],
 };

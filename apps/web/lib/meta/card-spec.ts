@@ -1,7 +1,8 @@
-import { COMMUNITY_ID } from "@ws/db";
+import { COMMUNITY_ID, isUuid } from "@ws/db";
 import { SLUG } from "@ws/db/contract";
 import { CHAPTER_COUNT, isTranslation, parseChapter, type Translation } from "@ws/quran";
 import { VICINITY_ID } from "../communities/vicinities.ts";
+import { isShelf, type Shelf } from "../studio/index.ts";
 import { type CardPage, isCardPage } from "./card-pages.ts";
 
 /*
@@ -28,13 +29,17 @@ export type CardSpec =
   | { kind: "work"; slug: string }
   | { kind: "community"; id: string }
   /** A vicinity, by its id: its name over its own picture, else its first place's. */
-  | { kind: "vicinity"; id: string };
+  | { kind: "vicinity"; id: string }
+  /** One of Studio's shelves or its newest; one of its files; a collection of them. */
+  | { kind: "studio-shelf"; shelf: Shelf | "recent" }
+  | { kind: "studio-file"; id: string }
+  | { kind: "studio-collection"; id: string };
 
 /**
  * Changed when the card's design changes. Scrapers keep a card for good, so a new design needs
  * new addresses.
  */
-const CARD_VERSION = "19";
+const CARD_VERSION = "20";
 
 /**
  * The translations a card can be drawn in: those whose script the card's face covers. Satori
@@ -77,7 +82,14 @@ export function cardPath(spec: CardSpec): string {
     spec.kind === "work"
   )
     q.set("s", spec.slug);
-  if (spec.kind === "community" || spec.kind === "vicinity") q.set("s", spec.id);
+  if (
+    spec.kind === "community" ||
+    spec.kind === "vicinity" ||
+    spec.kind === "studio-file" ||
+    spec.kind === "studio-collection"
+  )
+    q.set("s", spec.id);
+  if (spec.kind === "studio-shelf") q.set("s", spec.shelf);
   if (spec.kind === "page") q.set("p", spec.p);
   q.set("rev", CARD_VERSION);
   return `/og?${q}`;
@@ -124,6 +136,17 @@ export function parseCard(q: URLSearchParams): CardSpec | null {
     case "vicinity": {
       const s = q.get("s");
       return s && VICINITY_ID.test(s) ? { kind: "vicinity", id: s } : null;
+    }
+    case "studio-shelf": {
+      const s = q.get("s");
+      return s === "recent" || isShelf(s) ? { kind: "studio-shelf", shelf: s } : null;
+    }
+    case "studio-file":
+    case "studio-collection": {
+      const s = q.get("s");
+      return s && isUuid(s)
+        ? { kind: q.get("k") as "studio-file" | "studio-collection", id: s }
+        : null;
     }
     case "page": {
       const p = q.get("p");

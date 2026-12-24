@@ -69,6 +69,9 @@ importers:
       '@ws/ui':
         specifier: workspace:*
         version: link:../../packages/ui
+      client-zip:
+        specifier: 2.6.0
+        version: 2.6.0
       geo-tz:
         specifier: 8.1.11
         version: 8.1.11
@@ -1488,6 +1491,9 @@ packages:
   client-only@0.0.1:
     resolution: {integrity: sha512-IV3Ou0jSMzZrd3pZ48nLkT9DA7Ag1pnPzaiQhpW7c3RbcqqzvzzVu+L8gfqMp/8IM2MQtSiqaCxrrcfu8I8rMA==}
 
+  client-zip@2.6.0:
+    resolution: {integrity: sha512-+JDh9eDN24rK1Bk/5zR8jQsiHV7NODTBXgJlvZIdAHGQzZdx9YS3zQegT8i/0Enf0gYIoHABIoaq4FCZzf+/+g==}
+
   clsx@2.1.1:
     resolution: {integrity: sha512-eYm0QWBtUrBWZWG0d386OGAw16Z995PiOVo2B7bjWSbHedGl5e0ZWaq65kOGgUSNesEIDkB9ISbTg/JK9dhCZA==}
     engines: {node: '>=6'}
@@ -2801,6 +2807,8 @@ snapshots:
   caniuse-lite@1.0.30001835: {}
 
   client-only@0.0.1: {}
+
+  client-zip@2.6.0: {}
 
   clsx@2.1.1: {}
 

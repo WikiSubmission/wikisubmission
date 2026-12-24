@@ -56,7 +56,7 @@ function listingAt(slug: string): Listing | null {
       title: shelf ? `Studio ${title.toLowerCase()}` : "Recent in Studio",
       description: `${shelf ? title : "The newest works"} from the Submission community on WikiSubmission, to look through by subject and save for your own projects.`,
       path: href(),
-      image: { kind: "page", p: "studio" },
+      image: { kind: "studio-shelf", shelf: shelf ?? "recent" },
       breadcrumbs: [
         ["Studio", site.studio],
         [title, href()],

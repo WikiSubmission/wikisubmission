@@ -55,7 +55,8 @@ export interface OwnSearch {
   placeholder: string;
   /** What the words match; given none, a few places to start from. */
   suggest: (query: string) => SearchSuggestion[];
-  empty: string;
+  /** What it says when nothing matches, or the one place it offers instead. */
+  empty: string | SearchSuggestion;
   /** The question put to SubmissionAI where words match nothing, in place of the empty line. */
   ask?: (query: string) => string;
 }

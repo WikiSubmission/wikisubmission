@@ -67,7 +67,8 @@ temporary error until the service can check it. Everything stays available.
   prompt, a few places to start from, and its own matches, with no scopes and no results page
   (`OwnSearch`). Communities, Music and a topic's page hold one; the Library's opens on the section
   in view ("Search Books"), which is a scope. A front page may open it from a field under its
-  line as well (`PageSearchField`, Studio's), which takes no words itself. Words that name no topic are offered to SubmissionAI.
+  line as well (`PageSearchField`, Studio's), which takes no words itself. Words that match nothing get a line saying so, or the one place
+  the search names instead (Studio's Browse all). Words that name no topic are offered to SubmissionAI.
   A list narrowed where it stands (the topics directory, a shelf) keeps a field of its own.
 - **Scope.** The scope menu is a capsule in the field's trailing slot, opening a `Menu` of every
   scope with a line on each, the chosen one checked. Without an AI service there is nothing to

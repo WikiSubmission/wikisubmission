@@ -3,6 +3,7 @@
 import { createContext, type ReactNode, useContext, useMemo } from "react";
 import { PageSearch, PageSearchField } from "../../components/page-search";
 import type { PageSearch as Search } from "../../lib/search/open";
+import { recentHref } from "../../lib/studio";
 import { matchStudio, type StudioEntry } from "./match";
 
 const LABEL = "Search Studio";
@@ -23,7 +24,13 @@ export function StudioSearchProvider({
             own: {
               placeholder: "Titles, subjects and moods",
               suggest: (query) => matchStudio(entries, query),
-              empty: "Nothing in Studio matches.",
+              empty: {
+                id: "all",
+                label: "Browse all",
+                meta: "No matches",
+                kind: "picture",
+                href: recentHref(),
+              },
             },
           }
         : null,

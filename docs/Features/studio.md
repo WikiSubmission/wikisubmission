@@ -21,7 +21,7 @@ A live file is anyone's to see, hear and save. Put away files and drafts never p
 - **File links** (`/studio/raw/<code>.<ext>`) let another app or site show a file from here. The address does not change while the file is live, whatever its title or name becomes, and a longer spelling of it goes on to this one. Every live file has one, whatever its terms: following them is left to whoever uses it. Cloudflare keeps nothing over 512 MB, so every view of a larger one is the server's to send. Any site's code may read one. Cloudflare keeps a copy for an hour and tells browsers to keep theirs for four (its Browser Cache TTL, over the hour the route asks for), so a file taken down can be seen for about five hours. The site is one server, so this suits the organization's own apps and community projects and is not offered as a service with a guarantee.
 - **Link cards** show the works: Studio, each category and a collection are a wall of their own, and a file is its picture, a clip its still, or the tile that stands for it (`metadata.md`). A clip's link also plays where it is posted: an MP4 of up to 480 lines and 10 MB, with its sound, at `/studio/file/<code>/preview.mp4`, made when a messenger asks for the card and never stored (`apps/web/lib/studio/preview-file.ts`). It shows the first two minutes, one of a clip sharper than 720 lines, or 20 seconds of one past 1080. A clip over 300 MB, or not measured yet, has its card alone.
 - **The home page** has a section after Communities: seven of the newest pictures cut to the front's shapes (`StudioShapes`), each the way to its file. It takes what has a still and pictures of 4 MB or less, and with fewer than seven there is no section.
-- **Search** looks through titles, collections, types, credits and tags. The bar's button and the field on the front open the same panel (`studio-search.tsx`). The field's prompt types out a subject from each of the newest works, each of which finds something.
+- **Search** looks through titles, collections, types, credits and tags. The bar's button and the field on the front open the same panel (`studio-search.tsx`). Words that match nothing offer Browse all, which goes to Recent. The field's prompt types out a subject from each of the newest works, each of which finds something.
 
 ## What contributors can do now
 
@@ -154,6 +154,7 @@ Proposed records only. Keep the work, immutable file versions, relationships, cr
 
 ## Decisions
 
+- 2026-12-24. At the owner's request a search that matches nothing offers Browse all in place of a line saying so. SubmissionAI may answer there later.
 - 2026-12-24. At the owner's request Browse leads the front's buttons, before Terms of use, and scrolls to the cards. A link to a place on the same page glides up to three screens, where it had been two, since the cards are just past two.
 - 2026-12-24. At the owner's request the front has a search field under its line, which opens Studio's one search.
 - 2026-12-24. At the owner's request every live file shows its file link, those that say to ask first included: the terms are an honor system.

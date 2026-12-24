@@ -376,7 +376,7 @@ function SearchDock() {
             onChoose={go}
           />
         ) : own ? (
-          query.trim() ? (
+          query.trim() && typeof own.empty === "string" ? (
             <Text font="caption" className="px-md pt-sm">
               {own.empty}
             </Text>
@@ -468,10 +468,11 @@ function SearchDock() {
   );
 }
 
-/** What a page's own search offers: its matches, or the question its unmatched words make. */
+/** What a page's own search offers: its matches, or with none the question the words make or the place it names. */
 function ownSuggestions(own: OwnSearch, query: string): SearchSuggestion[] {
   const found = own.suggest(query);
-  if (found.length || !own.ask || !aiConfigured || !query.trim()) return found;
+  if (found.length || !query.trim()) return found;
+  if (!own.ask || !aiConfigured) return typeof own.empty === "string" ? [] : [own.empty];
   const label = own.ask(query);
   return [{ id: "ask", label, meta: ASK_ACTION, kind: "ask", href: chatHref(plainState, label) }];
 }

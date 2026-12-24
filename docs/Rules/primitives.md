@@ -376,7 +376,8 @@ What plays a catalog (music) is drawn from one set, as Apple Music draws it
   belongs to (a track by its sound, on the dashboard).
 - **TrackRow** is a track in a `List`: artwork, title on one line, who it is by, length. The row is one press
   (play); a control of its own stands after it, apart. The live track takes the accent's wash.
-- **MediaTile** is a track on a `Shelf`: artwork at the tile's width, its words beneath, no card.
+- **MediaTile** is a track on a `Shelf`: artwork at the tile's width, its words beneath, no card. With
+  `chosen` it is picked rather than opened, its mark on the artwork's corner.
   `action` is one glass GlyphButton over the artwork's top trailing corner, under the pointer or the
   focus and always on a touch screen, pressed apart from the tile.
 - **PlayButton** is play or pause in the tinted glass: the one control that leads a player. It is

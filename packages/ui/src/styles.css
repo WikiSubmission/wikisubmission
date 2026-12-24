@@ -1293,6 +1293,19 @@
     gap: var(--spacing-md);
     align-items: center;
   }
+  /* The picture is the thing: whole, as large as the page and most of a window hold. */
+  .flow-head[data-wide] {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--spacing-lg);
+  }
+  .flow-head[data-wide] .flow-picture {
+    width: 100%;
+  }
+  .flow-head[data-wide] .flow-picture > * {
+    width: auto;
+    max-width: 100%;
+    max-height: 60svh;
+  }
   .flow-picture-mark {
     inset-inline-end: var(--spacing-sm);
     inset-block-end: var(--spacing-sm);
@@ -1335,6 +1348,8 @@
     padding: var(--spacing-hairline) calc(var(--spacing-hairline) * 3);
     border-radius: var(--radius-control);
     text-align: start;
+    /* It is pressed, as a button is: a double click would otherwise select it. */
+    user-select: none;
     background-color: var(--wash-rest);
     -webkit-box-decoration-break: clone;
     box-decoration-break: clone;
@@ -1345,6 +1360,14 @@
   }
   .statement-word[aria-expanded="true"] {
     background-color: var(--wash-held);
+  }
+  /* One still to answer: the same two washes, in the accent. */
+  .statement-word[data-missing] {
+    --accent-held: color-mix(in srgb, var(--color-accent) 12%, var(--color-accent-wash));
+    background-color: var(--color-accent-wash);
+  }
+  .statement-word[data-missing][aria-expanded="true"] {
+    background-color: var(--accent-held);
   }
   @media (hover: hover) {
     .in-place-text:hover {
@@ -1358,6 +1381,9 @@
     }
     .statement-word:hover {
       background-color: var(--wash-held);
+    }
+    .statement-word[data-missing]:hover {
+      background-color: var(--accent-held);
     }
   }
   /* Picks: the chosen one rounds into a circle and the rest step back; the row never moves. The

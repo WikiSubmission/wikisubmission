@@ -14,9 +14,10 @@ updated:
 - In `glass-layer.tsx`, one condition marked `LOCAL`: a host with the class `choice` takes its new
   color at once rather than fading to it, so a filter's fill and its words change together.
 - In `engine.ts`, a constant and a condition marked `LOCAL`: glass melts only into glass on the same
-  ground (`GROUND`: a scrolling row, the dock, a menu, a sheet, the navbar, or the page). A chip cut
-  off at its row's edge still lay under the control beside the row and took half of that control's
-  body, and the page's filters melted into the search open over them.
+  ground (`GROUND`: a scrolling row, what unfolds in place, the dock, a menu, a sheet, the navbar,
+  or the page). A chip cut off at its row's edge still lay under the control beside the row and
+  took half of that control's body, choices unfolding over a page's buttons tore them the same way,
+  and the page's filters melted into the search open over them.
 - In `engine.ts`, the light of a press marked `LOCAL` (`DARK_GLASS`, `glowLimit`): dark glass is lit
   by a small step. As published, a press took dark gray to a pale one under white words.
 - In `dom-snapshot.ts` and `glass-lens.tsx`, the icons marked `LOCAL` (`inlineUses`, `iconOf`): our

@@ -56,9 +56,10 @@ export function Statement({ parts, open, onPress, className }: StatementProps) {
               e.preventDefault();
               onPress(part.key);
             }}
+            data-missing={part.missing || undefined}
             className={cn(
               "statement-word cursor-pointer font-medium",
-              part.missing ? "bg-accent-wash text-accent" : "text-ink-1",
+              part.missing ? "text-accent" : "text-ink-1",
               focusRing,
             )}
           >

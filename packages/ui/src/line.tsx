@@ -1,6 +1,6 @@
 "use client";
 
-import { type ReactNode, type Ref, useEffect, useState } from "react";
+import { type ReactNode, type Ref, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { Button } from "./button.tsx";
 import { Chip } from "./chip.tsx";
@@ -61,6 +61,9 @@ export interface LineProps {
   fieldRef?: Ref<HTMLTextAreaElement>;
 }
 
+/** The page's body never changes, so there is nothing to listen for. */
+const still = () => () => {};
+
 /**
  * The one place a person says what they want, in their own words, in place of a form: at the head
  * of a section it makes a thing, and at the foot of the window it changes the thing on the page, or
@@ -94,8 +97,12 @@ export function Line({
   const floats = placement === "foot";
   const foot = placement !== "head";
   // At the foot it is drawn at the page's end, so nothing it is placed in can hold or clip it.
-  const [body, setBody] = useState<HTMLElement | null>(null);
-  useEffect(() => setBody(document.body), []);
+  // One drawn by a press is there at once, so the press can put the cursor in it.
+  const body = useSyncExternalStore(
+    still,
+    () => document.body,
+    () => null,
+  );
   const typed = value.trim() !== "";
   const open = !busy && (typed || whenEmpty !== undefined);
   // A page's own act leads it, so at its foot the line is glass without the accent.

@@ -585,11 +585,12 @@ export const PULL = {
 }
 
 /**
- * LOCAL: what glass stands on. A row that scrolls carries its glass on unseen past its edge, and a
+ * LOCAL: what glass stands on. A row that scrolls carries its glass on unseen past its edge, what
+ * unfolds in place (unfold.tsx) cuts its own off while it opens over what makes way for it, and a
  * layer over the page (the dock, a menu, a sheet, the navbar) passes over the page's own, so glass
  * that meets on screen is one body only where both stand on the same one of these.
  */
-const GROUND = '.rail, [data-dock], .popover, .page-sheet, dialog, header'
+const GROUND = '.rail, .unfold, [data-dock], .popover, .page-sheet, dialog, header'
 
 /**
  * LOCAL: how far a press may brighten dark glass, whose words are light. GLOW raises what is there

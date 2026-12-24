@@ -3,7 +3,7 @@
 import type { CSSProperties, ReactNode, Ref } from "react";
 import { cn, focusRing } from "./cn.ts";
 import { UI_COPY } from "./copy.ts";
-import { Slider } from "./fields.tsx";
+import { SelectionMark, Slider } from "./fields.tsx";
 import { clock } from "./format.ts";
 import { Geometry } from "./geometry.tsx";
 import { type GeometryKind, type GeometryTone, geometryFor } from "./geometry-seed.ts";
@@ -233,6 +233,8 @@ export interface MediaTileProps {
   href?: string;
   /** The track in the player: its title in the accent. */
   live?: boolean;
+  /** While several are being chosen: whether this one is, marked on its artwork's corner. */
+  chosen?: boolean | undefined;
   /**
    * One control over the artwork's top trailing corner, a glass GlyphButton: there under the pointer
    * or with the focus, and always on a touch screen. It is pressed apart from the tile.
@@ -253,12 +255,23 @@ export function MediaTile({
   onClick,
   href,
   live = false,
+  chosen,
   action,
   className,
 }: MediaTileProps) {
   const inner = (
     <>
-      {artwork}
+      {chosen === undefined ? (
+        artwork
+      ) : (
+        <span className="relative block">
+          {artwork}
+          {/* On a plate of the page's own, so the empty ring is seen over any picture. */}
+          <span className="absolute end-sm top-sm rounded-pill bg-page">
+            <SelectionMark chosen={chosen} />
+          </span>
+        </span>
+      )}
       <span className="flex min-w-0 flex-col">
         <span className={cn("text-label truncate", live ? "text-accent" : "text-ink-1")}>
           {title}
@@ -273,7 +286,7 @@ export function MediaTile({
       {inner}
     </LinkElement>
   ) : (
-    <button type="button" onClick={onClick} className={cls}>
+    <button type="button" aria-pressed={chosen} onClick={onClick} className={cls}>
       {inner}
     </button>
   );

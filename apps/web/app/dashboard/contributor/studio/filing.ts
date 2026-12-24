@@ -63,8 +63,10 @@ export const MOST_TOGETHER = 150;
 export const FACTS = ["kind", "origin", "credit", "source", "rights", "terms"] as const;
 export type Fact = (typeof FACTS)[number];
 
-const empty = (a: Asset, key: Fact) => (key === "rights" ? a.rights === "pending" : !a[key].trim());
-const lacks = (a: Asset, key: Fact) => empty(a, key) && (key === "credit" || !isShare(a));
+type FileFacts = Pick<Asset, Fact | "medium" | "mime">;
+const empty = (a: FileFacts, key: Fact) =>
+  key === "rights" ? a.rights === "pending" : !a[key].trim();
+const lacks = (a: FileFacts, key: Fact) => empty(a, key) && (key === "credit" || !isShare(a));
 
 export interface Standing {
   /** What every file that has an answer says, or null where they differ or none has one. */
@@ -94,7 +96,7 @@ export function standingOf(files: readonly Asset[], key: Fact): Standing {
  * What a file still needs before it is live: itself, and what its sentence holds. Its tags and its
  * description are never asked for, since its name often says as much.
  */
-export function gapsOf(a: Asset): (Fact | "file")[] {
+export function gapsOf(a: FileFacts): (Fact | "file")[] {
   return [...(a.mime ? [] : (["file"] as const)), ...FACTS.filter((key) => lacks(a, key))];
 }
 

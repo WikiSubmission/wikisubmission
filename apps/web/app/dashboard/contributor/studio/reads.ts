@@ -3,9 +3,9 @@ import "server-only";
 import { isUuid, type Returns } from "@ws/db";
 import { authClient } from "../../../../lib/auth/server";
 import type { Shelf, StudioAlbum, TagKey, TeamFile } from "../../../../lib/studio";
-import { isShelf, shelves } from "../../../../lib/studio";
-import { byId, opened } from "../../../../lib/studio/catalog";
-import { MOST_TOGETHER } from "./filing";
+import { isShelf } from "../../../../lib/studio";
+import { byId, inCollection, opened, shelfOrder } from "../../../../lib/studio/catalog";
+import { gapsOf, MOST_TOGETHER } from "./filing";
 import type { Filters } from "./links";
 
 /** A collection as the team sees it: who keeps it, and what the viewer may do there. */
@@ -98,6 +98,7 @@ const yoursOf = (files: readonly TeamFile[], held: readonly Collection[], accoun
 };
 
 export interface HomeRead {
+  order: Shelf[];
   /** Whether Studio holds a file, whatever the filters. */
   any: boolean;
   /** Every collection the viewer may add to, for the choice that comes before any file. */
@@ -114,7 +115,8 @@ export interface HomeRead {
 export async function studioHome(filters: Filters, account: string): Promise<HomeRead> {
   const db = await authClient();
   const from = (filters.page - 1) * MANY;
-  const [any, every, found, files] = await Promise.all([
+  const [order, any, every, found, files] = await Promise.all([
+    shelfOrder(),
     db.from("studio_assets").select("id", { count: "exact", head: true }),
     collectionsOf(db, { state: null, q: "", shelf: null }).limit(ALL),
     filters.q || filters.state ? collectionsOf(db, filters).limit(ALL) : null,
@@ -127,7 +129,7 @@ export async function studioHome(filters: Filters, account: string): Promise<Hom
   failing(any, every, found, files);
   const all = (every.data ?? []).flatMap(collection);
   const rows = (found ?? every).data ?? [];
-  const groups = (Object.keys(shelves) as Shelf[]).flatMap((shelf) => {
+  const groups = order.flatMap((shelf) => {
     const held = rows.filter((c) => c.shelf === shelf);
     return held.length && (!filters.shelf || filters.shelf === shelf)
       ? [{ shelf, held: filters.shelf ? held : held.slice(0, SOME), count: held.length }]
@@ -140,6 +142,7 @@ export async function studioHome(filters: Filters, account: string): Promise<Hom
   );
   const shown = ids.flatMap((id) => read.get(id) ?? []);
   return {
+    order,
     any: !!any.count,
     into: all.filter((c) => c.adds),
     shelves: groups.map(({ shelf, held, count }) => ({
@@ -157,30 +160,53 @@ export async function studioHome(filters: Filters, account: string): Promise<Hom
   };
 }
 
+/** Visibility belongs to the whole collection, independent of page and status filters. */
+async function standingOfAlbum(db: Db, id: string) {
+  const live: string[] = [],
+    ready: string[] = [];
+  let total = 0;
+  for (;;) {
+    const { data, error } = await db
+      .from("studio_assets")
+      .select("id,state,mime,medium,kind,source,origin,rights,terms,credit")
+      .eq("album", id)
+      .order("id")
+      .range(total, total + 499);
+    if (error) throw error;
+    for (const file of data) {
+      if (file.state === "review") live.push(file.id);
+      if (file.state === "draft" && !gapsOf(file).length) ready.push(file.id);
+    }
+    total += data.length;
+    if (data.length < 500) return { live, ready, total };
+  }
+}
+
 /** One collection and its files, a style after another and each in its order, a page at a time. */
 export async function studioCollection(id: string, filters: Filters, account: string) {
   const db = await authClient();
   const from = (filters.page - 1) * MOST_TOGETHER;
-  const [album, told, files] = await Promise.all([
+  const [album, told, standingInfo] = await Promise.all([
     db.rpc("studio_collections", {}).eq("id", id).maybeSingle(),
-    db.from("studio_albums").select("about,contributors,link").eq("id", id).maybeSingle(),
+    db.from("studio_albums").select("about,contributors,link,sort_by").eq("id", id).maybeSingle(),
+    standingOfAlbum(db, id),
+  ]);
+  failing(album, told);
+  const [held] = album.data ? collection(album.data) : [];
+  if (!held || !told.data) return null;
+  const files = await inCollection(
     db
       .from("studio_assets")
       .select("*", { count: "exact" })
       .eq("album", id)
-      .in("state", standing(filters))
-      .order("style")
-      .order("place", { nullsFirst: false })
-      .order("created_at")
-      .order("id")
-      .range(from, from + MOST_TOGETHER - 1),
-  ]);
-  failing(album, told, files);
-  const [held] = album.data ? collection(album.data) : [];
-  if (!held || !told.data) return null;
+      .in("state", standing(filters)),
+    told.data.sort_by,
+  ).range(from, from + MOST_TOGETHER - 1);
+  failing(files);
   const shown = await opened(db, files.data ?? []);
   return {
     collection: held,
+    standingInfo,
     told: told.data,
     files: { files: shown, yours: yoursOf(shown, [held], account), count: files.count ?? 0 },
   };

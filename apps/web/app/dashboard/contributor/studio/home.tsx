@@ -3,7 +3,9 @@
 import {
   Button,
   Card,
+  ChevronGlyph,
   EmptyState,
+  GlyphButton,
   Grid,
   HStack,
   Pagination,
@@ -14,10 +16,11 @@ import {
 } from "@ws/ui";
 import { BarTrail } from "../../../../components/bar-trail";
 import { GLYPHS } from "../../../../components/studio/shelf-glyphs";
-import { type Shelf, shelves as shelfNames } from "../../../../lib/studio";
+import { type Shelf, shelves as shelfNames, swapShelves } from "../../../../lib/studio";
 import { Flow, FlowBody, FlowPart, useFlow } from "../../_frame/flow";
 import { SectionAdd } from "../../_frame/section-add";
 import { useListSearch } from "../library/list-search";
+import { orderShelves } from "./actions";
 import { type Filters, homeHref } from "./links";
 import { groupsOf, usePick } from "./pick";
 import type { HomeRead, Shown } from "./reads";
@@ -40,8 +43,8 @@ export function StudioHome(props: HomeProps) {
 
 const lower = (s: string) => s.toLowerCase();
 
-function Home({ any, into, shelves, files, filters, size }: HomeProps) {
-  const { editable } = useFlow();
+function Home({ order, any, into, shelves, files, filters, size }: HomeProps) {
+  const { editable, run } = useFlow();
   const { pick, start, menu } = usePick(into);
   const { tile, foot, setChosen } = useChosen(files);
   const { search, words, navigate } = useListSearch(filters.q, (q) =>
@@ -73,7 +76,7 @@ function Home({ any, into, shelves, files, filters, size }: HomeProps) {
         ) : null
       }
     >
-      {editable && !shelf ? <Start pick={pick} /> : null}
+      {editable && !shelf ? <Start order={order} pick={pick} /> : null}
       {any || filters.q ? (
         // One line: what is looked for at its start, and where that stands at its end.
         <div className="flex flex-wrap items-center justify-between gap-sm">
@@ -140,18 +143,45 @@ function Home({ any, into, shelves, files, filters, size }: HomeProps) {
               <Row label="Recent">{files.files.map(tile)}</Row>
             </FlowPart>
           ) : null}
-          {shelves.map((s) => (
+          {shelves.map((s, i) => (
             <FlowPart
               key={s.shelf}
               title={shelfNames[s.shelf]}
               href={homeHref({ shelf: s.shelf })}
               add={
                 editable ? (
-                  <SectionAdd
-                    label={`Add to ${lower(shelfNames[s.shelf])}`}
-                    aria-haspopup="dialog"
-                    onClick={(e) => pick(s.shelf, e.currentTarget, true)}
-                  />
+                  <HStack spacing="xs">
+                    {([-1, 1] as const).map((step) => {
+                      const next = shelves[i + step];
+                      const label = `Move ${shelfNames[s.shelf]} ${step < 0 ? "up" : "down"}`;
+                      return (
+                        <GlyphButton
+                          key={step}
+                          disabled={!next}
+                          title={label}
+                          aria-label={label}
+                          onClick={() => {
+                            if (next)
+                              void run(
+                                orderShelves(swapShelves(order, s.shelf, next.shelf)),
+                                "Category order saved",
+                                () => orderShelves(order),
+                              );
+                          }}
+                        >
+                          <ChevronGlyph
+                            direction="down"
+                            className={step < 0 ? "rotate-180" : undefined}
+                          />
+                        </GlyphButton>
+                      );
+                    })}
+                    <SectionAdd
+                      label={`Add to ${lower(shelfNames[s.shelf])}`}
+                      aria-haspopup="dialog"
+                      onClick={(e) => pick(s.shelf, e.currentTarget, true)}
+                    />
+                  </HStack>
                 ) : null
               }
             >
@@ -176,7 +206,13 @@ function Home({ any, into, shelves, files, filters, size }: HomeProps) {
 }
 
 /** What is being added, asked before anything else: a category, and in it a collection. */
-function Start({ pick }: { pick: (shelf: Shelf, anchor: HTMLElement) => void }) {
+function Start({
+  order,
+  pick,
+}: {
+  order: Shelf[];
+  pick: (shelf: Shelf, anchor: HTMLElement) => void;
+}) {
   return (
     <Card className="rounded-sheet p-md">
       <VStack spacing="md">
@@ -184,7 +220,7 @@ function Start({ pick }: { pick: (shelf: Shelf, anchor: HTMLElement) => void }) 
           What are you adding?
         </Text>
         <HStack role="group" aria-label="Category" spacing="xs" wrap>
-          {(Object.keys(shelfNames) as Shelf[]).map((shelf) => {
+          {order.map((shelf) => {
             const Glyph = GLYPHS[shelf];
             return (
               <Button

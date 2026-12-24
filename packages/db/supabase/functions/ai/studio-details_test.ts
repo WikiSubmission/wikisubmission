@@ -84,3 +84,36 @@ Deno.test("an answer is kept only where it was asked for and fits", () => {
   assertEquals(validDetails({ kind: "Landscape" }, ["kind"], "photo"), { kind: "Landscape" });
   assertThrows(() => validDetails(null, ["title"], "photo"));
 });
+
+Deno.test("video samples stay separate and share one size limit", () => {
+  const preview = ["/9j/a", "/9j/b", "/9j/c", "/9j/d", "/9j/e"];
+  const request = { id: "00000000-0000-4000-8000-000000000001", updated: "saved", preview };
+  assertEquals(readDetailsRequest(request), request);
+  for (const frames of [
+    [],
+    preview.slice(1),
+    [...preview, "/9j/a"],
+    preview.map(() => `/9j/${"x".repeat(19200)}`),
+    [...preview.slice(1), "https://example.org"],
+  ]) {
+    assertThrows(() => readDetailsRequest({ ...request, preview: frames }));
+  }
+});
+Deno.test("video suggestions describe the scene and omit sample layout and verbose tags", () => {
+  const gaps = ["description", "subjects", "uses"] as const;
+  assertEquals(
+    validDetails(
+      {
+        description: "Three stacked frames from one clip. The top two show a tent.",
+        subjects: ["Tent", "subtitle text overlays", "a family sitting around a fire"],
+        uses: ["Opening shot"],
+      },
+      gaps,
+      "footage",
+    ),
+    { subjects: ["Tent"], uses: ["Opening shot"] },
+  );
+  assertEquals(validDetails({ description: "A man kneels beside a fire." }, gaps, "footage"), {
+    description: "A man kneels beside a fire.",
+  });
+});

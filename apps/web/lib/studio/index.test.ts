@@ -13,8 +13,10 @@ import {
   media,
   mediumIn,
   namesInZip,
+  orderedShelves,
   rawHref,
   type StudioFile,
+  swapShelves,
   terms,
 } from "./index.ts";
 
@@ -112,4 +114,12 @@ test("a community share says which collection it is in, and any other file what 
   assert.equal(lineOf(of("footage", "Landscape")), "Landscape");
   const { collection: _, ...alone } = of("community");
   assert.equal(lineOf(alone), "Community share");
+});
+
+test("moving visible shelves leaves hidden categories in place", () => {
+  const order = orderedShelves(["photo", "sound", "footage"]);
+  const moved = swapShelves(order, "photo", "footage");
+  assert.deepEqual(moved.slice(0, 3), ["footage", "sound", "photo"]);
+  assert.deepEqual(swapShelves(moved, "photo", "footage"), order);
+  assert.equal(new Set(moved).size, 8);
 });

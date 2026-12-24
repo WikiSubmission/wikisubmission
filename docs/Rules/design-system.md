@@ -441,6 +441,12 @@ rows in light and dark appearances. For shared features, compare web, iOS and An
 
 ## Small things that get sent back
 
+- In Studio, write collection settings as short sentences. Keep “Sort files” beside the editable
+  order. The choices open in place. Leave out the separate dropdown and instructions.
+- Add a contributor at the end of the contributors row. Center a link in its chip. Long tags wrap
+  within their column with the remove button in reach. The Keep action already marks suggestions.
+- A collection shows its standing in the same menu as a file. Public page is a primary button.
+
 The owner has corrected each of these more than once. Check the ones that apply before
 handoff, on every platform the change touches. When a new one is corrected, add it here in the
 same change.

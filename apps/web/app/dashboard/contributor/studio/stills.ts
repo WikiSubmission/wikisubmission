@@ -5,7 +5,7 @@ import { useEffect } from "react";
 import { browserAuth } from "../../../../lib/auth/client";
 import { BUCKET, stillOf, type TeamFile } from "../../../../lib/studio";
 import { visual } from "./filing";
-import { look, telling, whole } from "./look";
+import { drawn, look, telling, whole } from "./look";
 
 /** As large as a still is shown: a large card on a sharp screen, and a share card. */
 const SIDE = 1280;
@@ -42,6 +42,30 @@ export async function keepStill(
     p_still: needed,
   });
   if (error) throw error;
+}
+
+/** Capture the exact frame under the player head, including the start of a short clip. */
+export async function capture(video: HTMLVideoElement) {
+  video.pause();
+  if (video.seeking || video.readyState < 2) return null;
+  const shot = drawn(video, video.videoWidth, video.videoHeight, SIDE);
+  if (!whole(shot)) return null;
+  return new Promise<Blob | null>((done) => shot.toBlob(done, "image/jpeg", 0.85));
+}
+
+export async function replaceStill(id: string, width: number, height: number, blob: Blob) {
+  const db = browserAuth();
+  const { error } = await db.storage
+    .from(BUCKET)
+    .upload(stillOf(id), blob, { contentType: "image/jpeg", cacheControl: "0", upsert: true });
+  if (error) return "Could not save this thumbnail.";
+  const { error: failed } = await db.rpc("show_studio_asset", {
+    p_id: id,
+    p_width: width,
+    p_height: height,
+    p_still: true,
+  });
+  return failed ? "Could not refresh this thumbnail. Reload the page." : null;
 }
 
 /** Those looked at since the site was opened, so one this browser cannot read is not asked again. */

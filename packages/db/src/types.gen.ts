@@ -2029,14 +2029,14 @@ isOneToOne: false
                   ]
                 },"studio_albums": {
                   Row: {
-                    "about": string,"ai_label": boolean,"contributors": (string)[],"created_at": string,"credit": string,"id": string,"language": string,"link": string,"open": boolean,"owner": string | null,"picture_path": string,"rights": string,"shelf": string,"source": string,"terms": string,"title": string
+                    "about": string,"ai_label": boolean,"contributors": (string)[],"created_at": string,"credit": string,"id": string,"language": string,"link": string,"open": boolean,"owner": string | null,"picture_path": string,"rights": string,"shelf": string,"sort_by": string,"source": string,"terms": string,"title": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "about"?: string,"ai_label"?: boolean,"contributors"?: (string)[],"created_at"?: string,"credit"?: string,"id"?: string,"language"?: string,"link"?: string,"open"?: boolean,"owner"?: string | null,"picture_path"?: string,"rights"?: string,"shelf": string,"source"?: string,"terms"?: string,"title": string
+                    "about"?: string,"ai_label"?: boolean,"contributors"?: (string)[],"created_at"?: string,"credit"?: string,"id"?: string,"language"?: string,"link"?: string,"open"?: boolean,"owner"?: string | null,"picture_path"?: string,"rights"?: string,"shelf": string,"sort_by"?: string,"source"?: string,"terms"?: string,"title": string
                   }
                   Update: {
-                    "about"?: string,"ai_label"?: boolean,"contributors"?: (string)[],"created_at"?: string,"credit"?: string,"id"?: string,"language"?: string,"link"?: string,"open"?: boolean,"owner"?: string | null,"picture_path"?: string,"rights"?: string,"shelf"?: string,"source"?: string,"terms"?: string,"title"?: string
+                    "about"?: string,"ai_label"?: boolean,"contributors"?: (string)[],"created_at"?: string,"credit"?: string,"id"?: string,"language"?: string,"link"?: string,"open"?: boolean,"owner"?: string | null,"picture_path"?: string,"rights"?: string,"shelf"?: string,"sort_by"?: string,"source"?: string,"terms"?: string,"title"?: string
                   }
                   Relationships: [
                     {
@@ -2066,6 +2066,20 @@ isOneToOne: false
       referencedRelation: "studio_albums"
       referencedColumns: ["id"]
     }
+                  ]
+                },"studio_order": {
+                  Row: {
+                    "id": string,"shelves": (string)[]
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "id": string,"shelves": (string)[]
+                  }
+                  Update: {
+                    "id"?: string,"shelves"?: (string)[]
+                  }
+                  Relationships: [
+
                   ]
                 },"suggestions": {
                   Row: {
@@ -2764,6 +2778,9 @@ isOneToOne: false
 "order_quran_reciters":
 { Args: { "p_ids": (string)[] }; Returns: undefined
                            },
+"order_studio_shelves":
+{ Args: { "p_shelves": (string)[] }; Returns: undefined
+                           },
 "order_whats_new_features":
 { Args: { "p_edition": string,"p_order": (string)[] }; Returns: undefined
                            },
@@ -3264,6 +3281,12 @@ isOneToOne: false
                            },
 "sign_document":
 { Args: { "p_document": string,"p_mark": string,"p_signed_on": string,"p_version": string }; Returns: string
+                           },
+"sort_studio_album":
+{ Args: { "p_id": string,"p_sort": string }; Returns: undefined
+                           },
+"stand_studio_album":
+{ Args: { "p_files": (string)[],"p_id": string,"p_live": boolean }; Returns: undefined
                            },
 "start_music_track":
 { Args: { "p_artist": string,"p_from"?: string,"p_named"?: boolean,"p_said": string,"p_seconds"?: number,"p_slug": string,"p_sound"?: string,"p_sung"?: boolean,"p_title": string,"p_to"?: string,"p_voice"?: string,"p_words"?: string }; Returns: string

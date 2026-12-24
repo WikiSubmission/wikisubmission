@@ -1,7 +1,7 @@
 "use client";
 
 import { Card, clock, cn, PlayButton, Text, Waveform } from "@ws/ui";
-import { useEffect, useState } from "react";
+import { type Ref, useEffect, useState } from "react";
 import { isVideo, type StudioFile } from "../../lib/studio";
 import { useRecording } from "../recording";
 
@@ -12,11 +12,19 @@ function altOf({ details, title }: StudioFile) {
 }
 
 /** The picture or the clip itself, uncropped, in its own shape before any of it has arrived. */
-export function FileWhole({ file }: { file: StudioFile }) {
+export function FileWhole({
+  file,
+  videoRef,
+}: {
+  file: StudioFile;
+  videoRef?: Ref<HTMLVideoElement>;
+}) {
   if (!file.src) return null;
   const shape = file.width && file.height ? { width: file.width, height: file.height } : {};
   return isVideo(file) ? (
     <video
+      ref={videoRef}
+      crossOrigin={videoRef ? "anonymous" : undefined}
       controls
       playsInline
       preload="metadata"

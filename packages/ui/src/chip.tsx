@@ -108,7 +108,8 @@ export function Chip({
   return (
     <span
       className={cn(
-        "choice text-label-sm inline-flex h-hit-sm shrink-0 items-center whitespace-nowrap rounded-pill border",
+        "choice text-label-sm inline-flex shrink-0 items-center rounded-pill border",
+        onDismiss ? "min-h-hit-sm max-w-full" : "h-hit-sm whitespace-nowrap",
         tone,
         className,
       )}
@@ -118,14 +119,18 @@ export function Chip({
         type={type}
         className={cn(
           "inline-flex h-full items-center gap-xs rounded-pill ps-control-x-sm disabled:pointer-events-none disabled:opacity-disabled",
-          onDismiss ? "pe-0" : "pe-control-x-sm",
+          onDismiss ? "min-w-0 self-stretch pe-0 text-start whitespace-normal" : "pe-control-x-sm",
           focusRing,
         )}
         aria-pressed={selected}
         {...rest}
       >
         {glyph}
-        {children}
+        {onDismiss ? (
+          <span className="min-w-0 [overflow-wrap:anywhere]">{children}</span>
+        ) : (
+          children
+        )}
         {figure}
       </button>
       {onDismiss ? (
@@ -191,7 +196,8 @@ export function ChipLink({
     return (
       <span
         className={cn(
-          "choice text-label-sm inline-flex h-hit-sm shrink-0 items-center whitespace-nowrap rounded-pill border",
+          "choice text-label-sm inline-flex shrink-0 items-center rounded-pill border",
+          "min-h-hit-sm max-w-full",
           selected ? SELECTED : CHIP_VARIANT[variant],
           className,
         )}
@@ -200,12 +206,12 @@ export function ChipLink({
         <LinkElement
           aria-current={current}
           className={cn(
-            "inline-flex h-full items-center gap-xs rounded-pill ps-control-x-sm pe-0",
+            "inline-flex min-w-0 self-stretch items-center gap-xs rounded-pill ps-control-x-sm pe-0 text-start whitespace-normal",
             focusRing,
           )}
           {...rest}
         >
-          {children}
+          <span className="min-w-0 [overflow-wrap:anywhere]">{children}</span>
         </LinkElement>
         <button
           type="button"

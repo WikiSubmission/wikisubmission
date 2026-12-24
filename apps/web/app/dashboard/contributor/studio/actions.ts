@@ -4,6 +4,7 @@
 // must have.
 
 import { isUuid } from "@ws/db";
+import { site } from "@ws/site";
 import { revalidatePath } from "next/cache";
 import { NOT_SAVED_SHORT } from "../../../../content/errors";
 import { authClient, requireViewer } from "../../../../lib/auth/server";
@@ -202,7 +203,9 @@ export async function removeAlbum(id: string): Promise<Why> {
   const db = await authClient();
   const { error } = await db.rpc("remove_studio_album", { p_id: id });
   if (error)
-    return error.code === "23503" ? "Files that are put away are still in it." : refused(error);
+    return error.code === "23503"
+      ? "Move or delete all files first, including any put away."
+      : refused(error);
   reread();
   return null;
 }
@@ -244,4 +247,34 @@ export async function removeFiles(ids: string[]): Promise<Why> {
   if (left < ids.length) reread();
   if (!left) return null;
   return ids.length === 1 ? NOT_REMOVED : `${left} of ${ids.length} not deleted.`;
+}
+
+export async function orderShelves(shelves: Shelf[]): Promise<Why> {
+  await requireViewer(toolById("studio").minimum);
+  const db = await authClient();
+  const { error } = await db.rpc("order_studio_shelves", { p_shelves: shelves });
+  if (error) return refused(error);
+  reread();
+  revalidatePath(site.studio, "layout");
+  return null;
+}
+export async function sortAlbum(id: string, sort: string): Promise<Why> {
+  await requireViewer(toolById("studio").minimum);
+  const db = await authClient();
+  const { error } = await db.rpc("sort_studio_album", { p_id: id, p_sort: sort });
+  if (error) return refused(error);
+  reread();
+  revalidatePath(site.studio, "layout");
+  return null;
+}
+
+export async function standAlbum(id: string, files: string[], live: boolean): Promise<Why> {
+  await requireViewer(toolById("studio").minimum);
+  const db = await authClient();
+  const { error } = await db.rpc("stand_studio_album", { p_id: id, p_files: files, p_live: live });
+  if (error)
+    return error.code === "23514" ? "Check the file details before publishing." : refused(error);
+  reread();
+  revalidatePath(site.studio, "layout");
+  return null;
 }

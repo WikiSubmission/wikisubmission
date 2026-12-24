@@ -21,7 +21,7 @@ const until = (el: HTMLElement, ready: string, begin: () => void, signal: AbortS
     begin();
   });
 
-function drawn(from: CanvasImageSource, width: number, height: number, side: number) {
+export function drawn(from: CanvasImageSource, width: number, height: number, side: number) {
   if (!width || !height) throw new Error("This browser cannot open it.");
   const scale = Math.min(1, side / Math.max(width, height));
   const canvas = document.createElement("canvas");
@@ -81,6 +81,7 @@ export async function look(
   mime: string,
   side: number,
   stop: AbortSignal,
+  moments: readonly number[] = MOMENTS,
 ): Promise<Look> {
   const signal = AbortSignal.any([stop, AbortSignal.timeout(WITHIN)]);
   if (mime.startsWith("image/")) {
@@ -101,7 +102,7 @@ export async function look(
     if (!Number.isFinite(duration) || duration <= 0)
       throw new Error("This browser cannot open it.");
     const shots: HTMLCanvasElement[] = [];
-    for (const at of MOMENTS) {
+    for (const at of moments) {
       await until(video, "seeked", () => (video.currentTime = duration * at), signal);
       shots.push(await moment(video, side, signal));
     }

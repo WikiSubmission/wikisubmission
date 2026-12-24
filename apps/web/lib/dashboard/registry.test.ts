@@ -106,7 +106,7 @@ test("every dashboard page gates, or draws nothing and leaves the base to its la
 // no longer exists refreshes nothing, silently (`${site.dashboard}/developer/ai` did, 2026-10-06).
 test("every revalidated dashboard path is read from the registry", () => {
   const code = files(folder(site.dashboard), (name) => /(?<!\.test)\.tsx?$/.test(name));
-  const registry = /^(site\.dashboard$|toolById\(|tabById\()/;
+  const registry = /^(site\.(dashboard|studio)$|toolById\(|tabById\()/;
   let calls = 0;
   for (const file of code)
     for (const call of file.source.matchAll(/revalidatePath\(\s*([^,)]*)/g)) {

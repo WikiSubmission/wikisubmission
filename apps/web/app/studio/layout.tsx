@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { studioEntries } from "../../lib/studio/catalog";
+import { shelfOrder, studioEntries } from "../../lib/studio/catalog";
 import { BarSlotProvider } from "./bar-slot";
 import { CardsPast } from "./cards-past";
 import { StudioBar, type StudioEntry } from "./studio-bar";
@@ -16,10 +16,11 @@ async function entries(): Promise<StudioEntry[]> {
 
 /** Every Studio page under one bar. */
 export default async function StudioLayout({ children }: { children: ReactNode }) {
+  const [search, order] = await Promise.all([entries(), shelfOrder()]);
   return (
     <CardsPast>
       <BarSlotProvider>
-        <StudioBar entries={await entries()} />
+        <StudioBar entries={search} order={order} />
         {children}
       </BarSlotProvider>
     </CardsPast>

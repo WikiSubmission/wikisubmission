@@ -49,29 +49,51 @@ function Clip({ src, poster, shape }: { src: string; poster: string | null; shap
   useEffect(() => {
     const el = clip.current;
     const host = el?.closest("a, button, article");
-    if (!el || !host) return;
-    const play = (e: Event) => {
-      // A finger scrolling past is not a wish to see it move.
-      if (e instanceof PointerEvent && e.pointerType !== "mouse") return;
-      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-      // Leaving before it began is not a failure.
-      el.play().catch(() => {});
+    if (!el || !(host instanceof HTMLElement)) return;
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let waiting: number | undefined;
+    let active = false;
+    const play = () => {
+      if (motion.matches || document.hidden || active) return;
+      active = true;
+      // React may set only the muted attribute on a hydrated video. Set the property before play too.
+      el.muted = true;
+      void el.play().catch(() => {
+        if (el.paused) active = false;
+      });
+    };
+    const enter = (event: PointerEvent) => {
+      if (event.pointerType !== "mouse" || motion.matches) return;
+      // Pass over other cards without starting a download for every one.
+      waiting = window.setTimeout(play, 180);
+    };
+    const focus = () => {
+      if (host.matches(":focus-visible")) play();
     };
     const rest = () => {
+      window.clearTimeout(waiting);
+      if (!active) return;
+      active = false;
       el.pause();
-      // Loaded again it stands on its still.
       if (el.poster) el.load();
       else el.currentTime = REST;
     };
-    host.addEventListener("pointerenter", play);
+    host.addEventListener("pointerenter", enter);
     host.addEventListener("pointerleave", rest);
-    host.addEventListener("focusin", play);
+    host.addEventListener("pointercancel", rest);
+    host.addEventListener("focusin", focus);
     host.addEventListener("focusout", rest);
+    document.addEventListener("visibilitychange", rest);
+    motion.addEventListener("change", rest);
     return () => {
-      host.removeEventListener("pointerenter", play);
+      rest();
+      host.removeEventListener("pointerenter", enter);
       host.removeEventListener("pointerleave", rest);
-      host.removeEventListener("focusin", play);
+      host.removeEventListener("pointercancel", rest);
+      host.removeEventListener("focusin", focus);
       host.removeEventListener("focusout", rest);
+      document.removeEventListener("visibilitychange", rest);
+      motion.removeEventListener("change", rest);
     };
   }, []);
   return (

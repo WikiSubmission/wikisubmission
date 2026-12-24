@@ -9,6 +9,7 @@ import {
   accept,
   fileHref,
   isAudio,
+  isVideo,
   type State,
   saveHref,
   sizeOf,
@@ -30,7 +31,7 @@ import { Filed, useSentence } from "./filed";
 import { gapsOf } from "./filing";
 import { collectionPage, wayTo } from "./links";
 import type { Said } from "./reads";
-import { useStills } from "./stills";
+import { capture, replaceStill, useStills } from "./stills";
 import { Suggest, SuggestedDetails, useSuggestions } from "./suggestions";
 import { transfer } from "./transfer";
 import { Yours } from "./yours";
@@ -61,8 +62,35 @@ const STANDINGS = [
 const DESCRIBE = "What it shows, and what someone should know before using it";
 
 function Page({ file, said, account }: FileProps) {
-  const { editable, need, run } = useFlow();
+  const { editable, need, run, say } = useFlow();
   const router = useRouter();
+  const player = useRef<HTMLVideoElement>(null);
+  const [savingStill, setSavingStill] = useState(false);
+  const chooseFrame = async () => {
+    const video = player.current;
+    if (!video || savingStill) return;
+    setSavingStill(true);
+    try {
+      const still = await capture(video);
+      if (!still) return say("Play or scrub to a frame first.", "danger");
+      const { videoWidth, videoHeight } = video;
+      const save = async (blob: Blob) => {
+        const why = await replaceStill(file.id, videoWidth, videoHeight, blob);
+        if (!why) router.refresh();
+        return why;
+      };
+      const previous = file.poster
+        ? await fetch(file.poster)
+            .then((r) => (r.ok ? r.blob() : null))
+            .catch(() => null)
+        : null;
+      await run(save(still), "Thumbnail saved", previous ? () => save(previous) : undefined);
+    } catch {
+      say("Could not use this frame. Try another.", "danger");
+    } finally {
+      setSavingStill(false);
+    }
+  };
   const all = [file];
   const above = useMemo(
     () => wayTo(said.collections.find((c) => c.id === file.album)),
@@ -116,7 +144,7 @@ function Page({ file, said, account }: FileProps) {
         wide={!!shown}
         picture={
           shown ? (
-            <FileWhole file={file} />
+            <FileWhole file={file} videoRef={editable ? player : null} />
           ) : (
             <VStack spacing="md">
               <StudioPicture file={file} />
@@ -137,6 +165,11 @@ function Page({ file, said, account }: FileProps) {
           file.mime ? (
             <>
               {standing}
+              {editable && file.src && isVideo(file) ? (
+                <Button size="large" disabled={savingStill} onClick={() => void chooseFrame()}>
+                  {savingStill ? "Saving thumbnail" : "Use frame as thumbnail"}
+                </Button>
+              ) : null}
               {file.src ? (
                 <ButtonLink size="large" href={saveHref(file) ?? ""} download={file.filename}>
                   <DownloadGlyph aria-hidden />

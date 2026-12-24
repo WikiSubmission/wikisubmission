@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowOutGlyph, Button, ButtonLink, EmptyState, Grid, Pagination, Text } from "@ws/ui";
+import { EmptyState, Grid, Pagination, Text } from "@ws/ui";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { BarTrail } from "../../../../components/bar-trail";
@@ -8,6 +8,7 @@ import { tried } from "../../../../lib/dashboard/refusals";
 import {
   acceptOf,
   albumHref,
+  collectionSorts,
   fileInfo,
   holds,
   offeredTerms,
@@ -21,12 +22,14 @@ import {
   FlowIntro,
   FlowName,
   FlowPart,
+  FlowStanding,
   type FlowWord,
   useFlow,
 } from "../../_frame/flow";
 import { UploadCard } from "../../_frame/flow/upload-card";
+import { PublicPage } from "../../_frame/public-page";
 import { useUnsaved } from "../../_frame/unsaved";
-import { removeAlbum, saveAlbum } from "./actions";
+import { removeAlbum, saveAlbum, sortAlbum, standAlbum } from "./actions";
 import { type AlbumPatch, MOST_TOGETHER, placesOf, type Told } from "./filing";
 import { collectionPage, type Filters, filePage, homeHref, setPage } from "./links";
 import type { Collection, Files, Said } from "./reads";
@@ -38,8 +41,9 @@ import { capital, keptBy } from "./yours";
 
 interface CollectionProps {
   collection: Collection;
+  standingInfo: { live: string[]; ready: string[]; total: number };
   files: Files;
-  told: Told;
+  told: Told & { sort_by: string };
   said: Said;
   filters: Filters;
   account: string;
@@ -58,7 +62,15 @@ export function CollectionPage(props: CollectionProps) {
   );
 }
 
-function Page({ collection: c, told, files, said, filters, account }: CollectionProps) {
+function Page({
+  collection: c,
+  standingInfo: { live, ready, total },
+  told,
+  files,
+  said,
+  filters,
+  account,
+}: CollectionProps) {
   const { editable, run } = useFlow();
   const router = useRouter();
   const { tile, foot, setChosen } = useChosen(files);
@@ -71,7 +83,42 @@ function Page({ collection: c, told, files, said, filters, account }: Collection
   const adding = editable && c.adds;
   const pages = Math.ceil(files.count / MOST_TOGETHER);
   const home = homeHref({ shelf: c.shelf, state: filters.state });
+  const [changing, setChanging] = useState(false);
+  const changeStanding = async (publish: boolean) => {
+    const ids = publish ? ready : live;
+    setChanging(true);
+    try {
+      await run(
+        standAlbum(c.id, ids, publish),
+        publish ? "Collection is live" : "Collection unlisted",
+        () => standAlbum(c.id, ids, !publish),
+      );
+    } finally {
+      setChanging(false);
+    }
+  };
   const at = (page: number) => homeHref({ album: c.id, state: filters.state, page });
+  const sorts = Object.entries(collectionSorts).map(([value, label]) => ({ value, label }));
+  if (c.keeps)
+    parts.push(
+      " Sort files ",
+      {
+        key: "sort_by",
+        text: (
+          sorts.find((item) => item.value === told.sort_by)?.label ?? collectionSorts.custom
+        ).toLowerCase(),
+        value: told.sort_by,
+        choices: sorts,
+        save: async (next) => {
+          const ok = await run(sortAlbum(c.id, next), "Collection order saved", () =>
+            sortAlbum(c.id, told.sort_by),
+          );
+          if (ok && filters.page > 1) router.replace(at(1), { scroll: false });
+          return null;
+        },
+      },
+      ".",
+    );
   return (
     <FlowBody
       trail={
@@ -99,6 +146,49 @@ function Page({ collection: c, told, files, said, filters, account }: Collection
               </Text>
             )
           }
+          acts={
+            <>
+              {editable && c.keeps ? (
+                <FlowStanding
+                  value={live.length ? "review" : "draft"}
+                  busy={changing}
+                  choices={[
+                    ...(live.length || ready.length
+                      ? [
+                          {
+                            value: "review",
+                            label: "Live",
+                            live: true,
+                            says: live.length
+                              ? `${live.length} public`
+                              : `Publish all ready files (${ready.length})`,
+                          },
+                        ]
+                      : []),
+                    {
+                      value: "draft",
+                      label: "Unlisted",
+                      says: live.length
+                        ? `Take down all live files (${live.length})`
+                        : total
+                          ? "No files are live"
+                          : "Add files to publish",
+                    },
+                  ]}
+                  choose={(value) => void changeStanding(value === "review")}
+                  remove={{
+                    label: "Delete collection",
+                    note: total
+                      ? "Move or delete all files first, including any put away."
+                      : `Delete ${c.title}? This cannot be undone.`,
+                    remove: () => removeAlbum(c.id),
+                    onRemoved: () => router.push(home),
+                  }}
+                />
+              ) : null}
+              {live.length ? <PublicPage size="large" href={albumHref(c.id)} /> : null}
+            </>
+          }
           parts={parts}
         />
       }
@@ -107,12 +197,6 @@ function Page({ collection: c, told, files, said, filters, account }: Collection
       {adding ? <AddFiles collection={c} account={account} onPart={setChosen} /> : null}
       {files.count || filters.state ? (
         <div className="flex flex-wrap items-center justify-end gap-sm">
-          {files.files.some((a) => a.state === "review") ? (
-            <ButtonLink className="mr-auto" href={albumHref(c.id)} target="_blank" rel="noreferrer">
-              <ArrowOutGlyph aria-hidden />
-              Public page
-            </ButtonLink>
-          ) : null}
           <Stands
             state={filters.state}
             go={(state) => {
@@ -140,19 +224,6 @@ function Page({ collection: c, told, files, said, filters, account }: Collection
       {files.files.length || (adding && !filters.state) ? null : (
         <EmptyState>{filters.state ? "Nothing here matches." : "Nothing is added yet."}</EmptyState>
       )}
-      {editable && c.keeps && !files.count && !filters.state ? (
-        <Button
-          destructive
-          className="w-fit"
-          onClick={() =>
-            void run(removeAlbum(c.id), `${c.title} is removed`).then((gone) => {
-              if (gone) router.push(home);
-            })
-          }
-        >
-          Remove collection
-        </Button>
-      ) : null}
       {pages > 1 ? (
         <Pagination
           page={filters.page}
@@ -199,13 +270,12 @@ function useWords(c: Collection, said: Said, holding: boolean): Array<string | F
   const credited = c.credit || c.keeps;
   const from = !share && (c.source || c.keeps);
   const right = !share && (!unsaid || c.keeps);
-  const free = c.terms.replace(/\.$/u, "");
-  const terms = right ? `${free[0]?.toLowerCase() ?? ""}${free.slice(1)}` : free;
+  const terms = capital(c.terms.replace(/\.$/u, ""));
   return [
-    `${capital(keptBy(c))}, `,
+    `${capital(keptBy(c))}. `,
     {
       key: "open",
-      text: c.open ? "open to other contributors" : "closed to other contributors",
+      text: c.open ? "Open to other contributors" : "Closed to other contributors",
       still: !c.keeps,
       value: c.open ? "open" : "closed",
       choices: [
@@ -214,10 +284,10 @@ function useWords(c: Collection, said: Said, holding: boolean): Array<string | F
       ],
       save: (v) => save({ open: v === "open" })(),
     },
-    ", ",
+    ". ",
     {
       key: "ai_label",
-      text: c.ai_label ? "with the AI label" : "without the AI label",
+      text: c.ai_label ? "AI label on" : "AI label off",
       still: !c.keeps,
       value: c.ai_label ? "with" : "without",
       choices: [
@@ -238,13 +308,12 @@ function useWords(c: Collection, said: Said, holding: boolean): Array<string | F
               value: c.credit,
             },
           }),
-          from ? ", from " : ".",
+          ".",
         ]
-      : from
-        ? [" From "]
-        : []),
+      : []),
     ...(from
       ? [
+          " From ",
           word("source", c.source || "where", !c.source, {
             ...before("source"),
             ask: { prompt: "Where are its files from?", more: "Somewhere else", value: c.source },
@@ -258,10 +327,10 @@ function useWords(c: Collection, said: Said, holding: boolean): Array<string | F
           word("rights", unsaid ? "Rights to check" : (rights[c.rights] ?? c.rights), unsaid, {
             choices: Object.entries(rights).map(([value, label]) => ({ value, label })),
           }),
-          ", ",
+          ". ",
         ]
       : [" "]),
-    word("terms", terms || (right ? "no terms given" : "No terms given"), false, {
+    word("terms", terms || "No terms given", false, {
       choices: offeredTerms.map((t) => ({ value: t, label: t })),
       ask: {
         prompt: "On what terms may others use its files?",

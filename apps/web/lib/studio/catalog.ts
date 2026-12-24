@@ -12,11 +12,11 @@ import {
   BUCKET,
   fileHref,
   inTurns,
+  orderedShelves,
   SHAPES,
   type Shelf,
   type StudioAlbum,
   type StudioFile,
-  shelves,
   stillOf,
   type TeamFile,
   typeOf,
@@ -30,6 +30,33 @@ type Db = Awaited<ReturnType<typeof authClient>>;
 /** What Storage keeps of a file: itself, and its still. */
 const paths = (a: Pick<Asset, "id" | "still">) => [a.id, ...(a.still ? [stillOf(a.id)] : [])];
 
+// The public address is reused for hours, but a contributor may replace its JPEG in between.
+const posterFor = (a: Pick<Asset, "still" | "updated_at">, url?: string | null) =>
+  a.still && url
+    ? `${url}${url.includes("?") ? "&" : "?"}v=${encodeURIComponent(a.updated_at)}`
+    : null;
+
+export const shelfOrder = cache(async () => {
+  const { data, error } = await guest().from("studio_order").select("shelves").maybeSingle();
+  if (error) console.warn("Studio category order unavailable", error.message);
+  return orderedShelves(data?.shelves);
+});
+
+/** Apply the same order before pagination on either side of Studio. */
+export function inCollection<
+  T extends {
+    order(
+      column: "style" | "place" | "title" | "created_at" | "id",
+      options?: { ascending?: boolean; nullsFirst?: boolean },
+    ): T;
+  },
+>(query: T, sort: string) {
+  let rows = query.order("style");
+  if (sort === "custom") rows = rows.order("place", { nullsFirst: false });
+  if (sort === "name") rows = rows.order("title");
+  return rows.order("created_at", { ascending: sort !== "newest" }).order("id");
+}
+
 /** The team's rows, each with a private address for what it holds. */
 export async function opened(db: Db, rows: Asset[]): Promise<TeamFile[]> {
   const ids = [...new Set(rows.filter((a) => a.mime).flatMap(paths))];
@@ -41,7 +68,7 @@ export async function opened(db: Db, rows: Asset[]): Promise<TeamFile[]> {
   return rows.map((a) => ({
     ...a,
     src: src.get(a.id) || null,
-    poster: src.get(stillOf(a.id)) || null,
+    poster: posterFor(a, src.get(stillOf(a.id))),
   }));
 }
 
@@ -93,7 +120,7 @@ async function shown(rows: LiveRow[]): Promise<StudioFile[]> {
     ...a,
     ...(set && { collection: { title: set.title, picture: albumPicture(set.picture_path) } }),
     src: kept(a.id),
-    poster: kept(stillOf(a.id)),
+    poster: posterFor(a, kept(stillOf(a.id))),
   }));
 }
 
@@ -189,7 +216,7 @@ export async function studioFront(
   each: Readonly<Record<Shelf, number>>,
 ) {
   const db = guest();
-  const keys = Object.keys(shelves) as Shelf[];
+  const keys = await shelfOrder();
   const [sets, all, ...any] = await Promise.all([
     folds(db, null).limit(collections),
     inTurn(db, null).limit(newest),
@@ -385,24 +412,18 @@ const ALBUM = 1000;
 export const studioAlbum = cache(async (id: string) => {
   if (!isUuid(id)) return null;
   const db = guest();
-  const [album, files] = await Promise.all([
-    db
-      .from("studio_albums")
-      .select("id,title,shelf,credit,ai_label,language,picture_path,about,contributors,link")
-      .eq("id", id)
-      .maybeSingle(),
-    db
-      .from("studio_assets")
-      .select(FIELDS)
-      .eq("state", "review")
-      .eq("album", id)
-      .order("style")
-      .order("place", { nullsFirst: false })
-      .order("created_at")
-      .order("id")
-      .limit(ALBUM),
-  ]);
-  if (album.error ?? files.error) throw album.error ?? files.error;
+  const album = await db
+    .from("studio_albums")
+    .select("id,title,shelf,credit,ai_label,language,picture_path,about,contributors,link,sort_by")
+    .eq("id", id)
+    .maybeSingle();
+  if (album.error) throw album.error;
+  if (!album.data) return null;
+  const files = await inCollection(
+    db.from("studio_assets").select(FIELDS).eq("state", "review").eq("album", id),
+    album.data.sort_by,
+  ).limit(ALBUM);
+  if (files.error) throw files.error;
   if (!album.data || !files.data?.length) return null;
   const styles = [...new Set(files.data.map((a) => a.style))];
   return {

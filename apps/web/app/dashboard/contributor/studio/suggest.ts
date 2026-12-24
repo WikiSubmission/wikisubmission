@@ -1,4 +1,4 @@
-import { STUDIO_PREVIEW_LENGTH, type StudioFill } from "@ws/db/contract";
+import { STUDIO_MOMENTS, STUDIO_PREVIEW_LENGTH, type StudioFill } from "@ws/db/contract";
 import { browserAuth } from "../../../../lib/auth/client";
 import { type Asset, BUCKET } from "../../../../lib/studio";
 import { visual } from "./filing";
@@ -31,18 +31,21 @@ async function ask(payload: unknown, signal: AbortSignal) {
   return answer;
 }
 
-/** A picture, or a clip's moments as one, small enough to send. Only its visible pixels go. */
+/** Separate frames keep the layout of a contact sheet out of the scene. Only its visible pixels go. */
 async function preview(a: Asset, signal: AbortSignal) {
   const { data, error } = await browserAuth().storage.from(BUCKET).createSignedUrl(a.id, 120);
   if (error) throw new Error("This file could not be opened.");
-  const { width, height, shots } = await look(data.signedUrl, a.mime ?? "", 768, signal);
-  // Side by side, or one above another where the clip is wider than it is tall.
-  const across = height > width;
-  const n = shots.length;
-  const [w, h] = across ? [width * n, height] : [width, height * n];
+  const { shots } = await look(data.signedUrl, a.mime ?? "", 768, signal, STUDIO_MOMENTS);
+  const limit = Math.floor(STUDIO_PREVIEW_LENGTH / shots.length);
+  const images = shots.map((shot) => jpeg(shot, limit));
+  return images.length === 1 ? images[0] : images;
+}
+
+function jpeg(shot: HTMLCanvasElement, limit: number) {
+  const { width: w, height: h } = shot;
   const canvas = document.createElement("canvas");
   const ctx = canvas.getContext("2d");
-  for (const side of [768, 640, 448, 288]) {
+  for (const side of [768, 640, 512, 416, 320, 240, 160]) {
     const scale = Math.min(1, side / Math.max(w, h));
     canvas.width = Math.max(1, Math.round(scale * w));
     canvas.height = Math.max(1, Math.round(scale * h));
@@ -50,13 +53,9 @@ async function preview(a: Asset, signal: AbortSignal) {
     // What can be seen through is sent on white, as a page would show it, not as black.
     ctx.fillStyle = "white";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
-    const [each, tall] = across
-      ? [canvas.width / n, canvas.height]
-      : [canvas.width, canvas.height / n];
-    for (const [i, shot] of shots.entries())
-      ctx.drawImage(shot, across ? each * i : 0, across ? 0 : tall * i, each, tall);
+    ctx.drawImage(shot, 0, 0, canvas.width, canvas.height);
     const encoded = canvas.toDataURL("image/jpeg", 0.72).split(",")[1];
-    if (encoded && encoded.length <= STUDIO_PREVIEW_LENGTH) return encoded;
+    if (encoded && encoded.length <= limit) return encoded;
   }
   throw new Error("No small picture of it could be made.");
 }

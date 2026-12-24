@@ -93,5 +93,6 @@ export function studioGaps(a: StudioFacts): Array<StudioWord | StudioList> {
   ];
 }
 
-/** One flattened JPEG per request, with no original file metadata. */
+/** Video samples in playback order, sharing the same request budget as one photo. */
+export const STUDIO_MOMENTS = [0.06, 0.27, 0.5, 0.73, 0.94] as const;
 export const STUDIO_PREVIEW_LENGTH = 96000;

@@ -35,6 +35,17 @@ begin
   perform public.grant_contribution(other_editor,'studio');
   perform set_config('request.jwt.claims', json_build_object('sub',editor,'role','authenticated')::text,true);
   clips := public.start_studio_album('footage','Check clips');
+  if (select sort_by from public.studio_albums where id=clips) <> 'newest' then raise exception 'Unexpected order'; end if;
+  perform public.sort_studio_album(clips,'name');
+  perform public.order_studio_shelves(array['photo','footage','graphic','music','sound','template','community','archives']);
+  begin
+    perform public.order_studio_shelves(array['photo','photo','graphic','music','sound','template','community','archives']);
+    raise exception 'Repeated category';
+  exception when check_violation then null; end;
+  begin
+    perform public.sort_studio_album(clips,'unknown');
+    raise exception 'Unknown order';
+  exception when check_violation then null; end;
   asset := public.start_studio_asset(clips,'sea.mp4',100,'footage','Sea');
   begin
     perform public.start_studio_asset(clips,'sea.png',100,'photo','Sea');
@@ -66,7 +77,18 @@ begin
   perform public.show_studio_asset(asset,1920,1080,true);
   if (select (width,height,still,updated_at) from public.studio_assets where id = asset) is distinct from (1920,1080,true,stamp)
     then raise exception 'A still changed more than itself'; end if;
+  update storage.objects set metadata = '{"size":12,"mimetype":"image/jpeg"}'
+    where bucket_id='studio' and name=asset::text || '/still';
+  if not found then raise exception 'Could not replace a thumbnail'; end if;
+  update storage.objects set metadata = '{}' where bucket_id='studio' and name=asset::text;
+  if found then raise exception 'An editor replaced an original'; end if;
   perform set_config('request.jwt.claims', json_build_object('sub',other_editor,'role','authenticated')::text,true);
+  update storage.objects set metadata = '{}' where bucket_id='studio' and name=asset::text || '/still';
+  if found then raise exception 'An editor replaced another thumbnail'; end if;
+  begin
+    perform public.sort_studio_album(clips,'oldest');
+    raise exception 'Changed someone else''s collection order';
+  exception when insufficient_privilege then null; end;
   begin
     perform public.show_studio_asset(asset,1,1,false);
     raise exception 'An editor changed the still of another''s file';
@@ -192,6 +214,10 @@ begin
   end loop;
   perform set_config('request.jwt.claims', json_build_object('sub',other_editor,'role','authenticated')::text,true);
   begin
+    perform public.stand_studio_album(held,array[asset],false);
+    raise exception 'Another unlisted a collection';
+  exception when insufficient_privilege then null; end;
+  begin
     perform public.describe_studio_album(held,'Mine','{}','');
     raise exception 'Another described a collection';
   exception when insufficient_privilege then null; end;
@@ -213,6 +239,18 @@ begin
   delete from storage.objects where bucket_id = 'studio' and name = gone::text;
   perform public.remove_studio_asset(gone);
   if exists (select from public.studio_assets where id = gone) then raise exception 'A removed file stayed'; end if;
+  begin
+    perform public.stand_studio_album(held,array[second,gone],false);
+    raise exception 'A stale selection succeeded';
+  exception when serialization_failure then null; end;
+  perform public.stand_studio_album(held,array[asset,second],false);
+  if exists (select from public.studio_assets where album=held and state='review')
+    then raise exception 'Collection still live'; end if;
+  perform public.stand_studio_album(held,array[asset,second],true);
+  perform public.sort_studio_album(held,'name');
+  if (select f.firsts from public.studio_fold(array['review'],'community','check album') f)
+     is distinct from array[asset,second] then raise exception 'Name order differs'; end if;
+  perform public.sort_studio_album(held,'custom');
   if (select f.firsts[1] <> second or f.pieces <> 2 or f.firsts <> array[second,asset]
       from public.studio_fold(array['review'], 'community', 'check album') f)
     then raise exception 'An album does not fold'; end if;
@@ -223,6 +261,9 @@ begin
     then raise exception 'Member read Studio'; end if;
   -- A guest reads a live file and its record, and neither once it is a draft or put away.
   execute 'set local role anon';
+  if (select shelves[1] from public.studio_order where id='studio') is distinct from 'photo'
+    or (select sort_by from public.studio_albums where id=held) is distinct from 'custom'
+    then raise exception 'Public order differs'; end if;
   perform set_config('request.jwt.claims','{"role":"anon"}',true);
   if not exists (select id from public.studio_assets where id = asset) or
     (select count(*) from storage.objects where bucket_id='studio' and name in (asset::text, asset::text || '/still')) <> 2

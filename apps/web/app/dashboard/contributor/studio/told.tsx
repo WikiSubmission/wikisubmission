@@ -1,6 +1,6 @@
 "use client";
 
-import { Chip, HStack, PlusGlyph, Setup, SetupNames, SetupRow, VStack } from "@ws/ui";
+import { Chip, PlusGlyph, Setup, SetupNames, SetupRow, VStack } from "@ws/ui";
 import { FlowProse, type FlowWord, useFlow } from "../../_frame/flow";
 import { describeAlbum } from "./actions";
 import type { Told } from "./filing";
@@ -31,6 +31,11 @@ export function ToldOf({ id, told }: { id: string; told: Told }) {
     ask: { prompt: "Where can someone read or see more?", value: link },
     save: (v) => save({ link: addressOf(v) }),
   };
+  const add = (word: FlowWord) => (
+    <Chip icon={<PlusGlyph />} selected={open === word.key} onClick={() => press(word)}>
+      {word.text}
+    </Chip>
+  );
   return (
     <VStack spacing="md" className="min-w-0">
       <FlowProse
@@ -39,54 +44,43 @@ export function ToldOf({ id, told }: { id: string; told: Told }) {
         save={(v) => save({ about: v })}
         placeholder="What it is, for its public page"
       />
-      {contributors.length || link ? (
-        <Setup label="Said of the collection">
-          {contributors.length ? (
-            <SetupRow label="Contributors">
-              <SetupNames label="Contributors">
-                {contributors.map((c) => (
-                  <Chip
-                    key={c}
-                    onDismiss={() =>
-                      void run(
-                        save({ contributors: contributors.filter((x) => x !== c) }),
-                        `${c} is removed`,
-                      )
-                    }
-                    dismissLabel={`Remove ${c}`}
-                  >
-                    {c}
-                  </Chip>
-                ))}
-              </SetupNames>
-            </SetupRow>
-          ) : null}
-          {link ? (
-            <SetupRow label="Link">
+
+      <Setup label="Said of the collection">
+        <SetupRow label="Contributors">
+          <SetupNames label="Contributors">
+            {contributors.map((c) => (
               <Chip
-                className="max-w-full"
+                key={c}
+                onDismiss={() =>
+                  void run(
+                    save({ contributors: contributors.filter((x) => x !== c) }),
+                    `${c} is removed`,
+                  )
+                }
+                dismissLabel={`Remove ${c}`}
+              >
+                {c}
+              </Chip>
+            ))}
+            {add(person)}
+          </SetupNames>
+        </SetupRow>
+        <SetupRow label="Link">
+          <SetupNames label="Link">
+            {link ? (
+              <Chip
                 onClick={() => press(address)}
                 onDismiss={() => void run(save({ link: "" }), "Link is removed")}
                 dismissLabel="Remove the link"
               >
-                <span className="truncate">{link.replace(/^https:\/\//, "")}</span>
+                {link.replace(/^https:\/\//, "")}
               </Chip>
-            </SetupRow>
-          ) : null}
-        </Setup>
-      ) : null}
-      <HStack role="group" aria-label="Add" spacing="xs" wrap>
-        {[person, ...(link ? [] : [address])].map((word) => (
-          <Chip
-            key={word.key}
-            icon={<PlusGlyph />}
-            selected={open === word.key}
-            onClick={() => press(word)}
-          >
-            {word.text}
-          </Chip>
-        ))}
-      </HStack>
+            ) : (
+              add(address)
+            )}
+          </SetupNames>
+        </SetupRow>
+      </Setup>
     </VStack>
   );
 }

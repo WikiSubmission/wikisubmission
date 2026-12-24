@@ -50,7 +50,7 @@ export interface StudioAlbum<F = StudioFile> {
 }
 /**
  * Where a file is looked for: its medium, and beside those what is from the archives, whatever its
- * medium. Every page shows them in this order.
+ * medium. Their starting order before the team moves them.
  */
 export const shelves = {
   footage: "Footage",
@@ -389,4 +389,20 @@ export function inTurns<F extends Pick<Asset, "medium">>(files: readonly F[]): F
   return Array.from({ length: most }, (_, i) =>
     [...kinds.values()].flatMap((k) => k[i] ?? []),
   ).flat();
+}
+
+export const collectionSorts = {
+  name: "By name",
+  newest: "Newest first",
+  oldest: "Oldest first",
+  custom: "By file number",
+} as const;
+export function orderedShelves(saved?: readonly string[]) {
+  const all = Object.keys(shelves) as Shelf[];
+  return [...new Set([...(saved ?? []).filter(isShelf), ...all])];
+}
+
+/** Move between two visible categories without losing the places of hidden ones. */
+export function swapShelves(order: readonly Shelf[], a: Shelf, b: Shelf) {
+  return order.map((key) => (key === a ? b : key === b ? a : key));
 }

@@ -1,6 +1,7 @@
 import {
   STUDIO_KINDS,
   STUDIO_LISTS,
+  STUDIO_MOMENTS,
   STUDIO_PREVIEW_LENGTH,
   STUDIO_WORDS,
   type StudioFill,
@@ -22,33 +23,42 @@ type Gap = StudioWord | StudioList;
 export interface DetailsRequest {
   id: string;
   updated: string;
-  preview: string;
+  preview: string | string[];
 }
 
 export function readDetailsRequest(input: unknown): DetailsRequest {
   const x = (input ?? {}) as Record<string, unknown>;
+  const preview = x.preview;
+  const jpeg = (v: unknown): v is string =>
+    typeof v === "string" &&
+    v.length <= STUDIO_PREVIEW_LENGTH &&
+    /^\/9j\/[a-z0-9+/]+={0,2}$/i.test(v);
   if (
     typeof x.id !== "string" ||
     !isUuid(x.id) ||
     typeof x.updated !== "string" ||
-    typeof x.preview !== "string" ||
-    x.preview.length > STUDIO_PREVIEW_LENGTH ||
-    (x.preview && !/^\/9j\/[a-z0-9+/]+={0,2}$/i.test(x.preview))
+    (typeof preview !== "string" && !Array.isArray(preview)) ||
+    !(typeof preview === "string"
+      ? !preview || jpeg(preview)
+      : Array.isArray(preview) &&
+        preview.length === STUDIO_MOMENTS.length &&
+        preview.every(jpeg) &&
+        preview.join("").length <= STUDIO_PREVIEW_LENGTH)
   )
     throw new AiError("input", "Check the file and try again.");
-  return { id: x.id, updated: x.updated, preview: x.preview };
+  return { id: x.id, updated: x.updated, preview };
 }
 
 const TOOL = "fill_details";
 const isList = (key: Gap): key is StudioList => (STUDIO_LISTS as readonly string[]).includes(key);
 
 const ASKS: Record<Gap, string> = {
-  title: "A short, plain name in sentence case, made from the file's name.",
-  description: "One or two plain sentences on what it shows, at most 300 characters.",
+  title: "A short, plain name in sentence case, based on the main subject when visible.",
+  description: "One short sentence about the scene, at most 180 characters.",
   kind: "The one type that fits.",
-  subjects: "Up to four concrete things in it.",
+  subjects: "Up to four concrete subjects, one to three words each.",
   moods: "Up to three apparent moods.",
-  uses: "Up to three practical creative uses.",
+  uses: "Up to three short uses like B-roll or opening shot.",
   framing: "How it is framed, and where there is room for words.",
   light: "The light.",
   style: "How it is drawn, and its main colors.",
@@ -89,25 +99,45 @@ function within(words: string, most: number) {
 }
 
 /** What came back, kept only where it was asked for and is of a length a page can hold. */
-export function validDetails(input: unknown, gaps: readonly Gap[], medium: string): StudioFill {
+export function validDetails(
+  input: unknown,
+  gaps: readonly Gap[],
+  medium: string,
+  video = medium === "footage",
+): StudioFill {
   if (!input || typeof input !== "object" || Array.isArray(input))
     throw new AiError("upstream", "Missing Studio details");
   const said = input as Record<string, unknown>;
   const clean = (v: unknown) => (typeof v === "string" ? v.trim().replace(/\s+/g, " ") : "");
   const fill: StudioFill = {};
+  const artifact = (v: string) =>
+    video &&
+    /\b(?:contact sheet|storyboard|screenshots?|subtitles?|captions?|text overlays?|(?:top|bottom|middle|first|last|second|third|stacked|three|five|sampled|multiple) (?:two )?(?:frames?|images?|panels?|stills?)|frames? (?:show|depict|from|of))\b/i.test(
+      v,
+    );
   for (const key of gaps) {
     if (isList(key)) {
       const seen = new Map<string, string>();
       for (const v of Array.isArray(said[key]) ? said[key] : []) {
         const tag = clean(v);
-        if (tag && tag.length <= 48 && !tag.includes(",") && !seen.has(tag.toLowerCase()))
+        if (
+          tag &&
+          !artifact(tag) &&
+          (!video || tag.split(" ").length <= 3) &&
+          tag.length <= 48 &&
+          !tag.includes(",") &&
+          !seen.has(tag.toLowerCase())
+        )
           seen.set(tag.toLowerCase(), tag);
       }
       if (seen.size) fill[key] = [...seen.values()].slice(0, MOST_TAGS);
       continue;
     }
-    const words = within(clean(said[key]), STUDIO_WORDS[key]);
-    if (!words) continue;
+    const words = within(
+      clean(said[key]),
+      video && key === "description" ? 180 : STUDIO_WORDS[key],
+    );
+    if (!words || artifact(words)) continue;
     if (key === "kind" && !STUDIO_KINDS[medium]?.includes(words)) continue;
     fill[key] = words;
   }
@@ -134,11 +164,18 @@ export async function fillDetails(input: DetailsRequest, signal: AbortSignal, ct
     .maybeSingle();
   if (!a?.mime || a.updated_at !== input.updated || a.state === "archived")
     throw new AiError("input", "This file has changed. Reload the page and try again.");
-  if (input.preview && !studioSeen(a.mime)) throw new AiError("input", "Unexpected preview.");
+  const video = a.mime.startsWith("video/");
+  if (Array.isArray(input.preview) !== video || (input.preview && !studioSeen(a.mime)))
+    throw new AiError("input", "Unexpected preview.");
   // Without its picture, what only a look could tell is not asked for.
   const gaps = studioGaps(input.preview ? a : { ...a, mime: "" });
   if (!gaps.length) return { details: {} };
   await loadPrompts(signal);
+  const images = Array.isArray(input.preview)
+    ? input.preview
+    : input.preview
+      ? [input.preview]
+      : [];
   const body = {
     model: fastModel(),
     system: promptsNow()["studio-details"],
@@ -156,19 +193,15 @@ export async function fillDetails(input: DetailsRequest, signal: AbortSignal, ct
               description: a.description.slice(0, 800),
               medium: a.medium,
               type: a.kind.slice(0, 80),
-              ...(a.mime.startsWith("video/") && input.preview
-                ? { picture: "three moments of one clip, in order" }
+              ...(video
+                ? { videoSamplePercentages: STUDIO_MOMENTS.map((t) => Math.round(t * 100)) }
                 : {}),
             }),
           },
-          ...(input.preview
-            ? [
-                {
-                  type: "image",
-                  source: { type: "base64", media_type: "image/jpeg", data: input.preview },
-                },
-              ]
-            : []),
+          ...images.map((data) => ({
+            type: "image",
+            source: { type: "base64", media_type: "image/jpeg", data },
+          })),
         ],
       },
     ],
@@ -179,7 +212,7 @@ export async function fillDetails(input: DetailsRequest, signal: AbortSignal, ct
     const reply = await claude(body, signal, { spending, onModelStart: ctx.onModelStart });
     const block = reply.content.find((b) => b.type === "tool_use" && b.name === TOOL);
     return {
-      details: validDetails(block && "input" in block ? block.input : null, gaps, a.medium),
+      details: validDetails(block && "input" in block ? block.input : null, gaps, a.medium, video),
     };
   } finally {
     spending.settle();

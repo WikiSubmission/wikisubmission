@@ -19,13 +19,13 @@ export type { StudioEntry };
  * On the front the cards offer the same choices, so it waits until they have scrolled past, and
  * takes no room until then.
  */
-export function StudioBar({ entries }: { entries: StudioEntry[] }) {
+export function StudioBar({ entries, order }: { entries: StudioEntry[]; order: Shelf[] }) {
   const path = usePathname();
   const front = path === site.studio;
   const past = useCardsPast();
   const waiting = front && !past;
   const file = entries.find((e) => e.href === path);
-  const held = (Object.keys(shelves) as Shelf[]).filter((s) =>
+  const held = order.filter((s) =>
     entries.some((e) => (s === "archives" ? e.archival : e.medium === s)),
   );
   const album = file?.album ? entries.find((e) => e.id === file.album) : undefined;

@@ -18,7 +18,7 @@ import {
 } from "@ws/ui";
 import { useEffect, useRef, useState } from "react";
 import type { TeamFile } from "../../../../lib/studio";
-import { fields, tags } from "../../../../lib/studio";
+import { fields, isVideo, tags } from "../../../../lib/studio";
 import { useFlow } from "../../_frame/flow";
 import { useUnsaved } from "../../_frame/unsaved";
 import { useFiling } from "./filed";
@@ -172,8 +172,9 @@ export function Suggest({ from }: { from: Suggestions }) {
         </Text>
       ) : count && reading === null ? null : (
         <Text font="caption" color="tertiary">
-          Sends {left.some(visual) ? "a small picture, " : ""}the name and the description to an AI
-          provider.
+          Sends{" "}
+          {left.some(isVideo) ? "sample frames, " : left.some(visual) ? "a small picture, " : ""}the
+          name and the description to an AI provider.
         </Text>
       )}
     </VStack>
@@ -201,12 +202,6 @@ export function SuggestedDetails({ file, from }: { file: TeamFile; from: Suggest
   if (!rows.length) return null;
   return (
     <VStack spacing="sm" className="enter min-w-0">
-      <HStack spacing="xs">
-        <SparkleGlyph aria-hidden color="tertiary" />
-        <Text font="subhead" color="tertiary">
-          Suggested, not saved
-        </Text>
-      </HStack>
       <Setup label={`Suggested for ${file.title}`}>
         {rows.map(({ key, value, name }) => (
           <SetupRow key={key} label={name}>
@@ -232,6 +227,7 @@ export function SuggestedDetails({ file, from }: { file: TeamFile; from: Suggest
               <HStack spacing="xs" alignment="top">
                 <div className="min-w-0">
                   <InPlaceText
+                    among
                     label={name}
                     value={value}
                     font="body"

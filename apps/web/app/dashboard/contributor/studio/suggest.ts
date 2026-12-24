@@ -1,7 +1,7 @@
 import { STUDIO_PREVIEW_LENGTH, type StudioQuote, type StudioSuggestion } from "@ws/db/contract";
 import { browserAuth } from "../../../../lib/auth/client";
+import { type Asset, BUCKET } from "../../../../lib/studio";
 import { visual } from "./filing";
-import { type Asset, BUCKET } from "./studio";
 
 async function ask(payload: unknown, signal: AbortSignal) {
   const endpoint = process.env.NEXT_PUBLIC_AI_URL;

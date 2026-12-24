@@ -1,3 +1,4 @@
+export { useRecording } from "../../../../components/recording";
 export {
   Flow,
   FlowBody,
@@ -14,7 +15,7 @@ export {
   type Save,
   useFlow,
 } from "./flow";
+export { FlowFoot } from "./foot";
 export { FlowProgress } from "./progress";
-export { useRecording } from "./recording";
 export { FlowPlay, FlowRow, FlowRows } from "./rows";
 export { moved, namesOf, placeOf } from "./words";

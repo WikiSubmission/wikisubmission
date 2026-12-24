@@ -25,7 +25,7 @@ servers and AI providers. Rights that cannot lawfully be waived remain intact.
   shared, names and marks, and the translators of the Quran into each language, read live from
   the Library's International shelf (`app/legal/rights/translator-credits.tsx`: a work's credit
   in the role translator, or "Translator not yet credited"). The terms' Rights and reuse section
-  points here. The page states the organization's position on Dr. Khalifa's translation (published
+  points here, and its Studio files section says how a Studio file may be used. The page states the organization's position on Dr. Khalifa's translation (published
   as it was, unaltered, credited, never sold, in the belief that he meant it to reach everyone)
   and invites a rights holder to write. A change of that position is a dated edit of the text.
 - `/listing-standard` (once `/legal/listings`, which redirects there; it stands in the

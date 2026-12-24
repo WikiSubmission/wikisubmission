@@ -17,6 +17,8 @@ import {
   OptionList,
   PeopleGlyph,
   PersonGlyph,
+  PhotoGlyph,
+  PlayGlyph,
   Rail,
   SearchGlyph,
   SlidersGlyph,
@@ -39,6 +41,7 @@ const PLACE_GLYPHS: Record<PlaceId, ReactNode> = {
   practices: <SunGlyph />,
   music: <MusicGlyph />,
   favorites: <HeartGlyph />,
+  studio: <PhotoGlyph />,
   library: <BookGlyph />,
   communities: <PeopleGlyph />,
 };
@@ -52,6 +55,10 @@ const glyphFor = ({ kind, place }: SearchSuggestion) =>
     <PersonGlyph />
   ) : kind === "track" ? (
     <MusicGlyph />
+  ) : kind === "footage" ? (
+    <PlayGlyph />
+  ) : kind === "picture" ? (
+    <PhotoGlyph />
   ) : kind === "document" ? (
     <DocumentGlyph />
   ) : kind === "community" ? (

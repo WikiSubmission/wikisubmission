@@ -17,8 +17,8 @@ Three hairline backdrops and a library of drawn scenes, chosen by name. A Sectio
   - `echo`: three soft waves of sound drawing together and spreading apart. The glow around them
     reaches farther than the curves, which fade into the page at either end. Music and Media.
   - `dawn`: the sun rising over a short shoreline, with light between the banks. Practices.
-  - `window`: a window's light slanting on a wall, crossed by the shade of leaves. No room takes
-    it; the app's Explore closes on it, in the work's own card (`AboutSection`).
+  - `window`: a window's light slanting on a wall, crossed by the shade of leaves. Studio's
+    shelves and albums; the app's Explore closes on it, in the work's own card (`AboutSection`).
   - `flourish`: broad folds of light that turn slowly. Near folds shade the ones behind them,
     and light catches along the long creases. The chat and shared conversations.
 

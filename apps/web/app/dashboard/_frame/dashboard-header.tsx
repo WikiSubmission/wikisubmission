@@ -16,7 +16,7 @@ export const sectionIntro: Record<TabId, string> = {
   library: "Find works, organize shelves and review statements from the Library.",
   quran: "Check translation progress and manage recitations.",
   music: "Manage the music collection and experiment with AI.",
-  studio: "Footage, pictures, sound and templates to make things with. Only the team sees them.",
+  studio: "Footage, pictures, sound and templates to make things with. Drafts stay with the team.",
   writers: "Review writing assignments and recent activity.",
   notifications: "Check delivery, review announcements and find devices.",
   notices: "Review alerts on the site and in the apps.",
@@ -27,6 +27,7 @@ export const sectionIntro: Record<TabId, string> = {
 /** The page on the site a section is about, opened from its header. */
 export const sectionPublic: Partial<Record<TabId, { label: string; href: string }>> = {
   music: { label: "Open music", href: site.music },
+  studio: { label: "Open Studio", href: site.studio },
 };
 export const groupIntro: Record<DashboardGroupId, string> = {
   people: "Review account activity, communities and requests.",

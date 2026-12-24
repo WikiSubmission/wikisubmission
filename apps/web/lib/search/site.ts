@@ -20,6 +20,7 @@ const PLACE_HREFS: Record<PlaceId, string> = {
   practices: site.practices,
   music: site.music,
   favorites: FAVORITES_HREF,
+  studio: site.studio,
   library: site.library,
   communities: siteGroups.find((g) => g.id === "community")?.bar?.href ?? "/",
 };

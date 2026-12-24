@@ -15,6 +15,7 @@ export const CARD_AREAS = {
   scripture: "Scripture",
   practices: "Practices",
   music: "Music",
+  studio: "Studio",
   library: "Library",
   communities: "Communities",
   nonprofit: "Nonprofit",
@@ -51,6 +52,7 @@ export const CARD_PAGES = {
     area: "practices",
   },
   music: { title: "Music", line: described(site.music), area: "music" },
+  studio: { title: "Studio", line: described(site.studio), area: "studio" },
   library: { title: "The Library", line: described(site.library), area: "library" },
   communities: { title: "Communities", line: described("/communities"), area: "communities" },
   "communities-online": {

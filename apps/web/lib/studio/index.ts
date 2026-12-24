@@ -1,4 +1,5 @@
 import type { Row } from "@ws/db";
+import { site } from "@ws/site";
 
 export type Asset = Row<"studio_assets">;
 export const BUCKET = "studio";
@@ -9,7 +10,67 @@ export const media: Record<string, string> = {
   music: "Music",
   sound: "Sounds",
   template: "Templates",
+  community: "Community",
 };
+/** A file as anyone may see it, with an address for what it holds: all but who uploaded it. */
+export type StudioFile = Omit<Asset, "uploaded_by"> & { src: string | null };
+/** The same as the team sees it. */
+export type TeamFile = Asset & { src: string | null };
+
+/** A set of files that is one thing: a cover for every chapter. It folds to one card. */
+export interface StudioAlbum<F = StudioFile> {
+  id: string;
+  title: string;
+  /** How many of its files this place shows. */
+  pieces: number;
+  /** The first of them, for its card. */
+  firsts: F[];
+}
+/** What stands in one place on a page: a file, or the first of an album folded there. */
+export interface StudioItem<F = StudioFile> {
+  file: F;
+  album: StudioAlbum<F> | null;
+}
+
+/**
+ * Where a file is looked for: its medium, and beside those what is from the archives, whatever its
+ * medium. Every page shows them in this order.
+ */
+export const shelves = {
+  footage: "Footage",
+  photo: "Photos",
+  graphic: "Graphics",
+  music: "Music",
+  sound: "Sounds",
+  template: "Templates",
+  community: "Community",
+  archives: "Archives",
+} as const;
+export type Shelf = keyof typeof shelves;
+export const isShelf = (v: unknown): v is Shelf =>
+  typeof v === "string" && Object.hasOwn(shelves, v);
+
+/** Where the terms say what a file's own mean: a section of the Terms of service. */
+export const TERMS_HREF = `${site.terms}#studio`;
+
+/** The front's opening, which the bar waits for the end of. */
+export const OPENING_ID = "studio-opening";
+
+/** A shelf's page is named as people read it: /studio/photos. */
+export const shelfHref = (shelf: Shelf, about?: string) =>
+  `${site.studio}/${shelves[shelf].toLowerCase()}${about ? `?about=${encodeURIComponent(about)}` : ""}`;
+export const shelfAt = (slug: string): Shelf | null =>
+  (Object.keys(shelves) as Shelf[]).find((s) => shelves[s].toLowerCase() === slug) ?? null;
+export const albumHref = (id: string, style?: string) =>
+  `${site.studio}/album/${id}${style ? `?style=${encodeURIComponent(style)}` : ""}`;
+export const fileHref = (id: string) => `${site.studio}/file/${id}`;
+
+/**
+ * Whether a file is a community share: what people pass on that no other medium fits, or that says
+ * little of itself. It needs a credit and no more.
+ */
+export const isShare = (a: Pick<Asset, "medium">) => a.medium === "community";
+
 /** A file's medium as its sentence says it, of one and of several. */
 export const nouns: Record<string, readonly [one: string, many: string]> = {
   footage: ["clip", "clips"],
@@ -18,11 +79,42 @@ export const nouns: Record<string, readonly [one: string, many: string]> = {
   music: ["piece of music", "pieces of music"],
   sound: ["sound", "sounds"],
   template: ["template", "templates"],
+  community: ["community share", "community shares"],
 };
-/** Where a file stands, as the home groups them. "Put away" keeps it apart from the archives. */
+/** So many of a thing: "114 graphics", or "114 files" where they are of several media. */
+export function countOf(files: readonly Pick<Asset, "medium">[], n = files.length) {
+  const [first] = files;
+  const noun = files.every((a) => a.medium === first?.medium) ? nouns[first?.medium ?? ""] : null;
+  return `${n.toLocaleString("en-US")} ${(noun ?? ["file", "files"])[n === 1 ? 0 : 1]}`;
+}
+/** What a file is, in a word or two: its type, or its medium until it has one. */
+export function typeOf(a: Pick<Asset, "mime" | "kind" | "medium">) {
+  if (!a.mime) return "Not finished";
+  const noun = nouns[a.medium]?.[0] ?? a.medium;
+  return a.kind || `${noun[0]?.toUpperCase()}${noun.slice(1)}`;
+}
+export const isVideo = (a: Pick<Asset, "mime">) => !!a.mime?.startsWith("video/");
+export const isImage = (a: Pick<Asset, "mime">) => !!a.mime?.startsWith("image/");
+export const isAudio = (a: Pick<Asset, "mime">) => !!a.mime?.startsWith("audio/");
+
+export const sizeOf = (bytes: number) =>
+  bytes >= 1e9
+    ? `${(bytes / 1e9).toFixed(1)} GB`
+    : bytes >= 1e6
+      ? `${Math.round(bytes / 1e6)} MB`
+      : `${Math.max(1, Math.round(bytes / 1e3))} KB`;
+
+/** The address that saves a file under its own name. */
+export const saveHref = (file: StudioFile) =>
+  file.src ? `${file.src}&download=${encodeURIComponent(file.filename)}` : null;
+
+/**
+ * Where a file stands, as the home groups them. `review` is the stored word for live, open to
+ * everyone. "Put away" keeps a file apart from the archives.
+ */
 export const states = {
   draft: "Drafts",
-  review: "Ready",
+  review: "Live",
   archived: "Put away",
 } as const;
 export type State = keyof typeof states;
@@ -45,7 +137,9 @@ export const rights: Record<string, string> = {
   public_domain: "Public domain",
   reference: "For reference only",
 };
-export const offeredTerms = ["Free to use with credit", "Free to use", "Ask before using"];
+/** What a file without terms of its own is held to. */
+export const ASK_FIRST = "Ask before using";
+export const offeredTerms = ["Free to use with credit", "Free to use", ASK_FIRST];
 export const kinds: Record<string, string[]> = {
   footage: ["Live action", "Time-lapse", "Slow motion", "Animation", "Motion background"],
   photo: ["Landscape", "Architecture", "Portrait", "Event", "Still life", "Documentary"],
@@ -91,7 +185,7 @@ export const fields: Record<string, Asked> = {
     alt: ALT,
   },
   graphic: {
-    style: ["Style", "What is its style and its colors?"],
+    style: ["Look", "How is it drawn, and in which colors?"],
     layers: ["Layers", "Does it have layers or a clear background?"],
     alt: ALT,
   },

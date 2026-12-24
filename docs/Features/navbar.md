@@ -53,7 +53,7 @@ the front page; the open page's own bar stands beneath it (`page-sheet.md`, Push
   closes as it leaves, and from the keyboard on Down Arrow with the word focused. The groups come from `barItems` in
   `packages/site/src/index.ts`. A group also stands for its footer-only subgroups, so Nonprofit
   is current on the policies under Legal.
-- A group that is one page (Music, Library) goes straight to it: no panel opens, and the phone's menu and the
+- A group that is one page (Music, Studio, Library) goes straight to it: no panel opens, and the phone's menu and the
   footer show it once.
 - The panel shows the group's live links as tiles, and beneath them its rows, set as one run that
   wraps, each as wide as its name with an accent chevron beside it: the site map's `rows` on the group (Scripture's Topics and SubmissionAI, the

@@ -1,29 +1,31 @@
 "use client";
 
-import { Button, ButtonLink, Card, clock, DownloadGlyph, PlayButton, Text, Waveform } from "@ws/ui";
+import { Button, ButtonLink, DownloadGlyph } from "@ws/ui";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
+import { FileHeard, FileWhole } from "../../../../components/studio/file-whole";
+import { StudioPicture } from "../../../../components/studio/studio-picture";
 import {
-  Flow,
-  FlowBody,
-  FlowHead,
-  FlowName,
-  FlowText,
-  useFlow,
-  useRecording,
-} from "../../_frame/flow";
+  accept,
+  fileHref,
+  isAudio,
+  type State,
+  saveHref,
+  sizeOf,
+  type TeamFile,
+} from "../../../../lib/studio";
+import { Flow, FlowBody, FlowHead, FlowName, FlowText, useFlow } from "../../_frame/flow";
+import { PublicPage } from "../../_frame/public-page";
 import { useUnsaved } from "../../_frame/unsaved";
 import { finishFile, saveFiles } from "./actions";
 import { Filed, useSentence, useTagWord } from "./filed";
 import { FACTS, gapsOf } from "./filing";
-import { FilePicture } from "./picture";
-import type { Said, StudioFile } from "./reads";
-import { accept, type State } from "./studio";
+import type { Said } from "./reads";
 import { SuggestActs, SuggestedTags, useSuggestions } from "./suggestions";
 import { transfer } from "./transfer";
 
 /** One file: what it is, seen or heard, said in a sentence, and what it is filed under. */
-export function FilePage(props: { file: StudioFile; said: Said; account: string }) {
+export function FilePage(props: { file: TeamFile; said: Said; account: string }) {
   return (
     <Flow>
       <Page {...props} />
@@ -33,14 +35,7 @@ export function FilePage(props: { file: StudioFile; said: Said; account: string 
 
 const DESCRIBE = "What it shows, and what someone should know before using it";
 
-const sizeOf = (bytes: number) =>
-  bytes >= 1e9
-    ? `${(bytes / 1e9).toFixed(1)} GB`
-    : bytes >= 1e6
-      ? `${Math.round(bytes / 1e6)} MB`
-      : `${Math.max(1, Math.round(bytes / 1e3))} KB`;
-
-function Page({ file, said, account }: { file: StudioFile; said: Said; account: string }) {
+function Page({ file, said, account }: { file: TeamFile; said: Said; account: string }) {
   const { editable, need, run, ask } = useFlow();
   const all = [file];
   const parts = useSentence(all, said);
@@ -54,9 +49,9 @@ function Page({ file, said, account }: { file: StudioFile; said: Said; account: 
       saveFiles([{ id: file.id, patch: { state: was } }]),
     );
   };
-  const markReady = () => {
+  const makeLive = () => {
     const [gap] = gapsOf(file);
-    if (!gap) return stand("review", `${file.title} is marked ready`);
+    if (!gap) return stand("review", `${file.title} is live`);
     // What it still needs is opened where it is said.
     if (FACTS.some((f) => f === gap)) need(gap);
     else if (gap === "subjects") ask(tagWord("subjects"));
@@ -68,7 +63,7 @@ function Page({ file, said, account }: { file: StudioFile; said: Said; account: 
     <FlowBody>
       <FlowHead
         wide={!!shown}
-        picture={shown ? <Whole file={file} /> : <FilePicture file={file} />}
+        picture={shown ? <FileWhole file={file} /> : <StudioPicture file={file} />}
         name={
           <FlowName
             label="Name"
@@ -85,21 +80,22 @@ function Page({ file, said, account }: { file: StudioFile; said: Said; account: 
                   size="large"
                   // One act leads at a time: tags waiting to be kept come first.
                   variant={from.count ? "bordered" : "primary"}
-                  onClick={markReady}
+                  onClick={makeLive}
                 >
-                  Mark ready
+                  Make live
                 </Button>
               ) : (
-                <Button size="large" onClick={() => stand("draft", "It is a draft again")}>
-                  {file.state === "review" ? "Back to draft" : "Bring back"}
+                <Button
+                  size="large"
+                  onClick={() =>
+                    stand("draft", file.state === "review" ? "Taken down" : "It is a draft again")
+                  }
+                >
+                  {file.state === "review" ? "Take down" : "Bring back"}
                 </Button>
               )}
               {file.src ? (
-                <ButtonLink
-                  size="large"
-                  href={`${file.src}&download=${encodeURIComponent(file.filename)}`}
-                  download={file.filename}
-                >
+                <ButtonLink size="large" href={saveHref(file) ?? ""} download={file.filename}>
                   <DownloadGlyph aria-hidden />
                   Download, {sizeOf(file.bytes)}
                 </ButtonLink>
@@ -113,13 +109,19 @@ function Page({ file, said, account }: { file: StudioFile; said: Said; account: 
                   Put away
                 </Button>
               ) : null}
+              {file.state === "review" ? (
+                // A row of its own beneath what is done to the file, as it only leads to it.
+                <div className="basis-full">
+                  <PublicPage size="large" href={fileHref(file.id)} label="Open in Studio" />
+                </div>
+              ) : null}
             </>
           ) : editable ? (
             <Resume file={file} account={account} />
           ) : null
         }
       />
-      {file.src && file.mime?.startsWith("audio/") ? <Heard file={file} src={file.src} /> : null}
+      {file.src && isAudio(file) ? <FileHeard file={file} src={file.src} /> : null}
       <FlowText
         title="Description"
         value={file.description}
@@ -137,62 +139,8 @@ function Page({ file, said, account }: { file: StudioFile; said: Said; account: 
   );
 }
 
-/** The picture or the clip itself, uncropped. */
-function Whole({ file }: { file: StudioFile }) {
-  if (!file.src) return null;
-  return file.mime?.startsWith("video/") ? (
-    // biome-ignore lint/a11y/useMediaCaption: footage before it is used has no captions of its own
-    <video
-      controls
-      playsInline
-      preload="metadata"
-      aria-label={file.title}
-      className="rounded-card bg-fill"
-      src={file.src}
-    />
-  ) : (
-    // biome-ignore lint/performance/noImgElement: a private original stays out of the image cache
-    <img className="rounded-card" src={file.src} alt={file.title} />
-  );
-}
-
-/** A recording heard from any place in it. */
-function Heard({ file, src }: { file: StudioFile; src: string }) {
-  const { on, at, toggle, seek } = useRecording({ id: file.id, src });
-  const [seconds, setSeconds] = useState(0);
-  useEffect(() => {
-    const audio = new Audio();
-    audio.preload = "metadata";
-    audio.onloadedmetadata = () => Number.isFinite(audio.duration) && setSeconds(audio.duration);
-    audio.src = src;
-    return () => {
-      audio.onloadedmetadata = null;
-      audio.removeAttribute("src");
-    };
-  }, [src]);
-  return (
-    <Card>
-      <div className="flex min-w-0 items-center gap-md">
-        <PlayButton playing={on} onClick={toggle} label={file.title} size="large" variant="ink" />
-        <Waveform
-          peaks={[]}
-          duration={seconds}
-          at={at}
-          onSeek={seconds ? seek : undefined}
-          label={`Position in ${file.title}`}
-          size="small"
-          className="flex-1"
-        />
-        <Text as="span" font="subhead" color="tertiary" className="shrink-0 tabular-nums">
-          {seconds ? clock(at || seconds) : ""}
-        </Text>
-      </div>
-    </Card>
-  );
-}
-
 /** The rest of a file whose upload stopped: the same file chosen again goes on from there. */
-function Resume({ file, account }: { file: StudioFile; account: string }) {
+function Resume({ file, account }: { file: TeamFile; account: string }) {
   const { say, run } = useFlow();
   const router = useRouter();
   const field = useRef<HTMLInputElement>(null);

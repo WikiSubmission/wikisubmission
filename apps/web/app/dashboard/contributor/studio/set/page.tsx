@@ -1,5 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 import { pageMeta } from "../../../../../lib/meta/page-meta";
+import { getChapters } from "../../../../../lib/quran";
 import { requireTool } from "../../../_frame/access";
 import { MOST_TOGETHER, readable } from "../filing";
 import { filePage, setPage } from "../links";
@@ -26,10 +27,17 @@ export default async function StudioSetPage({
     MOST_TOGETHER,
   );
   await requireTool("studio", setPage(ids));
-  const [found, said] = await Promise.all([studioFiles(ids), studioSaid()]);
+  const [found, said, chapters] = await Promise.all([
+    studioFiles(ids),
+    studioSaid(),
+    // Only what names an album numbered by chapter; without it the files are set all the same.
+    getChapters("english").catch(() => []),
+  ]);
   const files = found.filter(readable);
   const [first] = files;
   if (!first) notFound();
   if (files.length === 1) redirect(filePage(first.id));
-  return <SetPage key={ids.join()} files={files} said={said} />;
+  return (
+    <SetPage key={ids.join()} files={files} said={said} chapters={chapters.map((c) => c.title)} />
+  );
 }

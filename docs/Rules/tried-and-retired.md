@@ -119,4 +119,8 @@ Add an entry in the same change that retires the thing.
 | A section's header dropped as a record's page opened | 2026-12 | The page jumped by the header's height. The header folds away and back. |
 | Music's tracks and genres in columns that swipe | 2026-12 | A grid of small rows hid most of the tracks past the edge. Struck by the owner on 2026-12-23: the tracks are one list down the page, under a row of genres and a row of artists. |
 | An order moved by First, Earlier, Later and Last | 2026-12 | A press for every step, on a page that did not show the others. Struck by the owner on 2026-12-23: a row is dragged by its grip, or its place typed. |
+| Studio's category cards on works, on dots and on waves | 2026-12 | A painting beside a dotted tone read as different things, and a drawing took the eye from the name. Struck by the owner on 2026-12-23: the glyph and the name on a plain color, a color each. |
+| Studio's licensing as a section of its own page | 2026-12 | Struck by the owner on 2026-12-23: a short section of the terms of service, and one line on a file. |
+| Studio's files grouped by state and narrowed by chips | 2026-12 | With many files nothing led through them. Struck by the owner on 2026-12-23: Recent, then a section for each kind. |
+| A frame behind a Studio file | 2026-12 | A clip of another shape stood between two gray bars. The file stands on the page at its own shape. |
 | Studio's sheet of fields, its list beside a gallery, and a batch form with a review step | 2026-12 | "Overly complex and too form based." Struck by the owner on 2026-12-23, before it shipped: a file is a page with a sentence, as a track is, and several files are the same sentence said of all. |

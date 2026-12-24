@@ -131,6 +131,12 @@ expect 404 /music/nope
 expect 404 /music/artist/nope
 expect 404 /music/track/nope
 expect 200 /music/sitemap.xml
+expect 200 /studio
+expect 200 /studio/photos
+expect 404 /studio/nope
+expect 404 /studio/file/nope
+expect 404 /studio/album/nope
+expect 200 /studio/sitemap.xml
 expect 200 /library --link /library/work/
 expect 200 "/library?q=nine"
 expect 200 /library/sitemap.xml
@@ -187,6 +193,7 @@ expect 307 /dashboard/contributor/library/positions
 expect 307 /dashboard/contributor/music
 expect 307 /dashboard/contributor/music/artists
 expect 307 /dashboard/contributor/music/genres
+expect 307 /dashboard/contributor/studio
 expect 307 /dashboard/contributor/communities/physical/la/contacts
 expect 307 /dashboard/contributor/communities/physical/la/locations
 expect 307 /dashboard/contributor/communities/physical/la/contacts/0192a3b4-c5d6-7e8f-9a0b-1c2d3e4f5a6b

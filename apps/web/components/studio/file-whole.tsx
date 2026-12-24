@@ -1,0 +1,66 @@
+"use client";
+
+import { Card, clock, PlayButton, Text, Waveform } from "@ws/ui";
+import { useEffect, useState } from "react";
+import { isVideo, type StudioFile } from "../../lib/studio";
+import { useRecording } from "../recording";
+
+/** What a picture shows, as its contributor described it, or its name. */
+function altOf({ details, title }: StudioFile) {
+  const alt = details && typeof details === "object" && !Array.isArray(details) && details.alt;
+  return typeof alt === "string" && alt ? alt : title;
+}
+
+/** The picture or the clip itself, uncropped. */
+export function FileWhole({ file }: { file: StudioFile }) {
+  if (!file.src) return null;
+  return isVideo(file) ? (
+    // biome-ignore lint/a11y/useMediaCaption: footage before it is used has no captions of its own
+    <video
+      controls
+      playsInline
+      preload="metadata"
+      aria-label={file.title}
+      className="rounded-card bg-fill"
+      src={file.src}
+    />
+  ) : (
+    // biome-ignore lint/performance/noImgElement: an original in private Storage, which the image service cannot read
+    <img className="rounded-card" src={file.src} alt={altOf(file)} />
+  );
+}
+
+/** A recording heard from any place in it. */
+export function FileHeard({ file, src }: { file: StudioFile; src: string }) {
+  const { on, at, toggle, seek } = useRecording({ id: file.id, src });
+  const [seconds, setSeconds] = useState(0);
+  useEffect(() => {
+    const audio = new Audio();
+    audio.preload = "metadata";
+    audio.onloadedmetadata = () => Number.isFinite(audio.duration) && setSeconds(audio.duration);
+    audio.src = src;
+    return () => {
+      audio.onloadedmetadata = null;
+      audio.removeAttribute("src");
+    };
+  }, [src]);
+  return (
+    <Card>
+      <div className="flex min-w-0 items-center gap-md">
+        <PlayButton playing={on} onClick={toggle} label={file.title} size="large" variant="ink" />
+        <Waveform
+          peaks={[]}
+          duration={seconds}
+          at={at}
+          onSeek={seconds ? seek : undefined}
+          label={`Position in ${file.title}`}
+          size="small"
+          className="flex-1"
+        />
+        <Text as="span" font="subhead" color="tertiary" className="shrink-0 tabular-nums">
+          {seconds ? clock(at || seconds) : ""}
+        </Text>
+      </div>
+    </Card>
+  );
+}

@@ -1,0 +1,21 @@
+/* Four of an album's files as one picture, a hair of the page between them. */
+.album-picture {
+  display: grid;
+  grid-template: repeat(2, minmax(0, 1fr)) / repeat(2, minmax(0, 1fr));
+  gap: calc(var(--spacing-xs) / 3);
+  width: 100%;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: var(--radius-card);
+}
+.album-picture > * {
+  min-height: 0;
+}
+.album-picture[data-shape="wide"] {
+  aspect-ratio: 16 / 9;
+}
+.album-picture[data-shape="cover"] {
+  height: 100%;
+  aspect-ratio: auto;
+  border-radius: 0;
+}

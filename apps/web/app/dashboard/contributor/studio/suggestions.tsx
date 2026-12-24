@@ -12,12 +12,12 @@ import {
   Tooltip,
 } from "@ws/ui";
 import { useEffect, useRef, useState } from "react";
+import type { TeamFile } from "../../../../lib/studio";
+import { tags } from "../../../../lib/studio";
 import { useFlow } from "../../_frame/flow";
 import { useUnsaved } from "../../_frame/unsaved";
 import { useFiling } from "./filed";
 import { type FileChange, keeping, newTo, readable, visual } from "./filing";
-import type { StudioFile } from "./reads";
-import { tags } from "./studio";
 import { getQuote, suggest } from "./suggest";
 
 /** Room between two files under the service's own limit on how often it is asked. */
@@ -30,7 +30,7 @@ const atMost = (microdollars: number) => `$${(Math.ceil(microdollars / 10_000) /
  * Tags suggested for the files of a page, one file at a time, and nothing kept until a person
  * keeps it. What it costs and what is sent is said before the first file goes.
  */
-export function useSuggestions(all: readonly StudioFile[]) {
+export function useSuggestions(all: readonly TeamFile[]) {
   const { say } = useFlow();
   const file = useFiling(all);
   const [quote, setQuote] = useState<StudioQuote | null>(null);
@@ -44,7 +44,7 @@ export function useSuggestions(all: readonly StudioFile[]) {
   useEffect(() => () => control.current?.abort(), []);
 
   const left = all.filter((a) => readable(a) && !found[a.id]);
-  const of = (a: StudioFile) => newTo(a, found[a.id] ?? []);
+  const of = (a: TeamFile) => newTo(a, found[a.id] ?? []);
   const count = all.reduce((n, a) => n + of(a).length, 0);
   useUnsaved(count > 0 || !!reading);
 
@@ -185,7 +185,7 @@ export function SuggestActs({ from }: { from: Suggestions }) {
 }
 
 /** A file's suggested tags, each let go by its mark, with what it rests on under the pointer. */
-export function SuggestedTags({ file, from }: { file: StudioFile; from: Suggestions }) {
+export function SuggestedTags({ file, from }: { file: TeamFile; from: Suggestions }) {
   if (from.reading === file.id) return <ThinkingStar label={`Reading ${file.title}`} />;
   const list = from.of(file);
   if (!list.length) return null;

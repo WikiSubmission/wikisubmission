@@ -215,7 +215,7 @@ function AddRecording() {
   return (
     <UploadCard
       title="New track"
-      note="MP3, M4A or AAC, at most 50 MB. Choose one or drop it here."
+      note="MP3, M4A or AAC, at most 50 MB."
       action="Add recording"
       busy={busy}
       accept={accepting(RECORDINGS)}

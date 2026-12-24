@@ -31,7 +31,7 @@ Each section has a glyph no other section has.
 
 - The sidebar, on a desk, is one flat column beneath the site navbar: the Overview, then each
   group's name, which opens that group's overview, and each section a row beneath. It holds its
-  place while the panel scrolls. The site footer stays off dashboard addresses.
+  place while the panel scrolls. The site footer ends its pages as it does the site's.
   Hovering a row keeps its neighbors in place. A section with several pages has
   a menu at the trailing edge of its row. It links directly to
   the pages the viewer can open. The panel keeps its page switcher. The sidebar scrolls
@@ -278,7 +278,7 @@ are. One flow is for a thing that is made, heard or seen, and judged by itself.
   corrected in place. See `docs/Features/quran-data.md`.
 - Music (contributor): one page and a page for each track, sound, artist and genre, set as One
   flow (`docs/Features/music.md`).
-- Studio (contributor): a private catalog for uploads, tagging and rights, made as Music is: a page per file, and one page for several set together. See `docs/Features/studio.md`.
+- Studio (contributor): the files behind the public Studio, their tags, albums and rights, made as Music is: a page per file, and one page for several set together. See `docs/Features/studio.md`.
 - Writers (admin, `/dashboard/admin/writers`): what SubmissionAI writes ahead on its own
   (`docs/Features/writers.md`). One tool, each writer in turn (`WRITERS` in
   `admin/writers/writers.ts`): its settings saved through `save_writer_settings` (On, Days

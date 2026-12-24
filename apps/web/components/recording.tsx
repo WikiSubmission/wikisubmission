@@ -10,7 +10,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { holdAudio, takeAudio } from "../../../../lib/audio-focus";
+import { holdAudio, takeAudio } from "../lib/audio-focus";
 
 /** A recording as a page plays it: what tells it apart, and where it streams from. */
 export interface Recording {

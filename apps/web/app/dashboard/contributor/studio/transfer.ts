@@ -1,6 +1,6 @@
 import { browserAuth } from "../../../../lib/auth/client";
 import { supabaseEnv } from "../../../../lib/auth/env";
-import { BUCKET, fileInfo } from "./studio";
+import { BUCKET, fileInfo } from "../../../../lib/studio";
 
 export async function transfer(
   file: File,

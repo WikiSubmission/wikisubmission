@@ -10,6 +10,7 @@ export const PLACE_IDS = [
   "practices",
   "music",
   "favorites",
+  "studio",
   "library",
   "communities",
 ] as const;
@@ -23,6 +24,7 @@ const WORDS: Record<PlaceId, readonly string[]> = {
   practices: ["practices", "prayer times", "prayers", "fasting", "ramadan"],
   music: ["music", "tracks"],
   favorites: ["favorites"],
+  studio: ["studio", "footage", "photos", "graphics", "sounds"],
   library: ["library", "submission library", "books", "works"],
   communities: ["communities", "community", "gatherings", "mosques"],
 };

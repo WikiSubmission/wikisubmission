@@ -2,7 +2,7 @@
 
 import { clock, cn, focusRing, LinkElement, List, PauseGlyph, PlayGlyph, Text } from "@ws/ui";
 import type { ComponentProps, ReactNode } from "react";
-import { type Recording, useRecording } from "./recording";
+import { type Recording, useRecording } from "../../../../components/recording";
 
 export type FlowRowProps = (
   | { href: string; onOpen?: never }

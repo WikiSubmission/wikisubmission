@@ -1,5 +1,5 @@
 import type { StudioSuggestion } from "@ws/db/contract";
-import { type Asset, type TagKey, terms } from "./studio.ts";
+import { type Asset, isShare, type TagKey, terms } from "../../../../lib/studio/index.ts";
 
 // How one file or many are spoken of at once, apart from how that is drawn, so it can be tested.
 
@@ -19,6 +19,9 @@ export type FilePatch = Partial<
     | "archival"
     | "state"
     | "details"
+    | "album"
+    | "place"
+    | "style"
     | TagKey
   >
 >;
@@ -27,19 +30,20 @@ export interface FileChange {
   patch: FilePatch;
 }
 
-/** The most files set together, which their page's address still holds. */
-export const MOST_TOGETHER = 100;
+/** The most files set together: a set of all 114 chapters, and an address that still holds them. */
+export const MOST_TOGETHER = 150;
 
-/** The facts a sentence holds that a file needs before it is ready. */
+/** The facts a sentence holds that a file needs before it is live, a community share its credit alone. */
 export const FACTS = ["kind", "origin", "credit", "source", "rights", "terms"] as const;
 export type Fact = (typeof FACTS)[number];
 
-const lacks = (a: Asset, key: Fact) => (key === "rights" ? a.rights === "pending" : !a[key].trim());
+const empty = (a: Asset, key: Fact) => (key === "rights" ? a.rights === "pending" : !a[key].trim());
+const lacks = (a: Asset, key: Fact) => empty(a, key) && (key === "credit" || !isShare(a));
 
 export interface Standing {
   /** What every file that has an answer says, or null where they differ or none has one. */
   value: string | null;
-  /** How many have no answer. */
+  /** How many have no answer and need one. */
   missing: number;
   /**
    * The files a new answer goes to: the ones without, so what was said of the others stays, or all
@@ -50,26 +54,28 @@ export interface Standing {
 
 export function standingOf(files: readonly Asset[], key: Fact): Standing {
   const without = files.filter((a) => lacks(a, key));
-  const said = new Set(files.filter((a) => !lacks(a, key)).map((a) => a[key]));
+  const said = new Set(files.filter((a) => !empty(a, key)).map((a) => a[key]));
+  // A share may leave it unsaid, and then the rest do not speak for it.
+  const unsaid = !without.length && files.some((a) => empty(a, key));
   return {
-    value: said.size === 1 ? ([...said][0] ?? null) : null,
+    value: said.size === 1 && !unsaid ? ([...said][0] ?? null) : null,
     missing: without.length,
     takes: without.length ? without : [...files],
   };
 }
 
-/** What a file still needs before it is ready, in the order its page shows it. */
+/** What a file still needs before it is live, in the order its page shows it. */
 export function gapsOf(a: Asset): (Fact | "file" | "subjects" | "description")[] {
   return [
     ...(a.mime ? [] : (["file"] as const)),
     ...FACTS.filter((key) => lacks(a, key)),
-    ...(a.subjects.length ? [] : (["subjects"] as const)),
-    ...(a.description.trim() ? [] : (["description"] as const)),
+    ...(a.subjects.length || isShare(a) ? [] : (["subjects"] as const)),
+    ...(a.description.trim() || isShare(a) ? [] : (["description"] as const)),
   ];
 }
 
 /**
- * What stands between drafts and ready: the first word to answer in their sentence, and what else
+ * What stands between drafts and live: the first word to answer in their sentence, and what else
  * they lack. A type belongs to a medium, so files of several media have no one word for it.
  */
 export function readiness(drafts: readonly Asset[]) {
@@ -125,6 +131,43 @@ export const detailing = (files: readonly Asset[], key: string, value: string): 
     const { [key]: _was, ...rest } = detailsOf(a);
     return { id: a.id, patch: { details: value ? { ...rest, [key]: value } : rest } };
   });
+
+/**
+ * Each file's number in its album, read from the names of the files: of the numbers each name
+ * holds, the one that differs most from file to file, so a year or a size in every name is no
+ * number of theirs. Null for a name without it.
+ */
+export function placesOf(names: readonly string[]): Array<number | null> {
+  const held = names.map((n) => (n.match(/\d+/g) ?? []).map(Number));
+  const most = Math.max(0, ...held.map((h) => h.length));
+  let best = 0;
+  let differ = 0;
+  for (let i = 0; i < most; i++) {
+    const kinds = new Set(held.flatMap((h) => h[i] ?? [])).size;
+    if (kinds > differ) [best, differ] = [i, kinds];
+  }
+  return held.map((h) => {
+    const n = h[best];
+    return n && n <= 9999 ? n : null;
+  });
+}
+
+/** Files put in an album, each with the number its name gives it unless it has one. */
+export function intoAlbum(files: readonly Asset[], album: string): FileChange[] {
+  const places = placesOf(files.map((a) => a.filename));
+  return files.map((a, i) => ({ id: a.id, patch: { album, place: a.place ?? places[i] ?? null } }));
+}
+
+/** Files numbered 1 to 114 named by their chapters: "Chapter 1, The Key". None where one is not. */
+export function byChapter(files: readonly Asset[], chapters: readonly string[]): FileChange[] {
+  const named = files.map((a) => {
+    const title = a.place ? chapters[a.place - 1] : undefined;
+    return title ? { id: a.id, patch: { title: `Chapter ${a.place}, ${title}` } } : null;
+  });
+  return named.every((c) => c !== null)
+    ? named.filter((c, i) => c.patch.title !== files[i]?.title)
+    : [];
+}
 
 /** Suggestions a file does not have as tags already. */
 export const newTo = (a: Asset, proposed: readonly StudioSuggestion[]) =>

@@ -1,0 +1,310 @@
+/* The breakpoints come from the site's own stylesheet, so `@variant md` reads the manifest's. */
+@reference "../../globals.css";
+
+/* Studio's front opens on its name with works scattered around it. As the page scrolls the name
+   goes and they come together into one collage, each on its own path, by the scroll alone and with
+   no script. Where a browser cannot tie the two, or under Reduce Motion, the name stands first and
+   the collage beneath it, whole. */
+.studio-stage {
+  position: relative;
+  container-type: size;
+  height: calc(100svh - var(--spacing-hit));
+  overflow: clip;
+  pointer-events: none;
+}
+.studio-name {
+  position: relative;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: var(--spacing-md);
+  padding: var(--spacing-section-md) var(--spacing-lg);
+  text-align: center;
+}
+/* The glyphs keep to the room between the words and the works, each a little turned. */
+.studio-glyph {
+  position: absolute;
+  inset: var(--at);
+  width: var(--spacing-lg);
+  height: var(--spacing-lg);
+  rotate: var(--turn);
+}
+.studio-glyph:nth-child(1) {
+  --at: 29% auto auto 14%;
+  --turn: -12deg;
+}
+.studio-glyph:nth-child(2) {
+  --at: 30% 24% auto auto;
+  --turn: 9deg;
+}
+.studio-glyph:nth-child(3) {
+  --at: 78% auto auto 55%;
+  --turn: -7deg;
+}
+.studio-glyph:nth-child(4) {
+  --at: 45% 7% auto auto;
+  --turn: 10deg;
+}
+.studio-glyph:nth-child(n + 5) {
+  display: none;
+}
+@variant md {
+  .studio-glyph {
+    width: var(--spacing-xl);
+    height: var(--spacing-xl);
+  }
+  .studio-glyph:nth-child(1) {
+    --at: 36% auto auto 25%;
+  }
+  .studio-glyph:nth-child(2) {
+    --at: 33% 27% auto auto;
+  }
+  .studio-glyph:nth-child(3) {
+    --at: 66% auto auto 22%;
+  }
+  .studio-glyph:nth-child(4) {
+    --at: 14% auto auto 44%;
+  }
+  .studio-glyph:nth-child(5) {
+    --at: 66% 26% auto auto;
+    --turn: 6deg;
+    display: block;
+  }
+  .studio-glyph:nth-child(6) {
+    --at: 50% auto auto 15%;
+    --turn: 8deg;
+    display: block;
+  }
+}
+.studio-piece {
+  position: absolute;
+  inset: var(--at);
+  width: var(--wide);
+  height: var(--tall);
+  overflow: hidden;
+  border-radius: var(--radius-card);
+  pointer-events: auto;
+}
+/* Where each piece stands in the collage, a later one over an earlier, and where it starts from. */
+.studio-piece:nth-child(1) {
+  --at: 4% auto auto 4%;
+  --wide: 48%;
+  --tall: 27%;
+  --from: -12cqw -7.5cqh;
+  --small: 0.6;
+}
+.studio-piece:nth-child(2) {
+  --at: 9% auto auto 46%;
+  --wide: 50%;
+  --tall: 19%;
+  --from: -5cqw -10.5cqh;
+  --small: 0.6;
+}
+.studio-piece:nth-child(3) {
+  --at: 28% auto auto 14%;
+  --wide: 58%;
+  --tall: 30%;
+  --from: -9cqw -22cqh;
+  --small: 0.38;
+}
+.studio-piece:nth-child(4) {
+  --at: 25% auto auto 66%;
+  --wide: 30%;
+  --tall: 22%;
+  --from: 11cqw -10cqh;
+  --small: 0.7;
+}
+.studio-piece:nth-child(5) {
+  --at: 45% auto auto 60%;
+  --wide: 36%;
+  --tall: 24%;
+  --from: 17cqw 26cqh;
+  --small: 0.7;
+}
+.studio-piece:nth-child(6) {
+  --at: 52% auto auto 4%;
+  --wide: 34%;
+  --tall: 22%;
+  --from: -18cqw 16cqh;
+  --small: 0.7;
+}
+.studio-piece:nth-child(7) {
+  --at: 70% auto auto 4%;
+  --wide: 52%;
+  --tall: 25%;
+  --from: 6cqw 11.5cqh;
+  --small: 0.5;
+}
+.studio-piece:nth-child(8) {
+  --at: 66% auto auto 46%;
+  --wide: 50%;
+  --tall: 20%;
+  --from: -5cqw 17cqh;
+  --small: 0.45;
+}
+.studio-piece:nth-child(9) {
+  --at: 83% auto auto 60%;
+  --wide: 34%;
+  --tall: 13%;
+  --from: 20cqw 10.5cqh;
+  --small: 0.8;
+}
+@variant md {
+  .studio-piece:nth-child(1) {
+    --at: 8% auto auto 3%;
+    --wide: 24%;
+    --tall: 46%;
+    --from: -7cqw -9cqh;
+    --small: 0.6;
+  }
+  .studio-piece:nth-child(2) {
+    --at: 4% auto auto 24%;
+    --wide: 20%;
+    --tall: 30%;
+    --from: -4cqw -9cqh;
+    --small: 0.55;
+  }
+  .studio-piece:nth-child(3) {
+    --at: 12% auto auto 41%;
+    --wide: 30%;
+    --tall: 52%;
+    --from: 4cqw -31cqh;
+    --small: 0.42;
+  }
+  .studio-piece:nth-child(4) {
+    --at: 5% auto auto 68%;
+    --wide: 18%;
+    --tall: 34%;
+    --from: 7cqw -8cqh;
+    --small: 0.7;
+  }
+  .studio-piece:nth-child(5) {
+    --at: 20% auto auto 82%;
+    --wide: 15%;
+    --tall: 50%;
+    --from: 7.5cqw 5cqh;
+    --small: 0.7;
+  }
+  .studio-piece:nth-child(6) {
+    --at: 50% auto auto 6%;
+    --wide: 17%;
+    --tall: 42%;
+    --from: -10.5cqw -5cqh;
+    --small: 0.7;
+  }
+  .studio-piece:nth-child(7) {
+    --at: 40% auto auto 20%;
+    --wide: 25%;
+    --tall: 50%;
+    --from: -8.5cqw 25cqh;
+    --small: 0.5;
+  }
+  .studio-piece:nth-child(8) {
+    --at: 56% auto auto 56%;
+    --wide: 28%;
+    --tall: 38%;
+    --from: 10cqw 13cqh;
+    --small: 0.55;
+  }
+  .studio-piece:nth-child(9) {
+    --at: 60% auto auto 43%;
+    --wide: 16%;
+    --tall: 32%;
+    --from: 1cqw 19cqh;
+    --small: 0.6;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .studio-opening {
+      height: 200svh;
+      view-timeline: --studio-opening block;
+      view-timeline-inset: var(--spacing-hit) 0%;
+    }
+    .studio-hold {
+      position: sticky;
+      top: var(--spacing-hit);
+    }
+    .studio-name {
+      position: absolute;
+      inset: 0;
+      animation: studio-name-goes linear both;
+      animation-timeline: --studio-opening;
+      animation-range: contain 0% contain 30%;
+    }
+    .studio-piece {
+      animation: studio-piece-comes cubic-bezier(0.4, 0, 0.3, 1) both;
+      animation-timeline: --studio-opening;
+      animation-range: contain 0% contain 85%;
+    }
+  }
+}
+@keyframes studio-name-goes {
+  to {
+    opacity: 0;
+    scale: 0.9;
+    visibility: hidden;
+  }
+}
+@keyframes studio-piece-comes {
+  from {
+    translate: var(--from);
+    scale: var(--small);
+  }
+}
+
+/* Works cut to plain shapes and set edge to edge, a page of pattern made of pictures. Each turns
+   from a square into its shape as it comes up the screen. */
+.studio-shapes {
+  display: grid;
+  grid-template: repeat(3, minmax(0, 1fr)) / repeat(4, minmax(0, 1fr));
+  grid-auto-flow: dense;
+  gap: var(--spacing-xs);
+  aspect-ratio: 4 / 3;
+}
+.studio-shape {
+  --round: 50%;
+  overflow: hidden;
+  border-radius: var(--round);
+}
+.studio-shape:nth-child(1) {
+  grid-area: span 2 / span 2;
+}
+.studio-shape:nth-child(2) {
+  --round: 100% 0 0 0;
+}
+.studio-shape:nth-child(3) {
+  --round: 50% 50% 0 0;
+  grid-row: span 2;
+}
+.studio-shape:nth-child(4) {
+  --round: 0 50% 0 50%;
+}
+.studio-shape:nth-child(5) {
+  --round: 100vmax;
+  grid-column: span 2;
+}
+.studio-shape:nth-child(6) {
+  --round: 0 0 100% 0;
+}
+@variant md {
+  .studio-shapes {
+    grid-template: repeat(2, minmax(0, 1fr)) / repeat(6, minmax(0, 1fr));
+    aspect-ratio: 3;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .studio-shape {
+      animation: studio-shape-forms linear both;
+      animation-timeline: view();
+      animation-range: entry 20% cover 45%;
+    }
+  }
+}
+@keyframes studio-shape-forms {
+  from {
+    border-radius: 0;
+  }
+}

@@ -128,6 +128,8 @@ export const site = {
   chat: "/chat",
   /** Tracks from the community: the catalog, a genre, an artist and a track beneath it. */
   music: "/music",
+  /** The team's alone until its files may be shared, so no group lists it. */
+  studio: "/studio",
   /** The prayer times and the month of fasting, for one city; it opens on the prayer times. */
   practices: "/practices",
   /**
@@ -197,6 +199,9 @@ const donate: SiteLink = {
  * The Discord is found among the social marks, not asked for beside it.
  */
 export const calls: SiteLink[] = [donate];
+
+/** What Studio is, in the menu, the footer and under its own name. */
+export const STUDIO_LINE = "Curated creative works for your own projects.";
 
 /** Every group as it is written, each described as it will be with all of its links live. */
 const groups: SiteGroup[] = [
@@ -315,6 +320,13 @@ const groups: SiteGroup[] = [
         status: "live",
       },
     ],
+  },
+  {
+    id: "studio",
+    label: "Studio",
+    description: STUDIO_LINE,
+    bar: { label: "Studio", href: site.studio, status: "live" },
+    links: [{ label: "Studio", href: site.studio, description: STUDIO_LINE, status: "live" }],
   },
   {
     id: "developers",

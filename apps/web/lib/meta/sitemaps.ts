@@ -10,6 +10,7 @@ export const SECTION_SITEMAPS = [
   "/quran/sitemap.xml",
   "/communities/sitemap.xml",
   "/music/sitemap.xml",
+  "/studio/sitemap.xml",
   "/library/sitemap.xml",
   "/topics/sitemap.xml",
 ] as const;

@@ -11,17 +11,21 @@ export function SharePage({
   path,
   title,
   variant,
+  size,
 }: {
   path: string;
   title: string;
   /** `glass` over a page's head; without it, the plain button a row of actions takes. */
   variant?: "glass";
+  /** `large` beside a page's own large actions. */
+  size?: "large";
 }) {
   const { toast, show } = useToast();
   return (
     <>
       <Button
         {...(variant ? { variant } : {})}
+        {...(size ? { size } : {})}
         onClick={() => {
           void shareLink(`${window.location.origin}${path}`, title).then(
             (said) => said && show(said),

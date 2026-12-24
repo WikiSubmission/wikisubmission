@@ -1,19 +1,22 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import type { Asset } from "../../../../lib/studio/index.ts";
 import {
   adding,
   before,
+  byChapter,
   detailing,
   gapsOf,
+  intoAlbum,
   keeping,
   newTo,
+  placesOf,
   readiness,
   removing,
   sharedDetail,
   sharedTags,
   standingOf,
 } from "./filing.ts";
-import type { Asset } from "./studio.ts";
 
 const asset = (id: string, over: Partial<Asset> = {}) =>
   ({
@@ -54,6 +57,23 @@ test("rights left to check are no answer", () => {
   ]);
   assert.deepEqual(gapsOf(asset("a")), []);
 });
+test("a community share needs its file and whom to credit, and no more", () => {
+  const share = asset("a", {
+    medium: "community",
+    kind: "",
+    origin: "",
+    source: "",
+    rights: "pending",
+    terms: "",
+    description: "",
+    subjects: [],
+  });
+  assert.deepEqual(gapsOf(share), []);
+  assert.deepEqual(gapsOf({ ...share, credit: "", mime: null }), ["file", "credit"]);
+  // Beside a photo, what it leaves unsaid is not the photo's answer.
+  assert.deepEqual(standingOf([share, asset("b")], "terms").value, null);
+  assert.equal(standingOf([share, asset("b", { terms: "" })], "terms").missing, 1);
+});
 test("files of several media are never asked for a type their sentence does not hold", () => {
   const mixed = [asset("a", { kind: "" }), asset("b", { kind: "", medium: "sound", origin: "" })];
   assert.equal(readiness(mixed).ask, "origin");
@@ -91,4 +111,31 @@ test("kept suggestions join the tags there are, and Undo returns only what they 
   const change = keeping(a, kept);
   assert.deepEqual(change.patch, { subjects: ["Hills", "Sun"], moods: ["Calm"] });
   assert.deepEqual(before([a], [change]), [{ id: "a", patch: { subjects: ["Hills"], moods: [] } }]);
+});
+test("a file's number is the one that differs between the names, never a year or a size", () => {
+  assert.deepEqual(placesOf(["2026 cover 001 gold.png", "2026 cover 114 gold.png"]), [1, 114]);
+  assert.deepEqual(placesOf(["1-1080.png", "2-1080.png", "cover.png"]), [1, 2, null]);
+  assert.deepEqual(placesOf(["Sura 36.png"]), [36]);
+  assert.deepEqual(placesOf(["12345.png", "0.png"]), [null, null]);
+});
+test("a number already given is kept as a file goes into an album", () => {
+  const files = [
+    asset("a", { filename: "7.png", place: 3 }),
+    asset("b", { filename: "8.png", place: null }),
+  ];
+  assert.deepEqual(
+    intoAlbum(files, "x").map((c) => c.patch.place),
+    [3, 8],
+  );
+});
+test("files are named by chapter when each has a chapter's number, and only those not yet so", () => {
+  const [a, b] = [
+    asset("a", { place: 1 }),
+    asset("b", { place: 2, title: "Chapter 2, The Heifer" }),
+  ];
+  const chapters = ["The Key", "The Heifer"];
+  assert.deepEqual(byChapter([a, b], chapters), [
+    { id: "a", patch: { title: "Chapter 1, The Key" } },
+  ]);
+  assert.deepEqual(byChapter([a, asset("c", { place: 3 })], chapters), []);
 });

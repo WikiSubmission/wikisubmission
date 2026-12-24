@@ -292,6 +292,7 @@ A sheet keeps its own background and margins.
   empty bands) and a scroll flung past a section cannot leave it part faded (2026-12-03, which
   replaces the view timeline and its fixed `12rem` length). The sheet rises and its scrim fades
   over `settle`. Every interactive element eases its color over `fast`.
+- One surface moves with the scroll itself: Studio's opening, whose works come together as the page is scrolled (`studio-opening.css`), at the owner's request. It is CSS alone, and Reduce Motion or a browser without scroll timelines shows it whole. Nothing else ties motion to the scroll.
 - Reduce Motion stills every backdrop and removes every entrance and transition. Nothing flashes or pulses.
 - Animate at the source: wrap the state change, let the appearing view carry the transition.
 - Controls never move on interaction. Same height empty, filled, and focused. Reserve slots.
@@ -433,6 +434,12 @@ same change.
 - What a record is (Live) is said in its sentence, and an act on one part stands on that part. The
   way to its public page is a button named for where it goes ("Open in music"), its arrow before the
   words, in a new tab, on what the public sees.
+- A trail stands `md` above the list it leads to (`FlowBody`'s `trail`), never a section's step away.
+- A search field answers the pointer and the focus with its glass alone, a small swell and more light, with no ring drawn round it.
+- Where files come in is a well with a dashed edge (`UploadCard`), the same in every section, which lights as files are dragged over the page.
+- A list that will grow is parted into sections by kind, the newest first, each name opening all of it. Filters narrow, and are not the only way through.
+- A picture or a clip shown whole has nothing drawn behind it: a frame of another shape shows as bars.
+- A set of doors (Studio's categories) is a glyph and a name on a plain color, a color each: no pattern, no pictures, never a mix of the two.
 - In a row of a trail and its marks, the words, chevrons and glyphs share one center line, and the
   last glyph ends where the page does (`justify-end` on a `Hint`).
 - What can be changed where it stands says so at rest, not on hover alone: the wash under it and a

@@ -29,12 +29,13 @@ import {
   useRef,
   useState,
 } from "react";
+import { RecordingProvider } from "../../../../components/recording";
+import { ShelfName } from "../../../../components/shelf-name";
 import { tried } from "../../../../lib/dashboard/refusals";
 import { useEditAccess } from "../edit-access";
 import { useDashboardPath } from "../frame";
 import { Poll } from "../poll";
 import { useRecordCrumb } from "../tool-panel";
-import { RecordingProvider } from "./recording";
 import { answersOf, wordOf } from "./words";
 
 /** A save as a page awaits it: null once it is kept, or the reason a person reads. */
@@ -319,27 +320,34 @@ export function FlowWords({ parts }: { parts: ReadonlyArray<string | FlowWord> }
   );
 }
 
-/** The page's own name as its title, edited where it stands. */
+/**
+ * The page's own name as its title, edited where it stands. `within` is the name of a list opened
+ * inside a page, whose header keeps its own title.
+ */
 export function FlowName({
   label,
   value,
   save,
+  within = false,
 }: {
   label: string;
   value: string;
   save: (value: string) => Save;
+  within?: boolean;
 }) {
   // The way down to the page, in the row above it, ends on this name.
   const crumb = useRecordCrumb();
   const path = useDashboardPath();
   useEffect(() => {
+    if (within) return;
     crumb({ title: value, path });
     return () => crumb(null);
-  }, [crumb, value, path]);
+  }, [crumb, value, path, within]);
+  const Heading = within ? "h2" : "h1";
   return (
-    <h1 className="min-w-0">
-      <Renamed label={label} value={value} font="page-title" save={save} />
-    </h1>
+    <Heading className="min-w-0">
+      <Renamed label={label} value={value} font={within ? "title" : "page-title"} save={save} />
+    </Heading>
   );
 }
 
@@ -466,19 +474,26 @@ export function FlowPicture({
 /** One part of a page beneath its head, under a heading. */
 export function FlowPart({
   title,
+  href,
   action,
   children,
 }: {
   title: string;
+  /** The page of all it holds, where the part shows only the first of them. */
+  href?: string | undefined;
   /** Its Add, over what it holds, so a part that grows never pushes it down. */
   action?: ReactNode;
   children: ReactNode;
 }) {
   return (
     <VStack as="section" spacing="md" className="min-w-0" aria-label={title}>
-      <Text as="h2" font="heading">
-        {title}
-      </Text>
+      {href ? (
+        <ShelfName href={href} title={title} font="heading" level="h2" />
+      ) : (
+        <Text as="h2" font="heading">
+          {title}
+        </Text>
+      )}
       {action ? <HStack spacing="sm">{action}</HStack> : null}
       {children}
     </VStack>
@@ -562,11 +577,17 @@ export function FlowChosen({
   );
 }
 
-/** Everything on a flow's page, its parts a step apart, with room at the foot for the Line. */
-export function FlowBody({ children }: { children: ReactNode }) {
+/**
+ * Everything on a flow's page, its parts a step apart, with room at the foot for the Line. A
+ * `trail` is the way back from a list opened within the page, close over what it leads to.
+ */
+export function FlowBody({ trail, children }: { trail?: ReactNode; children: ReactNode }) {
   return (
-    <VStack spacing="xl" className="flow-body enter min-w-0">
-      {children}
+    <VStack spacing="md" className="flow-body enter min-w-0">
+      {trail}
+      <VStack spacing="xl" className="min-w-0">
+        {children}
+      </VStack>
     </VStack>
   );
 }

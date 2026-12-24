@@ -91,6 +91,7 @@ export const PLACE_TITLES = {
   practices: "Prayer times",
   music: "Music",
   favorites: "Favorite tracks",
+  studio: "Studio",
   library: "Library",
   communities: "Communities",
 } as const;

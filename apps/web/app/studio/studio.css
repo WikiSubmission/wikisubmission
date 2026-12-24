@@ -1,0 +1,31 @@
+/* Studio's large cards stand taller than the day's, since the picture is what is come for. */
+.studio-roll .shelf-row > * {
+  min-height: calc(var(--spacing-xl) * 10);
+}
+
+/* A file seen whole at its own shape, with nothing drawn behind it. One wide enough fills the
+   column with its words beneath. A narrower one is held to the window's height, or to what a photo
+   as wide as the column would stand, and its words take the room beside it. */
+.studio-file {
+  container-type: inline-size;
+}
+.studio-file-parts,
+.studio-file-words {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-lg) var(--spacing-xl);
+}
+.studio-file-parts > :is(img, video) {
+  flex: none;
+  align-self: flex-start;
+  max-width: 100%;
+  max-height: max(100dvh - var(--spacing-hit) * 5, 66.7cqi);
+}
+.studio-file-words,
+.studio-file-words > * {
+  flex: 1 1 calc(var(--spacing-xl) * 9);
+  min-width: 0;
+}
+.studio-file-words {
+  align-content: flex-start;
+}

@@ -1,6 +1,6 @@
 # Site footer
 
-The strip at the bottom of every web page but the dashboard's: who we are, what we ask, the site map, and the
+The strip at the bottom of every web page but the chat's: who we are, what we ask, the site map, and the
 uptime monitor's credit. Update this file in the same change that makes it stale.
 
 ## What it is
@@ -13,9 +13,8 @@ the monitor's credit.
 ## Where it lives
 
 - Web: `apps/web/components/footer.tsx`, rendered by the root layout through
-  `apps/web/components/site-footer.tsx` (`SiteFooter`), which leaves it off the dashboard, whose
-  sidebar keeps its place for the whole page, and off the chat (`/chat`), which fills the window
-  down to its composer.
+  `apps/web/components/site-footer.tsx` (`SiteFooter`), which leaves it off the chat (`/chat`)
+  alone, since the chat fills the window down to its composer.
 - Copy and links: `packages/site` (`site.description`, `site.donate`,
   `site.appStore`, `site.discord`, `socials`, `calls`). Nothing in the footer names a link or a
   sentence on its own.

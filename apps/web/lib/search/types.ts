@@ -29,7 +29,9 @@ export interface SearchSuggestion {
     | "group"
     | "place"
     | "artist"
-    | "track";
+    | "track"
+    | "footage"
+    | "picture";
   /** Which of the site's own places, for its glyph. */
   place?: PlaceId;
   href: string;

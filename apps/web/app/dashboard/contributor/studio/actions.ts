@@ -1,6 +1,6 @@
 "use server";
 
-// Studio's saves. The database checks the Studio grant again on every one, and what a ready file
+// Studio's saves. The database checks the Studio grant again on every one, and what a live file
 // must have.
 
 import { isUuid } from "@ws/db";
@@ -9,8 +9,8 @@ import { NOT_SAVED_SHORT } from "../../../../content/errors";
 import { authClient, requireViewer } from "../../../../lib/auth/server";
 import { NEWER_CHANGE } from "../../../../lib/dashboard/refusals";
 import { tabById, toolById } from "../../../../lib/dashboard/tools";
+import type { Asset } from "../../../../lib/studio";
 import { type FileChange, gapsOf, MOST_TOGETHER } from "./filing";
-import type { Asset } from "./studio";
 
 type Why = string | null;
 
@@ -56,8 +56,8 @@ export async function saveFiles(changes: FileChange[]): Promise<Why> {
     if (!a.title.trim()) return "It needs a name.";
     if (a.state === "review" && gapsOf(a).length)
       return was.state === "review"
-        ? "A ready file keeps all it needs. Take it back to draft first."
-        : "It is not ready yet.";
+        ? "A live file keeps all it needs. Take it down first."
+        : "It still needs something before it is live.";
     const { error: failed } = await db.rpc("save_studio_asset", {
       p_id: id,
       p_updated: was.updated_at,
@@ -77,6 +77,9 @@ export async function saveFiles(changes: FileChange[]): Promise<Why> {
       p_uses: a.uses,
       p_details: a.details,
       p_state: a.state,
+      ...(a.album ? { p_album: a.album } : {}),
+      ...(a.album && a.place ? { p_place: a.place } : {}),
+      p_style: a.album ? a.style : "",
     });
     return failed ? refused(failed) : null;
   };
@@ -103,6 +106,28 @@ export async function finishFile(id: string): Promise<Why> {
     return error.code === "42501"
       ? refused(error)
       : "Not all of it is here. Choose the file again.";
+  reread();
+  return null;
+}
+
+/** An album by its name, made when there is none of that name: its id, or why not. */
+export async function albumNamed(title: string): Promise<{ id: string } | { why: string }> {
+  await requireViewer(toolById("studio").minimum);
+  const name = String(title).trim();
+  if (!name || name.length > 120) return { why: "An album's name is 1 to 120 characters." };
+  const db = await authClient();
+  const { data, error } = await db.rpc("studio_album", { p_title: name });
+  return error ? { why: refused(error) } : { id: data };
+}
+
+export async function renameAlbum(id: string, title: string): Promise<Why> {
+  await requireViewer(toolById("studio").minimum);
+  const name = String(title).trim();
+  if (!isUuid(id)) return NOT_SAVED_SHORT;
+  if (!name || name.length > 120) return "An album's name is 1 to 120 characters.";
+  const db = await authClient();
+  const { error } = await db.rpc("rename_studio_album", { p_id: id, p_title: name });
+  if (error) return error.code === "23505" ? "Another album has that name." : refused(error);
   reread();
   return null;
 }

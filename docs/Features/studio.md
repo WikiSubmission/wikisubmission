@@ -2,23 +2,36 @@
 
 A place to find footage, images, audio and editable files for a project, with credits and terms that travel with each download.
 
-**Status** Private intake on the web dashboard. The public catalog and Studio license are proposals.
+**Status** Public at `/studio` on the site, managed on the dashboard. The Studio license, and the longer term design below, are proposals. Neither phone app has Studio yet.
+
+## The public pages
+
+A live file is anyone's to see, hear and save. Drafts and what is put away stay with contributors and above. Every page reads as a guest reads (`apps/web/lib/studio/catalog.ts`), whoever is signed in. Studio stands in the navbar and the footer after Music.
+
+- **The front** (`/studio`) opens on the mark, the name and a button to the terms of use, with nine works and a bare glyph for each medium scattered around them. As the page scrolls the name goes and the works come together into one collage, then seven more are cut to plain shapes. The scroll alone moves them, in CSS (`studio-opening.css`). Under Reduce Motion, or in a browser without scroll timelines, the name stands first and the collage whole beneath it. The works are the newest pictures and clips, taken in turn from each medium. Community shares are never among them. With fewer than nine there is no collage, and the newest roll by in large cards.
+- **Cards** follow, one large card for each shelf, its glyph and its name on a plain color, widening to fill their row (`studio-kinds.tsx`). The bar with the same choices and the search stays away while the opening is on screen, takes no room, and comes in once it has scrolled past. On every other Studio page it stands from the start.
+- **Shelves** come after, so the front shows everything until a card or the bar narrows it. A band each: footage, photos, graphics, music, sounds, templates, community and archives. A shelf's name opens all of it (`/studio/photos`), a page at a time, narrowed by subject. Sound is rows that play.
+- **A file** (`/studio/file/<id>`) is whole at its own shape with nothing drawn behind it. Beside or beneath it are its download, its credit to copy, its subjects, its source and its terms, in one line that leads to what they mean: the Studio files section of the terms of service. A file without terms, or for reference only, says to ask first. More like this shares its subjects, moods or uses.
+- **An album** (`/studio/album/<id>`) is a set that is one thing, such as a cover for every chapter. On the front, a shelf and the dashboard it folds to one card of its first four. Its page keeps the order of its numbers, one style at a time where it was made in several. A file in it steps to the one before and after, and to the same number in another style.
+- **Search** in the bar looks through titles, albums, types, credits and tags.
 
 ## What contributors can do now
 
-Open Dashboard > Content > Studio at /dashboard/contributor/studio. Contributors can read all the files and their notes. Request Studio editing through the dashboard. Developers and above already have access. A private draft is shared with the contributor team. Keep private agreements and personal details elsewhere.
+Open Dashboard > Content > Studio at /dashboard/contributor/studio. Contributors can read all the files and their notes. Request Studio editing through the dashboard. Developers and above already have access. A draft is shared with the contributor team. Keep private agreements and personal details elsewhere.
 
 It is made as Music is ([One flow](dashboard.md#one-flow)): no sheet, no form and no Save. A file is a page with a sentence, and every change saves as it is made, with Undo.
 
-- **Add.** Choose files or drop them on New files. Each becomes a draft, sent one at a time in resumable chunks. Images start as photos, audio as sounds, video as footage, PDFs and ZIPs as templates. Accepted extensions live in `apps/web/app/dashboard/contributor/studio/studio.ts`. The private bucket allows up to 4 GiB per file, subject to the installation's own limits. One file opens on its page and several open together. A failed file leaves the others alone. One that stopped partway says Not finished, and its page finishes it when the same person chooses the same file in the same browser.
-- **Home.** Pictures in three groups: Drafts, Ready and Put away. Search reads titles, filenames, descriptions, types, credits, sources, origins and tags. The chips narrow by medium, or to what came from the archives. Choose picks several to edit together, a hundred at most.
-- **One file.** The picture or clip whole, or a player for sound. Its sentence says what it is, how it was made, whom to credit, where it is from, the rights and the terms. What is missing is a word in the accent. Under it are the description and what it is filed under: subjects, themes, moods, uses, its medium's own details and the archives. Mark ready opens the first question still to answer. Put away keeps the file and everything said of it. None of these publishes anything.
+- **Add.** Choose files or drop them on New files, whose dashed well lights as they are dragged over the page. Each becomes a draft, sent one at a time in resumable chunks. Images start as photos, audio as sounds, video as footage, PDFs and ZIPs as templates. Accepted extensions live in `apps/web/lib/studio/index.ts`. The private bucket allows up to 4 GiB per file, subject to the installation's own limits. One file opens on its page and several open together. A failed file leaves the others alone. One that stopped partway says Not finished, and its page finishes it when the same person chooses the same file in the same browser.
+- **Home.** Recent, then a section for each shelf, whose name opens all of it. One line over them holds the search and where files stand: All, Drafts, Live and Put away. The mark on a picture chooses it, and several chosen are edited together, 150 at most.
+- **One file.** The picture or clip whole, or a player for sound. Its sentence says what it is, how it was made, whom to credit, where it is from, the rights and the terms. What is missing is a word in the accent. Under it are the description and what it is filed under: subjects, themes, moods, uses, its album, its medium's own details and the archives. Make live opens the first question still to answer, then publishes it. Take down makes it a draft again. Put away keeps the file and everything said of it.
+- **Community.** What people pass on that no other medium fits, or that says little of itself. It goes live with its title and whom to credit, and nothing else is asked of it. A share without terms says to ask before using.
+- **Albums.** Album, under Filed under, takes a name: one there is, or a new one. A file added takes its number from its name, the number that differs from file to file (`placesOf`), and a style can be said of all of them at once. Files dropped on an album's own page go into it. Files numbered 1 to 114 can be named by chapter in one press. An album with nothing in it is shown nowhere.
 - **Several files.** The same sentence and tags, said of all at once. An answer goes to the files without one, so what was already said of one file stays. Once each has an answer, a new one goes to all. A type belongs to a medium, so files of several media take theirs on their own pages.
 - **Suggest tags.** On one file or several. It first says what is sent and the most it can cost. It sends a small picture made in the browser (nothing of a sound), the name and the description. Suggestions stand on each file as chips to let go of, and nothing is kept until Keep is pressed. It suggests subjects, moods and uses alone: rights, credit, themes and identity are a person's to say. The prompt is `studio-tags` in `ai_prompts`, with its default in `packages/db/supabase/functions/_shared/contract/prompts.ts`, and the task is `packages/db/supabase/functions/ai/asset-tags.ts`.
 
-The web code is in `apps/web/app/dashboard/contributor/studio`. The schema and checks are in `packages/db/supabase/migrations/20261224001000_studio.sql`, `packages/db/supabase/migrations/20261224002400_studio_search.sql` and `packages/db/scripts/sql/check-studio.sql`. One studio_assets row reserves its own UUID in the private studio bucket. Only its uploader with edit access can insert that file. Completion checks Storage's byte count and takes its MIME type. A page's private links last eight hours, so a file still plays on a page left open. Changes go to content_changes. Neither phone app exposes dashboard management.
+The dashboard's code is in `apps/web/app/dashboard/contributor/studio`, the public pages in `apps/web/app/studio`, and what both draw and read in `apps/web/components/studio` and `apps/web/lib/studio`. `packages/db/scripts/sql/check-studio.sql` proves the schema. One studio_assets row reserves its own UUID in the private studio bucket. Only its uploader with edit access can insert that file. Completion checks Storage's byte count and takes its MIME type. The stored state `review` is what people see as Live: a guest reads those rows, all but who uploaded them, and their files. An album is `studio_albums`, with `album`, `place` and `style` on each of its files, and `studio_fold` answers a page's rows with each album folded to one. The bucket stays private and its links last eight hours, so a file still plays on a page left open and putting one away closes it. Changes go to content_changes.
 
-The remaining sections describe the longer term design. Smaller previews (a tile loads the original), controlled term management, media analysis beyond tags, versions, collections, links to existing works and publication are still to come.
+The remaining sections describe the longer term design. Smaller previews (a tile loads the original), controlled term management, media analysis beyond tags, versions, links to existing works and collections across media are still to come.
 
 ## What it is
 
@@ -67,7 +80,7 @@ A contributor can propose a missing term with an example. In Terms, show existin
 
 ## Where it lives
 
-Proposed public home at /studio. On the web dashboard, Content > Studio follows [the panel](dashboard.md#the-panel). Keep one record open at a time. Use the same access controls, lists, upload progress and editable facts as Music and Library. The public pages use the site's search and shared cards. On iOS and Android the proposed public catalog has the same categories, rights and source links. Adapt the grid and filters to each phone. Management stays on the web like the rest of the dashboard.
+On the web dashboard, Content > Studio follows [the panel](dashboard.md#the-panel). Keep one record open at a time. Use the same access controls, lists, upload progress and editable facts as Music and Library. The public pages use the site's search and shared cards. On iOS and Android the proposed public catalog has the same categories, rights and source links. Adapt the grid and filters to each phone. Management stays on the web like the rest of the dashboard.
 
 ## How it works
 
@@ -124,8 +137,20 @@ Proposed records only. Keep the work, immutable file versions, relationships, cr
 
 ## Decisions
 
+- 2026-12-23. At the owner's request: what a file's terms mean is a section of the terms of service, not of Studio, and a file's page gives its terms alone, without the rights behind them.
+
+- 2026-12-23. At the owner's request: the front leads with cards for its shelves, and its bar waits until the opening has passed.
+
+- 2026-12-23. At the owner's request: a live file is public, downloads included, and only drafts and what is put away are the team's.
+
+- 2026-12-23. At the owner's request: Community takes what is loose or uneven, held to a title and a credit. Sets fold into albums, with a style to each run.
+
+- 2026-12-23. At the owner's request: the front opens on the mark and the name and scrolls into collages, in place of the header other pages have.
+
+- 2026-12-23. At the owner's request: the dashboard's home is Recent and a section for each shelf, in place of groups by state narrowed by chips.
+
 - 2026-12-23. The sheet, the list beside the gallery and the batch form are retired for Music's flow: a page per file, a sentence for its facts, and the same sentence for several files. The owner found the forms complex and off brand.
 
-- 2026-12-23. Start with private drafts, a ready state and putting away. Share Music's upload card.
+- 2026-12-23. Share Music's upload card.
 
 - 2026-12-23. Proposed separate filters for medium, subject, creative use, origin and rights. Archives keeps a visible entrance while linking to the underlying media. AI suggestions stay private until reviewed.

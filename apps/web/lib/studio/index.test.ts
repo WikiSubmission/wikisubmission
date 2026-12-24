@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { fields, fileInfo, kinds, media, terms } from "./studio.ts";
+import { fields, fileInfo, kinds, media, terms } from "./index.ts";
 
 test("files open in the right starting medium and keep dots in the title", () => {
   assert.deepEqual(fileInfo("High.tide.MOV", 300), {
@@ -30,8 +30,8 @@ test("tags preserve the first spelling, ignore empty entries and collapse whites
     "morning sun",
   ]);
 });
-test("every medium offers types and details, with archival material filed by medium", () => {
-  for (const medium of Object.keys(media)) {
+test("every medium but a community share offers types and details, with archival material filed by medium", () => {
+  for (const medium of Object.keys(media).filter((m) => m !== "community")) {
     assert.ok(kinds[medium]?.length);
     assert.ok(Object.keys(fields[medium] ?? {}).length);
   }

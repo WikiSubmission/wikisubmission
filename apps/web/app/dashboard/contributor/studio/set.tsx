@@ -2,22 +2,23 @@
 
 import { Button, focusRing, Grid, HStack, LinkElement, Text, VStack } from "@ws/ui";
 import { useEffect } from "react";
+import { StudioPicture } from "../../../../components/studio/studio-picture";
+import type { TeamFile } from "../../../../lib/studio";
+import { tagKeys } from "../../../../lib/studio";
 import { Flow, FlowBody, FlowPart, FlowPlay, FlowWords, namesOf, useFlow } from "../../_frame/flow";
 import { useDashboardPath } from "../../_frame/frame";
 import { useRecordCrumb } from "../../_frame/tool-panel";
 import { Filed, useFiling, useSentence } from "./filed";
-import { readiness } from "./filing";
+import { byChapter, readiness } from "./filing";
 import { filePage } from "./links";
-import { FilePicture } from "./picture";
-import type { Said, StudioFile } from "./reads";
-import { tagKeys } from "./studio";
+import type { Said } from "./reads";
 import { SuggestActs, SuggestedTags, type Suggestions, useSuggestions } from "./suggestions";
 
 /**
  * Several files set at once: one sentence and one filing said of them all, then each with its own
  * tags, those suggested kept together with one press.
  */
-export function SetPage(props: { files: StudioFile[]; said: Said }) {
+export function SetPage(props: { files: TeamFile[]; said: Said; chapters: string[] }) {
   return (
     <Flow>
       <Together {...props} />
@@ -25,7 +26,16 @@ export function SetPage(props: { files: StudioFile[]; said: Said }) {
   );
 }
 
-function Together({ files, said }: { files: StudioFile[]; said: Said }) {
+function Together({
+  files,
+  said,
+  chapters,
+}: {
+  files: TeamFile[];
+  said: Said;
+  /** The titles of the chapters, for an album numbered as they are. */
+  chapters: string[];
+}) {
   const { editable, need, say } = useFlow();
   const name = `${files.length} files`;
   const crumb = useRecordCrumb();
@@ -37,16 +47,17 @@ function Together({ files, said }: { files: StudioFile[]; said: Said }) {
   const parts = useSentence(files, said);
   const from = useSuggestions(files);
   const file = useFiling(files);
+  const named = files.every((a) => a.album) ? byChapter(files, chapters) : [];
   const drafts = files.filter((a) => a.state === "draft");
 
-  const markReady = async () => {
+  const makeLive = async () => {
     const { ready, ask, wants } = readiness(drafts);
     if (!ready.length && ask) return need(ask);
     const rest = drafts.length - ready.length;
     if (!ready.length) return say(`Each still needs ${namesOf(wants)}.`);
     const why = await file(
       ready.map((a) => ({ id: a.id, patch: { state: "review" } })),
-      `${ready.length} marked ready${rest ? `. ${rest} still ${rest === 1 ? "needs" : "need"} ${namesOf(wants)}` : ""}`,
+      `${ready.length} live${rest ? `. ${rest} still ${rest === 1 ? "needs" : "need"} ${namesOf(wants)}` : ""}`,
     );
     if (why) say(why, "danger");
   };
@@ -57,15 +68,22 @@ function Together({ files, said }: { files: StudioFile[]; said: Said }) {
           {name}
         </Text>
         <FlowWords parts={parts} />
-        {editable && drafts.length ? (
+        {editable && (drafts.length || named.length) ? (
           <HStack spacing="sm" wrap>
-            <Button
-              size="large"
-              variant={from.count ? "bordered" : "primary"}
-              onClick={() => void markReady()}
-            >
-              Mark ready
-            </Button>
+            {drafts.length ? (
+              <Button
+                size="large"
+                variant={from.count ? "bordered" : "primary"}
+                onClick={() => void makeLive()}
+              >
+                Make live
+              </Button>
+            ) : null}
+            {named.length ? (
+              <Button size="large" onClick={() => void file(named, "Named by chapter")}>
+                Name by chapter
+              </Button>
+            ) : null}
           </HStack>
         ) : null}
       </VStack>
@@ -82,7 +100,7 @@ function Together({ files, said }: { files: StudioFile[]; said: Said }) {
 }
 
 /** One of the files: its picture, which plays it where it is heard, its name and its tags. */
-function Each({ file, from }: { file: StudioFile; from: Suggestions }) {
+function Each({ file, from }: { file: TeamFile; from: Suggestions }) {
   const held = tagKeys.flatMap((key) => file[key]);
   return (
     <HStack spacing="sm" alignment="top" className="min-w-0">
@@ -94,7 +112,7 @@ function Each({ file, from }: { file: StudioFile; from: Suggestions }) {
         }
       >
         <span className="block w-figure-card">
-          <FilePicture file={file} />
+          <StudioPicture file={file} />
         </span>
       </FlowPlay>
       <VStack spacing="xs" className="min-w-0 flex-1">

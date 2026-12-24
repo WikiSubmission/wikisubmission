@@ -8,7 +8,7 @@ export const TERMS: Document = {
   title: "Terms of service",
   description:
     "The terms for using WikiSubmission's website, apps, and AI, including accounts, submissions, and the reuse of material.",
-  updated: "2026-10-08",
+  updated: "2026-12-23",
   summary:
     "WikiSubmission is a nonprofit. Its website, apps, and AI are free to use, on these terms.",
   sections: [
@@ -40,6 +40,13 @@ export const TERMS: Document = {
       title: "Rights and reuse",
       paragraphs: [
         `Our software is open source under the license in its repository. The translations, books, recordings, and other works on the site keep their own rights; [Rights and credits](${site.rights}) says who holds what and how it may be shared. Tell us if something here infringes yours.`,
+      ],
+    },
+    {
+      id: "studio",
+      title: "Studio files",
+      paragraphs: [
+        `Each file in [Studio](${site.studio}) says how you may use it: freely, with credit, or only after asking. With credit, name whom the file credits. To ask, write to ${site.contact}.`,
       ],
     },
     {

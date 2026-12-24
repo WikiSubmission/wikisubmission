@@ -63,12 +63,11 @@ struct PracticeScreen: View {
     let words = study.progress.score(drill, over: study.words)
     let roots = study.progress.rootScore(drill, among: study.words)
     let shape = RoundedRectangle(cornerRadius: WSTokens.Radius.card, style: .continuous)
-    let cards = drill == .flashcards
     return Button {
       study.drill = [drill]
     } label: {
       VStack(alignment: .leading, spacing: 2) {
-        Text(cards ? "Flashcards" : "Choices")
+        Text(drill.name)
           .role(WSTokens.Role.heading)
         Spacer(minLength: WSTokens.Space.xl)
         Text(words.known, format: .number)
@@ -89,11 +88,7 @@ struct PracticeScreen: View {
       .foregroundStyle(WSTokens.Color.accentInk)
       .padding(WSTokens.Space.md)
       .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-      .background {
-        TileBackdrop(
-          tone: cards ? WSTokens.Color.tileIndigo : WSTokens.Color.tilePlum,
-          pattern: cards ? .rays : .rings, flip: cards)
-      }
+      .background { drill.backdrop }
       .clipShape(shape)
       .contentShape(shape)
     }

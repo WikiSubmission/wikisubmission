@@ -79,8 +79,10 @@ private struct StudyTabs: View {
     .sheet(isPresented: $study.ranging) {
       VersesSheet().environment(study)
     }
-    .sheet(item: $study.word) { word in
-      WordSheet(word: word).environment(study)
+    // One sheet for whichever word is asked for, kept up while the word changes: raised by the
+    // word itself, it would drop and rise again each time a word on it is tapped.
+    .sheet(isPresented: Binding(get: { study.word != nil }, set: { if !$0 { study.word = nil } })) {
+      WordSheet(asked: study.word).environment(study)
     }
   }
 }

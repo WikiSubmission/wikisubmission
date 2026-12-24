@@ -125,36 +125,50 @@ screen that offers the products. There is no Android app.
   round of glass floats at the trailing corner of the foot, over the tabs, where a thumb rests,
   and holds how the passage is set: word by word or as verses.
 - **A word tapped** raises its sheet, at half the screen and drawn up to the whole of it: the
-  word large over how it is said and what it means, its star in the sheet's bar; a card of its
-  root and of its verse, which opens in Read; and, drawn up, every word of the Quran from
-  the same root under how many there are, each a row (its address, its meaning over how it is
-  said, its Arabic) that opens its verse, the word itself on the wash. The first two hundred
-  of a root's words are listed, and the sheet says so past that. The starred words in Saved
-  raise the same sheet.
+  word large over how it is said and what it means, its star in the sheet's bar; its root as a
+  card of glass (its letters, the meaning most of its words carry, how many they are), which
+  opens the root's page inside the sheet; and, drawn up, the verse it stands in: its sura and
+  address as a heading that opens it in Read, its English, then its words as the reader flows
+  them, the word itself on the wash. A word of the verse tapped turns the sheet to that word,
+  and so does a word picked on the root's page, so a person walks a verse or a root without
+  leaving the sheet. One sheet serves every word and stays up while its word changes. A row
+  of Practice, a tile in Saved, a root's page and a drill's card raise the same sheet.
 - **Practice** stands on the ground the drills stand on. The two drills are side by side as
   tiles in the WikiSubmission app's tones and geometry (Flashcards on the indigo with the rays,
   Choices on the plum with the rings): the drill's name, the words last answered right as a
   large figure, of how many, how many of the passage's roots a known word belongs to, and a
   meter of the words known. A tile opens its drill on Practice's own stack, with the bar's way
-  back. Under them a row says which of the sura's verses are practiced and opens two wheels,
+  back; a drill has the screen to itself, the tabs out of the way until it is left. Under them a row says which of the sura's verses are practiced and opens two wheels,
   From and To, in a small sheet with Whole sura in its bar. Then Missed, the words last
   answered wrong in either drill, and Most used, the twenty words the passage has most often,
   each with how many times, each row raising the word's sheet. The verses finished on the
   reader, the grid and color, which the old app counted, are kept from it and not shown, since
   no screen here marks a verse finished yet.
 - **Flashcards** is a stack of cards, as the WikiSubmission app's own deck is: the card in hand
-  with two behind it. A tap turns it over to its meaning and root. It is then thrown toward the
-  trailing edge if the person knew it and toward the leading edge if not, by a pull, which
-  washes the card green or red as it goes, or by Missed and Knew it at the foot.
-- **Choices** shows a word on a card over its meaning among others. The first pick is the
-  answer: the right choice takes the green wash and a check, a wrong pick the red and a cross,
-  and the rest step back. A right answer moves on by itself after a moment; a wrong one waits
-  for Next, so the right one can be read.
-- **Both drills** open on the folds of light the WikiSubmission app's chat opens on, keep each
-  answer as it is given, show how far the run has gone on a track with its count, end on how
-  many were known with the way to start over, and share one menu: Shuffle, Starred only, Start
-  over. A star for the word in hand stands in the bar. A newer copy of the Quran whose words for
-  the passage are the same leaves a run under way as it is.
+  with two behind it. A card's front is the sura's painting, darkened, with the word large in
+  white over how it is said, where it stands in one corner and the glyph that says it turns in
+  the other. A tap turns it over to its back, the card's solid surface: the meaning large under
+  the word, and at its foot the root in its letters with the meaning most of its words carry
+  and how many they are, over the verse in English; a mark in its corner raises the word's
+  sheet. It is then thrown toward the trailing edge if the person knew it and toward the
+  leading edge if not, by a pull, which washes the card green or red as it goes, or by Missed
+  and Knew it at the foot.
+- **Choices** shows a word on a card of the sura's painting over its meaning among others. The
+  first pick is the answer: the right choice takes the green wash and a check, a wrong pick the
+  red and a cross, and the rest step back. A right answer moves on by itself after a moment; a
+  wrong one waits for Next, so the right one can be read. Once an answer is given the card
+  carries the mark that raises the word's sheet.
+- **Both drills** deal the passage's words not yet known there, so a drill opened again picks
+  up after what was learned, and go a round of twenty at a time. A track over the card has a
+  segment a card: green where the answer was right, red where it was missed, the one in hand in
+  the first ink. After a round the drill rests on what it came to, on the cards' own painting:
+  the round's number, how many of its words were known and its track, then the words missed,
+  each raising its sheet, with Next round held at the foot; after the last, Start over. With
+  every word known the drill says so and offers Review, which deals the known ones too. They
+  open on the folds of light the WikiSubmission app's chat opens on, keep each answer as it is
+  given, and share one menu: Shuffle, Starred only, Known words too, Start over. A star for
+  the word in hand stands in the bar. A newer copy of the Quran whose words for the passage
+  are the same leaves a run under way as it is.
 - **Saved** sets, under a track that switches between them and says how many each holds once
   it holds any, what a person kept as the reader sets the same things. A bookmarked verse is a
   card of glass, the latest first: its sura and address small, its words, its Arabic, and its
@@ -179,7 +193,9 @@ screen that offers the products. There is no Android app.
   set of addresses, and every root counted with the meaning most of its words carry. Until a first pack is held there are no words to read,
   so a first launch needs a connection, where the old app carried its words inside it.
 - **A deck** is the words of the chosen passage that have both an Arabic form and a meaning, in
-  the Quran's order or shuffled, all of them or only the starred.
+  the Quran's order or shuffled, all of them or only the starred, without the words last
+  answered right in the drill unless those are asked for too. A run goes through it a round of
+  twenty at a time and keeps each answer in the order given.
 - **A question** is a word's meaning among up to three others drawn from the meanings of the
   words being studied. The same meaning written another way is never offered as a wrong choice,
   and a pool too small gives fewer choices.
@@ -249,6 +265,15 @@ store calls and the screens have no tests of their own.
 
 ## Decisions
 
+- 2026-12-24: The drills and the word's sheet took the pass the home took. A run was one pass
+  of every word of the passage from its first, each time a drill was opened, on blank white
+  cards: it now deals what is not yet known, a round of twenty at a time with a rest between,
+  on the sura's painting, the choice made for the suras' tiles. The sheet's two rows of
+  settings and its list of the root's words gave way to the root as a card that opens the
+  root's page and to the verse word by word, since the root's page already lists every word.
+  A sheet raised for each word dropped and rose when a word on it was tapped, so one sheet now
+  follows the word asked for. A root's letters sat low beside anything set level with them;
+  they stand at the middle of their line.
 - 2026-12-23: The app was sent back as reading like a starter app: a large title over a search
   field and one grouped list on the home, two alike cards of figures on Practice, plain rows in
   Saved. The home became a page in the WikiSubmission app's own front's composition, with a

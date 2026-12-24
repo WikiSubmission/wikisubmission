@@ -2,10 +2,10 @@ import StudyKit
 import SwiftUI
 import WSTokens
 
-/// The passage's words as a stack of cards, set as the WikiSubmission app's own deck is: the
-/// card in hand turns over on a tap to show its meaning, then is thrown toward the trailing edge
-/// if the person knew it and toward the leading edge if not, by a pull or by the buttons at the
-/// foot.
+/// The passage's words still to learn as a stack of cards, set as the WikiSubmission app's own
+/// deck is: the card in hand turns over on a tap to show its meaning, then is thrown toward the
+/// trailing edge if the person knew it and toward the leading edge if not, by a pull or by the
+/// buttons at the foot. The cards go a round at a time, with what the round came to between.
 struct FlashcardsScreen: View {
   @Environment(Study.self) private var study
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -15,6 +15,10 @@ struct FlashcardsScreen: View {
   @State private var shown = false
   /// The last answer, which says which way the card gone by was thrown.
   @State private var thrown = Mark.known
+  /// Whether the run rests on a round just closed.
+  @State private var resting = false
+  /// The painting the cards' fronts stand on.
+  @State private var painting: UIImage?
 
   /// The stack's moves: the deck's own spring, settling without a bounce that would read as play.
   private var motion: Animation? {
@@ -26,25 +30,23 @@ struct FlashcardsScreen: View {
       // Nothing stands until the first deck is dealt, so no empty state shows for a moment.
       if dealt == nil {
         Color.clear
-      } else if run.current != nil {
+      } else if run.current != nil, !resting {
         VStack(spacing: WSTokens.Space.md) {
-          DrillProgress(run: run)
-          FlashcardStack(run: run, shown: shown, thrown: thrown, motion: motion, turn: { shown.toggle() }, answer: answer)
+          DrillTrack(run: run, round: run.round(at: run.place))
+          FlashcardStack(
+            run: run, painting: painting, shown: shown, thrown: thrown, motion: motion,
+            turn: { shown.toggle() }, answer: answer
+          )
           foot
         }
         .drillColumn()
       } else {
-        DrillRest(run: run, restart: deal)
+        DrillRest(drill: .flashcards, run: run, painting: painting, proceed: { withAnimation(motion) { resting = false } }, restart: deal)
       }
     }
-    .drillGround()
-    .studyBar { DeckOptions(restart: deal) }
-    .toolbar {
-      if let word = run.current {
-        ToolbarItem(placement: .topBarTrailing) { StarButton(word: word.key) }
-      }
-    }
+    .drillChrome(word: resting ? nil : run.current?.key, restart: deal)
     .haptic(.selection, trigger: run.place)
+    .task(id: study.passage.chapter) { painting = await study.painting() }
     // Dealt when the screen first stands and whenever what it was dealt from changes, not each
     // time its tab comes back.
     .onChange(of: study.hand, initial: true) { _, hand in
@@ -60,13 +62,13 @@ struct FlashcardsScreen: View {
         Button {
           answer(.missed)
         } label: {
-          Text("Missed").frame(maxWidth: .infinity)
+          Label("Missed", systemImage: "xmark").frame(maxWidth: .infinity)
         }
         .glassAction()
         Button {
           answer(.known)
         } label: {
-          Text("Knew it").frame(maxWidth: .infinity)
+          Label("Knew it", systemImage: "checkmark").frame(maxWidth: .infinity)
         }
         .primaryAction()
       } else {
@@ -82,8 +84,9 @@ struct FlashcardsScreen: View {
 
   private func deal() {
     dealt = study.hand
-    run = study.deal()
+    run = study.deal(.flashcards)
     shown = false
+    resting = false
   }
 
   private func answer(_ mark: Mark) {
@@ -91,6 +94,7 @@ struct FlashcardsScreen: View {
       thrown = mark
       if let word = run.answer(mark) { study.mark(word, mark, in: .flashcards) }
       shown = false
+      resting = run.closedRound != nil
     }
   }
 }
@@ -99,6 +103,7 @@ struct FlashcardsScreen: View {
 /// over those after it, as the WikiSubmission app's deck stacks its own.
 private struct FlashcardStack: View {
   let run: Run
+  let painting: UIImage?
   let shown: Bool
   let thrown: Mark
   let motion: Animation?
@@ -127,6 +132,7 @@ private struct FlashcardStack: View {
             let offset = index - run.place
             Flashcard(
               word: run.cards[index],
+              painting: painting,
               // A card gone by keeps the face it left on, so it does not turn as it goes.
               turned: offset < 0 || (offset == 0 && shown),
               held: offset == 0,
@@ -194,25 +200,31 @@ private struct FlashcardStack: View {
   }
 }
 
-/// One card of the stack. Its front is the word large; a tap turns it over on its upright axis to
-/// its meaning, a cross fade under Reduce Motion. Both faces are the card's solid surface, since
-/// glass turned in perspective draws wrongly (`docs/Rules/ios.md`). Pulled, the back takes the
-/// wash of the answer the pull would give.
+/// One card of the stack. Its front is the sura's painting (`CardGround`) with the word large
+/// in white, where it stands in one corner and the glyph that says it turns in the other, as
+/// the WikiSubmission app's deck sets a question on its painting; a card behind the one in hand
+/// is the painting alone, a shade down, so no word shows through as the one in hand turns. A tap turns the card over on
+/// its upright axis, a cross fade under Reduce Motion. The back is the card's solid surface,
+/// since glass turned in perspective draws wrongly (`docs/Rules/ios.md`): the meaning large
+/// under the word, and at its foot what places it, its root with how many words grow from it and
+/// the verse it stands in. Pulled, the back takes the wash of the answer the pull would give.
 private struct Flashcard: View {
   let word: StudyWord
+  let painting: UIImage?
   let turned: Bool
-  /// Whether this is the card in hand, which alone carries the glyph that says it turns: on a
-  /// card behind, the glyph showed at the stack's edge with nothing around it.
+  /// Whether this is the card in hand, which alone carries its words.
   let held: Bool
   /// How far the card is pulled, as a share of its width: toward the trailing edge it is known.
   let pull: CGFloat
   let turn: () -> Void
+  @Environment(Study.self) private var study
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @State private var angle: Double
   @State private var backShown: Bool
 
-  init(word: StudyWord, turned: Bool, held: Bool, pull: CGFloat, turn: @escaping () -> Void) {
+  init(word: StudyWord, painting: UIImage?, turned: Bool, held: Bool, pull: CGFloat, turn: @escaping () -> Void) {
     self.word = word
+    self.painting = painting
     self.turned = turned
     self.held = held
     self.pull = pull
@@ -236,48 +248,71 @@ private struct Flashcard: View {
     .accessibilityElement(children: .combine)
     .accessibilityAddTraits(.isButton)
     .accessibilityHint(turned ? "Shows the word" : "Shows the meaning")
+    .accessibilityAction(named: Text("About this word")) { study.word = word }
   }
 
   private var front: some View {
-    WordFace(word: word)
-      .padding(WSTokens.Space.lg)
-      .frame(maxWidth: .infinity, maxHeight: .infinity)
-      // The glyph that says the card turns, in its corner, as the deck's front carries one.
-      .overlay(alignment: .bottomTrailing) {
-        if held {
-          Image(systemName: "arrow.triangle.2.circlepath")
-            .role(WSTokens.Role.subhead)
-            .foregroundStyle(WSTokens.Color.ink3)
-            .padding(WSTokens.Space.md)
-            .accessibilityHidden(true)
-        }
+    ZStack {
+      if held {
+        WordFace(word: word, onTone: true)
+          .padding(WSTokens.Space.lg)
       }
-      .solidSurface()
+    }
+    .frame(maxWidth: .infinity, maxHeight: .infinity)
+    .overlay(alignment: .topLeading) {
+      if held {
+        CardAddress(word: word.key, onTone: true)
+          .padding(WSTokens.Space.md + WSTokens.Space.xs)
+      }
+    }
+    .overlay(alignment: .topTrailing) {
+      if held {
+        Image(systemName: "arrow.triangle.2.circlepath")
+          .font(.footnote.weight(.semibold))
+          .foregroundStyle(WSTokens.Color.accentInk.opacity(0.8))
+          .padding(WSTokens.Space.md + WSTokens.Space.xs)
+          .accessibilityHidden(true)
+      }
+    }
+    // The words on the card come and go with it, never on a motion of their own: under the
+    // stack's spring they would fade in apart from the card that carries them.
+    .transaction { $0.animation = nil }
+    .background { CardGround(drill: .flashcards, painting: painting) }
+    // The cards behind are the deck, not to be read: they step back a shade.
+    .overlay { if !held { Color.black.opacity(0.25) } }
+    .clipShape(shape)
   }
 
   private var back: some View {
-    VStack(spacing: WSTokens.Space.sm) {
-      Text(word.arabic)
-        .role(WSTokens.Role.arabic)
-        .foregroundStyle(WSTokens.Color.ink2)
-        .lineLimit(1)
-        .minimumScaleFactor(0.6)
-      // At the card's full width, so a meaning of any length stands centered: left to its own
-      // width with a scale factor it was set toward the leading edge.
-      Text(word.gloss)
-        .role(WSTokens.Role.title)
-        .foregroundStyle(WSTokens.Color.ink1)
-        .multilineTextAlignment(.center)
-        .fixedSize(horizontal: false, vertical: true)
-        .frame(maxWidth: .infinity)
-      if let root = word.root, !root.isEmpty {
-        Text("Root \(root)")
-          .role(WSTokens.Role.subhead)
-          .foregroundStyle(WSTokens.Color.ink3)
-          .padding(.top, WSTokens.Space.xs)
+    VStack(spacing: 0) {
+      HStack {
+        CardAddress(word: word.key)
+        Spacer(minLength: WSTokens.Space.sm)
+        AboutWord(word: word)
       }
+      Spacer(minLength: WSTokens.Space.sm)
+      VStack(spacing: WSTokens.Space.xs) {
+        Text(word.arabic)
+          .role(WSTokens.Role.arabic)
+          .foregroundStyle(WSTokens.Color.ink2)
+          .lineLimit(1)
+          .minimumScaleFactor(0.6)
+        // At the card's full width, so a meaning of any length stands centered: left to its own
+        // width with a scale factor it was set toward the leading edge.
+        Text(word.gloss)
+          .role(WSTokens.Role.title)
+          .foregroundStyle(WSTokens.Color.ink1)
+          .multilineTextAlignment(.center)
+          .fixedSize(horizontal: false, vertical: true)
+          .frame(maxWidth: .infinity)
+      }
+      Spacer(minLength: WSTokens.Space.sm)
+      context
     }
-    .padding(WSTokens.Space.lg)
+    .padding(.leading, WSTokens.Space.md + WSTokens.Space.xs)
+    .padding(.trailing, WSTokens.Space.sm)
+    .padding(.top, WSTokens.Space.sm)
+    .padding(.bottom, WSTokens.Space.md + WSTokens.Space.xs)
     .frame(maxWidth: .infinity, maxHeight: .infinity)
     .solidSurface()
     .overlay {
@@ -285,6 +320,43 @@ private struct Flashcard: View {
         .fill(pull > 0 ? WSTokens.Color.successWash : WSTokens.Color.dangerWash)
         .opacity(min(1, abs(Double(pull)) * 3))
         .allowsHitTesting(false)
+    }
+  }
+
+  /// What places the word, under a hairline at the card's foot: its root in its letters with the
+  /// meaning most of its words carry and how many they are, then its verse in English.
+  @ViewBuilder private var context: some View {
+    let root = study.root(of: word)
+    let verse = study.held(word.key.verseRef)
+    if root != nil || verse != nil {
+      VStack(alignment: .leading, spacing: WSTokens.Space.sm) {
+        Rectangle().fill(WSTokens.Color.hairline1).frame(height: WSTokens.hairline)
+        if let root {
+          HStack(spacing: WSTokens.Space.sm) {
+            RootLetters(root: root)
+            Text(root.gloss)
+              .role(WSTokens.Role.label)
+              .foregroundStyle(WSTokens.Color.ink1)
+              .lineLimit(1)
+            Spacer(minLength: WSTokens.Space.sm)
+            Text("\(root.uses) words")
+              .role(WSTokens.Role.subhead)
+              .foregroundStyle(WSTokens.Color.ink3)
+              .monospacedDigit()
+              .lineLimit(1)
+              .layoutPriority(1)
+          }
+        }
+        if let verse {
+          Text(verse.plainEnglish)
+            .role(WSTokens.Role.subhead)
+            .foregroundStyle(WSTokens.Color.ink2)
+            .multilineTextAlignment(.leading)
+            .lineLimit(3)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+      }
+      .padding(.trailing, WSTokens.Space.md)
     }
   }
 

@@ -4,12 +4,17 @@ import WSTokens
 
 /// A root's letters in the Quran's face, read from the right. The face keeps room over and under
 /// its line for the marks a word carries; a root's bare letters carry none, so the line stands
-/// in a little more than the letters' own height and what is set beside it sits close.
+/// in a little more than the letters' own height, the letters at its middle, and what is set
+/// beside or under it sits close and level.
 struct RootLetters: View {
   let root: StudyRoot
   /// Its size as a share of the reading Arabic's.
   var scale: CGFloat = 1
   @ScaledMetric(relativeTo: .title2) private var unit: CGFloat = 1
+
+  /// How far under the middle of the face's line bare letters sit, as a share of their size:
+  /// the line reaches 1.8 over its baseline and 0.6 under, the letters about 0.75 and 0.35.
+  private static let low: CGFloat = 0.39
 
   var body: some View {
     let size = WSTokens.Role.arabic.size * scale
@@ -19,6 +24,7 @@ struct RootLetters: View {
       .lineLimit(1)
       .minimumScaleFactor(0.5)
       .fixedSize(horizontal: false, vertical: true)
+      .offset(y: -size * unit * Self.low)
       .frame(height: size * unit * 1.4)
       .environment(\.layoutDirection, .rightToLeft)
       .accessibilityLabel("Root \(root.letters)")

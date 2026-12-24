@@ -2,9 +2,11 @@ import StudyKit
 import SwiftUI
 import WSTokens
 
-/// The passage's words a question at a time: the word on its card, and its meaning to pick among
-/// others drawn from the passage. The right choice takes the green wash and a wrong pick the red;
-/// a right answer moves on by itself, a wrong one waits for Next so the right one can be read.
+/// The passage's words still to learn, a question at a time: the word on a card of the sura's
+/// painting, and its meaning to pick among others drawn from the passage. The right choice takes the
+/// green wash and a wrong pick the red; a right answer moves on by itself, a wrong one waits for
+/// Next so the right one can be read, and once picked the card carries the way to the word's
+/// sheet. The questions go a round at a time, with what the round came to between.
 struct ChoicesScreen: View {
   @Environment(Study.self) private var study
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -16,6 +18,10 @@ struct ChoicesScreen: View {
   @State private var picked: Int?
   /// Counts the questions asked, so a move made after a pause moves on only the question it was for.
   @State private var asked = 0
+  /// Whether the run rests on a round just closed.
+  @State private var resting = false
+  /// The painting the word's card stands on.
+  @State private var painting: UIImage?
 
   /// How long a right answer stands before the next question.
   private static let dwell = 0.7
@@ -29,32 +35,46 @@ struct ChoicesScreen: View {
       // Nothing stands until the first deck is dealt, so no empty state shows for a moment.
       if dealt == nil {
         Color.clear
-      } else if let question, !run.isDone {
+      } else if let question, !run.isDone, !resting {
         VStack(spacing: WSTokens.Space.md) {
-          DrillProgress(run: run)
-          WordFace(word: question.word)
-            .padding(WSTokens.Space.lg)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .glassSurface()
-            .id(question.id)
-            .transition(.opacity)
+          DrillTrack(run: run, round: run.round(at: run.place))
+          card(question)
           choices(question)
         }
         .drillColumn()
       } else {
-        DrillRest(run: run, restart: deal)
+        DrillRest(drill: .choices, run: run, painting: painting, proceed: { withAnimation(motion) { resting = false } }, restart: deal)
       }
     }
-    .drillGround()
-    .studyBar { DeckOptions(restart: deal) }
-    .toolbar {
-      if let word = run.current {
-        ToolbarItem(placement: .topBarTrailing) { StarButton(word: word.key) }
-      }
-    }
+    .drillChrome(word: resting ? nil : run.current?.key, restart: deal)
+    .task(id: study.passage.chapter) { painting = await study.painting() }
     .onChange(of: study.hand, initial: true) { _, hand in
       if dealt != hand { deal() }
     }
+  }
+
+  /// The word asked about, large on the sura's painting, where it stands in one corner and, once
+  /// an answer is given, the way to its sheet in the other.
+  private func card(_ question: Question) -> some View {
+    WordFace(word: question.word, onTone: true)
+      .padding(WSTokens.Space.lg)
+      .frame(maxWidth: .infinity, maxHeight: .infinity)
+      .overlay(alignment: .topLeading) {
+        CardAddress(word: question.word.key, onTone: true)
+          .padding(WSTokens.Space.md + WSTokens.Space.xs)
+      }
+      .overlay(alignment: .topTrailing) {
+        if picked != nil {
+          AboutWord(word: question.word, onTone: true)
+            .padding(WSTokens.Space.sm)
+            .transition(.opacity)
+        }
+      }
+      .animation(motion, value: picked != nil)
+      .background { CardGround(drill: .choices, painting: painting) }
+      .clipShape(RoundedRectangle(cornerRadius: WSTokens.Radius.card, style: .continuous))
+      .id(question.id)
+      .transition(.opacity)
   }
 
   /// The choices, then the way on after a wrong pick, which keeps its room throughout so nothing
@@ -133,8 +153,9 @@ struct ChoicesScreen: View {
 
   private func deal() {
     dealt = study.hand
-    run = study.deal()
+    run = study.deal(.choices)
     pool = Quiz.Pool(study.words)
+    resting = false
     ask()
   }
 
@@ -164,6 +185,7 @@ struct ChoicesScreen: View {
     guard let picked else { return }
     withAnimation(motion) {
       run.answer(question.isRight(picked) ? .known : .missed)
+      resting = run.closedRound != nil
       ask()
     }
   }

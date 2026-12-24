@@ -33,6 +33,8 @@ final class Study {
   private(set) var chapters: [StudyChapter] = []
   /// Every root of the Quran's words, the most used first; none until the home asks for them.
   private(set) var roots: [StudyRoot] = []
+  /// The roots by their letters, for a word's own.
+  @ObservationIgnored private var rootsByLetters: [String: StudyRoot] = [:]
   /// Counts each copy of the Quran read, so what was drawn from an older one is drawn again.
   private(set) var copy = 0
   private(set) var passage: Passage
@@ -283,7 +285,15 @@ final class Study {
     let asked = copy
     guard let counted = try? await store.roots(), asked == copy else { return }
     roots = counted
+    rootsByLetters = Dictionary(counted.map { ($0.letters, $0) }) { first, _ in first }
     rootsCopy = asked
+  }
+
+  /// The root a word grows from, as counted over the whole Quran; none for a word with no root
+  /// and until the roots are counted.
+  func root(of word: StudyWord) -> StudyRoot? {
+    guard let letters = word.root?.trimmingCharacters(in: .whitespacesAndNewlines), !letters.isEmpty else { return nil }
+    return rootsByLetters[letters]
   }
 
   /// Every word of the Quran from a root, in the Quran's order.
@@ -304,17 +314,21 @@ final class Study {
     return words[Int((number.magnitude &* 2_654_435_761) % UInt(words.count))]
   }
 
-  /// Every word of the Quran from a word's root, in the Quran's order; none for a word with no
-  /// root.
-  func family(of word: StudyWord) async -> [StudyWord] {
-    guard let root = word.root, !root.trimmingCharacters(in: .whitespaces).isEmpty else { return [] }
-    return (try? await store.words(root: root)) ?? []
+  /// The verse at an address where the passage holds it, with no read of the copy.
+  func held(_ ref: VerseRef) -> StudyVerse? {
+    verses.first { $0.ref == ref }
   }
 
   /// The verse at an address, from the passage where it is in it, else from the copy.
   func verse(at ref: VerseRef) async -> StudyVerse? {
-    if let held = verses.first(where: { $0.ref == ref }) { return held }
+    if let held = held(ref) { return held }
     return try? await store.verses(at: [ref]).first
+  }
+
+  /// A verse's words in its order, from the passage where it is in it, else from the copy.
+  func words(in ref: VerseRef) async -> [StudyWord] {
+    if ref.chapter == passage.chapter, let held = wordsByVerse[ref.verse] { return held }
+    return (try? await store.words(in: Passage(chapter: ref.chapter, verses: ref.verse...ref.verse))) ?? []
   }
 
   func isBookmarked(_ verse: VerseRef) -> Bool { progress.bookmarks[verse] != nil }

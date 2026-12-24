@@ -334,7 +334,8 @@ export default async function WorkPage({ params, searchParams }: Props) {
               </HStack>
             </VStack>
           ) : pdf ? (
-            <VStack spacing="md">
+            // The reader's own measure, so the row under it wraps at the reader's edge.
+            <VStack spacing="md" width="reading">
               <PdfPages src={file(pdf)} title={v.title} start={cited} size={pdf.size_bytes} />
               <HStack wrap>
                 <ButtonLink

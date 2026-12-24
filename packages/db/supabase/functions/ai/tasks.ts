@@ -20,8 +20,7 @@ import {
   SEARCH_EACH,
   SEARCH_LIMIT,
   type SearchResults,
-  type StudioQuote,
-  type StudioSuggestion,
+  type StudioFill,
   type VerseLanguage,
   verseLanguageOf,
 } from "../_shared/contract/index.ts";
@@ -29,7 +28,6 @@ import { env } from "../_shared/env.ts";
 import { isUuid } from "../_shared/ids.ts";
 import type { Database } from "../_shared/types.gen.ts";
 import { chatAllowance } from "./allowances.ts";
-import { readTagRequest, suggestTags } from "./asset-tags.ts";
 import { mayReadStaff } from "./auth.ts";
 import { asMessage, bounded } from "./bounded.ts";
 import {
@@ -55,6 +53,7 @@ import { isUseful, overviewIn, sectionsOf } from "./overviews.ts";
 import { sealOf } from "./seal.ts";
 import { later } from "./serve.ts";
 import { open, share } from "./sharing.ts";
+import { type DetailsRequest, fillDetails, readDetailsRequest } from "./studio-details.ts";
 import { answerFromLibrary, modelFor, type Spent } from "./wikisubmission.ts";
 
 export interface TaskInput {
@@ -133,8 +132,7 @@ export interface Task<I> {
     | LibraryResults
     | SearchResults
     | { work: string; parts: number }
-    | { quote: StudioQuote }
-    | { suggestions: StudioSuggestion[] }
+    | { details: StudioFill }
     | { share: string }
     | { conversation: string }
   >;
@@ -487,13 +485,12 @@ async function chatContext(
 }
 
 export const TASKS: Record<string, Task<unknown>> = {
-  "studio-tags": {
+  "studio-details": {
     role: "contributor",
     day: null,
     body: 100_000,
-    parse: ({ body }) => readTagRequest(body),
-    ask: (input, signal, ctx) =>
-      suggestTags(input as ReturnType<typeof readTagRequest>, signal, ctx),
+    parse: ({ body }) => readDetailsRequest(body),
+    ask: (input, signal, ctx) => fillDetails(input as DetailsRequest, signal, ctx),
   },
   "library-extract": {
     parse: ({ body }) => readExtractInput(body),

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { existsSync, readdirSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { describe, test } from "node:test";
 import { appLinks } from "@ws/site/app-links";
 import {
@@ -143,6 +143,65 @@ describe("keptAction", () => {
     assert.ok(namesKept("/quran/2/%7e/abc"));
     assert.equal(keptAction(url(`/quran/${KEPT}/abc`))?.kind, "missing");
     assert.ok(!namesKept("/quran/2"));
+  });
+});
+
+describe("the proxy's matcher", () => {
+  // The pattern is one group after the leading slash with no named part, so it is read here as
+  // the regular expression it is. Next has to find it as a literal in `proxy.ts`, so the test
+  // reads it from there.
+  const literal = /matcher:\s*\[\s*("(?:[^"\\]|\\.)*")/.exec(
+    readFileSync(new URL("../../proxy.ts", import.meta.url), "utf8"),
+  )?.[1];
+  const pattern = new RegExp(`^${literal ? JSON.parse(literal) : "(?!)"}$`);
+  const seen = (path: string) => pattern.test(path);
+  const ENDINGS = ["png", "jpg", "jpeg", "gif", "svg", "webp", "ico", "txt", "xml"];
+
+  test("is found in proxy.ts", () => {
+    assert.ok(literal);
+  });
+
+  test("sends every path under /quran to the proxy, whatever it ends in", () => {
+    for (const end of ENDINGS)
+      for (const path of [
+        `/quran/x.${end}`,
+        `/quran/appendices/x.${end}`,
+        `/quran/~/x.${end}`,
+        `/quran/2/~/x.${end}`,
+        `/quran/introduction/~/x.${end}`,
+        `/quran/appendices/1/~/x.${end}`,
+        `/quran/figures/~/x.${end}`,
+      ]) {
+        assert.ok(seen(path), path);
+        // And the proxy never leaves one as the path it is: the live form, or the reader's 404.
+        assert.notEqual(keptAction(url(path)), null, path);
+      }
+    assert.ok(seen("/quran/figures/~/x"));
+    assert.equal(keptAction(url("/quran/figures/~/x"))?.kind, "missing");
+    assert.ok(seen("/quran/sitemap.xml"));
+    assert.equal(keptAction(url("/quran/sitemap.xml")), null);
+  });
+
+  test("leaves out a figure's own address and what no session changes", () => {
+    for (const path of [
+      "/quran/figures/0192a3b4-c5d6-7e8f-9a0b-1c2d3e4f5a6b",
+      "/quran/figures/x.png",
+      "/_next/static/chunks/a.js",
+      "/_next/image",
+      "/favicon.ico",
+      "/manifest.webmanifest",
+      "/og",
+      "/health",
+      "/health/jobs",
+      "/studio/raw/a/b.wav",
+      "/logo.png",
+      "/robots.txt",
+      "/sitemap.xml",
+      "/library/sitemap.xml",
+    ])
+      assert.ok(!seen(path), path);
+    for (const path of ["/", "/quran", "/quran/2", "/dashboard", "/library/file/a/b.pdf", "/ogle"])
+      assert.ok(seen(path), path);
   });
 });
 

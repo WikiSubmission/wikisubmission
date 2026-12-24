@@ -167,7 +167,9 @@ Reading mode, words, search or SubmissionAI yet (`docs/Features/android-app.md`)
   verse to land on, a sura's verse sheet, a document's `block`) is the live form, `~live`, rendered
   per request from the address as before and never kept. So is a path the sura or appendix route
   answers that is no kept page (`/quran/god`, `/quran/002`, `/quran/115`), whose redirect or 404 the
-  route would otherwise keep under its segment, so a made-up address adds nothing to the cache. A
+  route would otherwise keep under its segment, so a made-up address adds nothing to the cache. The
+  proxy's matcher leaves out nothing under `/quran` but a figure's own address, so this holds for
+  a made-up path that ends as an image or a text file does too. A
   kept or live form asked for by its own path is a 404. A response that refreshes a signed-in
   reader's session is `private, no-store`, whatever page it carries. So is a sura served in the
   mode the reader last chose: the proxy reads that choice for an address that names no mode and
@@ -482,6 +484,11 @@ overview, the accounts, the chat) and site search are its own parts, each with a
 
 ## Decisions
 
+- 2026-12-24: The proxy's matcher left out every path ending in an image, `txt` or `xml`
+  extension, so a made-up one under `/quran` (`/quran/appendices/x.png`, `/quran/2/~/x.txt`)
+  never met the proxy, reached the sura and appendix routes as it stood and was kept as a page.
+  The matcher now leaves out only a figure's own address there, and a test beside
+  `page-cache.ts` holds the pattern to that.
 - 2026-12-23: The owner saw a topic's verse cards stand empty, a key alone, before their words
   came in. The site now reads them on the server with the page, and the apps before or as the
   account is shown, so a card is never seen without its verse.

@@ -262,6 +262,11 @@ expect 404 /quran/figures/nothing
 expect 404 "/quran/2/~/dD1mcmVuY2g"
 expect 404 "/quran/~/dD1mcmVuY2g"
 expect 404 "/quran/2/~live"
+# Nor is a made-up path that ends as a file does: the proxy sees it and no page is kept for it.
+expect 404 /quran/nothing.png
+expect 404 /quran/appendices/nothing.xml
+expect 404 "/quran/2/~/nothing.txt"
+expect 404 "/quran/figures/~/nothing"
 # The day card's verse is read only for a day some calendar is on now.
 expect 404 "/api/verse?day=1999-01-01"
 expect 404 "/api/verse?day=nope"

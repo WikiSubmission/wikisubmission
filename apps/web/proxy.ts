@@ -108,9 +108,14 @@ export async function proxy(request: NextRequest) {
  * Studio's file links and the health checks carry nothing a session changes. Router prefetches still come through:
  * the dashboard's layout reads the session above its loading boundary, so a prefetch with a
  * stale token would carry a redirect to sign in.
+ *
+ * Under `/quran` only a figure's own address is left out, whatever a path ends in. The sura and
+ * appendix routes keep whatever they render, so a path the proxy never saw would be kept as a
+ * page: every other path there has to pass `keptAction` first (`lib/reader/page-cache.ts`), and
+ * a test beside it holds this pattern to that.
  */
 export const config = {
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|manifest.webmanifest|og$|health(?:/jobs)?$|quran/figures/|studio/raw/|.*\\.(?:png|jpg|jpeg|gif|svg|webp|ico|txt|xml)$).*)",
+    "/((?!_next/static|_next/image|favicon.ico|manifest.webmanifest|og$|health(?:/jobs)?$|quran/figures/[^/]+$|studio/raw/|(?!quran/).*\\.(?:png|jpg|jpeg|gif|svg|webp|ico|txt|xml)$).*)",
   ],
 };

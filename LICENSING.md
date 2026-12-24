@@ -65,7 +65,9 @@ These images are WikiSubmission's and are shown for transparency. All rights in 
 reserved: the license on the code does not extend to them, and no other license is granted.
 
 The 153 images in `packages/ui/assets/covers/` were made in Canva from the prompts in
-`docs/Design/COVERS.md`, as was the iOS Explore card's lantern illustration. WikiSubmission uses them on its owner's determination that it may. They are licensed to no one else.
+`docs/Design/COVERS.md`, as was the iOS Explore card's lantern illustration. WikiSubmission uses them on its owner's determination that it may. The 114 chapter covers are also
+offered in Studio, free to use with credit, on the terms given there. The rest are licensed to no one
+else.
 
 The web device renders in `apps/web/components/renders/` show device artwork and are likewise
 licensed to no one else.

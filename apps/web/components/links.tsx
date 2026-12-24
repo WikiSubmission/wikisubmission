@@ -40,7 +40,7 @@ function toPlace(event: MouseEvent<HTMLAnchorElement>) {
   if (to.hash !== here.hash) window.history.pushState(null, "", to.hash);
   const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   // A place screens away is gone to at once: a glide that far runs long and stutters.
-  const far = Math.abs(place.getBoundingClientRect().top) > window.innerHeight * 2;
+  const far = Math.abs(place.getBoundingClientRect().top) > window.innerHeight * 3;
   place.scrollIntoView({ behavior: still || far ? "instant" : "smooth", block: "start" });
 }
 

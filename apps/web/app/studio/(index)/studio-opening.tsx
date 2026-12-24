@@ -1,8 +1,9 @@
-import { ArrowGlyph, ButtonLink, Text } from "@ws/ui";
+import { ArrowGlyph, ButtonLink, HStack, Text } from "@ws/ui";
 import { Mark } from "../../../components/mark";
 import { GLYPHS } from "../../../components/studio/shelf-glyphs";
 import { StudioPiece } from "../../../components/studio/studio-shapes";
 import {
+  BROWSE_HREF,
   inTurns,
   isImage,
   isVideo,
@@ -46,11 +47,14 @@ export function StudioOpening({
   title,
   lede,
   samples,
+  browse,
   pieces,
 }: {
   title: string;
   lede: string;
   samples: readonly string[];
+  /** There are cards beneath to go to. */
+  browse: boolean;
   pieces: StudioFile[];
 }) {
   const name = (
@@ -67,10 +71,18 @@ export function StudioOpening({
         {lede}
       </Text>
       <StudioSearchField samples={samples} />
-      <ButtonLink href={TERMS_HREF} variant="glass" size="large">
-        Terms of use
-        <ArrowGlyph />
-      </ButtonLink>
+      <HStack spacing="sm" wrap className="justify-center">
+        {browse ? (
+          <ButtonLink href={BROWSE_HREF} variant="primary" size="large">
+            Browse
+            <ArrowGlyph direction="down" />
+          </ButtonLink>
+        ) : null}
+        <ButtonLink href={TERMS_HREF} variant="glass" size="large">
+          Terms of use
+          <ArrowGlyph />
+        </ButtonLink>
+      </HStack>
     </div>
   );
   if (!pieces.length) return name;

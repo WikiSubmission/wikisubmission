@@ -1,6 +1,7 @@
 import {
   AdjustmentsHorizontalIcon as AdjustmentsHorizontalIconDrawn,
   ArchiveBoxIcon as ArchiveBoxIconDrawn,
+  ArrowDownIcon as ArrowDownIconDrawn,
   ArrowDownTrayIcon as ArrowDownTrayIconDrawn,
   ArrowPathIcon as ArrowPathIconDrawn,
   ArrowPathRoundedSquareIcon as ArrowPathRoundedSquareIconDrawn,
@@ -123,6 +124,7 @@ function sprite(id: string, Drawn: Drawing) {
   };
 }
 const AdjustmentsHorizontalIcon = sprite("adjustments-horizontal", AdjustmentsHorizontalIconDrawn);
+const ArrowDownIcon = sprite("arrow-down", ArrowDownIconDrawn);
 const ArrowDownTrayIcon = sprite("arrow-down-tray", ArrowDownTrayIconDrawn);
 const ArrowPathIcon = sprite("arrow-path", ArrowPathIconDrawn);
 const ArrowPathRoundedSquareIcon = sprite(
@@ -684,16 +686,15 @@ export function RecordingGlyph({ color, className, ...props }: GlyphProps) {
   );
 }
 
-/** Onward: what a control leads to, after its word ("Ask AI"). */
-export function ArrowGlyph({ color, className, ...props }: GlyphProps) {
-  return (
-    <ArrowRightIcon
-      className={colorClass(color, className)}
-      width={SIZE}
-      height={SIZE}
-      {...props}
-    />
-  );
+/** Onward: what a control leads to, after its word ("Ask AI"), or down to it on the same page. */
+export function ArrowGlyph({
+  direction = "right",
+  color,
+  className,
+  ...props
+}: GlyphProps & { direction?: "right" | "down" }) {
+  const Icon = direction === "down" ? ArrowDownIcon : ArrowRightIcon;
+  return <Icon className={colorClass(color, className)} width={SIZE} height={SIZE} {...props} />;
 }
 
 /** An arrow leaving: a link off this page. */

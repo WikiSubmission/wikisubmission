@@ -38,7 +38,7 @@
   --turn: 9deg;
 }
 .studio-glyph:nth-child(3) {
-  --at: 77% auto auto 19%;
+  --at: 15.5% auto auto 66%;
   --turn: -7deg;
 }
 .studio-glyph:nth-child(4) {
@@ -118,14 +118,14 @@
   --at: 45% auto auto 60%;
   --wide: 36%;
   --tall: 24%;
-  --from: 17cqw 26cqh;
+  --from: 22cqw 29cqh;
   --small: 0.7;
 }
 .studio-piece:nth-child(6) {
   --at: 52% auto auto 4%;
   --wide: 34%;
   --tall: 22%;
-  --from: -18cqw 22cqh;
+  --from: -22cqw 23cqh;
   --small: 0.7;
 }
 .studio-piece:nth-child(7) {

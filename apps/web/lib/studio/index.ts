@@ -75,6 +75,10 @@ export const isShelf = (v: unknown): v is Shelf =>
 export const TERMS_ID = "terms";
 export const TERMS_HREF = `${site.studio}#${TERMS_ID}`;
 
+/** The front's cards, the way in to everything here. */
+export const BROWSE_ID = "browse";
+export const BROWSE_HREF = `${site.studio}#${BROWSE_ID}`;
+
 /** A shelf's page is named as people read it: /studio/photos. */
 export const shelfHref = (shelf: Shelf, about?: string) =>
   `${site.studio}/${shelves[shelf].toLowerCase()}${about ? `?about=${encodeURIComponent(about)}` : ""}`;

@@ -1,5 +1,3 @@
-"use client";
-
 import { site } from "@ws/site";
 import {
   Card,
@@ -12,25 +10,21 @@ import {
   TextLink,
   VStack,
 } from "@ws/ui";
-import { useEffect, useRef } from "react";
 import { TERMS_ID, termsGuidance } from "../../../lib/studio";
 import { StudioSection } from "../studio-section";
+import { ArriveAt } from "./arrive-at";
 
 /** Each kind's glyph, the one its mark wears on a file, in the order of `termsGuidance`. */
 const GLYPHS = [PersonGlyph, CheckGlyph, MailGlyph, DocumentGlyph];
 
 /**
  * What anyone may do with what is here: the default for all of it, then what each kind of terms a
- * work can state asks. An address that names it can arrive before the page has streamed in, so it
- * brings itself into view once it is there.
+ * work can state asks.
  */
 export function StudioTerms() {
-  const at = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (window.location.hash === `#${TERMS_ID}`) at.current?.scrollIntoView();
-  }, []);
   return (
-    <div ref={at} id={TERMS_ID} className="scroll-mt-bars">
+    <div id={TERMS_ID} className="scroll-mt-bars">
+      <ArriveAt id={TERMS_ID} />
       <StudioSection id="studio-terms" title="Terms">
         <Text width="reading">
           Everything here is free to use in your own projects. Change it as you need, and credit

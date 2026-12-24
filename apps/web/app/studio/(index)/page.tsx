@@ -4,10 +4,11 @@ import { StudioShapes } from "../../../components/studio/studio-shapes";
 import { NOTHING_PUBLISHED } from "../../../content/errors";
 import { JsonLd } from "../../../lib/meta/json-ld";
 import { pageMeta } from "../../../lib/meta/page-meta";
-import { RECENT, recentHref, shelfHref, shelves } from "../../../lib/studio";
+import { BROWSE_ID, RECENT, recentHref, shelfHref, shelves } from "../../../lib/studio";
 import { studioFront } from "../../../lib/studio/catalog";
 import { StudioCollections, StudioFiles, StudioRow } from "../studio-files";
 import { StudioSection } from "../studio-section";
+import { ArriveAt } from "./arrive-at";
 import { StudioKinds } from "./studio-kinds";
 import { openingOf, StudioOpening, samplesOf } from "./studio-opening";
 import { StudioTerms } from "./studio-terms";
@@ -55,6 +56,7 @@ export default async function StudioPage() {
         title="Studio"
         lede={STUDIO_LINE}
         samples={samplesOf(newest)}
+        browse={there.length > 0}
         pieces={pieces}
       />
       <div className="pt-section-md pb-section-md">
@@ -71,7 +73,8 @@ export default async function StudioPage() {
               </Band>
             ) : null}
             {there.length ? (
-              <Band index={cards}>
+              <Band index={cards} id={BROWSE_ID} className="scroll-mt-hit">
+                <ArriveAt id={BROWSE_ID} />
                 <StudioKinds shelves={there} />
               </Band>
             ) : null}

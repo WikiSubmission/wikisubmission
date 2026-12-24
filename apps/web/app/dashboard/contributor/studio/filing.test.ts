@@ -51,11 +51,13 @@ test("an answer goes to the files without one, and to all once each has one", ()
   assert.deepEqual(standingOf([a, c], "credit"), { value: null, missing: 0, takes: [a, c] });
 });
 test("rights left to check are no answer", () => {
-  assert.deepEqual(gapsOf(asset("a", { rights: "pending", description: "" })), [
-    "rights",
-    "description",
-  ]);
+  assert.deepEqual(gapsOf(asset("a", { rights: "pending" })), ["rights"]);
   assert.deepEqual(gapsOf(asset("a")), []);
+});
+test("a file goes live without tags or a description", () => {
+  const bare = asset("a", { description: "", subjects: [] });
+  assert.deepEqual(gapsOf(bare), []);
+  assert.equal(readiness([bare]).ready.length, 1);
 });
 test("a community share needs its file and whom to credit, and no more", () => {
   const share = asset("a", {

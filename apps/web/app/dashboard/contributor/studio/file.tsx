@@ -18,8 +18,8 @@ import { Flow, FlowBody, FlowHead, FlowName, FlowText, useFlow } from "../../_fr
 import { PublicPage } from "../../_frame/public-page";
 import { useUnsaved } from "../../_frame/unsaved";
 import { finishFile, saveFiles } from "./actions";
-import { Filed, useSentence, useTagWord } from "./filed";
-import { FACTS, gapsOf } from "./filing";
+import { Filed, useSentence } from "./filed";
+import { gapsOf } from "./filing";
 import type { Said } from "./reads";
 import { SuggestActs, SuggestedTags, useSuggestions } from "./suggestions";
 import { transfer } from "./transfer";
@@ -36,10 +36,9 @@ export function FilePage(props: { file: TeamFile; said: Said; account: string })
 const DESCRIBE = "What it shows, and what someone should know before using it";
 
 function Page({ file, said, account }: { file: TeamFile; said: Said; account: string }) {
-  const { editable, need, run, ask } = useFlow();
+  const { editable, need, run } = useFlow();
   const all = [file];
   const parts = useSentence(all, said);
-  const tagWord = useTagWord(all);
   const from = useSuggestions(all);
 
   const describe = (description: string) => saveFiles([{ id: file.id, patch: { description } }]);
@@ -50,13 +49,10 @@ function Page({ file, said, account }: { file: TeamFile; said: Said; account: st
     );
   };
   const makeLive = () => {
-    const [gap] = gapsOf(file);
-    if (!gap) return stand("review", `${file.title} is live`);
     // What it still needs is opened where it is said.
-    if (FACTS.some((f) => f === gap)) need(gap);
-    else if (gap === "subjects") ask(tagWord("subjects"));
-    else
-      ask({ key: "description", text: "Description", ask: { prompt: DESCRIBE }, save: describe });
+    const [gap] = gapsOf(file);
+    if (gap) need(gap);
+    else stand("review", `${file.title} is live`);
   };
   const shown = /^(image|video)\//.test(file.mime ?? "") && file.src;
   return (

@@ -169,8 +169,8 @@ export function useSentence(all: readonly TeamFile[], said: Said): Array<string 
   ];
 }
 
-/** What a tag is asked with, wherever it is asked from. */
-export function useTagWord(all: readonly TeamFile[]) {
+/** What a tag is asked with. */
+function useTagWord(all: readonly TeamFile[]) {
   const file = useFiling(all);
   return (key: TagKey): FlowWord => ({
     key,

@@ -64,14 +64,12 @@ export function standingOf(files: readonly Asset[], key: Fact): Standing {
   };
 }
 
-/** What a file still needs before it is live, in the order its page shows it. */
-export function gapsOf(a: Asset): (Fact | "file" | "subjects" | "description")[] {
-  return [
-    ...(a.mime ? [] : (["file"] as const)),
-    ...FACTS.filter((key) => lacks(a, key)),
-    ...(a.subjects.length || isShare(a) ? [] : (["subjects"] as const)),
-    ...(a.description.trim() || isShare(a) ? [] : (["description"] as const)),
-  ];
+/**
+ * What a file still needs before it is live: itself, and what its sentence holds. Its tags and its
+ * description are never asked for, since its name often says as much.
+ */
+export function gapsOf(a: Asset): (Fact | "file")[] {
+  return [...(a.mime ? [] : (["file"] as const)), ...FACTS.filter((key) => lacks(a, key))];
 }
 
 /**
@@ -89,8 +87,6 @@ export function readiness(drafts: readonly Asset[]) {
     wants: [
       ...(ask ? ["what the sentence asks for"] : []),
       ...(mixed && gaps.has("kind") ? ["a type"] : []),
-      ...(gaps.has("subjects") ? ["a subject"] : []),
-      ...(gaps.has("description") ? ["a description"] : []),
       ...(gaps.has("file") ? ["the rest of its upload"] : []),
     ],
   };

@@ -1,8 +1,14 @@
 @reference "../globals.css";
 
 .studio-banner {
+  container-type: inline-size;
   aspect-ratio: 6 / 5;
   background: var(--color-page);
+}
+/* Keep the name on one line between the icons. */
+.studio-wordmark {
+  font-size: min(var(--text-display), 7.7cqw);
+  line-height: 1;
 }
 .studio-panels {
   position: absolute;
@@ -46,6 +52,9 @@
 @variant md {
   .studio-banner {
     aspect-ratio: 3 / 1;
+  }
+  .studio-wordmark {
+    font-size: min(var(--text-display), 5.7cqw);
   }
   .studio-panels {
     inset-inline: -4%;

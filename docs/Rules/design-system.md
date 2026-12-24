@@ -442,7 +442,7 @@ rows in light and dark appearances. For shared features, compare web, iOS and An
 ## Small things that get sent back
 
 - On the home page, the whole Studio banner opens Studio. Keep its name free of arrows and
-  chevrons, with WikiSubmission smaller and lighter above Studio.
+  chevrons, with a light WikiSubmission and a semibold Studio on one line.
 
 - In Studio, write collection settings as short sentences. Keep “Sort files” beside the editable
   order. The choices open in place. Leave out the separate dropdown and instructions.

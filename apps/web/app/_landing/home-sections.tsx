@@ -155,14 +155,14 @@ export function StudioSection({ treatment, pictures }: Placed & { pictures: stri
             return <Glyph key={medium} className="absolute size-icon-lg md:size-xl" />;
           })}
         </span>
-        <h2 id="studio-title" className="relative flex flex-col items-center">
-          <Text as="span" font="body" weight="medium" className="tracking-wider">
-            {site.name}
-          </Text>
-          <Text as="span" font="display">
-            Studio
-          </Text>
-        </h2>
+        <Text
+          as="h2"
+          id="studio-title"
+          font="display"
+          className="studio-wordmark relative whitespace-nowrap"
+        >
+          <span className="font-light">{site.name}</span> Studio
+        </Text>
       </LinkElement>
     </Section>
   );

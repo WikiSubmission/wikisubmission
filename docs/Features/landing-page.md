@@ -39,8 +39,8 @@ scriptures' own words, and the app.
   listings. Against the town drawing, up to three cards show a place and its country, two on phones.
   The reader's community or a nearby one leads, then another area gets a turn. Each card opens
   the community. The directory keeps the full list and the apps keep their folding areas.
-- **Studio** appears on the site alone. WikiSubmission sits above Studio, surrounded by the same
-  icons as the Studio opening. Up to five pictures fill angled panels behind the name.
+- **Studio** appears on the site alone. The banner reads WikiSubmission Studio on one line, with a light first word and a semibold second word. The same
+  icons as the Studio opening surround the name. Up to five pictures fill angled panels behind it.
   The whole banner opens [Studio](studio.md). With no pictures, the next section takes its place.
 - **Topics**, as the apps' Explore holds it too, in the same place. The heading opens the directory. The first 48 subjects
   in directory order fill three rows of large cards that scroll together (`SubjectWall`). Each opens its own page.

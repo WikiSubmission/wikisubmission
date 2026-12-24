@@ -5,6 +5,8 @@
 # The mechanism itself: CI, hooks, scripts and the agents' rules.
 /.github/ @sarimsteady
 /.githooks/ @sarimsteady
+/.gitleaks.toml @sarimsteady
+/.gitignore @sarimsteady
 /.claude/ @sarimsteady
 /scripts/ @sarimsteady
 /CLAUDE.md @sarimsteady
@@ -21,8 +23,9 @@
 *.Dockerfile @sarimsteady
 Dockerfile @sarimsteady
 
-# Dependencies and the workspace's own configuration.
-/package.json @sarimsteady
+# Dependencies and the workspace's own configuration. A manifest's scripts decide what the
+# checks, the builds and the operations workflows run, so every workspace's is guarded.
+package.json @sarimsteady
 /pnpm-lock.yaml @sarimsteady
 /pnpm-workspace.yaml @sarimsteady
 /turbo.json @sarimsteady
@@ -43,15 +46,25 @@ Dockerfile @sarimsteady
 /apps/web/app/api/donations/ @sarimsteady
 /apps/web/app/revalidate/ @sarimsteady
 
+# What every request passes, what every response carries, and the files that tie the apps to
+# the site.
+/apps/web/proxy.ts @sarimsteady
+/apps/web/next.config.ts @sarimsteady
+/apps/web/app/.well-known/ @sarimsteady
+
 # The design values every screen reads.
 /packages/tokens/tokens.json @sarimsteady
 
-# The iOS app's identity, entitlements and signing.
+# The iOS apps' identity, entitlements and signing, and what their packages pull in.
 /apps/ios/project.yml @sarimsteady
 /apps/ios/Config/ @sarimsteady
+/apps/study/project.yml @sarimsteady
 *.entitlements @sarimsteady
+Package.swift @sarimsteady
 
 # The Android app's identity, what it may do and how it is built and signed.
 /apps/android/app/build.gradle.kts @sarimsteady
 /apps/android/app/src/main/AndroidManifest.xml @sarimsteady
 /apps/android/gradle/ @sarimsteady
+/apps/android/settings.gradle.kts @sarimsteady
+/apps/android/scripts/ @sarimsteady

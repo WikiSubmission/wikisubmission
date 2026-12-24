@@ -10,7 +10,7 @@
 # `--local` reads the local stack instead, with no production credential. `--plan` (today and
 # eval), eval's `--recheck` without `--rejudge` and what only reads its kept answers
 # (`--against`, `--sheet`, `--marks`) ask no model, so they need no Anthropic or OpenAI key, and
-# with `--local` no key at all. `eval` asks the test questions of the chat and writes no SQL;
+# with `--local` no key at all. `today` searches no library, so it needs no OpenAI key. `eval` asks the test questions of the chat and writes no SQL;
 # `--questions=<file>` copies its cases in from wherever they are kept, and `--prompts=<file>` a
 # draft of prompts to answer under in place of the database's, each a path read from where pnpm
 # was called. A trial of `accounts` or `today` and today's plan take a draft too, so a page's or a
@@ -91,7 +91,8 @@ if $asks_model; then
     echo "Claude is billed to ANTHROPIC_WRITE_KEY, not to the live service's key." >&2
   fi
   : "${ANTHROPIC_API_KEY:?ANTHROPIC_API_KEY is required}"
-  : "${OPENAI_API_KEY:?OPENAI_API_KEY is required for the library search}"
+  # A day is written from the Quran's own text and searches nothing.
+  [ "${1:-}" = today ] || : "${OPENAI_API_KEY:?OPENAI_API_KEY is required for the library search}"
 fi
 # The writer gets only the credentials it uses, under the service's own names.
 drop_prod_env

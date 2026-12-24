@@ -153,7 +153,8 @@ pnpm db ai:write today --local --plan --days=30   # the schedule and a cost esti
 pnpm secrets run pnpm db ai:write today --trial=2026-11-24   # one day, printed, not kept
 ```
 
-Either takes `--prompts=<file>`, a JSON object of prompt id to text: the day is planned or
+A trial with `--local` reads the local stack and asks for Claude's key alone, since a day is
+written from the Quran's text and searches no library. Either takes `--prompts=<file>`, a JSON object of prompt id to text: the day is planned or
 written under those words in place of the dashboard's, which is how a change to a day's prompts
 is tried before it is live. A run that keeps its days takes no draft.
 

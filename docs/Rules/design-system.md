@@ -553,6 +553,11 @@ same change.
   in a `Pill` in the same place on its card, never a loose line of gray words.
 - A press that makes something, or spends, never stands empty beside the choices already made: it waits for
   words, and the ways to choose or add come first.
+- A chip's words sit level with its ×, in a row of its own as among others, and a long value is cut
+  inside the chip, never run past the page.
+- On a phone a recording's picture and player have the page's width, as they do in public.
+- A row that leads somewhere answers a press anywhere on it, its picture and empty room included.
+- A field in a row is never a step larger than the words beside it.
 - A name of one word never breaks: under a picture it reaches into the gap on either side, and shrinks a
   little before it is cut.
 - Rows are ordered by a grip, or by a place typed, and a row alone in its list keeps its grip so lists

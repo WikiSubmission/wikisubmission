@@ -1379,6 +1379,10 @@
       width: 100%;
     }
   }
+  /* A sound's picture has its player under it: both the page's width on a phone, as in public. */
+  .flow-picture:has([data-heard]) {
+    width: 100%;
+  }
   .flow-head[data-compact] {
     grid-template-columns: var(--spacing-figure-card) minmax(0, 1fr);
     gap: var(--spacing-md);

@@ -118,8 +118,11 @@ export function Chip({
       <button
         type={type}
         className={cn(
-          "inline-flex h-full items-center gap-xs rounded-pill ps-control-x-sm disabled:pointer-events-none disabled:opacity-disabled",
-          onDismiss ? "min-w-0 self-stretch pe-0 text-start whitespace-normal" : "pe-control-x-sm",
+          "inline-flex items-center gap-xs rounded-pill ps-control-x-sm disabled:pointer-events-none disabled:opacity-disabled",
+          // Stretched, not sized to a height a block may not give it, or its words sit at the top.
+          onDismiss
+            ? "min-w-0 self-stretch pe-0 text-start whitespace-normal"
+            : "h-full pe-control-x-sm",
           focusRing,
         )}
         aria-pressed={selected}

@@ -1,33 +1,9 @@
-@reference "../globals.css";
-
-.home-communities {
-  justify-content: space-between;
+/* A tall tile occupies a whole column, so the shelf needs only as many columns as the cards fill. */
+.home-places .shelf-rows {
+  grid-template-columns: none;
+  grid-auto-columns: calc((100% - (var(--shelf-n) - 1) * var(--shelf-gap)) / var(--shelf-n));
+  grid-template-rows: repeat(2, 1fr);
 }
-.home-places {
-  flex: 1 1 calc(var(--spacing-xl) * 10);
-  max-width: 100%;
-}
-.home-places > a {
-  flex: 1 1 0;
-  max-width: calc(var(--spacing-xl) * 5);
-  aspect-ratio: 1;
-}
-@variant max-md {
-  .home-places > a:nth-child(3) {
-    display: none;
-  }
-  .home-places > a:nth-child(2) {
-    rotate: 5deg;
-  }
-}
-.home-places > a:first-child:not(:only-child) {
-  rotate: -5deg;
-}
-.home-places > a:last-child:not(:only-child) {
-  rotate: 5deg;
-}
-@variant md {
-  .home-places > a:nth-child(2):not(:last-child) {
-    translate: 0 calc(-1 * var(--spacing-sm));
-  }
+.home-places .shelf-row {
+  min-height: calc(var(--spacing-xl) * 7 + var(--above) + var(--below));
 }

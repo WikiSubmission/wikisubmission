@@ -1,6 +1,6 @@
-import { ChevronGlyph, NavLink, Text, VStack } from "@ws/ui";
+import { ChevronGlyph, HStack, NavLink, Text, VStack } from "@ws/ui";
 import { communityAreas, publishedCommunities, publishedOnline } from "../../lib/communities";
-import { areaOrder } from "../../lib/communities/areas";
+import { areaOrder, areaTitle } from "../../lib/communities/areas";
 import { together } from "../../lib/communities/order";
 import { CommunitiesNear } from "./communities-near";
 import "./communities-globe.css";
@@ -16,23 +16,40 @@ export async function CommunitiesGlobe() {
   const areas = areaOrder(rows)
     .map((area) => ({
       area,
+      title: areaTitle(area, rows),
       rows: all
         .filter((c) => c.area === area)
         .sort(together)
-        .map(({ id, name, locality, country, latitude, longitude, image_url }) => ({
-          id,
-          name,
-          locality,
-          country,
-          latitude,
-          longitude,
-          image_url,
-          area,
-        })),
+        .map(
+          ({
+            id,
+            name,
+            locality,
+            country,
+            latitude,
+            longitude,
+            image_url,
+            contactCount,
+            locationCount,
+            meetups,
+          }) => ({
+            id,
+            name,
+            locality,
+            country,
+            latitude,
+            longitude,
+            image_url,
+            contactCount,
+            locationCount,
+            events: meetups.length,
+            area,
+          }),
+        ),
     }))
     .filter((g) => g.rows.length);
   return (
-    <div className="home-communities flex flex-wrap items-center gap-lg">
+    <VStack spacing="md">
       <VStack spacing="sm" alignment="leading">
         <Text as="h2" id="communities-title" font="hero" className="scroll-mt-hit-lg">
           <NavLink
@@ -45,24 +62,26 @@ export async function CommunitiesGlobe() {
             <ChevronGlyph color="secondary" className="heading-chevron shrink-0" aria-hidden />
           </NavLink>
         </Text>
-        {all.length ? (
-          <Text font="heading" color="secondary" weight="light">
-            {all.length} {all.length === 1 ? "community" : "communities"}
-            {countries ? ` in ${countries} ${countries === 1 ? "country" : "countries"}` : ""}
-          </Text>
-        ) : null}
-        {online.length ? (
-          <NavLink
-            href="/communities/online"
-            font="body"
-            className="inline-flex items-baseline gap-xs rounded-control"
-          >
-            {online.length} online {online.length === 1 ? "group" : "groups"}
-            <ChevronGlyph className="heading-chevron" aria-hidden />
-          </NavLink>
-        ) : null}
+        <HStack spacing="md" wrap alignment="center">
+          {all.length ? (
+            <Text font="heading" color="secondary" weight="light">
+              {all.length} {all.length === 1 ? "community" : "communities"}
+              {countries ? ` in ${countries} ${countries === 1 ? "country" : "countries"}` : ""}
+            </Text>
+          ) : null}
+          {online.length ? (
+            <NavLink
+              href="/communities/online"
+              font="body"
+              className="inline-flex items-baseline gap-xs rounded-control"
+            >
+              {online.length} online {online.length === 1 ? "group" : "groups"}
+              <ChevronGlyph className="heading-chevron" aria-hidden />
+            </NavLink>
+          ) : null}
+        </HStack>
       </VStack>
       {areas.length ? <CommunitiesNear areas={areas} areaCountries={rows} /> : null}
-    </div>
+    </VStack>
   );
 }

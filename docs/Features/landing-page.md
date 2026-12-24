@@ -35,10 +35,11 @@ scriptures' own words, and the app.
   History sit below either shelf. Pausing History hides both personal links.
 - **SubmissionAI** opens the chat from one illustrated card below the shelf when configured.
   The native apps keep Explore, suggested questions, the day's cards and Recent for now.
-- **Communities** links to the directory and the online groups. The totals come from the published
-  listings. Against the town drawing, up to three cards show a place and its country, two on phones.
-  The reader's community or a nearby one leads, then another area gets a turn. Each card opens
-  the community. The directory keeps the full list and the apps keep their folding areas.
+- **Communities** links to the directory and online groups, with counts from the published listings.
+  A sideways gallery shows every community, taking one from each area in turn. The reader's
+  community or a nearby one leads. Tall cards show contact, location and gathering counts.
+  Two shorter cards share the next column. Choose an area to see its places alone.
+  The directory keeps its full layout and the apps keep their folding areas.
 - **Studio** appears on the site alone. The banner reads WikiSubmission Studio on one line, with a light first word and a semibold second word. The same
   icons as the Studio opening surround the name. Up to five pictures fill angled panels behind it.
   The whole banner opens [Studio](studio.md). With no pictures, the next section takes its place.

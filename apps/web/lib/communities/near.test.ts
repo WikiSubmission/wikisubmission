@@ -191,7 +191,14 @@ test("the reader's own community leads its row, the rest keeping their order", (
 });
 
 test("home shows the reader's community first and visits other areas before repeating one", () => {
-  assert.deepEqual(homePlaces(groups, areas, { own: "phx" }), [phoenix, toronto, dubai]);
+  assert.deepEqual(homePlaces(groups, areas, { own: "phx" }), [
+    phoenix,
+    toronto,
+    dubai,
+    la,
+    nowhere,
+    tucson,
+  ]);
   assert.deepEqual(homePlaces(groups, areas, { here: inToronto })[0], toronto);
   assert.deepEqual(homePlaces(groups.slice(0, 1), areas, { here: inTucson }), [
     tucson,

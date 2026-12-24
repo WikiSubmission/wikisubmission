@@ -227,5 +227,13 @@ export function homePlaces<T extends Placed>(
   const rows = ordered.map((g) =>
     ownFirst(nearFirst(g.rows, viewpoint.here, { country: viewpoint.country }), viewpoint.own),
   );
-  return [...rows.flatMap((r) => r.slice(0, 1)), ...rows.flatMap((r) => r.slice(1))].slice(0, 3);
+  const places: T[] = [];
+  const longest = Math.max(0, ...rows.map((row) => row.length));
+  for (let i = 0; i < longest; i++) {
+    for (const row of rows) {
+      const place = row[i];
+      if (place) places.push(place);
+    }
+  }
+  return places;
 }

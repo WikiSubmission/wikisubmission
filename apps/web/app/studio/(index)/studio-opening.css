@@ -218,26 +218,42 @@
 @media (prefers-reduced-motion: no-preference) {
   @supports (animation-timeline: view()) {
     .studio-opening {
-      height: 200svh;
+      height: calc(160svh - var(--spacing-hit));
       view-timeline: --studio-opening block;
       view-timeline-inset: var(--spacing-hit) 0%;
     }
     .studio-hold {
-      position: sticky;
-      top: var(--spacing-hit);
+      position: relative;
+      animation: studio-release linear both;
+      animation-timeline: --studio-opening;
+      animation-range: contain 0% contain 80svh;
     }
     .studio-name {
       position: absolute;
       inset: 0;
       animation: studio-name-goes linear both;
       animation-timeline: --studio-opening;
-      animation-range: contain 0% contain 30%;
+      animation-range: contain 0% contain 28svh;
     }
     .studio-piece {
-      animation: studio-piece-comes cubic-bezier(0.4, 0, 0.3, 1) both;
+      animation: studio-piece-comes cubic-bezier(0.33, 0.12, 0.5, 1) both;
       animation-timeline: --studio-opening;
-      animation-range: contain 0% contain 85%;
+      animation-range: contain 0% contain 72svh;
     }
+  }
+}
+/* Offset the first 40svh of scrolling, then ease out over the next 40svh.
+   The collage reaches the bottom of its container at the same speed as the page. */
+@keyframes studio-release {
+  from {
+    translate: 0 0;
+  }
+  50% {
+    translate: 0 40svh;
+    animation-timing-function: cubic-bezier(0.333, 0.667, 0.667, 1);
+  }
+  to {
+    translate: 0 60svh;
   }
 }
 @keyframes studio-name-goes {

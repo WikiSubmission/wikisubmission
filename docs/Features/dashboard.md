@@ -466,7 +466,9 @@ database keeps its own names (`contribution_grants`, `contribution_requests`,
   Requested. A list that asks a scope at a time (`asksInList`) offers `RequestEdit` where each
   scope stands: Physical at each area's heading and Translations at each language's row. Where
   gates nest, the innermost speaks for the page. A community's public page carries the same way
-  in (`app/communities/[id]/edit-access.tsx`). A member has at most three requests open at once.
+  in (`app/communities/[id]/edit-access.tsx`). A member has at most three requests open at once
+  and makes at most six in a day, withdrawn ones counted, so asking and withdrawing in turn ends
+  (`request_contribution`).
 - One grammar of pills shows someone's permissions everywhere (`permissionSummaries`,
   `_frame/permission-pills.tsx`): Manages for a community, Edits for anything else, Requested,
   or Edits everything for a developer and above. They stand on the person's own Profile, a
@@ -594,6 +596,11 @@ feature whose section it holds, and the navbar's account menu, which leads here.
 
 ## Decisions
 
+- 2026-12-24: A request to edit tells every developer by push and mail, and a withdrawn one no
+  longer counted against the three that may stand open, so an account could ask and withdraw in
+  turn without end. A day's requests are now counted too, six for a member, and the count is
+  taken under a lock so requests sent at once cannot slip past it. The site and both apps word
+  the new refusal.
 - 2026-12-24: Typed words were lost in two places. Lines edited in place went back to what was
   stored when their save was refused; they now stay as typed and are tried again as the field is
   next left, while a refused name still goes back (`InPlaceText`). The Library's part editor let a

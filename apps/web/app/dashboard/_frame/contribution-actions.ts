@@ -15,6 +15,7 @@ const REFUSALS: ReadonlyArray<Refusal> = [
   ["sign in to ask", "Sign in to ask."],
   ["not open to members", "Ask on a community's page, for that community."],
   ["too many open requests", "Three requests are open. Wait for an answer first."],
+  ["too many requests today", "Too many requests today. Ask again tomorrow."],
   ["no such scope", "Choose an area or a language from the list."],
   [
     "grants are for contributors",

@@ -39,6 +39,7 @@ class Contribute(private val account: Account, private val siteUrl: String, priv
     val already: String,
     val notOpen: String,
     val tooMany: String,
+    val tooManyToday: String,
     val noScope: String,
     val noRequest: String,
     val noGrant: String,
@@ -215,6 +216,7 @@ class Contribute(private val account: Account, private val siteUrl: String, priv
       "you may already edit this" -> words.already
       "not open to members" -> words.notOpen
       "too many open requests" -> words.tooMany
+      "too many requests today" -> words.tooManyToday
       "no such scope for this concern" -> words.noScope
       "no open request" -> words.noRequest
       "no such grant" -> words.noGrant

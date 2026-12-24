@@ -6,14 +6,16 @@
 -- drafts, and changes no one another community shares; every step is on the record and the news
 -- reaches whoever it concerns; an admin grants and a developer takes back; a demotion ends the
 -- grants and open requests the new role may not hold; a developer edits everything without a
--- grant. Everything is made for the test and rolled back with it.
+-- grant; an account that asks and withdraws in turn is stopped at the day's count. Everything is
+-- made for the test and rolled back with it.
 begin;
 
 insert into auth.users (id, email, aud, role, instance_id) values
   ('00000000-0000-4000-8000-000000000091', 'member@contributions.check.local', 'authenticated', 'authenticated', '00000000-0000-0000-0000-000000000000'),
   ('00000000-0000-4000-8000-000000000092', 'contributor@contributions.check.local', 'authenticated', 'authenticated', '00000000-0000-0000-0000-000000000000'),
   ('00000000-0000-4000-8000-000000000093', 'developer@contributions.check.local', 'authenticated', 'authenticated', '00000000-0000-0000-0000-000000000000'),
-  ('00000000-0000-4000-8000-000000000094', 'admin@contributions.check.local', 'authenticated', 'authenticated', '00000000-0000-0000-0000-000000000000');
+  ('00000000-0000-4000-8000-000000000094', 'admin@contributions.check.local', 'authenticated', 'authenticated', '00000000-0000-0000-0000-000000000000'),
+  ('00000000-0000-4000-8000-000000000095', 'asker@contributions.check.local', 'authenticated', 'authenticated', '00000000-0000-0000-0000-000000000000');
 update public.profiles set role = 'contributor' where id = '00000000-0000-4000-8000-000000000092';
 update public.profiles set role = 'developer' where id = '00000000-0000-4000-8000-000000000093';
 update public.profiles set role = 'admin' where id = '00000000-0000-4000-8000-000000000094';
@@ -30,6 +32,7 @@ declare
   contributor constant uuid := '00000000-0000-4000-8000-000000000092';
   developer constant uuid := '00000000-0000-4000-8000-000000000093';
   admin constant uuid := '00000000-0000-4000-8000-000000000094';
+  asker constant uuid := '00000000-0000-4000-8000-000000000095';
   shared uuid;
   own uuid;
   asked uuid;
@@ -412,6 +415,26 @@ begin
   delete from storage.objects where name = 'zzcheck/1-1.mp3';
   get diagnostics n = row_count;
   if n <> 1 then raise exception 'a developer removed % of 1 recitation files', n; end if;
+
+  -- Asking and withdrawing in turn ends: a day's requests are counted, the withdrawn with them.
+  -- A note rewritten on an open request makes no new one, so the count never refuses it.
+  perform set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', asker), true);
+  for turn in 1..6 loop
+    asked := public.request_contribution('communities', 'community:zzfour');
+    if turn < 6 then perform public.withdraw_contribution_request(asked); end if;
+  end loop;
+  if public.request_contribution('communities', 'community:zzfour', 'still waiting') <> asked then
+    raise exception 'a note on an open request made a new one at the day''s count';
+  end if;
+  perform public.withdraw_contribution_request(asked);
+  refused := false;
+  begin
+    perform public.request_contribution('communities', 'community:zzfour');
+  exception when check_violation then refused := sqlerrm = 'too many requests today';
+  end;
+  if not refused then raise exception 'an account asked and withdrew without end'; end if;
+  select count(*) into n from public.contribution_requests where profile_id = asker;
+  if n <> 6 then raise exception 'the day''s count let % requests be made, not 6', n; end if;
 end;
 $$;
 

@@ -145,6 +145,7 @@ enum Contribute {
     case "you may already edit this": String(localized: "You can already edit this.")
     case "not open to members": String(localized: "Only a contributor can ask for this.")
     case "too many open requests": String(localized: "Three requests are open. Wait for an answer first.")
+    case "too many requests today": String(localized: "Too many requests today. Ask again tomorrow.")
     case "no such scope for this concern": String(localized: "There is no such community.")
     case "no open request": String(localized: "This request is no longer open.")
     case "no such grant": String(localized: "You no longer edit this.")

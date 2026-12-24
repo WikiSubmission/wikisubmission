@@ -1042,6 +1042,7 @@
   <string name="contribute_already">You can already edit this.</string>
   <string name="contribute_not_open">Only a contributor can ask for this.</string>
   <string name="contribute_too_many">Three requests are open. Wait for an answer first.</string>
+  <string name="contribute_too_many_today">Too many requests today. Ask again tomorrow.</string>
   <string name="contribute_no_scope">There is no such community.</string>
   <string name="contribute_no_request">This request is no longer open.</string>
   <string name="contribute_no_grant">You no longer edit this.</string>

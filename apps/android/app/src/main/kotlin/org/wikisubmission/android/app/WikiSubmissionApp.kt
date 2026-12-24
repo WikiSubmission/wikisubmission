@@ -305,6 +305,7 @@ class WikiSubmissionApp : Application() {
           already = getString(R.string.contribute_already),
           notOpen = getString(R.string.contribute_not_open),
           tooMany = getString(R.string.contribute_too_many),
+          tooManyToday = getString(R.string.contribute_too_many_today),
           noScope = getString(R.string.contribute_no_scope),
           noRequest = getString(R.string.contribute_no_request),
           noGrant = getString(R.string.contribute_no_grant),

@@ -467,6 +467,8 @@ same change.
 
 **Size beside a neighbor**
 
+- A card beside a taller column ends at its last row. A flex or grid row stretches it unless its
+  items align to the start.
 - A date or time field fits its column on a phone and says what a press adds while empty
   (`Input` does both). Two dates stack on a phone rather than share its width.
 - A control beside a field is the field's height (`size="large"` beside an `Input`). A pill beside

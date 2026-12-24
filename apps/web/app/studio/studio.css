@@ -39,6 +39,9 @@
   flex: 1 1 var(--words);
   min-width: 0;
 }
+/* Each column ends with what it holds: stretched to the taller one, the facts' glass ran on empty
+   beneath its last row. */
 .studio-file-words {
   align-content: flex-start;
+  align-items: flex-start;
 }

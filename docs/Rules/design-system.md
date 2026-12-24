@@ -263,6 +263,56 @@ on that ground and use bands for later full-width sections. In a dashboard colum
 keep the page ground throughout and use the shared fading divider between groups.
 A sheet keeps its own background and margins.
 
+## Things that are made
+
+The pattern that came out of Music and Studio (2026-12), and where to start for any section
+whose things are made, brought in or published one at a time. Records that are many and compared
+(members, works) stay a table with a sheet. The dashboard's frame is
+[One flow](../Features/dashboard.md#one-flow); the parts are in
+[Primitives](primitives.md#one-flow).
+
+**A thing is a page, not a form**
+
+- It has its own page: the thing itself (picture, clip, player), its name, its acts, then a
+  sentence saying what it is. The words of the sentence are changed where they stand.
+- There is no Save. A change saves as it is made and can be undone from its toast.
+- Several things are changed with the same sentence, said of all of them. An answer goes first
+  to those without one.
+- What must be said before it is public is a word in the accent, and the act that needs it opens
+  that word. Everything else is optional and shows as a word to add.
+
+**Ask for as little as possible**
+
+- Ask where it goes before asking for the files: the category, then the collection.
+- A thing takes what its collection already says (credit, source, rights, terms) and is told
+  apart only where it differs.
+- Start on one stated default. Do not ask a second time for what a name or a file already says.
+- What decides the result, and costs something to get wrong, is shown and settled before the
+  press that makes it.
+
+**AI waits to be asked**
+
+- It is pressed for, never run by itself on upload or on arrival, a cover included.
+- It fills only what is empty. What it offers stands on the thing to change or let go, and
+  nothing is saved until it is kept.
+- Rights, terms, credit and who is pictured are a person's to say.
+
+**The home of a section**
+
+- It opens on the way to add: the most common one first, anything experimental after it and
+  marked so.
+- Then what is newest, then a part for each kind, each name opening all of it.
+- One line holds the search and where things stand (All, Drafts, Live, Put away).
+- Each part's Add is at the end of its heading.
+
+**The public side**
+
+- What is live is open to anyone. Drafts and what is put away stay with the team.
+- The public sees the credit a thing gives, never the account that keeps it.
+- The works lead. Ways in are one plain set of cards, and a bar that repeats them waits until
+  they have passed.
+- Terms are a few sentences at the foot with one default. A thing with other terms says so.
+
 ## 4. Motion
 
 - Durations: fast (label flips), snap (symbol swaps), settle (expand and collapse), page (a

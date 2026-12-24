@@ -145,7 +145,9 @@ Follow these steps in every session, including small fixes to layout, copy and i
 1. Before editing, read [Page and section layout](docs/Rules/design-system.md#page-and-section-layout)
    and the relevant feature document listed in [docs/README.md](docs/README.md). For dashboard
    work, start with [The panel](docs/Features/dashboard.md#the-panel) and consult
-   [Chart cards](docs/Features/dashboard.md#chart-cards) for charts and metrics.
+   [Chart cards](docs/Features/dashboard.md#chart-cards) for charts and metrics. For a section whose
+   things are made or published one at a time, read
+   [Things that are made](docs/Rules/design-system.md#things-that-are-made).
 2. Check the relevant entries in [Primitives](docs/Rules/primitives.md) and
    [Tried and retired](docs/Rules/tried-and-retired.md) before choosing a pattern. Inspect the
    shared component and another place that uses it. For wording, read [Voice](docs/Rules/voice.md).

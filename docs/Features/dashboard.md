@@ -188,7 +188,8 @@ filters as they were (`docs/Features/page-sheet.md`).
 ### One flow
 
 A section whose records are made and changed one at a time can be set as one flow in place of a
-table with a sheet of fields. Music is the first. Its home is a Line that makes a thing and the
+table with a sheet of fields. Music was the first and Studio is the second; what a new section
+takes from both is in `docs/Rules/design-system.md`, Things that are made. Its home is a Line that makes a thing and the
 things made; a record is a page of its own that says what it is in a sentence and is changed with
 one Line at the foot. The primitives are in `docs/Rules/primitives.md`, One flow; the frame that
 joins them is `_frame/flow/`, which knows nothing of music:
@@ -221,6 +222,19 @@ To set another section this way:
 4. Say on the home's Line what was heard, and make its words find what is on the page too. What
    decides the result (for a track its title, voice, words, length and takes) stands in a `Setup`
    before it is made, and the same rows open again to make another from it.
+
+A section's home, adding and choosing several follow Studio's where the things are files:
+
+- With nothing narrowed, the home is the way to add, then Recent as one row, then a `FlowPart`
+  for each kind with its name as the way to all of it and `SectionAdd` at its end. A search or a
+  state turns it into the matches, as grids.
+- One kind's page stands under a `BarTrail` and is parted by whose things they are (Yours, Open
+  to others, Kept by others). While Yours is empty it offers to start one in words.
+- Files arrive in an `UploadCard`, once it is known where they go. Each becomes a draft, sent
+  one at a time, and one that fails leaves the rest alone.
+- A mark on a picture chooses it. What is chosen is changed together, with the same sentence.
+- Deleting for good is offered on a draft and on what is put away, and asks first. A live thing
+  is taken down before it can go.
 
 Keep a table and its sheet where records are many and compared, as Members and the Library's works
 are. One flow is for a thing that is made, heard or seen, and judged by itself.

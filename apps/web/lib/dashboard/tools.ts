@@ -562,6 +562,7 @@ export const TOOLS = [
     id: "data-quran",
     href: tabById("data").href,
     root: true,
+    records: "page",
     title: "Quran",
     description:
       "Every verse of the Quran as stored: its text, subtitle, footnote, words and sura titles in every language, each corrected in place.",

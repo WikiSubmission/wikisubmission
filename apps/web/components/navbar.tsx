@@ -550,7 +550,7 @@ function PanelLink({ variant, size = "regular", link, selected, onPick }: PanelL
         font="label-sm"
         color="primary"
         selected={selected}
-        className="flex h-full min-h-hit w-full gap-xs bg-fill px-sm py-xs hover:bg-hover"
+        className="flex h-full min-h-hit w-full gap-xs hover-tint bg-fill px-sm py-xs"
       >
         {link.label}
       </NavLink>

@@ -21,7 +21,7 @@ import { tried } from "../../../lib/dashboard/refusals";
 import type { Suggested } from "../../../lib/suggested";
 import { useEditAccess } from "./edit-access";
 
-/** What an empty fact reads, as DataText says it, unless its record words it otherwise. */
+/** What an empty fact reads, unless its record words it otherwise. */
 const NONE = "None";
 
 /**

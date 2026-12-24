@@ -104,7 +104,7 @@ export const COMMUNITY_FIELDS: ReadonlyArray<RecordField<Community>> = [
     key: "description",
     label: "About",
     value: (c) => c.description,
-    shown: (c) => c.description || "None yet",
+    shown: (c) => c.description || "Not given",
     edit: { field: { kind: "paragraph", maxLength: 1000 }, check: atMost(1000) },
   },
   { key: "id", label: "ID", value: (c) => c.id, scrolls: true },
@@ -505,7 +505,7 @@ export const ONLINE_FIELDS: ReadonlyArray<RecordField<Online>> = [
     key: "description",
     label: "About",
     value: (o) => o.description,
-    shown: (o) => o.description || "None yet",
+    shown: (o) => o.description || "Not given",
     edit: { field: { kind: "paragraph", maxLength: 500 }, check: atMost(500) },
   },
   // Drawn as the tags' dialog in the row (OnlineFacts), as a gathering's are.

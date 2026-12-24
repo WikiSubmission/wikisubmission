@@ -5,8 +5,15 @@ import type { ComponentProps, ReactNode } from "react";
 import { type Recording, useRecording } from "../../../../components/recording";
 
 export type FlowRowProps = (
-  | { href: string; onOpen?: never }
-  | { onOpen: () => void; href?: never }
+  | {
+      href: string;
+      /** What it leads to is a file: `open` in a tab of its own, or `save` to the person's downloads. */
+      file?: "open" | "save" | undefined;
+      onOpen?: never;
+    }
+  | { onOpen: () => void; href?: never; file?: never }
+  /** It leads nowhere: what is said of it is all there is. */
+  | { onOpen?: never; href?: never; file?: never }
 ) & {
   /** Its picture, which plays it where it has a recording. */
   picture: ReactNode;
@@ -71,6 +78,7 @@ export function FlowRow({
   note,
   noteLang,
   href,
+  file,
   onOpen,
   recording,
   duration,
@@ -112,7 +120,8 @@ export function FlowRow({
     <li
       {...place}
       className={cn(
-        "hover-wash flex min-w-0 items-center gap-sm rounded-control pe-sm",
+        "flex min-w-0 items-center gap-sm rounded-control pe-sm",
+        (href || onOpen || recording) && "hover-wash",
         drag === "held" && "opacity-disabled",
         drag === "landing" && "bg-fill",
       )}
@@ -128,10 +137,17 @@ export function FlowRow({
           {!recording ? <span className="m-xs shrink-0">{picture}</span> : null}
           {label}
         </button>
-      ) : (
-        <LinkElement href={href} className={target}>
+      ) : href ? (
+        <LinkElement
+          href={href}
+          className={target}
+          {...(file === "open" ? { as: "a", target: "_blank", rel: "noreferrer" } : {})}
+          {...(file === "save" ? { as: "a", download: true } : {})}
+        >
           {label}
         </LinkElement>
+      ) : (
+        <span className={target}>{label}</span>
       )}
       {actions}
     </li>

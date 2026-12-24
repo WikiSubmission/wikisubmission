@@ -69,7 +69,7 @@ export default async function WorkPage({ params }: { params: Promise<{ id: strin
     authors.length ? null : { id: "credit", where: "Credit", words: "Not credited" },
     work.description ? null : { id: "about", where: "About", words: "No description" },
     !reader && !text.parts.length
-      ? { id: "text", where: "Text", words: "None yet, so SubmissionAI cannot read it" }
+      ? { id: "text", where: "Text", words: "SubmissionAI has nothing of it to read" }
       : null,
   ].filter((need) => need !== null);
   return (

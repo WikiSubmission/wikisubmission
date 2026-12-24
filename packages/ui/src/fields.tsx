@@ -68,7 +68,9 @@ export function Select({ size = "regular", className, disabled, ...props }: Sele
         // Never narrower than its longest choice: a fitted table cell is drawn at no width, and the
         // select inside may shrink to nothing, so the capsule would fold to its chevron.
         "relative inline-flex min-w-max max-w-full shrink-0 items-center rounded-pill bg-fill text-ink-1",
-        disabled ? "opacity-disabled" : "hover:bg-hover",
+        // The hover laid over its fill, as a button's is: the glass is painted from the fill alone,
+        // and a wash in its place was read as a solid dark one.
+        disabled ? "opacity-disabled" : "hover-tint",
         className,
       )}
     >

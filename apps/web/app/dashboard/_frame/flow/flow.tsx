@@ -395,7 +395,7 @@ interface Prose {
   value: string;
   save: (value: string) => Save;
   placeholder?: string;
-  font?: "body" | "reading";
+  font?: "body" | "reading" | "arabic";
 }
 
 /** Words of several lines, edited where they stand, as part of what they stand among. */
@@ -493,6 +493,31 @@ export function FlowPicture({
   );
 }
 
+/**
+ * A page's name and its sentence, touching as a title and its line do, then what can be done with it.
+ * Every page and every chosen part opens with it, with a picture beside it or without.
+ */
+export function FlowIntro({
+  name,
+  parts,
+  acts,
+}: {
+  name: ReactNode;
+  parts?: ReadonlyArray<string | FlowWord> | undefined;
+  /** Each says for itself who sees it. */
+  acts?: ReactNode;
+}) {
+  return (
+    <VStack spacing="md" className="min-w-0">
+      <VStack spacing="xs" className="min-w-0">
+        {name}
+        {parts ? <FlowWords parts={parts} /> : null}
+      </VStack>
+      {acts ? <FlowActs>{acts}</FlowActs> : null}
+    </VStack>
+  );
+}
+
 /** One part of a page beneath its head, under a heading. */
 export function FlowPart({
   title,
@@ -559,13 +584,16 @@ export function FlowHead({
   return (
     <header className="flow-head" data-compact={compact || undefined} data-wide={wide || undefined}>
       <div className="flow-picture min-w-0">{picture}</div>
-      <VStack spacing="md" className="min-w-0">
-        {name}
-        {details && acts ? <FlowActs>{acts}</FlowActs> : null}
-        {parts ? <FlowWords parts={parts} /> : null}
-        {details}
-        {acts && !details ? <FlowActs>{acts}</FlowActs> : null}
-      </VStack>
+      {details ? (
+        <VStack spacing="md" className="min-w-0">
+          {name}
+          {acts ? <FlowActs>{acts}</FlowActs> : null}
+          {parts ? <FlowWords parts={parts} /> : null}
+          {details}
+        </VStack>
+      ) : (
+        <FlowIntro name={name} parts={parts} acts={acts} />
+      )}
     </header>
   );
 }
@@ -599,13 +627,15 @@ export function FlowChosen({
 }) {
   return (
     <VStack as="section" spacing="xl" className="enter min-w-0" aria-label={name}>
-      <VStack spacing="md" className="min-w-0">
-        <h2 className="min-w-0">
-          <Renamed label={label} value={name} font="title" save={save} />
-        </h2>
-        <FlowWords parts={parts} />
-        {acts ? <FlowActs>{acts}</FlowActs> : null}
-      </VStack>
+      <FlowIntro
+        name={
+          <h2 className="min-w-0">
+            <Renamed label={label} value={name} font="title" save={save} />
+          </h2>
+        }
+        parts={parts}
+        acts={acts}
+      />
       {children}
     </VStack>
   );

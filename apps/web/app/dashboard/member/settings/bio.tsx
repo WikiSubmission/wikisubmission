@@ -17,7 +17,7 @@ export function Bio({ id, value }: { id: string; value: string }) {
         <EditableFact
           label="About you"
           value={value}
-          shown={value || "None yet"}
+          shown={value || "Not given"}
           editable
           field={{ kind: "paragraph", maxLength: BIO_MAX, placeholder: "A sentence or two" }}
           save={(next) => setMember(id, "bio", next)}

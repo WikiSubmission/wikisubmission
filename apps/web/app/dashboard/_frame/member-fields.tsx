@@ -81,7 +81,7 @@ export const MEMBER_FIELDS: readonly MemberField[] = [
     key: "bio",
     label: "Bio",
     value: (m) => m.bio,
-    shown: (m) => m.bio || "None yet",
+    shown: (m) => m.bio || "Not given",
     edit: {
       field: { kind: "paragraph", maxLength: BIO_MAX },
       check: atMost(BIO_MAX),

@@ -6,6 +6,7 @@ export {
   type FlowChoice,
   FlowChosen,
   FlowHead,
+  FlowIntro,
   type FlowLine,
   FlowName,
   FlowPart,

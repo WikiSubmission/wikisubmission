@@ -2922,6 +2922,7 @@
     grid-row: 1;
     transition:
       grid-template-rows var(--duration-settle) var(--ease-settle),
+      margin-bottom var(--duration-settle) var(--ease-settle),
       opacity var(--duration-settle) var(--ease-settle);
   }
   .dashboard-head[data-away] {
@@ -2942,6 +2943,10 @@
   }
   .dashboard-head:has(+ .dashboard-tools) {
     margin-bottom: calc(-1 * (var(--spacing-hit) + var(--spacing-md)));
+  }
+  /* Folded away there is no foot for the row to stand in, and it would be drawn over the trail. */
+  .dashboard-head[data-away]:has(+ .dashboard-tools) {
+    margin-bottom: 0;
   }
   .dashboard-tools {
     grid-row: 2;

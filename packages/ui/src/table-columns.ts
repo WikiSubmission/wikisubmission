@@ -35,19 +35,22 @@ export interface TableColumn {
 }
 
 /**
- * The column that names the row: the one marked, else the first that is not a control, so a drag
- * grip leading the row fits its glyph rather than taking the name's room.
+ * The column that names the row: the one marked, else the first in words, so a drag grip or a number
+ * leading the row fits what it holds rather than taking the name's room. A table of figures alone is
+ * named by its first.
  */
 export function nameIndex(columns: TableColumn[]) {
   const marked = columns.findIndex((c) => c.name);
   if (marked >= 0) return marked;
+  const words = columns.findIndex((c) => c.kind !== "control" && c.kind !== "mono");
+  if (words >= 0) return words;
   return Math.max(
     0,
     columns.findIndex((c) => c.kind !== "control"),
   );
 }
 
-/** A column's size unless it names one: the first takes the room, words share it, the rest fit. */
+/** A column's size unless it names one: the one that names the row takes the room, words share it, the rest fit. */
 export const sizeOf = (c: TableColumn, names: boolean): ColumnSize =>
   c.size ?? (names ? "grow" : c.kind === "mono" || c.kind === "control" ? "fit" : "flex");
 

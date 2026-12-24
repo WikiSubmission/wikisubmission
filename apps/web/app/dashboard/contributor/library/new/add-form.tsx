@@ -267,7 +267,7 @@ export function AddWorkForm({
                 [
                   ["file", "A file"],
                   ["link", "A link"],
-                  ["none", "None yet"],
+                  ["none", "Later"],
                 ] as const
               ).map(([value, label]) => (
                 <SegmentedItem
@@ -346,7 +346,11 @@ export function AddWorkForm({
             <Fact name="Date">{date ? longDay(date) : "Not given"}</Fact>
             <Fact name="About">{about.trim() || "Not given"}</Fact>
             <Fact name="Source">
-              {from === "file" ? (file?.name ?? "None") : from === "link" ? url.trim() : "None yet"}
+              {from === "file"
+                ? (file?.name ?? "None")
+                : from === "link"
+                  ? url.trim()
+                  : "To come later"}
             </Fact>
           </Facts>
           <Facts label="Publication">
@@ -400,7 +404,7 @@ export function AddWorkForm({
                   : "Add a title."
                 : at === "source"
                   ? from === "file"
-                    ? "Choose a file, or None yet."
+                    ? "Choose a file, or Later."
                     : "Add a link that starts with https://."
                   : undefined
             }

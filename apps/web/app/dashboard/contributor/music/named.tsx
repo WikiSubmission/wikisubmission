@@ -1,6 +1,6 @@
 "use client";
 
-import { Artwork, Text } from "@ws/ui";
+import { Artwork } from "@ws/ui";
 import { useRouter } from "next/navigation";
 import { Failure } from "../../../../components/failure";
 import { useDragOrder } from "../../_frame/drag-order";
@@ -79,9 +79,7 @@ export function Named(
               />
             ))}
           </FlowRows>
-        ) : (
-          <Text color="secondary">None yet.</Text>
-        )}
+        ) : null}
         {order.why ? <Failure why={order.why} /> : null}
       </FlowBody>
     </Flow>

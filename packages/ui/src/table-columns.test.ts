@@ -30,6 +30,14 @@ describe("nameIndex", () => {
 });
 
 describe("widthOf", () => {
+  it("fits a number that leads the row, and gives its room to the name after it", () => {
+    const columns = [column("number", { kind: "mono" }), column("title")];
+    assert.deepEqual(
+      columns.map((c) => widthOf(columns, c)),
+      [undefined, "100%"],
+    );
+  });
+
   it("gives a flex column a quarter and the naming column the rest", () => {
     const columns = [column("name"), column("email"), column("joined", { kind: "mono" })];
     assert.deepEqual(

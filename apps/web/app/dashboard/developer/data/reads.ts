@@ -1,16 +1,13 @@
 import type { WsClient } from "@ws/db";
-import { CHAPTER_COUNT } from "@ws/quran";
 import { toolById } from "../../../../lib/dashboard/tools";
 
 /** The server's client or the browser's, as the viewer: every Quran table is public to read. */
 export type Db = WsClient;
 
-/** The tool's address, a sura's view of it, and a verse's sheet over that. */
+/** The tool's address, a sura's page, and a verse's. */
 export const dataHref = () => toolById("data-quran").href;
 export const chapterHref = (chapter: number) => `${dataHref()}/${chapter}`;
 export const verseHref = (chapter: number, verse: number) => `${dataHref()}/${chapter}/${verse}`;
-/** Every sura's view, which lowering a verse's sheet returns to. */
-export const CHAPTER_VIEWS = Array.from({ length: CHAPTER_COUNT }, (_, i) => chapterHref(i + 1));
 
 export interface ChapterChoice {
   number: number;

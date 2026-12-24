@@ -290,7 +290,7 @@ function Panel({ tool, children }: { tool: Tool | undefined; children: ReactNode
             </Segmented>
           ) : null}
         </DashboardHeader>
-        <DashboardBody>
+        <DashboardBody close={away}>
           {away ? (
             <HStack spacing="sm" className="dashboard-trail enter min-h-hit">
               <nav aria-label="Breadcrumb" className="flex min-w-0 flex-1">

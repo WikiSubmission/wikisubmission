@@ -85,9 +85,16 @@ export function DashboardHeader({
   );
 }
 
-export function DashboardBody({ children }: { children: ReactNode }) {
+export function DashboardBody({
+  close = false,
+  children,
+}: {
+  /** It opens on the way down to a record, whose name follows close beneath it. */
+  close?: boolean;
+  children: ReactNode;
+}) {
   return (
-    <VStack spacing="lg" className="dashboard-body min-w-0">
+    <VStack spacing={close ? "xs" : "lg"} className="dashboard-body min-w-0">
       {children}
     </VStack>
   );

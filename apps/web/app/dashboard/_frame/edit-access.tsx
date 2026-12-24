@@ -4,7 +4,7 @@ import { createContext, type ReactNode, useContext } from "react";
 
 /*
  * Whether the viewer may edit what this part of the dashboard shows, set by `EditGate` from their
- * grants. The shared controls read it (EditableFact, LiveSwitch, SegmentedFact, DataText,
+ * grants. The shared controls read it (EditableFact, LiveSwitch, SegmentedFact,
  * AddRecord, AddOrLink, RemoveRecord), so a contributor without the grant sees the same pages
  * read only, with no control that the database would refuse. Outside any gate it is true, as the
  * dashboard's own pages for developers and admins have always been.

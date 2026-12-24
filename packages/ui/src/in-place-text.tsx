@@ -26,8 +26,10 @@ export interface InPlaceTextProps {
 
 /**
  * A name or a run of words changed where it stands, with no field and no Save: a wash and a pencil
- * after its last word say it can be, and a press starts typing. It saves as it is left (or on Enter, with Command or Control where it has lines) and Escape puts it back. A
- * refusal puts back what stood before; its owner says why.
+ * after its last word say it can be, and a press starts typing. It saves as it is left (or on Enter, with Command or Control where it has lines) and Escape puts it back. Its
+ * owner says why a save was refused. A name then goes back to what stood before. Lines stay as
+ * typed, so nothing long is lost to a save that fails: they are tried again as the field is next
+ * left, and Escape, or a change to what is stored, puts the stored words back.
  */
 export function InPlaceText({
   label,
@@ -65,7 +67,8 @@ export function InPlaceText({
       return setDraft(value);
     }
     setDraft(next);
-    if (await onSave(next)) setDraft(value);
+    const refused = await onSave(next);
+    if (refused && !multiline) setDraft(value);
   };
   return (
     <GrowingText

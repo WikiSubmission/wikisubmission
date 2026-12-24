@@ -474,7 +474,8 @@ The dashboard's frame for it is `apps/web/app/dashboard/_frame/flow/`
   for what is needed in the accent; `still` is only read. Two or three short sentences at most.
 - **InPlaceText** is a name or a run of words edited where it stands, in the role it already has,
   on the same wash with the same pencil, a step stronger in dark than the hover's tint. It saves as it is left; a name saves on Enter; Escape
-  puts it back. `among` is for one of many on a sheet, such as a draft's lyrics: the pencil stands and the wash
+  puts it back. A name whose save is refused goes back to what is stored; lines stay as typed, so
+  nothing long is lost, and are tried again as the field is next left. `among` is for one of many on a sheet, such as a draft's lyrics: the pencil stands and the wash
   waits for the pointer. `color` quiets what stands beneath another.
 - **PickTile** is one of a set chosen by its picture, in place of a menu of names, in a row that is
   **PickTiles**, with **PickAdd** last. The chosen one rounds into a circle where it stands and the

@@ -594,6 +594,10 @@ feature whose section it holds, and the navbar's account menu, which leads here.
 
 ## Decisions
 
+- 2026-12-24: Typed words were lost in two places. Lines edited in place went back to what was
+  stored when their save was refused; they now stay as typed and are tried again as the field is
+  next left, while a refused name still goes back (`InPlaceText`). The Library's part editor let a
+  step to another part discard what was typed; it now asks first, as the other editors do.
 - 2026-12-22: At the owner's request, no action stands beneath content that grows: Remove moved to
   the head of a page, and a list's Add from under the list to over it. The access eye moved from
   beside the title to the end of the trail.

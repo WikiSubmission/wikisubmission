@@ -1,5 +1,5 @@
 import { STUDIO_LINE, site } from "@ws/site";
-import { Band, Bands, EmptyState, Shell } from "@ws/ui";
+import { Band, Bands, EmptyState, Shell, VStack } from "@ws/ui";
 import { StudioShapes } from "../../../components/studio/studio-shapes";
 import { NOTHING_PUBLISHED } from "../../../content/errors";
 import { JsonLd } from "../../../lib/meta/json-ld";
@@ -24,7 +24,7 @@ const meta = {
 } as const;
 export const metadata = pageMeta(meta);
 
-/** The newest the opening is drawn from, how many of them the row of Recent holds, and each shelf's first: whole rows. */
+/** The newest the opening is drawn from, how many of them the row of Recent holds, and each shelf's first collections and files: whole rows. */
 const NEWEST = 60;
 const RECENTLY = 24;
 const COLLECTIONS = 8;
@@ -39,20 +39,14 @@ const FIRST = {
   archives: 4,
 } as const;
 
-/** Studio: its name among the works, a collage of them, a card for each shelf, the newest, the collections, then every shelf, a section each, and the terms. */
+/** Studio: its name among the works, a collage of them, a card for each shelf, the newest, then every shelf, a section each with its collections, and the terms. */
 export default async function StudioPage() {
-  const {
-    newest,
-    collections,
-    there,
-    shelves: held,
-  } = await studioFront(NEWEST, COLLECTIONS, FIRST);
+  const { newest, there, shelves: held } = await studioFront(NEWEST, COLLECTIONS, FIRST);
   // With one shelf the newest are what it opens with.
   const recent = there.length > 1 ? newest.slice(0, RECENTLY) : [];
   const { pieces, shapes } = openingOf(newest);
   const cards = shapes.length ? 1 : 0;
-  const sets = cards + (recent.length ? 2 : 1);
-  const first = sets + (collections.length ? 1 : 0);
+  const first = cards + (recent.length ? 2 : 1);
   return (
     <main id="content" className="flex-1">
       <JsonLd page={meta} />
@@ -82,21 +76,17 @@ export default async function StudioPage() {
                 </StudioSection>
               </Band>
             ) : null}
-            {collections.length ? (
-              <Band index={sets}>
-                <StudioSection id="studio-collections" title="Collections">
-                  <StudioCollections albums={collections} />
-                </StudioSection>
-              </Band>
-            ) : null}
-            {held.map(({ shelf, files }, i) => (
+            {held.map(({ shelf, collections, files }, i) => (
               <Band key={shelf} index={i + first}>
                 <StudioSection
                   id={`studio-${shelf}`}
                   title={shelves[shelf]}
                   href={shelfHref(shelf)}
                 >
-                  <StudioFiles files={files} shelf={shelf} />
+                  <VStack spacing="md">
+                    {collections.length ? <StudioCollections albums={collections} /> : null}
+                    {files.length ? <StudioFiles files={files} shelf={shelf} /> : null}
+                  </VStack>
                 </StudioSection>
               </Band>
             ))}

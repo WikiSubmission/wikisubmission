@@ -202,13 +202,14 @@ const liveRows = (db: Guest) => async (ids: string[]) => {
 
 export interface FrontShelf {
   shelf: Shelf;
+  collections: StudioAlbum[];
   files: StudioFile[];
 }
 
 /**
  * Studio's front: the newest of everything, one of each collection in turn and then further into
- * them, the newest collections, the shelves that hold something, and each one's first files that no
- * collection there holds.
+ * them, the shelves that hold something, and on each its newest collections and then its first files
+ * that no collection on the page holds.
  */
 export async function studioFront(
   newest: number,
@@ -217,35 +218,41 @@ export async function studioFront(
 ) {
   const db = guest();
   const keys = await shelfOrder();
-  const [sets, all, ...any] = await Promise.all([
-    folds(db, null).limit(collections),
+  const [all, ...any] = await Promise.all([
     inTurn(db, null).limit(newest),
     ...keys.map((shelf) => inTurn(db, shelf).limit(1)),
   ]);
-  for (const { error } of [sets, all, ...any]) if (error) throw error;
+  for (const { error } of [all, ...any]) if (error) throw error;
   const there = keys.filter((_, i) => any[i]?.data?.length);
-  const seen = (sets.data ?? []).map((s) => s.album);
+  const sets = await Promise.all(there.map((shelf) => folds(db, shelf).limit(collections)));
+  for (const { error } of sets) if (error) throw error;
+  // A collection stands once, on the first shelf that has it: the archives share theirs.
+  const taken = new Set<string>();
+  const own = sets.map((read) =>
+    (read.data ?? []).filter(({ album }) => !taken.has(album) && !!taken.add(album)),
+  );
   const read = await Promise.all(
-    there.map((shelf) => beside(inTurn(db, shelf), seen).limit(each[shelf])),
+    there.map((shelf) => beside(inTurn(db, shelf), [...taken]).limit(each[shelf])),
   );
   for (const { error } of read) if (error) throw error;
   // Read and signed once for the page: the newest stand on their shelves too.
   const files = await byId(
     [
-      ...(sets.data ?? []).flatMap((s) => s.firsts),
+      ...own.flat().flatMap((s) => s.firsts),
       ...[all, ...read].flatMap((r) => (r.data ?? []).map((f) => f.id)),
     ],
     liveRows(db),
   );
   const shownOf = (r: typeof all) => (r.data ?? []).flatMap((f) => files.get(f.id) ?? []);
+  const albums = await Promise.all(own.map((rows) => named(db, rows, files)));
   return {
     newest: shownOf(all),
-    collections: await named(db, sets.data ?? [], files),
     there,
-    shelves: read.flatMap((r, i): FrontShelf[] => {
-      const shelf = there[i];
-      const held = shownOf(r);
-      return shelf && held.length ? [{ shelf, files: held }] : [];
+    shelves: there.flatMap((shelf, i): FrontShelf[] => {
+      const row = read[i];
+      const held = row ? shownOf(row) : [];
+      const folded = albums[i] ?? [];
+      return held.length || folded.length ? [{ shelf, collections: folded, files: held }] : [];
     }),
   };
 }

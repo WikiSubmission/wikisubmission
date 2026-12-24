@@ -2,6 +2,8 @@
 # The fast half of the checks, before a push leaves the machine, for quick feedback. CI runs it
 # again on the commit itself, since this checks the working tree. Installed by `pnpm install`
 # through the root prepare script.
+#   always, where gitleaks is installed         a scan of the commits being pushed for a secret,
+#                                               by the rules CI scans them with after the push
 #   always                                      pnpm check (lint, design rules, doc paths, tokens,
 #                                               typecheck, unit tests)
 #   the Deno functions, their Deno config and   pnpm db functions:check
@@ -14,6 +16,7 @@ cd "$(git rev-parse --show-toplevel)"
 
 zero=0000000000000000000000000000000000000000
 changed=""
+ranges=""
 while read -r _local_ref local_sha _remote_ref remote_sha; do
   # A deleted branch pushes nothing to check.
   [ "$local_sha" = "$zero" ] && continue
@@ -26,8 +29,10 @@ while read -r _local_ref local_sha _remote_ref remote_sha; do
   fi
   if [ -n "$since" ]; then
     paths=$(git diff --name-only "$since" "$local_sha")
+    ranges="$ranges $since..$local_sha"
   else
     paths=$(git diff-tree --root --no-commit-id --name-only -r "$local_sha")
+    ranges="$ranges $local_sha"
   fi
   changed="$changed
 $paths"
@@ -37,6 +42,20 @@ git diff --quiet HEAD -- || mismatch=1
 if [ "${mismatch:-0}" = 1 ]; then
   echo "pre-push: note, the checks below run on the working tree, not exactly the pushed commit;"
   echo "          the deploy checks the commit itself"
+fi
+
+# On a public repository a key that reached the remote is a key to rotate, so the commits are
+# scanned before they leave, as CI scans them after. A machine without gitleaks says so and goes
+# on: CI still scans.
+if command -v gitleaks >/dev/null 2>&1; then
+  for range in $ranges; do
+    echo "pre-push: gitleaks over $range"
+    gitleaks detect --source=. --config=.gitleaks.toml --no-banner --redact --exit-code=1 \
+      --log-opts="$range"
+  done
+else
+  echo "pre-push: gitleaks is not installed, so no commit was scanned for a secret here;"
+  echo "          CI scans them after the push"
 fi
 
 echo "pre-push: pnpm check"

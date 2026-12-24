@@ -58,8 +58,9 @@ pnpm db reset           # when schema, database scripts, or generated types chan
 pnpm build && pnpm smoke # only when you touched the web app's routes or data
 ```
 
-The pre-push hook runs `pnpm check` and checks the Deno functions when their files change. CI runs
-the database and web checks against local sample data for changes that affect them. `pnpm db reset`
+The pre-push hook runs `pnpm check` and checks the Deno functions when their files change. Where
+`gitleaks` is installed it first scans the commits being pushed for a secret, as CI does after the
+push. CI runs the database and web checks against local sample data for changes that affect them. `pnpm db reset`
 recreates the local database, so coordinate with anyone sharing the stack before you run it.
 
 Use conventional commit messages in American English, with a lowercase subject of up to 72

@@ -28,6 +28,7 @@ import { LiveSwitch } from "../../_frame/live-switch";
 import { RecordFacts, type RecordField } from "../../_frame/record-facts";
 import { RemoveRecord } from "../../_frame/remove-record";
 import { SectionAdd } from "../../_frame/section-add";
+import { useUnsaved } from "../../_frame/unsaved";
 import { publishWork, removePart, savePart, saveWork, setAiPreface } from "./actions/works";
 import { textHref } from "./links";
 
@@ -279,7 +280,8 @@ function PrefaceFact({ work, editable }: { work: Row<"library_works">; editable:
  * One part of a work's text on a page of its own: where it sits, then its words, closed to someone
  * who may only read. The sheet's foot holds Remove at the leading end, then the parts on either
  * side, so a text is read and mended in a run rather than a part at a time by way of its list, and
- * Save at the trailing end once something differs.
+ * Save at the trailing end once something differs. A step to another part, or back to the list,
+ * asks first while what was typed is unsaved.
  */
 export function PartEditor({
   work,
@@ -310,6 +312,8 @@ export function PartEditor({
         Number(time) >= 0 &&
         (part.end_seconds === null || Number(time) <= part.end_seconds))) &&
     (part.location_kind !== "page" || !!page.trim());
+  // Not while its own save is on the way: that goes on through the router and loses nothing.
+  useUnsaved(editable && changed && !pending);
   return (
     <VStack spacing="sm">
       {part.location_kind === "time" ? (

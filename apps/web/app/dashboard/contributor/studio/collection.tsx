@@ -4,6 +4,7 @@ import { ButtonLink, EmptyState, Grid, Pagination, Text } from "@ws/ui";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { BarTrail } from "../../../../components/bar-trail";
+import type { Collaborator } from "../../../../lib/collaborators";
 import { tried } from "../../../../lib/dashboard/refusals";
 import {
   acceptOf,
@@ -54,8 +55,7 @@ interface CollectionProps {
   standingInfo: { live: string[]; ready: string[]; total: number };
   files: Files;
   told: Told & { sort_by: string };
-  /** People named before, offered as collaborators. */
-  known: readonly string[];
+  collaborators: readonly Collaborator[];
   invitees: readonly Invitee[];
   said: Said;
   filters: Filters;
@@ -80,7 +80,7 @@ function Page({
   recitation,
   standingInfo: { live, ready, total },
   told,
-  known,
+  collaborators,
   invitees,
   files,
   said,
@@ -218,7 +218,7 @@ function Page({
         <ToldOf
           id={c.id}
           told={told}
-          known={known}
+          collaborators={collaborators}
           invitees={c.invite_only && !c.open ? invitees : null}
         />
       ) : null}

@@ -2,6 +2,7 @@ import "server-only";
 
 import { isUuid, type Returns } from "@ws/db";
 import { authClient } from "../../../../lib/auth/server";
+import { collaboratorsOf } from "../../../../lib/collaborators/read";
 import type { Shelf, StudioAlbum, TagKey, TeamFile } from "../../../../lib/studio";
 import { isShelf } from "../../../../lib/studio";
 import { byId, inCollection, opened, shelfOrder } from "../../../../lib/studio/catalog";
@@ -203,30 +204,11 @@ async function standingOfAlbum(db: Db, id: string) {
   }
 }
 
-/**
- * People to offer as collaborators: those other collections name, then the team. Without them the
- * page still stands, and a name is typed.
- */
-async function namedBefore(db: Awaited<ReturnType<typeof authClient>>): Promise<string[]> {
-  const [albums, team] = await Promise.all([
-    db.from("studio_albums").select("contributors").not("contributors", "eq", "{}").limit(500),
-    db.rpc("team"),
-  ]);
-  const failed = albums.error ?? team.error;
-  if (failed) console.error("studio: who was named before", failed);
-  const names = [
-    ...(albums.data ?? []).flatMap((a) => a.contributors),
-    ...(team.data ?? []).map((p) => p.name),
-  ];
-  const seen = new Map(names.filter(Boolean).map((n) => [n.toLowerCase(), n]));
-  return [...seen.values()];
-}
-
 /** One collection and its files, a style after another and each in its order, a page at a time. */
 export async function studioCollection(id: string, filters: Filters, account: string) {
   const db = await authClient();
   const from = (filters.page - 1) * MOST_TOGETHER;
-  const [album, told, standingInfo, known, invitees, kept] = await Promise.all([
+  const [album, told, standingInfo, collaborators, invitees, kept] = await Promise.all([
     db.rpc("studio_collections", {}).eq("id", id).maybeSingle(),
     db
       .from("studio_albums")
@@ -234,7 +216,11 @@ export async function studioCollection(id: string, filters: Filters, account: st
       .eq("id", id)
       .maybeSingle(),
     standingOfAlbum(db, id),
-    namedBefore(db),
+    // Without them the page still stands, and one can still be added.
+    collaboratorsOf(db, "studio_album", id).catch((error: unknown) => {
+      console.error(`studio collaborators ${id}:`, error);
+      return [];
+    }),
     db.rpc("studio_invitees", { p_id: id }),
     db.from("quran_reciter_albums").select("reciter").eq("album", id).maybeSingle(),
   ]);
@@ -257,7 +243,7 @@ export async function studioCollection(id: string, filters: Filters, account: st
     recitation: kept.data?.reciter ?? null,
     standingInfo,
     told: told.data,
-    known,
+    collaborators,
     invitees: invitees.data ?? [],
     files: { files: shown, yours: yoursOf(shown, [held], account), count: files.count ?? 0 },
   };

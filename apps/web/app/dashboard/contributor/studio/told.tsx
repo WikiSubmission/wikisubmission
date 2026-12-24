@@ -2,6 +2,8 @@
 
 import { Chip, HStack, PlusGlyph, Setup, SetupNames, SetupRow, Text, Unfold, VStack } from "@ws/ui";
 import { useState } from "react";
+import type { Collaborator } from "../../../../lib/collaborators";
+import { CollaboratorsRow } from "../../_frame/collaborators";
 import { FlowProse, type FlowWord, useFlow } from "../../_frame/flow";
 import { describeAlbum, setInvite } from "./actions";
 import type { Invitee, Told } from "./filing";
@@ -14,51 +16,24 @@ const addressOf = (typed: string) => {
 
 /**
  * What a collection may also say on its page: what it is, who took part, and where to read or see
- * more. None of it is asked for, so what is not given is only offered by name. `known` are the
- * people named before, each added with one press. `invitees`, where the collection is by
- * invitation, are those who may be invited to add to it.
+ * more. None of it is asked for, so what is not given is only offered by name. `invitees`, where the
+ * collection is by invitation, are those who may be invited to add to it.
  */
 export function ToldOf({
   id,
   told,
-  known,
+  collaborators,
   invitees,
 }: {
   id: string;
   told: Told;
-  known: readonly string[];
+  collaborators: readonly Collaborator[];
   invitees: readonly Invitee[] | null;
 }) {
   const { open, press, close, run } = useFlow();
   const [inviting, setInviting] = useState(false);
   const save = (patch: Partial<Told>) => describeAlbum(id, patch);
   const { about, contributors, link } = told;
-  // One name saved at a time, so a second press never writes over the first.
-  const [adding, setAdding] = useState(false);
-  const named = (name: string) => contributors.some((c) => c.toLowerCase() === name.toLowerCase());
-  const add = async (typed: string) => {
-    const names = typed
-      .split(",")
-      .map((n) => n.trim())
-      .filter(Boolean);
-    const more = names.filter(
-      (n, i) => !named(n) && names.findIndex((m) => m.toLowerCase() === n.toLowerCase()) === i,
-    );
-    if (!more.length) return null;
-    setAdding(true);
-    try {
-      return await save({ contributors: [...contributors, ...more] });
-    } finally {
-      setAdding(false);
-    }
-  };
-  const person: FlowWord = {
-    key: "contributors",
-    text: "Collaborator",
-    ask: { prompt: "Who took part? Separate several with commas" },
-    save: add,
-  };
-  const offered = known.filter((n) => !named(n)).slice(0, 12);
   const address: FlowWord = {
     key: "link",
     text: "Link",
@@ -137,42 +112,19 @@ export function ToldOf({
             </VStack>
           </SetupRow>
         ) : null}
-        <SetupRow label="Collaborators">
-          <VStack spacing="sm">
-            <SetupNames label="Collaborators">
-              {contributors.map((c) => (
-                <Chip
-                  key={c}
-                  onDismiss={() =>
-                    void run(
-                      save({ contributors: contributors.filter((x) => x !== c) }),
-                      `${c} is removed`,
-                      () => save({ contributors }),
-                    )
-                  }
-                  dismissLabel={`Remove ${c}`}
-                >
-                  {c}
-                </Chip>
-              ))}
-              {offer(person)}
-            </SetupNames>
-            <Unfold spacing="sm" open={open === person.key && offered.length > 0}>
-              <HStack role="group" aria-label="Named before" spacing="xs" wrap>
-                {offered.map((n) => (
-                  <Chip
-                    key={n}
-                    size="small"
-                    disabled={adding}
-                    onClick={() => void run(add(n), `${n} is added`)}
-                  >
-                    {n}
-                  </Chip>
-                ))}
-              </HStack>
-            </Unfold>
-          </VStack>
-        </SetupRow>
+        <CollaboratorsRow
+          kind="studio_album"
+          id={id}
+          held={collaborators}
+          named={contributors}
+          forget={(name) =>
+            void run(
+              save({ contributors: contributors.filter((x) => x !== name) }),
+              `${name} is removed`,
+              () => save({ contributors }),
+            )
+          }
+        />
         <SetupRow label="Link">
           <SetupNames label="Link">
             {link ? (

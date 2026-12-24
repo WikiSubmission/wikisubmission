@@ -42,7 +42,7 @@ and the feature's own entry below. Before handing it over, use the
   [practices](Features/practices.md),
   [notifications](Features/notifications.md), [notices](Features/notices.md), [what's new](Features/whats-new.md),
   [communities](Features/communities.md),
-  [bookmarks](Features/bookmarks.md),
+  [bookmarks](Features/bookmarks.md), [collaborators](Features/collaborators.md),
   [graphics](Features/graphics.md), [music](Features/music.md), [Studio](Features/studio.md),
   [AI](Features/ai.md), [AI library](Features/ai-library.md), [writers](Features/writers.md),
   [The Library](Features/submission-library.md),

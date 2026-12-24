@@ -4,6 +4,8 @@ import { createWsClient, isUuid } from "@ws/db";
 import { cache } from "react";
 import { serverSupabaseEnv, supabaseEnv } from "../auth/env";
 import type { authClient } from "../auth/server";
+import { peopleNamed } from "../collaborators/index";
+import { peopleOf } from "../collaborators/read";
 import { timedFetch } from "../db-fetch";
 import { reciterPicture } from "../quran/recitations";
 import {
@@ -451,8 +453,14 @@ export const studioAlbum = cache(async (id: string) => {
   if (files.error) throw files.error;
   if (!album.data || !files.data?.length) return null;
   const styles = [...new Set(files.data.map((a) => a.style))];
+  // Without them the collection still stands.
+  const people = await peopleOf(db, "studio_album", album.data.id).catch((error: unknown) => {
+    console.error(`studio people ${album.data?.id}:`, error);
+    return [];
+  });
   return {
     ...album.data,
+    people: peopleNamed(people, album.data.contributors),
     picture: albumPicture(album.data.picture_path),
     files: files.data,
     styles,

@@ -317,8 +317,8 @@ export default async function StudioFilePage({ params }: Props) {
                     <Fact name="Made">{capital(origins[file.origin]?.[1] ?? file.origin)}</Fact>
                   ) : null}
                   <Fact name="Credit">{file.credit}</Fact>
-                  {album?.contributors.length ? (
-                    <Fact name="Collaborators">{namesOf(album.contributors)}</Fact>
+                  {album?.people.length ? (
+                    <Fact name="Collaborators">{namesOf(album.people.map((p) => p.name))}</Fact>
                   ) : null}
                   {file.source ? <Fact name="Source">{file.source}</Fact> : null}
                   <Fact name="Terms">

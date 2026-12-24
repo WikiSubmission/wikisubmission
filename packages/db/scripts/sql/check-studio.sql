@@ -301,6 +301,7 @@ end $$;
 -- and a developer or above whichever it is.
 reset role;
 update public.profiles set display_name = 'Check Guest Editor' where id = '00000000-0000-4000-8000-000000000093';
+update auth.users set email_confirmed_at = now() where id = '00000000-0000-4000-8000-000000000093';
 do $$
 declare
   plain constant uuid := '00000000-0000-4000-8000-000000000091';
@@ -331,11 +332,29 @@ begin
   if exists (select from public.studio_invitees(invites)) then raise exception 'Read another''s invitations'; end if;
   perform set_config('request.jwt.claims', json_build_object('sub',editor,'role','authenticated')::text,true);
   perform public.set_studio_invite(invites, other_editor, true);
-  if (select contributors from public.studio_albums where id = invites) <> array['Check Guest Editor']
-    then raise exception 'One invited is not named'; end if;
+  if not exists (select from public.collaborators_of('studio_album', invites::text) c
+      where c.member = other_editor and c.name = 'Check Guest Editor' and c.email is null)
+    then raise exception 'One invited is not a collaborator, or shows their address'; end if;
+  -- Their address typed as well is the same person.
+  perform public.add_collaborators('studio_album', invites::text, array[other_editor::text || '@studio.check.local']);
+  if (select count(*) from public.collaborators_of('studio_album', invites::text)) <> 1
+    then raise exception 'One person is listed twice'; end if;
+  perform public.add_collaborators('studio_album', invites::text, array[' Someone@Example.org ', 'someone@example.org']);
+  if (select count(*) from public.collaborators_of('studio_album', invites::text) c
+      where c.email = 'someone@example.org' and c.name is null) <> 1
+    then raise exception 'An address with no account is not kept once, as pending'; end if;
+  begin
+    perform public.add_collaborators('studio_album', invites::text, array['not an address']);
+    raise exception 'Kept what is no address';
+  exception when check_violation then null; end;
   perform set_config('request.jwt.claims', json_build_object('sub',other_editor,'role','authenticated')::text,true);
   if not (select c.adds and c.invited from public.studio_collections() c where c.id = invites)
     then raise exception 'One invited cannot add'; end if;
+  if exists (select from public.collaborators_of('studio_album', invites::text)) then raise exception 'Read another''s addresses'; end if;
+  begin
+    perform public.add_collaborators('studio_album', invites::text, array['mine@example.org']);
+    raise exception 'Named a collaborator on another''s collection';
+  exception when insufficient_privilege then null; end;
   perform public.start_studio_asset(invites, 'b.mp4', 100, 'footage', 'B');
   -- Closed, the invitation is kept and opens nothing.
   perform set_config('request.jwt.claims', json_build_object('sub',editor,'role','authenticated')::text,true);
@@ -347,5 +366,35 @@ begin
   exception when insufficient_privilege then null; end;
   perform set_config('request.jwt.claims', json_build_object('sub',admin,'role','authenticated')::text,true);
   perform public.start_studio_asset(invites, 'd.mp4', 100, 'footage', 'D');
+  -- A kind nobody has named is nobody's.
+  begin
+    perform public.add_collaborators('unknown', invites::text, array['mine@example.org']);
+    raise exception 'Wrote to a kind of nothing';
+  exception when insufficient_privilege then null; end;
+  -- A guest reads names of accounts on an open collection, and never an address.
+  execute 'set local role anon';
+  perform set_config('request.jwt.claims', '', true);
+  if exists (select from public.public_collaborators('studio_album', invites::text))
+    then raise exception 'Guest read the people of drafts'; end if;
+  execute 'reset role';
+  update public.studio_assets set state = 'review', mime = 'video/mp4', kind = 'Clip', credit = 'A',
+    source = 'B', origin = 'captured', rights = 'original', terms = 'Ask before using'
+    where album = invites;
+  execute 'set local role anon';
+  if (select array_agg(name) from public.public_collaborators('studio_album', invites::text))
+      is distinct from array['Check Guest Editor']
+    then raise exception 'Guest misreads a collection''s people'; end if;
+  if has_table_privilege('anon', 'public.collaborators', 'select')
+    or has_table_privilege('authenticated', 'public.collaborators', 'select')
+    or has_function_privilege('anon', 'public.collaborators_of(text, text)', 'execute')
+    then raise exception 'Addresses are readable'; end if;
+  execute 'reset role';
+  -- A deleted account takes both its own rows and its typed address.
+  insert into public.collaborators (kind, subject, email)
+    values ('studio_album', 'check', other_editor::text || '@studio.check.local');
+  delete from public.profiles where id = other_editor;
+  if exists (select from public.collaborators
+      where member = other_editor or email = other_editor::text || '@studio.check.local')
+    then raise exception 'A deleted account stays a collaborator'; end if;
 end $$;
 rollback;

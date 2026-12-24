@@ -435,6 +435,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"collaborators": {
+                  Row: {
+                    "added_at": string,"email": string | null,"id": string,"kind": string,"member": string | null,"subject": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "added_at"?: string,"email"?: string | null,"id"?: string,"kind": string,"member"?: string | null,"subject": string
+                  }
+                  Update: {
+                    "added_at"?: string,"email"?: string | null,"id"?: string,"kind"?: string,"member"?: string | null,"subject"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "collaborators_member_fkey"
+      columns: ["member"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"communities": {
                   Row: {
                     "address": string,"aliases": (string)[],"area": string,"country": string,"created_at": string,"description": string,"disclaimer": boolean,"id": string,"image_url": string,"latitude": number | null,"locality": string,"longitude": number | null,"name": string,"place_id": string,"position": number,"published": boolean,"region": string,"time_zone": string,"updated_at": string,"vicinity": string
@@ -2226,11 +2246,17 @@ isOneToOne: false
             "account_name":
 { Args: { "p": Omit<Database["public"]['Tables']["profiles"]['Row'], Database["public"]['Tables']["profiles"]['ComputedFields']> }; Returns: string
                            },
+"account_of":
+{ Args: { "p_email": string }; Returns: string
+                           },
 "add_ai_evidence":
 { Args: { "p_part": number,"p_position": string,"p_quote": string,"p_voice": string }; Returns: string
                            },
 "add_ai_prompt":
 { Args: { "p_body": string,"p_id": string,"p_title": string }; Returns: boolean
+                           },
+"add_collaborators":
+{ Args: { "p_emails": (string)[],"p_kind": string,"p_members"?: (string)[],"p_subject": string }; Returns: undefined
                            },
 "add_library_resource":
 { Args: { "p_data": Json,"p_revision"?: number,"p_work": string }; Returns: string
@@ -2469,6 +2495,11 @@ isOneToOne: false
 "clear_document_signatures":
 { Args: { "p_document": string }; Returns: number
                            },
+"collaborators_of":
+{ Args: { "p_kind": string,"p_subject": string }; Returns: {
+              "avatar_path": string,"avatar_url": string,"email": string,"id": string,"member": string,"name": string
+            }[]
+                           },
 "community_history":
 { Args: { "p_community": string,"p_max_rows"?: number }; Returns: {
               "actor": string,"actor_label": string,"actor_name": string,"actor_role": string,"changed_at": string,"column_name": string,"id": string,"new_value": Json,"old_value": Json,"operation": string,"row_key": Json,"subject": string,"table_name": string
@@ -2623,6 +2654,9 @@ isOneToOne: false
                            },
 "judge_music_sample":
 { Args: { "p_sample": string,"p_verdict": string }; Returns: undefined
+                           },
+"keeps_collaborators":
+{ Args: { "p_kind": string,"p_subject": string }; Returns: boolean
                            },
 "kept_communities":
 { Args: Record<PropertyKey, never>; Returns: string[]
@@ -2827,6 +2861,11 @@ isOneToOne: false
 "provider_picture":
 { Args: { "p_meta": Json,"p_user": string }; Returns: string
                            },
+"public_collaborators":
+{ Args: { "p_kind": string,"p_subject": string }; Returns: {
+              "avatar_path": string,"avatar_url": string,"name": string
+            }[]
+                           },
 "publish_notification_announcement":
 { Args: { "p_action_href"?: string,"p_action_label"?: string,"p_audience"?: Json,"p_body": string,"p_by_email"?: boolean,"p_by_push"?: boolean,"p_email_action_href"?: string,"p_email_action_label"?: string,"p_email_body"?: string,"p_email_subject"?: string,"p_email_title"?: string,"p_request"?: string,"p_title": string }; Returns: string
                            },
@@ -2914,6 +2953,9 @@ isOneToOne: false
                            },
 "remove_bookmark":
 { Args: { "p_kind": string,"p_ref": string }; Returns: undefined
+                           },
+"remove_collaborator":
+{ Args: { "p_id": string,"p_kind": string,"p_subject": string }; Returns: undefined
                            },
 "remove_community":
 { Args: { "p_id": string }; Returns: undefined
@@ -3313,6 +3355,9 @@ isOneToOne: false
                            },
 "show_studio_asset":
 { Args: { "p_height": number,"p_id": string,"p_still": boolean,"p_width": number }; Returns: undefined
+                           },
+"shows_collaborators":
+{ Args: { "p_kind": string,"p_subject": string }; Returns: boolean
                            },
 "sign_document":
 { Args: { "p_document": string,"p_mark": string,"p_signed_on": string,"p_version": string }; Returns: string

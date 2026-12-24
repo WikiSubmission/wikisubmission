@@ -10,6 +10,7 @@ import {
   VStack,
 } from "@ws/ui";
 import { notFound, permanentRedirect } from "next/navigation";
+import { People } from "../../../../components/people";
 import { StudioMarks } from "../../../../components/studio/studio-marks";
 import { plural } from "../../../../lib/format";
 import { JsonLd } from "../../../../lib/meta/json-ld";
@@ -123,9 +124,7 @@ export default async function StudioCollectionPage({ params, searchParams }: Pro
               {album.about}
             </Text>
           ) : null}
-          {album.contributors.length ? (
-            <Text color="secondary">Collaborators: {namesOf(album.contributors)}</Text>
-          ) : null}
+          <People people={album.people} />
           {album.link ? (
             <ButtonLink variant="glass" href={album.link} target="_blank" rel="noreferrer">
               <ArrowOutGlyph aria-hidden />

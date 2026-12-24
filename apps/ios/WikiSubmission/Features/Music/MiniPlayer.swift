@@ -77,23 +77,15 @@ struct MiniPlayer: View {
   }
 
   /// The voices as Now Playing's menu lists them, behind the glyph alone, since the bar has no
-  /// room for a name. A voice chosen here restarts the verse being recited in it, as there; set
-  /// through the binding rather than watched, so only the menu used restarts it.
+  /// room for a name. A voice chosen here restarts the verse being recited in it, as there.
   private var reciterMenu: some View {
-    let selection = Binding(
-      get: { settings.reciter },
-      set: { id in
-        guard id != settings.reciter else { return }
-        settings.reciter = id
-        settings.showLanguage(of: catalog.reciter(id))
+    Menu {
+      ReciterChoices {
         // The verse reached when the choice lands, since the menu stays open while it moves on.
         if let key = player.current?.verse {
           Recitation.play(key.chapter, from: key.verse, on: player)
         }
       }
-    )
-    return Menu {
-      ReciterChoices(selection: selection, reciters: catalog.reciters)
     } label: {
       Image(systemName: "person.wave.2")
         .frame(width: WSTokens.Space.hitSm, height: WSTokens.Space.hitSm)

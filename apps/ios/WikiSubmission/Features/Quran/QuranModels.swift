@@ -166,7 +166,12 @@ struct Reciter: Decodable, Identifiable, Hashable {
   let language: String
   /// Still being recorded: some verses have no file yet, and the player says so when it reaches one.
   let inProgress: Bool?
+  /// Their picture in the public `quran-reciters` bucket, where one was given on the dashboard.
+  let picturePath: String?
+  /// The one heard until a reader chooses another, set on the dashboard; one at most.
+  let isDefault: Bool?
 
+  var picture: URL? { picturePath.map { Backend.publicURL(bucket: "quran-reciters", path: $0) } }
   var shown: String { (shortName?.isEmpty == false ? shortName : nil) ?? name }
   var isInProgress: Bool { inProgress == true }
 
@@ -174,6 +179,8 @@ struct Reciter: Decodable, Identifiable, Hashable {
     case id, name, language
     case shortName = "short_name"
     case inProgress = "in_progress"
+    case picturePath = "picture_path"
+    case isDefault = "is_default"
   }
 }
 
@@ -422,19 +429,20 @@ enum QuranAPI {
   }
 
   static func reciters() async throws -> [Reciter] {
-    // A pack downloaded before reciters carried `in_progress` lacks the column; it is read without
-    // it, so the list still answers offline until the pack is refreshed.
+    // A pack downloaded before reciters carried a column lacks it; it is read without it, so the
+    // list still answers offline until the pack is refreshed.
     if let held = await ContentDatabase.local("quran", { store in
-      do {
-        return try await store.decode(Reciter.self, table: "quran_reciters",
-          "select id, name, short_name, language, in_progress from quran_reciters where published = 1 order by position, name")
-      } catch {
-        return try await store.decode(Reciter.self, table: "quran_reciters",
-          "select id, name, short_name, language from quran_reciters where published = 1 order by position, name")
+      func read(_ columns: String) async throws -> [Reciter] {
+        try await store.decode(Reciter.self, table: "quran_reciters",
+          "select \(columns) from quran_reciters where published = 1 order by position, name")
       }
+      let first = "id, name, short_name, language"
+      if let all = try? await read("\(first), in_progress, picture_path, is_default") { return all }
+      if let some = try? await read("\(first), in_progress") { return some }
+      return try await read(first)
     }) { return held }
     return try await db.from("quran_reciters")
-      .select("id, name, short_name, language, in_progress")
+      .select("id, name, short_name, language, in_progress, picture_path, is_default")
       .eq("published", value: true)
       .order("position")
       .order("name")
@@ -459,6 +467,7 @@ enum QuranAPI {
     Backend.publicURL(bucket: "quran-audio", path: "\(reciter)/\(key.chapter)-\(key.verse).mp3")
   }
 
+  /// Who recites until the dashboard's default has been read once.
   static let defaultReciter = "english-callum"
 }
 

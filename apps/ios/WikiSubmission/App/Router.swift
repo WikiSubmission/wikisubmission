@@ -504,7 +504,7 @@ final class Catalog {
   /// corrected sura title showed only after the app was closed and opened.
   func refresh() async {
     if chapters.value != nil, let fresh = try? await QuranAPI.chapters() { chapters = .loaded(fresh) }
-    if !reciters.isEmpty, let fresh = try? await QuranAPI.reciters(), !fresh.isEmpty { reciters = fresh }
+    if !reciters.isEmpty, let fresh = try? await QuranAPI.reciters(), !fresh.isEmpty { hold(fresh) }
     if documents.value != nil, let fresh = try? await DocumentAPI.documents() { documents = .loaded(fresh) }
   }
 
@@ -516,8 +516,32 @@ final class Catalog {
   private(set) var reciters: [Reciter] = []
 
   func loadReciters() async {
-    if reciters.isEmpty { reciters = (try? await QuranAPI.reciters()) ?? [] }
+    if reciters.isEmpty { hold((try? await QuranAPI.reciters()) ?? []) }
   }
+
+  private func hold(_ read: [Reciter]) {
+    reciters = read
+    ReaderSettings.shared.takeDefault(from: read)
+    // A menu draws only a picture in hand and never waits for one, so they are fetched ahead.
+    Task {
+      for url in read.compactMap(\.picture) where reciterPictures[url] == nil {
+        guard let image = try? await RemoteImages.fetch(url) else { continue }
+        let side = WSTokens.Space.lg
+        let small = CGSize(width: side, height: side)
+        reciterPictures[url] = UIGraphicsImageRenderer(size: small).image { _ in
+          let whole = CGRect(origin: .zero, size: small)
+          UIBezierPath(roundedRect: whole, cornerRadius: WSTokens.Radius.control * 0.4).addClip()
+          // Filled and centered, whatever shape the picture came in.
+          let scale = max(side / image.size.width, side / image.size.height)
+          let size = CGSize(width: image.size.width * scale, height: image.size.height * scale)
+          image.draw(in: CGRect(x: (side - size.width) / 2, y: (side - size.height) / 2, width: size.width, height: size.height))
+        }.withRenderingMode(.alwaysOriginal)
+      }
+    }
+  }
+
+  /// The reciters' pictures at the size a menu draws them, by address, each once it is in hand.
+  private(set) var reciterPictures: [URL: UIImage] = [:]
 
   func reciter(_ id: String) -> Reciter? { reciters.first { $0.id == id } }
 

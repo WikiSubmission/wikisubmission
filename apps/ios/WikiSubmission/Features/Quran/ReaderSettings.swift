@@ -170,7 +170,8 @@ enum ReadingMode: String, CaseIterable, Identifiable, Codable {
 /// the reciter and repeat it keeps in the browser), kept on this phone: the mode (Verses by
 /// default), the primary language (English), the languages beneath it in Verses mode, in the
 /// order chosen (the Arabic by default), what Reading sets beside each paragraph (nothing by
-/// default), the reciter, and whether a sura repeats at its end.
+/// default), the reciter (the dashboard's default until one is chosen), and whether a sura
+/// repeats at its end.
 @MainActor @Observable
 final class ReaderSettings {
   static let shared = ReaderSettings()
@@ -192,7 +193,10 @@ final class ReaderSettings {
   /// Reading in the original Arabic, as the site's Reading offers it first among the translations:
   /// the primary stays chosen beneath it, for Verses and for when it is turned back.
   var original: Bool { didSet { save() } }
-  var reciter: String { didSet { save() } }
+  /// Who recites: the reciter chosen, or the dashboard's default, as last read, until one is.
+  var reciter: String { chosenReciter ?? defaultReciter }
+  private var chosenReciter: String? { didSet { save() } }
+  private var defaultReciter: String { didSet { save() } }
   var repeats: Bool { didSet { save() } }
   /// With each verse in Verses and each paragraph in Reading: the subtitle that stands before it
   /// and its footnotes, shown and taken with it when it is copied or shared. Both on unless
@@ -211,6 +215,8 @@ final class ReaderSettings {
     var additional: [Additional]
     var pairs: [Additional]
     var reciter: String?
+    /// Whether that reciter was chosen, or stood as the default.
+    var reciterChosen: Bool?
     var repeats: Bool?
     var original: Bool?
     var subtitles: Bool?
@@ -221,15 +227,16 @@ final class ReaderSettings {
     var wordsMode = false
 
     enum CodingKeys: String, CodingKey {
-      case mode, primary, additional, pairs, reciter, repeats, original, subtitles, footnotes, sheetWords, defaults
+      case mode, primary, additional, pairs, reciter, reciterChosen, repeats, original, subtitles, footnotes, sheetWords, defaults
     }
 
-    init(mode: ReadingMode, primary: Translation, additional: [Additional], pairs: [Additional], reciter: String, repeats: Bool, original: Bool, subtitles: Bool, footnotes: Bool, sheetWords: Bool, defaults: Int) {
+    init(mode: ReadingMode, primary: Translation, additional: [Additional], pairs: [Additional], reciter: String, reciterChosen: Bool, repeats: Bool, original: Bool, subtitles: Bool, footnotes: Bool, sheetWords: Bool, defaults: Int) {
       self.mode = mode
       self.primary = primary
       self.additional = additional
       self.pairs = pairs
       self.reciter = reciter
+      self.reciterChosen = reciterChosen
       self.repeats = repeats
       self.original = original
       self.subtitles = subtitles
@@ -248,6 +255,7 @@ final class ReaderSettings {
       additional = ((try? c.decodeIfPresent([String].self, forKey: .additional)) ?? []).compactMap(Additional.init(id:))
       pairs = ((try? c.decodeIfPresent([String].self, forKey: .pairs)) ?? []).compactMap(Additional.init(id:))
       reciter = try? c.decodeIfPresent(String.self, forKey: .reciter)
+      reciterChosen = try? c.decodeIfPresent(Bool.self, forKey: .reciterChosen)
       repeats = try? c.decodeIfPresent(Bool.self, forKey: .repeats)
       original = try? c.decodeIfPresent(Bool.self, forKey: .original)
       subtitles = try? c.decodeIfPresent(Bool.self, forKey: .subtitles)
@@ -277,7 +285,12 @@ final class ReaderSettings {
     if stored?.wordsMode == true, !languages.contains(.words) { languages.insert(.words, at: 0) }
     additional = Self.withArabic(languages)
     pairs = (stored?.pairs ?? []).filter { $0 != .words && $0 != .translation(stored?.primary ?? .english) }
-    reciter = stored?.reciter ?? QuranAPI.defaultReciter
+    // Settings kept before the two were told apart hold the old default as often as a choice of
+    // it, so that one is no choice; any other reciter was chosen.
+    let kept = stored?.reciter ?? QuranAPI.defaultReciter
+    let chosen = stored?.reciterChosen ?? (kept != QuranAPI.defaultReciter)
+    chosenReciter = chosen ? kept : nil
+    defaultReciter = chosen ? QuranAPI.defaultReciter : kept
     repeats = stored?.repeats ?? false
     original = stored?.original ?? false
     // Kept before these were offered, or never turned off: on.
@@ -290,7 +303,8 @@ final class ReaderSettings {
 
   private func save() {
     let stored = Stored(
-      mode: mode, primary: primary, additional: additional, pairs: pairs, reciter: reciter, repeats: repeats, original: original,
+      mode: mode, primary: primary, additional: additional, pairs: pairs, reciter: reciter, reciterChosen: chosenReciter != nil,
+      repeats: repeats, original: original,
       subtitles: subtitles, footnotes: footnotes, sheetWords: sheetWords, defaults: Self.defaults
     )
     if let data = try? JSONEncoder().encode(stored) { UserDefaults.standard.set(data, forKey: Self.key) }
@@ -315,6 +329,18 @@ final class ReaderSettings {
   /// Turns `language` on or off in the mode read.
   func toggleShown(_ language: Additional) {
     if mode == .reading { toggle(pair: language) } else { toggle(language) }
+  }
+
+  /// Takes the reciter picked in a menu, their language with them.
+  func choose(_ reciter: Reciter) {
+    chosenReciter = reciter.id
+    showLanguage(of: reciter)
+  }
+
+  /// Takes the default the reciters name. A reciter chosen stands over it.
+  func takeDefault(from reciters: [Reciter]) {
+    guard let id = reciters.first(where: { $0.isDefault == true })?.id, id != defaultReciter else { return }
+    defaultReciter = id
   }
 
   /// Turns on beneath the verses the language a voice recites in, where the reader does not show

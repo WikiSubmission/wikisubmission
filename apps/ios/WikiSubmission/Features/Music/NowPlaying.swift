@@ -499,9 +499,8 @@ struct NowPlaying: View {
   /// Who recites, chosen from the voices grouped by language, the language's letters boxed as
   /// the site's `dock-mark`.
   private func reciterMenu(_ key: VerseKey) -> some View {
-    @Bindable var settings = settings
-    return Menu {
-      ReciterChoices(selection: $settings.reciter, reciters: catalog.reciters)
+    Menu {
+      ReciterChoices { restart(key) }
     } label: {
       HStack(spacing: WSTokens.Space.xs) {
         if let reciter = catalog.reciter(settings.reciter) {
@@ -516,10 +515,6 @@ struct NowPlaying: View {
     }
     .menuOrder(.fixed)
     .disabled(catalog.reciters.isEmpty)
-    .onChange(of: settings.reciter) {
-      settings.showLanguage(of: catalog.reciter(settings.reciter))
-      restart(key)
-    }
     .accessibilityLabel("Reciter")
   }
 
@@ -698,17 +693,22 @@ private struct AirPlayButton: UIViewRepresentable {
 /// in the order the catalog keeps, the chosen voice checked. Each voice is a toggle in its
 /// language's section: an inline picker there makes a section of its own, which drops the name.
 /// A voice still being recorded says "In progress" beneath its name, the menu's own second line: a
-/// picture there stands before the name, whatever side it was given. Each menu that holds these
-/// keeps `.menuOrder(.fixed)`, since the system turns the order over in one that opens upward.
+/// glyph there stands before the name, whatever side it was given. That place is the reciter's
+/// own picture's, where the dashboard gave one. `chosen` runs after a new voice is taken, set
+/// here rather than watched, so only the menu used restarts the verse and a new default never
+/// does. Each menu that holds these keeps `.menuOrder(.fixed)`, since the system turns the order
+/// over in one that opens upward.
 struct ReciterChoices: View {
-  @Binding var selection: String
-  let reciters: [Reciter]
+  let chosen: () -> Void
+  private let catalog = Catalog.shared
+  private let settings = ReaderSettings.shared
 
   var body: some View {
     ForEach(languages, id: \.self) { language in
       Section(NowPlaying.languageLabel(language)) {
-        ForEach(reciters.filter { $0.language == language }) { r in
-          Toggle(isOn: Binding(get: { selection == r.id }, set: { if $0 { selection = r.id } })) {
+        ForEach(catalog.reciters.filter { $0.language == language }) { r in
+          Toggle(isOn: choice(r)) {
+            if let picture = r.picture.flatMap({ catalog.reciterPictures[$0] }) { Image(uiImage: picture) }
             Text(r.shown)
             if r.isInProgress { Text("In progress") }
           }
@@ -717,9 +717,20 @@ struct ReciterChoices: View {
     }
   }
 
+  private func choice(_ r: Reciter) -> Binding<Bool> {
+    Binding(
+      get: { settings.reciter == r.id },
+      set: { on in
+        guard on, settings.reciter != r.id else { return }
+        settings.choose(r)
+        chosen()
+      }
+    )
+  }
+
   private var languages: [String] {
     var seen: [String] = []
-    for r in reciters where !seen.contains(r.language) { seen.append(r.language) }
+    for r in catalog.reciters where !seen.contains(r.language) { seen.append(r.language) }
     return seen
   }
 }

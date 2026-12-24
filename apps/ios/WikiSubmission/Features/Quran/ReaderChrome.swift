@@ -114,7 +114,7 @@ struct ReaderMenu: View {
         Section("Recitation") {
           // A menu of the voices under their languages, the one chosen beneath its title.
           Menu {
-            ReciterChoices(selection: $settings.reciter, reciters: catalog.reciters)
+            ReciterChoices { restart() }
           } label: {
             if let reciter = catalog.reciter(settings.reciter) {
               Label("\(reciter.shown), \(NowPlaying.languageLabel(reciter.language))", systemImage: "person.wave.2")
@@ -128,10 +128,6 @@ struct ReaderMenu: View {
       }
     } label: {
       Label("More", systemImage: "ellipsis.circle")
-    }
-    .onChange(of: settings.reciter) {
-      settings.showLanguage(of: catalog.reciter(settings.reciter))
-      restart()
     }
     .bookmarksSheet(isPresented: $bookmarking)
     .sheet(item: $book) { EditionSheet(edition: $0) }

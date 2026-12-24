@@ -41,6 +41,8 @@ final class Study {
   var place: VerseRef?
   /// Whether the sheet of suras is up: one sheet over the tabs, raised by any screen's title.
   var choosing = false
+  /// Whether the sheet of the verses studied is up, raised from a drill's menu.
+  var ranging = false
   /// A verse Read is to land on, set by whatever opens one and cleared once it stands there.
   var landing: VerseRef?
   /// How Read sets the passage: its verses as text, or their words in a grid.

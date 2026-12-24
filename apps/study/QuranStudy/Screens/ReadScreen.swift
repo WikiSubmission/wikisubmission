@@ -57,8 +57,14 @@ struct ReadScreen: View {
     // A new passage is read from its first verse.
     .id(study.passage)
     .pageBackground()
-    .readBar(quiet: opening)
+    .readBar(quiet: atOpening)
     .toolbar { TileLayoutItem(layout: $study.layout, label: "How the passage is set", large: true) }
+  }
+
+  /// Whether the page stands on the sura's opening. Landed on a verse far down, the opening is
+  /// never laid out to say it is out of view, so the verse the page stands on says so too.
+  private var atOpening: Bool {
+    opening && (study.place == nil || study.place?.verse == study.passage.verses.lowerBound)
   }
 
   /// The sura's opening: its name, large, which opens every sura, over where the passage is in
@@ -155,8 +161,14 @@ struct ReadScreen: View {
   /// Stands the verse asked for at the top, once the passage that holds it is the one read.
   private func land(_ proxy: ScrollViewProxy) {
     guard let verse = study.landing, study.verses.contains(where: { $0.ref == verse }) else { return }
-    // After this pass, so the rows are laid out before they are scrolled.
+    // After this pass, so the rows are laid out before they are scrolled. A verse far down a
+    // lazy column is reached by an estimate of the rows between, so it is stood at the top again
+    // once the rows around it are laid out; and the page is told where it stands, which a jump
+    // made for it does not report.
     Task {
+      proxy.scrollTo(verse, anchor: .top)
+      study.place = verse
+      try? await Task.sleep(for: .seconds(WSTokens.Motion.fast))
       proxy.scrollTo(verse, anchor: .top)
       study.landing = nil
     }

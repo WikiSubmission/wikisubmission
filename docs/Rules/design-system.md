@@ -498,6 +498,9 @@ same change.
   space alone.
 - Things of differing length set side by side (a verse's words) flow at their own widths, as a
   line of text does. Equal columns read as a table.
+- A list to choose from is that list alone, in the row its kind already has elsewhere. Controls
+  for something else (a range, a jump) set among its rows read as crowded and demanding: they
+  go behind the screen's menu or into the field.
 
 **Behavior that reads as a flaw**
 

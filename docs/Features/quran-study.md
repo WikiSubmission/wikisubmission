@@ -69,11 +69,14 @@ screen that offers the products. There is no Android app.
   welcome is not shown again.
 - **The screens** are five tabs: Read, Flashcards, Choices and Scores over one passage, and
   Saved over the whole Quran. The bar of each of the four names the sura, with a chevron after
-  the name, over where the passage stands in it, and a tap on that name opens every sura as one
-  list over the tabs that can be searched, each sura with its count of verses, scrolled to the
-  one studied. A tap on a sura takes it whole; under the sura chosen stand three rows: the verse
-  Read goes to, and the verses the sura is studied from and to. The passage, the way a deck is
-  dealt and the way Read is set are kept between launches.
+  the name, over where the passage stands in it, and a tap on that name opens the suras: one
+  sheet over the tabs that is a list of suras and nothing else, each a row as the WikiSubmission
+  app sets a sura (its number, its name, and beneath it the name as it is said with its count
+  of verses), scrolled to the one studied, which is checked. A tap takes a sura whole. The field
+  finds a sura by its number or name, and a verse by its address ("9:12"), which Read then
+  opens on. The verses a sura is studied from and to are set apart from that list, on two
+  wheels in a small sheet of their own from a drill's menu, with Whole sura in its bar. The
+  passage, the way a deck is dealt and the way Read is set are kept between launches.
 - **Read** opens on the sura's name, large, over its number and its count of verses, with a
   step to the sura before and the sura after beside it; the name opens the suras. While that
   opening is in view the bar's own title stays out, and once it has gone the bar says the sura
@@ -97,8 +100,8 @@ screen that offers the products. There is no Android app.
   for Next, so the right one can be read.
 - **Both drills** open on the folds of light the WikiSubmission app's chat opens on, keep each
   answer as it is given, show how far the run has gone on a track with its count, end on how
-  many were known with the way to start over, and share one menu: Shuffle, Starred only, Start
-  over. A star for the word in hand stands in the bar. A newer copy of the Quran whose words for
+  many were known with the way to start over, and share one menu: Shuffle, Starred only, Verses,
+  Start over. A star for the word in hand stands in the bar. A newer copy of the Quran whose words for
   the passage are the same leaves a run under way as it is.
 - **Saved** lists, under a track that switches between them and says how many each holds once
   it holds any, the verses a person bookmarked,
@@ -203,6 +206,11 @@ store calls and the screens have no tests of their own.
   behind the welcome, its deck's stack and turn for flashcards, its backdrop behind the drills,
   its verse card for Read. The reader and the word grid are one tab with the grid or list
   switch in the bar, bookmarks and starred words one tab, so the tabs stay five.
+- 2026-12-23: The suras' sheet with each sura's count at its end and three pickers under the
+  one chosen (the verse to go to, and the verses studied from and to) was sent back as off
+  brand, crowded and demanding. It is a list of suras alone, in the WikiSubmission app's row; a
+  verse is gone to by typing its address in the field; the verses studied moved to a sheet of
+  their own, reached from a drill's menu, since narrowing a sura is a drill's concern.
 - 2026-12-23: Read's words in equal columns were sent back as too symmetrical and too small, its
   verses as running together, and its bar as poor for moving about. The words now flow at their
   own widths and larger; a verse has its address, its bookmark and a hairline above it; Read

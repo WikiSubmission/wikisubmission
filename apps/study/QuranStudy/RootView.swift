@@ -70,5 +70,8 @@ private struct StudyTabs: View {
     .sheet(isPresented: $study.choosing) {
       PassageSheet().environment(study)
     }
+    .sheet(isPresented: $study.ranging) {
+      VersesSheet().environment(study)
+    }
   }
 }

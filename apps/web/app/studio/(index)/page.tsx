@@ -19,7 +19,7 @@ const meta = {
   title: "Studio",
   shareTitle: "WikiSubmission Studio",
   description:
-    "Footage, photos, graphics, music and sounds from the Submission community, to see, hear and save for your own projects.",
+    "Curated creative works from the Submission community: videos, graphics, sounds and more.",
   path: site.studio,
   image: { kind: "page", p: "studio" },
 } as const;

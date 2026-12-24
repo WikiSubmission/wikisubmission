@@ -61,8 +61,7 @@ struct FastingView: View {
           }
         }
         .listStyle(.insetGrouped)
-        // The head sits close under the bar, as a page's title does, not a section's gap down.
-        .contentMargins(.top, WSTokens.Space.xs, for: .scrollContent)
+        .closeUnderBar()
         .groupedBackground()
       } else {
         EmptyState("The month of fasting cannot be worked out for this city's dates.")

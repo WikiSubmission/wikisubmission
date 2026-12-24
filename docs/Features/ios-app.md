@@ -20,7 +20,7 @@ generated from `apps/ios/project.yml`.
 | --- | --- |
 | `WikiSubmission/App/` | The entry and app delegate, the tabs (`RootView.swift`), every destination and link (`Router.swift`, `OldSiteLinks.swift`), preference keys (`Preferences.swift`), what the device keeps (`LocalStore.swift`) |
 | `WikiSubmission/Backend/` | The Supabase client, the build's addresses (`AppConfig.swift`), the keychain, edit grants and change suggestions (`Contribute.swift`, `ChangeSuggestions.swift`) |
-| `WikiSubmission/Design/` | Surfaces (`Glass.swift`, `Surfaces.swift`, `Grounds.swift`, `EmptyState.swift`, `AccentToggle.swift`), a card's turning face (`FaceTurn.swift`), views flowed in lines as text wraps (`FlowLayout.swift`), the drawings and globe (`Backdrop.swift`, the `.metal` shaders), tiles, shelves, chips, margins, haptics, the waiting star, arrival motion, the scroll progress bar |
+| `WikiSubmission/Design/` | Surfaces (`Glass.swift`, `Surfaces.swift`, `Grounds.swift`, `EmptyState.swift`, `AccentToggle.swift`), a card's turning face (`FaceTurn.swift`), views flowed in lines as text wraps (`FlowLayout.swift`), the painted covers with their poster and row thumbnail (`Covers.swift`), the drawings and globe (`Backdrop.swift`, the `.metal` shaders), tiles, shelves, chips, margins, haptics, the waiting star, arrival motion, the scroll progress bar |
 | `WikiSubmission/Features/` | One folder per room or feature, listed below |
 | `WikiSubmission/Offline/` | The packs and their database, word search on the phone, kept copies, the image cache, downloads, the connection watch |
 | `WikiSubmission/Legacy/` | The one-time move from the old app |

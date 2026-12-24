@@ -27,6 +27,13 @@ extension View {
       )
   }
 
+  /// A grouped list set close under what stands over it (a search field, a pinned bar, a short
+  /// sheet's title): the grouped style's own inset above its first rows left an empty band
+  /// between the two, most plainly over a list of one row.
+  func closeUnderBar() -> some View {
+    contentMargins(.top, WSTokens.Space.xs, for: .scrollContent)
+  }
+
   /// A grouped list's rows on the panel's tone, the band's in dark (white in light): set on rows,
   /// or round a list's content for all of its rows, so they stand alike at every height of a sheet,
   /// where the system's own rows turned the raised sheet's gray once the sheet was pulled up. A row

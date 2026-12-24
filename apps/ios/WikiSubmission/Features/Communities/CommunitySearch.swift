@@ -112,9 +112,7 @@ struct CommunitySearch: View {
         .panelRows()
       }
       .listStyle(.insetGrouped)
-      // Close under the search field, as Fasting's list sits under its bar, not a grouped list's
-      // gap down, which left a band empty between the field and the filters.
-      .contentMargins(.top, WSTokens.Space.xs, for: .scrollContent)
+      .closeUnderBar()
       .groupedBackground()
       .overlay {
         if !query.isEmpty, shown.isEmpty { ContentUnavailableView.search(text: query) }

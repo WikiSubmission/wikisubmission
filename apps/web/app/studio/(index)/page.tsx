@@ -1,5 +1,5 @@
 import { STUDIO_LINE, site } from "@ws/site";
-import { Band, Bands, EmptyState, Grid, MediaTile, Shell, VStack } from "@ws/ui";
+import { Band, Bands, EmptyState, Grid, MediaTile, Shell } from "@ws/ui";
 import { StudioPicture } from "../../../components/studio/studio-picture";
 import { NOTHING_PUBLISHED } from "../../../content/errors";
 import { JsonLd } from "../../../lib/meta/json-ld";
@@ -13,7 +13,7 @@ import {
   subjectTiles,
 } from "../../../lib/studio";
 import { studioFront } from "../../../lib/studio/catalog";
-import { StudioCollections, StudioFiles, StudioRow } from "../studio-files";
+import { StudioFirst, StudioRow } from "../studio-files";
 import { StudioSection } from "../studio-section";
 import { ArriveAt } from "./arrive-at";
 import { StudioKinds } from "./studio-kinds";
@@ -111,10 +111,12 @@ export default async function StudioPage() {
                   title={shelves[shelf]}
                   href={shelfHref(shelf)}
                 >
-                  <VStack spacing="md">
-                    {collections.length ? <StudioCollections albums={collections} /> : null}
-                    {files.length ? <StudioFiles files={files} shelf={shelf} /> : null}
-                  </VStack>
+                  <StudioFirst
+                    shelf={shelf}
+                    collections={collections}
+                    files={files}
+                    most={FIRST[shelf]}
+                  />
                 </StudioSection>
               </Band>
             ))}

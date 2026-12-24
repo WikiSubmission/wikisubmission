@@ -1,7 +1,8 @@
-import { ButtonLink, CheckGlyph, HStack, MailGlyph, Pill, SparkleGlyph } from "@ws/ui";
+import { CheckGlyph, HStack, MailGlyph, Pill, SparkleGlyph } from "@ws/ui";
 import { languageLabel, languageMark } from "../../lib/quran/recitations";
-import { TERMS_HREF, type TermNature, termMarks } from "../../lib/studio";
+import { type TermNature, termMarks } from "../../lib/studio";
 import { CreditPill } from "./credit-pill";
+import { TermsMark } from "./terms-mark";
 
 /**
  * How each fact is drawn, by what it is: how a thing was made is a quiet pill, which does nothing;
@@ -45,7 +46,7 @@ export const AiMark = ({ full = false }: { full?: boolean }) => (
 
 /**
  * What is said of a file or a collection at a glance, under its title: its language, made with AI, and its terms,
- * which lead to the section that explains them, or, where credit is asked for, copy it. Nothing where there is nothing to say.
+ * which open guidance on acting on them, or, where credit is asked for, copy it. Nothing where there is nothing to say.
  */
 export function StudioMarks({
   language = "",
@@ -70,16 +71,15 @@ export function StudioMarks({
         if (nature === "credit") return <CreditPill key={nature} words={credit} />;
         const { words, Glyph } = TERMS[nature];
         return (
-          <ButtonLink
+          <TermsMark
             key={nature}
-            href={TERMS_HREF}
-            size="small"
-            variant="glass"
+            terms={of?.terms || words}
+            credit={credit}
             positive={nature === "free"}
           >
             <Glyph aria-hidden className="size-icon-sm" />
             {words}
-          </ButtonLink>
+          </TermsMark>
         );
       })}
     </HStack>

@@ -22,6 +22,7 @@ import type { ReactNode } from "react";
 import { CopyText } from "../../../../components/copy-text";
 import { SharePage } from "../../../../components/share-page";
 import { StudioMarks } from "../../../../components/studio/studio-marks";
+import { TermsDialog } from "../../../../components/studio/terms-dialog";
 import { supabaseEnv } from "../../../../lib/auth/env";
 import { plural } from "../../../../lib/format";
 import { JsonLd } from "../../../../lib/meta/json-ld";
@@ -30,6 +31,7 @@ import type { Playable } from "../../../../lib/music";
 import { getReading, getReciters } from "../../../../lib/quran";
 import { recitationUrl, verseFile } from "../../../../lib/quran/recitations";
 import {
+  ASK_FIRST,
   albumHref,
   archiveFields,
   creditLine,
@@ -46,8 +48,6 @@ import {
   shelfHref,
   shelves,
   sizeOf,
-  TERMS_HREF,
-  termMarks,
   typeOf,
   verseRawHref,
   versesSaveHref,
@@ -237,7 +237,7 @@ export default async function StudioFilePage({ params }: Props) {
                   <StudioMarks
                     language={album?.language ?? ""}
                     ai={file.origin === "generated"}
-                    of={file}
+                    of={null}
                     credit={creditLine(file)}
                   />
                   <HStack spacing="sm" wrap>
@@ -309,11 +309,14 @@ export default async function StudioFilePage({ params }: Props) {
                   ) : null}
                   <Fact name="Credit">{file.credit}</Fact>
                   {file.source ? <Fact name="Source">{file.source}</Fact> : null}
-                  {termMarks(file) ? null : (
-                    <Fact name="Terms" href={TERMS_HREF}>
-                      {file.terms}
-                    </Fact>
-                  )}
+                  <Fact name="Terms">
+                    <TermsDialog
+                      terms={
+                        file.rights === "reference" ? ASK_FIRST : file.terms.trim() || ASK_FIRST
+                      }
+                      credit={creditLine(file)}
+                    />
+                  </Fact>
                   {detailsOf(file).map((d) => (
                     <Fact key={d.key} name={d.name}>
                       {d.value}

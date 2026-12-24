@@ -1,3 +1,4 @@
+import StudyKit
 import SwiftUI
 import WSTokens
 
@@ -25,7 +26,7 @@ struct RootView: View {
           .pageGutter()
           .transition(.opacity)
         case .ready:
-          StudyRoot().transition(.opacity)
+          StudyTabs().transition(.opacity)
         }
       }
     }
@@ -41,25 +42,34 @@ struct RootView: View {
   }
 }
 
-/// The app's one screen, the reader, and what opens out of it: Practice with its two drills and
-/// Saved on the reader's stack, and over them the sheets of suras, of the verses studied and of
-/// a word. There are no tabs: each of these is reached from the reader and gives back to it.
-private struct StudyRoot: View {
+/// The app's three tabs: the passage read, the passage practiced, with its two drills opening
+/// inside it, and what the person saved. Over them stand the sheets of suras, of the verses
+/// practiced and of a word, each raised from any tab.
+private struct StudyTabs: View {
   @Environment(Study.self) private var study
 
   var body: some View {
     @Bindable var study = study
-    NavigationStack(path: $study.path) {
-      ReadScreen()
-        .navigationDestination(for: Study.Place.self) { place in
-          switch place {
-          case .practice: PracticeScreen()
-          case .flashcards: FlashcardsScreen()
-          case .choices: ChoicesScreen()
-          case .saved: SavedScreen()
+    TabView(selection: $study.tab) {
+      NavigationStack { ReadScreen() }
+        .tabItem { Label("Read", systemImage: "book") }
+        .tag(Study.Tab.read)
+      NavigationStack(path: $study.drill) {
+        PracticeScreen()
+          .navigationDestination(for: Drill.self) { drill in
+            switch drill {
+            case .flashcards: FlashcardsScreen()
+            case .choices: ChoicesScreen()
+            }
           }
-        }
+      }
+      .tabItem { Label("Practice", systemImage: "rectangle.on.rectangle") }
+      .tag(Study.Tab.practice)
+      NavigationStack { SavedScreen() }
+        .tabItem { Label("Saved", systemImage: "bookmark") }
+        .tag(Study.Tab.saved)
     }
+    .haptic(.selection, trigger: study.tab)
     .sheet(isPresented: $study.choosing) {
       PassageSheet().environment(study)
     }

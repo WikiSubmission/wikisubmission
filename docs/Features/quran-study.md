@@ -31,8 +31,8 @@ screen that offers the products. There is no Android app.
 - `apps/study/QuranStudy/QuranStudyApp.swift`: the app's entry. `AppConfig.swift` holds the
   site's address the build carries. `Study.swift` is what every screen shares: the copy of the
   Quran, the passage and its words, the person's marks and their file, what they hold.
-  `RootView.swift` is the welcome, the wait for a first copy, and the reader's stack with the
-  sheets over it.
+  `RootView.swift` is the welcome, the wait for a first copy, and the tabs with the sheets over
+  them.
 - `apps/study/QuranStudy/Screens`: `Welcome.swift`; `StudyBar.swift`, the bar the passage's
   screens share, and `PassageSheet.swift`, the suras it opens and the wheels of the verses
   practiced; `ReadScreen.swift` and `WordGrid.swift`; `WordSheet.swift`, a word's sheet, and
@@ -70,21 +70,21 @@ screen that offers the products. There is no Android app.
   old app by their counts, and their subscription or purchase. The Quran is fetched behind it.
   Continue fades the words while the drawing goes through its door, then the app stands, and the
   welcome is not shown again.
-- **The app is one screen, the reader**, and everything else opens out of it and gives back to
-  it; there are no tabs. A round of glass floats at the trailing corner of the reader's foot,
-  where a thumb rests, and holds the reader's controls: how the passage is set (word by word or
-  as verses), then Practice and Saved, which open on the reader's stack with the bar's way
-  back. A word opens its sheet; the sura's name opens the suras. A thing gets a place of its
-  own in the app's frame only for a use that demands one, and none does yet.
-- **The suras** are one sheet over the reader: a list of suras and nothing else, each a row as
+- **The tabs are three**: Read, the passage read; Practice, the passage practiced, with the
+  two drills opening inside it; and Saved, over the whole Quran. A thing is given a tab only
+  for a use that demands a place of its own, so a drill, the scores and a word are not tabs.
+  A round of glass floats at the trailing corner of Read's foot, over the tabs, where a thumb
+  rests, and holds how the passage is set: word by word or as verses. A word opens its sheet;
+  the sura's name opens the suras.
+- **The suras** are one sheet over the tabs: a list of suras and nothing else, each a row as
   the WikiSubmission app sets a sura (its number, its name, and beneath it the name as it is
   said with its count of verses), scrolled to the one studied, which is checked. A tap takes a
   sura whole. The field finds a sura by its number or name, and a verse by its address
-  ("9:12"), which the reader then opens on. The bar of the reader, of Practice and of the
-  drills names the sura, with a chevron after the name, over where the passage stands in it,
-  and a tap on it opens that sheet. The passage, the way a deck is dealt and the way the reader
-  is set are kept between launches.
-- **The reader** opens on the sura's name, large, over its number and its count of verses, with
+  ("9:12"), which Read then opens on. The bar of Read, of Practice and of the drills names the
+  sura, with a chevron after the name, over where the passage stands in it,
+  and a tap on it opens that sheet. The passage, the way a deck is dealt and the way Read is
+  set are kept between launches.
+- **Read** opens on the sura's name, large, over its number and its count of verses, with
   a step to the sura before and the sura after beside it; the name opens the suras. While that
   opening is in view the bar's own title stays out, and once it has gone the bar says the sura
   and the verse the page stands on, as a large title gives way to the bar's. Each verse then
@@ -99,7 +99,7 @@ screen that offers the products. There is no Android app.
   it or bookmarks it. The suras before and after stand again as quiet buttons at the foot.
 - **A word tapped** raises its sheet, at half the screen and drawn up to the whole of it: the
   word large over how it is said and what it means, its star in the sheet's bar; a card of its
-  root and of its verse, which opens in the reader; and, drawn up, every word of the Quran from
+  root and of its verse, which opens in Read; and, drawn up, every word of the Quran from
   the same root under how many there are, each a row (its address, its meaning over how it is
   said, its Arabic) that opens its verse, the word itself on the wash. The first two hundred
   of a root's words are listed, and the sheet says so past that. The starred words in Saved
@@ -108,10 +108,10 @@ screen that offers the products. There is no Android app.
   drill's name, the words last answered right as a large figure of those studied, a meter
   filled green as far as those and red as far as the words last answered wrong, then how many
   were missed and how many of the passage's roots a known word belongs to. A card opens its
-  drill. Under the cards a row says which of the sura's verses are practiced and opens two
-  wheels, From and To, in a small sheet with Whole sura in its bar. The verses finished on the
-  reader, the grid and color, which the old app counted, are kept from it and not shown, since
-  no screen here marks a verse finished yet.
+  drill on Practice's own stack, with the bar's way back. Under the cards a row says which of
+  the sura's verses are practiced and opens two wheels, From and To, in a small sheet with
+  Whole sura in its bar. The verses finished on the reader, the grid and color, which the old
+  app counted, are kept from it and not shown, since no screen here marks a verse finished yet.
 - **Flashcards** is a stack of cards, as the WikiSubmission app's own deck is: the card in hand
   with two behind it. A tap turns it over to its meaning and root. It is then thrown toward the
   trailing edge if the person knew it and toward the leading edge if not, by a pull, which
@@ -126,11 +126,11 @@ screen that offers the products. There is no Android app.
   over. A star for the word in hand stands in the bar. A newer copy of the Quran whose words for
   the passage are the same leaves a run under way as it is.
 - **Saved** lists, under a track that switches between them and says how many each holds once
-  it holds any, the verses a person bookmarked, the latest first, each opening in the reader
-  landed on the verse, and every word they starred, under its sura, each raising its sheet. A
+  it holds any, the verses a person bookmarked, the latest first, each opening in Read landed
+  on the verse, and every word they starred, under its sura, each raising its sheet. A
   swipe removes either. Both are read by their addresses, so a mark on something the copy no
   longer has is simply not listed.
-- **Until a first copy is held** the tracing star stands in place of the reader, and a fetch that
+- **Until a first copy is held** the tracing star stands in place of the tabs, and a fetch that
   fails says so once with Try again.
 - **Addresses.** A verse is `chapter:verse` and a word `chapter:verse:index`, the index counted
   from 1 as `quran_words.word_index` counts it; verse 0 is a sura's opening. They are kept as
@@ -217,12 +217,13 @@ store calls and the screens have no tests of their own.
 
 ## Decisions
 
-- 2026-12-23: Five tabs were sent back as too many, the reader's controls in the bar as badly
-  placed, its verses as text as plain, and a word's popover as the wrong thing for a word. The
-  app is one screen, the reader, with a floating round at the foot's trailing corner for its
-  controls and its ways out; Scores became Practice, which holds the two drills and the verses
-  practiced; Saved opens from the same round; a word raises a sheet with its root's words. The
-  rule kept from it: a tab is given only to a use that demands one.
+- 2026-12-23: Five tabs were sent back as too many, Read's controls in the bar as badly placed,
+  its verses as text as plain, and a word's popover as the wrong thing for a word. The tabs
+  are three: Scores became Practice, which holds the two drills and the verses practiced. Read's
+  controls float in a round at the foot's trailing corner, and a word raises a sheet with its
+  root's words. A first answer took the tabs away altogether, with Practice and Saved opened
+  from that round, and was corrected the same day: tabs stay, only few of them. The rule kept:
+  a tab is given only to a use that demands one.
 - 2026-12-23: The first screens were sent back as too basic. The app now takes the
   WikiSubmission app's visual language and not only its controls: its onboarding's drawing
   behind the welcome, its deck's stack and turn for flashcards, its backdrop behind the drills,

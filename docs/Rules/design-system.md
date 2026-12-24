@@ -502,8 +502,9 @@ same change.
   space alone.
 - Things of differing length set side by side (a verse's words) flow at their own widths, as a
   line of text does. Equal columns read as a table.
-- A tab is for a use that demands a place of its own. Screens reached now and then (scores, what
-  was saved, a drill) open out of the one screen the app is about.
+- Tabs are few, each for a use that demands a place of its own. Screens that belong to another
+  (a drill, its scores) open inside the tab they belong to. Asked for fewer tabs, cut to the
+  few; do not remove the tab bar.
 - A thing tapped to learn more of it (a word) raises a sheet at half the screen that draws up,
   not a popover: a popover has no room for what relates to it.
 - A list to choose from is that list alone, in the row its kind already has elsewhere. Controls

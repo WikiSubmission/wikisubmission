@@ -2,9 +2,9 @@ import StudyKit
 import SwiftUI
 import WSTokens
 
-/// What a person saved, anywhere in the Quran, opened out of the reader: the verses they
-/// bookmarked, the latest first, each opening in the reader, and the words they starred, by sura,
-/// each raising its sheet. A swipe removes either.
+/// What a person saved, anywhere in the Quran: the verses they bookmarked, the latest first, each
+/// opening in Read, and the words they starred, by sura, each raising its sheet. A swipe removes
+/// either.
 struct SavedScreen: View {
   @Environment(Study.self) private var study
   @State private var kind = Kind.bookmarks

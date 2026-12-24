@@ -3,13 +3,12 @@ import SwiftUI
 import UIKit
 import WSTokens
 
-/// The reader, the one screen the app stands on. It opens on the sura's name, large, with its
+/// The passage read. It opens on the sura's name, large, with its
 /// count of verses and the steps to the suras before and after; the name opens every sura. Each
 /// verse then stands on the page under its own address, a hairline between one verse and the
 /// next, as its words or as text. A verse is bookmarked by the mark beside its address, and a
 /// long press copies it; the suras before and after stand again at the foot. One round of glass
-/// floats at the trailing corner of the foot: how the passage is set, and the ways out to
-/// Practice and Saved.
+/// floats at the trailing corner of the foot, over the tabs: how the passage is set.
 struct ReadScreen: View {
   @Environment(Study.self) private var study
   /// Whether the sura's opening is in view, which stands in for the bar's title while it is.
@@ -55,8 +54,8 @@ struct ReadScreen: View {
       .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.top } action: { bar = $0 }
       .onAppear { land(proxy) }
       .onChange(of: study.landing) { land(proxy) }
-      // A verse opened from a screen over the reader is landed on once the reader is back.
-      .onChange(of: study.path) { land(proxy) }
+      // A verse opened from another tab is landed on once this one is the tab shown.
+      .onChange(of: study.tab) { land(proxy) }
     }
     // A new passage is read from its first verse.
     .id(study.passage)
@@ -66,7 +65,7 @@ struct ReadScreen: View {
   }
 
   /// The reader's controls, floating at the trailing corner of the foot where a thumb rests,
-  /// not in the bar: how the passage is set, then the ways out of the reader.
+  /// not in the bar: how the passage is set.
   private var controls: some View {
     @Bindable var study = study
     return Menu {
@@ -74,9 +73,6 @@ struct ReadScreen: View {
         Label("Word by word", systemImage: "square.grid.2x2").tag(TileLayout.grid)
         Label("Verses", systemImage: "text.alignleft").tag(TileLayout.list)
       }
-      Divider()
-      Button("Practice", systemImage: "rectangle.on.rectangle") { study.path = [.practice] }
-      Button("Saved", systemImage: "bookmark") { study.path = [.saved] }
     } label: {
       // The round drawn here, on the app's own glass: a menu takes no button's glass from a
       // style, and stood as three bare dots over the text.

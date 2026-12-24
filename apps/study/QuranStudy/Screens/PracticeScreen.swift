@@ -2,8 +2,8 @@ import StudyKit
 import SwiftUI
 import WSTokens
 
-/// Practice, opened out of the reader, on the ground the drills stand on: a card a drill, which
-/// opens it, each with the words last answered right as a figure, a meter filled green as far
+/// Practice, the tab the two drills open inside, on the ground they stand on: a card a drill,
+/// which opens it, each with the words last answered right as a figure, a meter filled green as far
 /// as those and red as far as the words last answered wrong, then the words missed and the roots
 /// a known word belongs to; and under them the verses of the sura that are practiced, which
 /// open on two wheels.
@@ -28,7 +28,7 @@ struct PracticeScreen: View {
     let words = study.progress.score(drill, over: study.words)
     let roots = study.progress.rootScore(drill, among: study.words)
     return Button {
-      study.path.append(drill == .flashcards ? .flashcards : .choices)
+      study.drill = [drill]
     } label: {
       VStack(alignment: .leading, spacing: WSTokens.Space.md) {
         ChevronTitle(drill == .flashcards ? String(localized: "Flashcards") : String(localized: "Choices"), forward: true)

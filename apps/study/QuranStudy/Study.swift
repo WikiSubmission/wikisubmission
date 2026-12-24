@@ -16,14 +16,16 @@ final class Study {
     case ready
   }
 
-  /// A screen opened out of the reader, which is the one screen the app stands on.
-  enum Place: Hashable {
-    case practice, flashcards, choices, saved
+  /// The app's tabs, kept to three: the passage read, the passage practiced, and what was saved.
+  /// The drills are not tabs of their own; they open inside Practice.
+  enum Tab: Hashable {
+    case read, practice, saved
   }
 
   private(set) var stage: Stage = .waiting
-  /// The screens open over the reader, the last one in view; none, and the reader is.
-  var path: [Place] = []
+  var tab: Tab = .read
+  /// The drill open over Practice, none while Practice itself is in view.
+  var drill: [Drill] = []
   /// The word whose sheet is up, from the reader's words or the starred list.
   var word: StudyWord?
   private(set) var chapters: [StudyChapter] = []
@@ -209,13 +211,13 @@ final class Study {
     chapters.first { $0.number == passage.chapter + step }
   }
 
-  /// Opens a verse in the reader, from wherever it is asked for: its sura whole, landed on the
-  /// verse, with whatever stood over the reader put away.
+  /// Opens a verse in Read, from wherever it is asked for: its sura whole, landed on the verse,
+  /// with a word's sheet put away.
   func open(_ verse: VerseRef) async {
     if let whole = chapters.first(where: { $0.number == verse.chapter })?.passage { await choose(whole) }
     landing = verse
     word = nil
-    path = []
+    tab = .read
   }
 
   /// Every word of the Quran from a word's root, in the Quran's order; none for a word with no

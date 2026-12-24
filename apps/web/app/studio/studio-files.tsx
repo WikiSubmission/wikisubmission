@@ -6,46 +6,45 @@ import {
   countOf,
   fileHref,
   type Shelf,
-  type StudioItem,
+  type StudioAlbum,
+  type StudioFile,
   typeOf,
 } from "../../lib/studio";
 import { StudioSounds } from "./studio-sounds";
 
-/**
- * Files as their shelf shows them: sound as rows that play, clips wide, everything else square.
- * An album is one tile, whatever its shelf.
- */
-export function StudioFiles({ items, shelf }: { items: StudioItem[]; shelf: Shelf | null }) {
-  const heard = shelf === "music" || shelf === "sound";
+/** Files as their shelf shows them: sound as rows that play, clips wide, everything else square. */
+export function StudioFiles({ files, shelf }: { files: StudioFile[]; shelf: Shelf | null }) {
+  if (!files.length) return null;
+  if (shelf === "music" || shelf === "sound") return <StudioSounds files={files} />;
   const wide = shelf === "footage";
-  const tiles = heard ? items.filter((i) => i.album) : items;
-  const rows = heard ? items.filter((i) => !i.album) : [];
   return (
-    <>
-      {tiles.length ? (
-        <Grid base={wide ? 1 : 2} cols={3} lg={wide ? 3 : 4} spacing="md">
-          {tiles.map(({ file, album }) =>
-            album ? (
-              <MediaTile
-                key={album.id}
-                href={albumHref(album.id)}
-                artwork={<AlbumPicture album={album} shape={wide ? "wide" : "square"} />}
-                title={album.title}
-                subtitle={`Album, ${countOf(album.firsts, album.pieces)}`}
-              />
-            ) : (
-              <MediaTile
-                key={file.id}
-                href={fileHref(file.id)}
-                artwork={<StudioPicture file={file} shape={wide ? "wide" : "square"} />}
-                title={file.title}
-                subtitle={typeOf(file)}
-              />
-            ),
-          )}
-        </Grid>
-      ) : null}
-      {rows.length ? <StudioSounds files={rows.map((i) => i.file)} /> : null}
-    </>
+    <Grid base={wide ? 1 : 2} cols={3} lg={wide ? 3 : 4} spacing="md">
+      {files.map((file) => (
+        <MediaTile
+          key={file.id}
+          href={fileHref(file.id)}
+          artwork={<StudioPicture file={file} shape={wide ? "wide" : "square"} />}
+          title={file.title}
+          subtitle={typeOf(file)}
+        />
+      ))}
+    </Grid>
+  );
+}
+
+/** Collections, each a tile of its first files with whom it is by and how much it holds. */
+export function StudioCollections({ albums }: { albums: StudioAlbum[] }) {
+  return (
+    <Grid base={2} cols={3} lg={4} spacing="md">
+      {albums.map((album) => (
+        <MediaTile
+          key={album.id}
+          href={albumHref(album.id)}
+          artwork={<AlbumPicture album={album} />}
+          title={album.title}
+          subtitle={[album.credit, countOf(album.firsts, album.pieces)].filter(Boolean).join(", ")}
+        />
+      ))}
+    </Grid>
   );
 }

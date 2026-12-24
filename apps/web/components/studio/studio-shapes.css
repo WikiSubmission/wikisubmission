@@ -1,0 +1,60 @@
+/* The breakpoints come from the site's own stylesheet, so `@variant md` reads the manifest's. */
+@reference "../../app/globals.css";
+
+/* Works cut to plain shapes and set edge to edge, a page of pattern made of pictures. Each turns
+   from a square into its shape as it comes up the screen. */
+.studio-shapes {
+  display: grid;
+  grid-template: repeat(3, minmax(0, 1fr)) / repeat(4, minmax(0, 1fr));
+  grid-auto-flow: dense;
+  gap: var(--spacing-xs);
+  aspect-ratio: 4 / 3;
+  /* A tall picture would otherwise stretch the pattern to its own height. */
+  min-height: 0;
+}
+.studio-shape {
+  --round: 50%;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: var(--round);
+}
+.studio-shape:nth-child(1) {
+  grid-area: span 2 / span 2;
+}
+.studio-shape:nth-child(2) {
+  --round: 100% 0 0 0;
+}
+.studio-shape:nth-child(3) {
+  --round: 50% 50% 0 0;
+  grid-row: span 2;
+}
+.studio-shape:nth-child(4) {
+  --round: 0 50% 0 50%;
+}
+.studio-shape:nth-child(5) {
+  --round: 100vmax;
+  grid-column: span 2;
+}
+.studio-shape:nth-child(6) {
+  --round: 0 0 100% 0;
+}
+@variant md {
+  .studio-shapes {
+    grid-template: repeat(2, minmax(0, 1fr)) / repeat(6, minmax(0, 1fr));
+    aspect-ratio: 3;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .studio-shape {
+      animation: studio-shape-forms linear both;
+      animation-timeline: view();
+      animation-range: entry 20% cover 45%;
+    }
+  }
+}
+@keyframes studio-shape-forms {
+  from {
+    border-radius: 0;
+  }
+}

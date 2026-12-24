@@ -1,18 +1,26 @@
 "use client";
 
 import { Button, focusRing, Grid, HStack, LinkElement, Text, VStack } from "@ws/ui";
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 import { StudioPicture } from "../../../../components/studio/studio-picture";
 import type { TeamFile } from "../../../../lib/studio";
 import { tagKeys } from "../../../../lib/studio";
 import { Flow, FlowBody, FlowPart, FlowPlay, FlowWords, namesOf, useFlow } from "../../_frame/flow";
 import { useDashboardPath } from "../../_frame/frame";
+import { RemoveRecord } from "../../_frame/remove-record";
 import { useRecordCrumb } from "../../_frame/tool-panel";
+import { removeFiles } from "./actions";
 import { Filed, useFiling, useSentence } from "./filed";
 import { byChapter, readiness } from "./filing";
-import { filePage } from "./links";
+import { collectionPage, filePage, studioHome, wayTo } from "./links";
 import type { Said } from "./reads";
-import { SuggestActs, SuggestedTags, type Suggestions, useSuggestions } from "./suggestions";
+import {
+  SuggestActs,
+  SuggestedDetails,
+  type Suggestions,
+  SuggestNote,
+  useSuggestions,
+} from "./suggestions";
 
 /**
  * Several files set at once: one sentence and one filing said of them all, then each with its own
@@ -38,16 +46,18 @@ function Together({
 }) {
   const { editable, need, say } = useFlow();
   const name = `${files.length} files`;
+  const one = files.every((a) => a.album === files[0]?.album) ? files[0]?.album : null;
+  const above = useMemo(() => wayTo(said.collections.find((c) => c.id === one)), [said, one]);
   const crumb = useRecordCrumb();
   const path = useDashboardPath();
   useEffect(() => {
-    crumb({ title: name, path });
+    crumb({ title: name, path, above });
     return () => crumb(null);
-  }, [crumb, name, path]);
+  }, [crumb, name, path, above]);
   const parts = useSentence(files, said);
   const from = useSuggestions(files);
   const file = useFiling(files);
-  const named = files.every((a) => a.album) ? byChapter(files, chapters) : [];
+  const named = byChapter(files, chapters);
   const drafts = files.filter((a) => a.state === "draft");
 
   const makeLive = async () => {
@@ -67,8 +77,7 @@ function Together({
         <Text as="h1" font="page-title">
           {name}
         </Text>
-        <FlowWords parts={parts} />
-        {editable && (drafts.length || named.length) ? (
+        {editable ? (
           <HStack spacing="sm" wrap>
             {drafts.length ? (
               <Button
@@ -84,11 +93,24 @@ function Together({
                 Name by chapter
               </Button>
             ) : null}
+            {files.some((a) => a.state === "review") ? null : (
+              <RemoveRecord
+                label={`Delete ${name}`}
+                brief="Delete"
+                confirm="Delete"
+                note="They and everything said of them are deleted. This cannot be undone."
+                remove={() => removeFiles(files.map((a) => a.id))}
+                back={one ? collectionPage(one) : studioHome}
+                size="large"
+              />
+            )}
           </HStack>
         ) : null}
+        <FlowWords parts={parts} />
+        <Filed all={files} said={said} />
       </VStack>
-      <Filed all={files} said={said} />
       <FlowPart title="Each file" action={editable ? <SuggestActs from={from} /> : null}>
+        {editable ? <SuggestNote from={from} /> : null}
         <Grid base={1} cols={2} spacing="lg">
           {files.map((a) => (
             <Each key={a.id} file={a} from={from} />
@@ -129,7 +151,7 @@ function Each({ file, from }: { file: TeamFile; from: Suggestions }) {
             {held.join(", ")}
           </Text>
         ) : null}
-        <SuggestedTags file={file} from={from} />
+        <SuggestedDetails file={file} from={from} />
       </VStack>
     </HStack>
   );

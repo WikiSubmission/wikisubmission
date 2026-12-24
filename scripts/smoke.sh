@@ -136,7 +136,7 @@ expect 200 /studio/photos
 expect 200 /studio/recent
 expect 404 /studio/nope
 expect 404 /studio/file/nope
-expect 404 /studio/album/nope
+expect 404 /studio/collection/nope
 expect 200 /studio/sitemap.xml
 expect 200 /library --link /library/work/
 expect 200 "/library?q=nine"

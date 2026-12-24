@@ -6,23 +6,26 @@ import {
   before,
   byChapter,
   detailing,
+  fillable,
+  fits,
   gapsOf,
   intoAlbum,
   keeping,
   movedTo,
-  newTo,
   placesOf,
   readiness,
   removing,
   sharedDetail,
   sharedTags,
   standingOf,
+  stillOpen,
 } from "./filing.ts";
 
 const asset = (id: string, over: Partial<Asset> = {}) =>
   ({
     id,
     title: id,
+    filename: `${id} original.webp`,
     medium: "photo",
     mime: "image/webp",
     kind: "Landscape",
@@ -114,18 +117,26 @@ test("a detail changes alone and an empty one is taken away", () => {
   assert.deepEqual(detailing(files, "light", "")[0]?.patch.details, { place: "Tucson" });
   assert.equal(sharedDetail([...files, asset("b")], "light"), "");
 });
-test("kept suggestions join the tags there are, and Undo returns only what they touched", () => {
-  const a = asset("a");
-  const found = [
-    { field: "subjects", label: "HILLS", reason: "" },
-    { field: "subjects", label: "Sun", reason: "" },
-    { field: "moods", label: "Calm", reason: "" },
-  ] as const;
-  const kept = newTo(a, found);
-  assert.equal(kept.length, 2);
+test("an offer fills only what is still empty, and Undo returns only what it touched", () => {
+  const a = asset("a", { mime: "image/jpeg", moods: [], details: { place: "Tucson" } });
+  const kept = stillOpen(a, { subjects: ["Sun"], moods: ["Calm"], light: "Dawn", framing: "" });
+  assert.deepEqual(kept, { moods: ["Calm"], light: "Dawn" });
   const change = keeping(a, kept);
-  assert.deepEqual(change.patch, { subjects: ["Hills", "Sun"], moods: ["Calm"] });
-  assert.deepEqual(before([a], [change]), [{ id: "a", patch: { subjects: ["Hills"], moods: [] } }]);
+  assert.deepEqual(change.patch, {
+    moods: ["Calm"],
+    details: { place: "Tucson", light: "Dawn" },
+  });
+  assert.deepEqual(before([a], [change]), [
+    { id: "a", patch: { moods: [], details: { place: "Tucson" } } },
+  ]);
+});
+test("a file is offered for filling while more than its name is open, and never once put away", () => {
+  const open = asset("a", { mime: "image/jpeg", subjects: [] });
+  assert.ok(fillable(open));
+  assert.ok(!fillable({ ...open, state: "archived" }));
+  assert.ok(!fillable({ ...open, mime: null }));
+  const said = { mime: "audio/wav", medium: "sound", subjects: ["Rain"], uses: ["Loop"] };
+  assert.ok(!fillable(asset("a", { ...said, title: "rain", filename: "rain.wav" })));
 });
 test("a file's number is the one that differs between the names, never a year or a size", () => {
   assert.deepEqual(placesOf(["2026 cover 001 gold.png", "2026 cover 114 gold.png"]), [1, 114]);
@@ -133,13 +144,28 @@ test("a file's number is the one that differs between the names, never a year or
   assert.deepEqual(placesOf(["Sura 36.png"]), [36]);
   assert.deepEqual(placesOf(["12345.png", "0.png"]), [null, null]);
 });
-test("a number already given is kept as a file goes into an album", () => {
+test("a file moved to a collection is of its category, and the archives take it as it is", () => {
+  const a = asset("a", { place: null, filename: "sun.png", archival: false });
+  assert.deepEqual(intoAlbum([a], { id: "x", shelf: "graphic" })[0]?.patch, {
+    medium: "graphic",
+    kind: "",
+    album: "x",
+    place: null,
+  });
+  assert.deepEqual(intoAlbum([a], { id: "x", shelf: "archives" })[0]?.patch, {
+    archival: true,
+    album: "x",
+    place: null,
+  });
+  assert.ok(fits(a, "graphic") && !fits(a, "sound"));
+});
+test("a number already given is kept as a file goes into a collection", () => {
   const files = [
     asset("a", { filename: "7.png", place: 3 }),
     asset("b", { filename: "8.png", place: null }),
   ];
   assert.deepEqual(
-    intoAlbum(files, "x").map((c) => c.patch.place),
+    intoAlbum(files, { id: "x", shelf: "photo" }).map((c) => c.patch.place),
     [3, 8],
   );
 });

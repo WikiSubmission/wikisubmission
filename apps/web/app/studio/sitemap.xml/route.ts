@@ -3,7 +3,7 @@ import { urlSet } from "../../../lib/meta/sitemaps";
 import { recentHref, type Shelf, shelfHref, shelves } from "../../../lib/studio";
 import { studioEntries } from "../../../lib/studio/catalog";
 
-/** Studio's pages: its front, the newest, each shelf that holds something, each album and each live file. */
+/** Studio's pages: its front, the newest, each shelf that holds something, each collection and each live file. */
 export const dynamic = "force-dynamic";
 
 export async function GET() {

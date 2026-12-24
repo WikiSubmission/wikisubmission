@@ -210,7 +210,7 @@ export default async function LanguagePage({ params }: Params) {
             <Group
               id="credits"
               title="Credits"
-              action={
+              add={
                 shelf.work.authors.length ? (
                   <AddLabel
                     kind="author"

@@ -28,6 +28,8 @@ export interface Named {
   back?: Back | undefined;
   /** The address the page that named it is at, so a name never outlives its page. */
   path: string;
+  /** What stands between its tool and it in the trail, where a record is kept in another. */
+  above?: readonly { label: string; href: string }[] | undefined;
 }
 
 export interface Back {

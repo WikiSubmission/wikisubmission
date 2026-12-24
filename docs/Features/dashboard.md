@@ -173,8 +173,10 @@ areas or records the viewer can edit. Account pages open to everyone omit it.
 Dashboard searches share `_frame/dashboard-search.tsx`. Escape clears a query before closing
 a sheet. The clear button puts focus back in the field. In Members, Clear filters resets both menus and keeps the search and sort order.
 Keep a page action such as Add track in the toolbar. A local Add that belongs to one
-list goes between its title and the list through `Group`'s `action`, so the list never pushes it
-down, and folds with it. Remove stands at a page's head beside its other acts (`RemoveRecord`), or
+section is a round glass button at the trailing end of its heading, its plus in the accent (`SectionAdd`, through `Group`'s and
+`FlowPart`'s `add`), so the list never pushes it down. Its words are its name aloud and under the
+pointer. An empty section says its Add in words instead, never both. A section of several kinds, such as
+Recent, has none. Remove stands at a page's head beside its other acts (`RemoveRecord`), or
 in a sheet's foot, which is fixed. When adding a
 track, work, announcement or alert, the Next button names the following step.
 
@@ -199,7 +201,7 @@ joins them is `_frame/flow/`, which knows nothing of music:
   part of the page where the word is changed together with others.
 - `FlowHead` is the picture (`FlowPicture`, whose `glyph` says what a press does at once), the name (`FlowName`), the sentence and everything
   done to the whole of it, its removal included. `FlowText` is a passage edited in place, `FlowPart` a heading over anything else, with its Add
-  as `action`. `PublicPage` is the way to the public page, on what the public sees.
+  as `add` and anything else done to it as `action`. `FlowHead`'s `details` follow the sentence as one block with it. `PublicPage` is the way to the public page, on what the public sees.
 - `FlowChosen` is one of several a page holds, beneath the `CardTabs` that choose it: its name, sentence, acts
   and parts. The page reads them all, so going between them is at once, and `FlowHead` is `compact` above.
   A record that is a picture (a Studio file) is shown whole over its name with `wide`.
@@ -278,7 +280,7 @@ are. One flow is for a thing that is made, heard or seen, and judged by itself.
   corrected in place. See `docs/Features/quran-data.md`.
 - Music (contributor): one page and a page for each track, sound, artist and genre, set as One
   flow (`docs/Features/music.md`).
-- Studio (contributor): the files behind the public Studio, their tags, albums and rights, made as Music is: a page per file, and one page for several set together. See `docs/Features/studio.md`.
+- Studio (contributor): the files behind the public Studio, their tags, collections and rights, made as Music is: a page per file, and one page for several set together. See `docs/Features/studio.md`.
 - Writers (admin, `/dashboard/admin/writers`): what SubmissionAI writes ahead on its own
   (`docs/Features/writers.md`). One tool, each writer in turn (`WRITERS` in
   `admin/writers/writers.ts`): its settings saved through `save_writer_settings` (On, Days

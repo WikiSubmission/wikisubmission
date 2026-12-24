@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
-  amountIn,
   dayIn,
   directionOf,
   failedOf,
@@ -284,7 +283,6 @@ test("values are read as people say them", () => {
     null,
     null,
   ]);
-  assert.deepEqual(["250 minutes", "$20", "1,200", "none"].map(amountIn), [250, 20, 1200, null]);
   assert.deepEqual(passageIn("Sura 12:4 - 20"), { from: "12:4", to: "12:20", shown: "12:4-20" });
   assert.deepEqual(passageIn("the well"), { error: "Verses such as 12:4-20." });
 });

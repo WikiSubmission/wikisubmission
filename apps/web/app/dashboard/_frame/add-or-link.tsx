@@ -6,6 +6,7 @@ import { useState, useTransition } from "react";
 import { SuggestField } from "../../../components/suggest-field";
 import type { Suggested } from "../../../lib/suggested";
 import { useEditAccess } from "./edit-access";
+import { SectionAdd } from "./section-add";
 
 /**
  * Add a record, or link one that exists: one pill, one dialog on a suggesting field over the
@@ -22,6 +23,7 @@ function AddOrLinkControl({
   add,
   link,
   chosen,
+  glyph = false,
 }: {
   /** The pill's words: "Add a contact". */
   label: string;
@@ -35,6 +37,8 @@ function AddOrLinkControl({
   /** The new record: the field's value (a suggestion's, or the words) and the words shown. */
   add: (value: string, shown: string) => Promise<{ href: string } | { error: string }>;
   link: (value: string) => Promise<string | null>;
+  /** The plus at the end of a section's heading, in place of the pill. */
+  glyph?: boolean;
   /**
    * A new record only from a suggestion the server gave (an address Google resolves), never from
    * words typed: Add waits for this to hold of the value, and `hint` says so meanwhile.
@@ -46,19 +50,20 @@ function AddOrLinkControl({
   const [picked, setPicked] = useState({ value: "", shown: "" });
   const [why, setWhy] = useState<string | null>(null);
   const [pending, start] = useTransition();
+  const begin = () => {
+    setPicked({ value: "", shown: "" });
+    setWhy(null);
+    setOpen(true);
+  };
   const linking = choices.some((c) => c.value === picked.value);
   const typedOnly = Boolean(chosen) && !linking && !chosen?.accepts(picked.value);
   return (
     <>
-      <Button
-        onClick={() => {
-          setPicked({ value: "", shown: "" });
-          setWhy(null);
-          setOpen(true);
-        }}
-      >
-        {label}
-      </Button>
+      {glyph ? (
+        <SectionAdd label={label} onClick={begin} />
+      ) : (
+        <Button onClick={begin}>{label}</Button>
+      )}
       <FieldDialog
         open={open}
         onClose={() => setOpen(false)}

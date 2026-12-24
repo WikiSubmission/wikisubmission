@@ -1,4 +1,5 @@
 import type { Row } from "@ws/db";
+import { STUDIO_KINDS } from "@ws/db/contract";
 import { site } from "@ws/site";
 
 export type Asset = Row<"studio_assets">;
@@ -17,21 +18,20 @@ export type StudioFile = Omit<Asset, "uploaded_by"> & { src: string | null };
 /** The same as the team sees it. */
 export type TeamFile = Asset & { src: string | null };
 
-/** A set of files that is one thing: a cover for every chapter. It folds to one card. */
+/**
+ * A collection: files kept together by one person, such as a cover for every chapter. Every file is
+ * in one, and every one in a category. `album` is the stored word for it.
+ */
 export interface StudioAlbum<F = StudioFile> {
   id: string;
   title: string;
+  /** Whom it is by, as its keeper says it. */
+  credit: string;
   /** How many of its files this place shows. */
   pieces: number;
   /** The first of them, for its card. */
   firsts: F[];
 }
-/** What stands in one place on a page: a file, or the first of an album folded there. */
-export interface StudioItem<F = StudioFile> {
-  file: F;
-  album: StudioAlbum<F> | null;
-}
-
 /**
  * Where a file is looked for: its medium, and beside those what is from the archives, whatever its
  * medium. Every page shows them in this order.
@@ -54,9 +54,6 @@ export const isShelf = (v: unknown): v is Shelf =>
 export const TERMS_ID = "terms";
 export const TERMS_HREF = `${site.studio}#${TERMS_ID}`;
 
-/** The front's opening, which the bar waits for the end of. */
-export const OPENING_ID = "studio-opening";
-
 /** A shelf's page is named as people read it: /studio/photos. */
 export const shelfHref = (shelf: Shelf, about?: string) =>
   `${site.studio}/${shelves[shelf].toLowerCase()}${about ? `?about=${encodeURIComponent(about)}` : ""}`;
@@ -67,7 +64,7 @@ export const recentHref = (about?: string) =>
 export const shelfAt = (slug: string): Shelf | null =>
   (Object.keys(shelves) as Shelf[]).find((s) => shelves[s].toLowerCase() === slug) ?? null;
 export const albumHref = (id: string, style?: string) =>
-  `${site.studio}/album/${id}${style ? `?style=${encodeURIComponent(style)}` : ""}`;
+  `${site.studio}/collection/${id}${style ? `?style=${encodeURIComponent(style)}` : ""}`;
 export const fileHref = (id: string) => `${site.studio}/file/${id}`;
 
 /**
@@ -147,31 +144,7 @@ export const DEFAULT_TERMS = "Free to use with credit";
 /** What a file without terms of its own is held to. */
 export const ASK_FIRST = "Ask before using";
 export const offeredTerms = [DEFAULT_TERMS, "Free to use", ASK_FIRST];
-export const kinds: Record<string, string[]> = {
-  footage: ["Live action", "Time-lapse", "Slow motion", "Animation", "Motion background"],
-  photo: ["Landscape", "Architecture", "Portrait", "Event", "Still life", "Documentary"],
-  graphic: [
-    "Illustration",
-    "Icon",
-    "Diagram",
-    "Pattern",
-    "Texture",
-    "Background",
-    "Overlay",
-    "Poster",
-  ],
-  music: ["Full piece", "Cue", "Intro", "Outro", "Theme"],
-  sound: ["Signature", "Ambience", "Foley", "Effect", "Transition", "Interface sound"],
-  template: [
-    "Social post",
-    "Thumbnail",
-    "Slide deck",
-    "Print layout",
-    "Video title",
-    "Lower third",
-    "Project file",
-  ],
-};
+export const kinds = STUDIO_KINDS;
 /** What else can be said of each medium: its name, and the question the Line asks for it. */
 type Asked = Record<string, readonly [name: string, asks: string]>;
 const ALT = [
@@ -259,6 +232,30 @@ const formats: Record<string, string> = {
 export const accept = Object.keys(formats)
   .map((ext) => `.${ext}`)
   .join(",");
+/** What a category holds, by the file's own type and in words. */
+const ANY = [/./, "pictures, video, audio, PDF or ZIP"] as const;
+const HOLDS: Record<Shelf, readonly [type: RegExp, says: string]> = {
+  footage: [/^video/, "video"],
+  photo: [/^image/, "pictures"],
+  graphic: [/^image|pdf$/, "pictures or PDF"],
+  music: [/^audio/, "audio"],
+  sound: [/^audio/, "audio"],
+  template: ANY,
+  community: ANY,
+  archives: ANY,
+};
+export const takes = (shelf: Shelf) => HOLDS[shelf][1];
+export const holds = (shelf: Shelf, mime: string) => HOLDS[shelf][0].test(mime);
+/** What the browser's own chooser offers for a category. */
+export const acceptOf = (shelf: Shelf) =>
+  Object.keys(formats)
+    .filter((ext) => holds(shelf, formats[ext] ?? ""))
+    .map((ext) => `.${ext}`)
+    .join(",");
+/** The medium a file starts as where it is added: its category's, where that holds such a file. */
+export const mediumIn = (shelf: Shelf | null, info: { mime: string; medium: string }) =>
+  shelf && shelf !== "archives" && holds(shelf, info.mime) ? shelf : info.medium;
+
 export function fileInfo(name: string, bytes: number) {
   const dot = name.lastIndexOf(".");
   const ext = name.slice(dot + 1).toLowerCase();
@@ -276,4 +273,21 @@ export function fileInfo(name: string, bytes: number) {
         ? "photo"
         : "template";
   return { mime, medium, title };
+}
+
+/** How many works the pattern of shapes is made of (`StudioShapes`). */
+export const SHAPES = 7;
+
+/**
+ * Works taken in turn from each medium, so no one kind fills what is drawn from them. A share is
+ * never among them, since nothing is asked of how it looks.
+ */
+export function inTurns<F extends Pick<Asset, "medium">>(files: readonly F[]): F[] {
+  const kinds = new Map<string, F[]>();
+  for (const file of files)
+    if (!isShare(file)) kinds.set(file.medium, [...(kinds.get(file.medium) ?? []), file]);
+  const most = Math.max(0, ...[...kinds.values()].map((k) => k.length));
+  return Array.from({ length: most }, (_, i) =>
+    [...kinds.values()].flatMap((k) => k[i] ?? []),
+  ).flat();
 }

@@ -429,17 +429,23 @@ same change.
 - A statement or a lead sentence is the lede: light or regular, at the width of what holds it.
   Bold is for a title. Check the measured width, since `Lede` caps itself unless told its room.
 - An action is never pushed down by what can grow. Remove stands beside the record's other acts at
-  its head, in a sheet's fixed foot or in an ellipsis menu, never after the content. An Add stands
-  between a list's title and the list.
+  its head, in a sheet's fixed foot or in an ellipsis menu, never after the content. A section's
+  Add is a round glass button at the trailing end of its heading, its plus in the accent (`SectionAdd`),
+  wherever a section can be added to. While it is empty its Add says so in words, and the plus is not drawn.
 - What a record is (Live) is said in its sentence, and an act on one part stands on that part. The
   way to its public page is a button named for where it goes ("Open in music"), its arrow before the
   words, in a new tab, on what the public sees.
-- A trail stands `md` above the list it leads to (`FlowBody`'s `trail`), never a section's step away.
+- A trail stands `md` above the list it leads to (`FlowBody`'s `trail`), and a list's own name `md` above
+  what adds to it (`name`), never a section's step away.
+- A card's title and the line that explains it touch, as a row's do. A gap belongs between them and what
+  is pressed.
 - A search field answers the pointer and the focus with its glass alone, a small swell and more light, with no ring drawn round it.
-- Where files come in is a well with a dashed edge (`UploadCard`), the same in every section, which lights as files are dragged over the page.
+- Where files come in is a well with a dashed edge (`UploadCard`), the same in every section, which lights as files are dragged over the page. Where they could go to several places the place is chosen before the well is shown, and files are never sorted by a guess.
 - A list that will grow is parted into sections by kind, the newest first, each name opening all of it. Filters narrow, and are not the only way through.
 - A picture or a clip shown whole has nothing drawn behind it: a frame of another shape shows as bars.
-- A set of doors (Studio's categories) is a glyph and a name on a plain color, a color each: no pattern, no pictures, never a mix of the two.
+- A set of doors (Studio's categories) is a glyph and a name on the one card surface: no color each, no pattern, no pictures.
+- A bar that repeats choices already on the page waits until those have scrolled past.
+- A page without a header opens `lg` beneath the bar, never a section's step (`Page`).
 - In a row of a trail and its marks, the words, chevrons and glyphs share one center line, and the
   last glyph ends where the page does (`justify-end` on a `Hint`).
 - What can be changed where it stands says so at rest, not on hover alone: the wash under it and a

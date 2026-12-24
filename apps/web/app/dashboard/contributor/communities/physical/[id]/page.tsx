@@ -25,7 +25,7 @@ import {
   meetupWords,
 } from "../../reads";
 import { CommunityImage } from "./community-image";
-import { ContactList, LocationList, MeetupList } from "./lists";
+import { ContactAdd, ContactList, LocationAdd, LocationList, MeetupAdd, MeetupList } from "./lists";
 import { CommunityFacts } from "./parts";
 
 type Params = { params: Promise<{ id: string }> };
@@ -108,14 +108,39 @@ export default async function CommunitySheet({ params }: Params) {
           areas={areas}
           vicinities={vicinities}
         />
-        <Group id="locations" title="Locations">
-          <LocationList community={c.id} locations={locations} every={everyLocation} />
+        <Group
+          id="locations"
+          title="Locations"
+          add={
+            locations.length ? (
+              <LocationAdd community={c.id} locations={locations} every={everyLocation} glyph />
+            ) : null
+          }
+        >
+          <LocationList community={c.id} locations={locations} every={everyLocation} headed />
         </Group>
-        <Group id="contacts" title="Contacts">
-          <ContactList community={c.id} contacts={contacts} every={everyContact} />
+        <Group
+          id="contacts"
+          title="Contacts"
+          add={
+            contacts.length ? (
+              <ContactAdd community={c.id} contacts={contacts} every={everyContact} glyph />
+            ) : null
+          }
+        >
+          <ContactList community={c.id} contacts={contacts} every={everyContact} headed />
         </Group>
-        <Group id="gatherings" title="Gatherings">
+        <Group
+          id="gatherings"
+          title="Gatherings"
+          add={
+            meetups.length ? (
+              <MeetupAdd community={c.id} locations={locations} words={words} glyph />
+            ) : null
+          }
+        >
           <MeetupList
+            headed
             community={c.id}
             meetups={meetups}
             kinds={kinds}

@@ -14,7 +14,6 @@ import {
   Option,
   OptionList,
   Pill,
-  PlusGlyph,
   Segmented,
   SegmentedItem,
   Text,
@@ -34,6 +33,7 @@ import {
 } from "../../../../lib/library/files";
 import { hostedKind, libraryAddress, libraryLinkLabel } from "../../../../lib/library/labels";
 import { EditOnly, useEditAccess } from "../../_frame/edit-access";
+import { SectionAdd } from "../../_frame/section-add";
 import { addSource, hostLink, removeSource } from "./actions/sources";
 import { requestHosting } from "./actions/works";
 import { Field } from "./field";
@@ -214,10 +214,7 @@ export function AttachResource({
   return (
     <EditOnly>
       {glyph ? (
-        <Button size="small" disabled={pending} onClick={show}>
-          <PlusGlyph aria-hidden />
-          Add source
-        </Button>
+        <SectionAdd label="Add a source" disabled={pending} onClick={show} />
       ) : (
         <Button disabled={pending} onClick={show}>
           Add a source

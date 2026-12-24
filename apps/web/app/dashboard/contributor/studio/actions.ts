@@ -9,14 +9,19 @@ import { NOT_SAVED_SHORT } from "../../../../content/errors";
 import { authClient, requireViewer } from "../../../../lib/auth/server";
 import { NEWER_CHANGE } from "../../../../lib/dashboard/refusals";
 import { tabById, toolById } from "../../../../lib/dashboard/tools";
-import type { Asset } from "../../../../lib/studio";
-import { type FileChange, gapsOf, MOST_TOGETHER } from "./filing";
+import { type Asset, BUCKET, isShelf, type Shelf } from "../../../../lib/studio";
+import { type AlbumPatch, type FileChange, gapsOf, MOST_TOGETHER } from "./filing";
 
 type Why = string | null;
+
+const NOT_REMOVED = "Not deleted. Try again.";
+const TAKEN = "There is already a collection of that name here.";
+const LONG = "A collection's name is 1 to 120 characters.";
 
 function refused(error: { code?: string; message: string }): string {
   if (error.code === "42501") return "Not yours to change.";
   if (error.code === "40001") return NEWER_CHANGE;
+  if (error.code === "23514") return "That collection is for another kind of file.";
   console.error("studio:", error);
   return NOT_SAVED_SHORT;
 }
@@ -77,9 +82,9 @@ export async function saveFiles(changes: FileChange[]): Promise<Why> {
       p_uses: a.uses,
       p_details: a.details,
       p_state: a.state,
-      ...(a.album ? { p_album: a.album } : {}),
-      ...(a.album && a.place ? { p_place: a.place } : {}),
-      p_style: a.album ? a.style : "",
+      p_album: a.album,
+      ...(a.place ? { p_place: a.place } : {}),
+      p_style: a.style,
     });
     return failed ? refused(failed) : null;
   };
@@ -110,24 +115,100 @@ export async function finishFile(id: string): Promise<Why> {
   return null;
 }
 
-/** An album by its name, made when there is none of that name: its id, or why not. */
-export async function albumNamed(title: string): Promise<{ id: string } | { why: string }> {
+/** Starts a collection in a category, kept by whoever starts it: its id, or why not. */
+export async function startAlbum(
+  shelf: Shelf,
+  title: string,
+): Promise<{ id: string } | { why: string }> {
   await requireViewer(toolById("studio").minimum);
   const name = String(title).trim();
-  if (!name || name.length > 120) return { why: "An album's name is 1 to 120 characters." };
+  if (!isShelf(shelf)) return { why: NOT_SAVED_SHORT };
+  if (!name || name.length > 120) return { why: LONG };
   const db = await authClient();
-  const { data, error } = await db.rpc("studio_album", { p_title: name });
-  return error ? { why: refused(error) } : { id: data };
+  const { data, error } = await db.rpc("start_studio_album", {
+    p_shelf: shelf,
+    p_title: name,
+  });
+  if (error) return { why: error.code === "23505" ? TAKEN : refused(error) };
+  reread();
+  return { id: data };
 }
 
-export async function renameAlbum(id: string, title: string): Promise<Why> {
+/** Changes what is said of a collection, laid over it as it stands; the files that said the same follow. */
+export async function saveAlbum(id: string, patch: AlbumPatch): Promise<Why> {
   await requireViewer(toolById("studio").minimum);
-  const name = String(title).trim();
   if (!isUuid(id)) return NOT_SAVED_SHORT;
-  if (!name || name.length > 120) return "An album's name is 1 to 120 characters.";
   const db = await authClient();
-  const { error } = await db.rpc("rename_studio_album", { p_id: id, p_title: name });
-  if (error) return error.code === "23505" ? "Another album has that name." : refused(error);
+  const { data: was, error: unread } = await db
+    .from("studio_albums")
+    .select("title,open,credit,source,rights,terms")
+    .eq("id", id)
+    .maybeSingle();
+  if (unread) return refused(unread);
+  if (!was) return "Gone since the page was drawn.";
+  const a = { ...was, ...patch };
+  const name = a.title.trim();
+  if (!name || name.length > 120) return LONG;
+  if ([a.credit, a.source, a.terms].some((v) => v.length > 300)) return "At most 300 characters.";
+  const { error } = await db.rpc("save_studio_album", {
+    p_id: id,
+    p_title: name,
+    p_open: a.open,
+    p_credit: a.credit,
+    p_source: a.source,
+    p_rights: a.rights,
+    p_terms: a.terms,
+  });
+  if (error) return error.code === "23505" ? TAKEN : refused(error);
   reread();
   return null;
+}
+
+/** Removes a collection that holds nothing. */
+export async function removeAlbum(id: string): Promise<Why> {
+  await requireViewer(toolById("studio").minimum);
+  if (!isUuid(id)) return NOT_SAVED_SHORT;
+  const db = await authClient();
+  const { error } = await db.rpc("remove_studio_album", { p_id: id });
+  if (error)
+    return error.code === "23503" ? "Files that are put away are still in it." : refused(error);
+  reread();
+  return null;
+}
+
+/**
+ * Deletes files for good, their bytes first and then their records, which the database holds to:
+ * one stopped partway is only pressed again. A live file is taken down before it can go.
+ */
+export async function removeFiles(ids: string[]): Promise<Why> {
+  await requireViewer(toolById("studio").minimum);
+  if (!Array.isArray(ids) || !ids.length || ids.length > MOST_TOGETHER || !ids.every(isUuid))
+    return NOT_REMOVED;
+  const db = await authClient();
+  const { data: live, error } = await db
+    .from("studio_assets")
+    .select("id")
+    .in("id", ids)
+    .eq("state", "review")
+    .limit(1);
+  if (error) return refused(error);
+  if (live.length)
+    return ids.length === 1 ? "Take it down first." : "Take down the live ones first.";
+  const { error: kept } = await db.storage.from(BUCKET).remove(ids);
+  if (kept) {
+    console.error("studio:", kept);
+    return NOT_REMOVED;
+  }
+  let left = 0;
+  for (let i = 0; i < ids.length; i += 8)
+    for (const { error: failed } of await Promise.all(
+      ids.slice(i, i + 8).map((id) => db.rpc("remove_studio_asset", { p_id: id })),
+    ))
+      if (failed) {
+        left += 1;
+        console.error("studio:", failed);
+      }
+  if (left < ids.length) reread();
+  if (!left) return null;
+  return ids.length === 1 ? NOT_REMOVED : `${left} of ${ids.length} not deleted.`;
 }

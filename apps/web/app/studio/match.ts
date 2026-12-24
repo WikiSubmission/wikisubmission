@@ -1,13 +1,15 @@
 import type { SearchSuggestion } from "../../lib/search/types.ts";
 
-/** A live file or an album as Studio's search looks through it. */
+/** A live file or a collection as Studio's search looks through it. */
 export interface StudioEntry {
   id: string;
   href: string;
-  /** The album it is part of. */
+  /** The collection it is part of. */
   album: string | null;
   title: string;
   medium: string;
+  /** The category it stands in: a file's medium, a collection's own. */
+  shelf: string;
   archival: boolean;
   /** What it is, in a word or two. */
   type: string;

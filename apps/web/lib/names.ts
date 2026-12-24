@@ -55,3 +55,8 @@ export const firstName = (name: string): string => {
   const { titles, given } = nameParts(name);
   return [...titles, given].join(" ");
 };
+
+const and = new Intl.ListFormat("en", { style: "long", type: "conjunction" });
+
+/** Several names as a sentence says them: "Yusuf, Sami and Zain". */
+export const namesOf = (names: readonly string[]) => and.format(names).replace(/, and /u, " and ");

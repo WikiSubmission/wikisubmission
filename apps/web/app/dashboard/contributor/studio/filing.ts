@@ -1,8 +1,17 @@
-import type { StudioSuggestion } from "@ws/db/contract";
+import type { Row } from "@ws/db";
+import {
+  STUDIO_LISTS,
+  STUDIO_LOOK_KEYS,
+  type StudioFill,
+  studioGaps,
+  studioSeen,
+} from "@ws/db/contract";
 import {
   type Asset,
   DEFAULT_TERMS,
+  holds,
   isShare,
+  type Shelf,
   type TagKey,
   terms,
 } from "../../../../lib/studio/index.ts";
@@ -35,6 +44,11 @@ export interface FileChange {
   id: string;
   patch: FilePatch;
 }
+
+/** What is said of a collection, and so of the files in it. */
+export type AlbumPatch = Partial<
+  Pick<Row<"studio_albums">, "title" | "open" | "credit" | "source" | "rights" | "terms">
+>;
 
 /** The most files set together: a set of all 114 chapters, and an address that still holds them. */
 export const MOST_TOGETHER = 150;
@@ -165,10 +179,30 @@ export function placesOf(names: readonly string[]): Array<number | null> {
   });
 }
 
-/** Files put in an album, each with the number its name gives it unless it has one. */
-export function intoAlbum(files: readonly Asset[], album: string): FileChange[] {
+/** Whether a collection of this category can hold a file. */
+export const fits = (a: Pick<Asset, "mime">, shelf: Shelf) => !a.mime || holds(shelf, a.mime);
+
+/**
+ * Files moved to a collection, each with the number its name gives it unless it has one. A
+ * collection's files are of its category, but for the archives, which say where a thing is from.
+ */
+export function intoAlbum(
+  files: readonly Asset[],
+  album: { id: string; shelf: Shelf },
+): FileChange[] {
   const places = placesOf(files.map((a) => a.filename));
-  return files.map((a, i) => ({ id: a.id, patch: { album, place: a.place ?? places[i] ?? null } }));
+  return files.map((a, i) => ({
+    id: a.id,
+    patch: {
+      ...(album.shelf === "archives"
+        ? { archival: true }
+        : a.medium === album.shelf
+          ? {}
+          : movedTo(a, album.shelf).patch),
+      album: album.id,
+      place: a.place ?? places[i] ?? null,
+    },
+  }));
 }
 
 /** Files numbered 1 to 114 named by their chapters: "Chapter 1, The Key". None where one is not. */
@@ -182,17 +216,44 @@ export function byChapter(files: readonly Asset[], chapters: readonly string[]):
     : [];
 }
 
-/** Suggestions a file does not have as tags already. */
-export const newTo = (a: Asset, proposed: readonly StudioSuggestion[]) =>
-  proposed.filter((s) => !a[s.field].some((t) => same(t, s.label)));
+export type FillKey = keyof StudioFill;
 
-/** A file's suggestions kept as its tags. */
-export function keeping(a: Asset, proposed: readonly StudioSuggestion[]): FileChange {
-  const patch: FilePatch = {};
-  for (const { field, label } of proposed)
-    patch[field] = terms([...(patch[field] ?? a[field]), label].join(","));
-  return { id: a.id, patch };
+/** What is offered for a file and still has room: what a person has said since stands. */
+export function stillOpen(a: Asset, offered: StudioFill): StudioFill {
+  const gaps = studioGaps(a);
+  return Object.fromEntries(
+    Object.entries(offered).filter(([key, v]) => gaps.includes(key as FillKey) && v?.length),
+  );
 }
+
+/** What is offered for a file, kept as its own words and tags. */
+export function keeping(a: Asset, offered: StudioFill): FileChange {
+  const { title, description, kind, subjects, moods, uses, ...looks } = offered;
+  return {
+    id: a.id,
+    patch: {
+      ...(title ? { title } : {}),
+      ...(description ? { description } : {}),
+      ...(kind ? { kind } : {}),
+      ...(subjects ? { subjects: terms(subjects.join(",")) } : {}),
+      ...(moods ? { moods: terms(moods.join(",")) } : {}),
+      ...(uses ? { uses: terms(uses.join(",")) } : {}),
+      ...(Object.keys(looks).length ? { details: { ...detailsOf(a), ...looks } } : {}),
+    },
+  };
+}
+
+/** Whether there is enough left to fill to ask for it: a name that stands as it came may be right. */
+export const fillable = (a: Asset) => readable(a) && studioGaps(a).some((key) => key !== "title");
+
+/** The order offers are shown in, as the page shows what they become. */
+export const FILL_ORDER: readonly FillKey[] = [
+  "title",
+  "kind",
+  "description",
+  ...STUDIO_LISTS,
+  ...STUDIO_LOOK_KEYS,
+];
 
 /** The way back from changes: what each file said before of what they touch. */
 export const before = (files: readonly Asset[], changes: readonly FileChange[]): FileChange[] =>
@@ -208,4 +269,4 @@ export const before = (files: readonly Asset[], changes: readonly FileChange[]):
   });
 
 export const readable = (a: Asset) => !!a.mime && a.state !== "archived";
-export const visual = (a: Asset) => /^(image|video)\//.test(a.mime ?? "");
+export const visual = (a: Asset) => studioSeen(a.mime);

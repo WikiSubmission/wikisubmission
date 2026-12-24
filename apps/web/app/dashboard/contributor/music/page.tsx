@@ -1,7 +1,7 @@
-import { atLeast, isUuid } from "@ws/db";
+import { isUuid } from "@ws/db";
 import { requireTool, toolMeta } from "../../_frame/access";
 import { MusicHome } from "./home";
-import { soundLines, studioMonth, trackLines } from "./reads";
+import { soundLines, trackLines } from "./reads";
 
 export const metadata = toolMeta("music");
 
@@ -10,19 +10,12 @@ export default async function MusicPage({
 }: {
   searchParams: Promise<{ sound?: string | string[] }>;
 }) {
-  const { viewer } = await requireTool("music");
-  const [tracks, sounds, month, { sound }] = await Promise.all([
-    trackLines(),
-    soundLines(),
-    studioMonth(),
-    searchParams,
-  ]);
+  await requireTool("music");
+  const [tracks, sounds, { sound }] = await Promise.all([trackLines(), soundLines(), searchParams]);
   return (
     <MusicHome
       tracks={tracks}
       sounds={sounds}
-      month={month}
-      sets={atLeast(viewer.role, "admin")}
       sound={typeof sound === "string" && isUuid(sound) ? sound : null}
     />
   );

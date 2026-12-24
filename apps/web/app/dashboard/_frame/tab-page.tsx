@@ -15,14 +15,15 @@ export function TabMain({ className, children }: { className?: string; children:
 }
 
 /**
- * Keep each section open until the reader folds it. Its action stands between the title and what
- * the section holds, so a list that grows never pushes it down, and folds away with them.
+ * Keep each section open until the reader folds it. Its Add stands at the trailing end of its
+ * heading, so a list that grows never pushes it down.
  */
 export function Group({
   id,
   title,
   defaultOpen = true,
   subtitle,
+  add,
   action,
   children,
 }: {
@@ -30,24 +31,31 @@ export function Group({
   title: string;
   defaultOpen?: boolean;
   subtitle?: ReactNode;
-  /** Over what the group holds: its Add, a small button with the plus leading its label. */
+  /** What adds to this section alone (`SectionAdd`, or a control's `glyph` form). */
+  add?: ReactNode;
+  /** What else is done to the section, over what it holds; it folds away with it. */
   action?: ReactNode;
   children: ReactNode;
 }) {
   return (
     <section aria-labelledby={id} className="dashboard-section min-w-0">
-      <Disclosure
-        defaultOpen={defaultOpen}
-        heading="h2"
-        headingFont="heading"
-        summary={<span id={id}>{title}</span>}
-        subtitle={subtitle}
-      >
-        <VStack spacing="md" className="min-w-0 pt-md">
-          {action ? <HStack spacing="sm">{action}</HStack> : null}
-          {children}
-        </VStack>
-      </Disclosure>
+      <div className="relative">
+        <Disclosure
+          defaultOpen={defaultOpen}
+          heading="h2"
+          {...(add ? { summaryClassName: "me-xl" } : {})}
+          headingFont="heading"
+          summary={<span id={id}>{title}</span>}
+          subtitle={subtitle}
+        >
+          <VStack spacing="md" className="min-w-0 pt-md">
+            {action ? <HStack spacing="sm">{action}</HStack> : null}
+            {children}
+          </VStack>
+        </Disclosure>
+        {/* Beside the fold and not in it, since a press on it is not a press on the heading. */}
+        {add ? <div className="section-heading-add">{add}</div> : null}
+      </div>
     </section>
   );
 }

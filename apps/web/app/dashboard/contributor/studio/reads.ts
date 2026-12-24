@@ -1,135 +1,205 @@
 import "server-only";
 
-import { isUuid } from "@ws/db";
+import { isUuid, type Returns } from "@ws/db";
 import { authClient } from "../../../../lib/auth/server";
-import type { Shelf, StudioItem, TagKey, TeamFile } from "../../../../lib/studio";
-import { shelves } from "../../../../lib/studio";
-import { opened, unfolded } from "../../../../lib/studio/catalog";
+import type { Shelf, StudioAlbum, TagKey, TeamFile } from "../../../../lib/studio";
+import { isShelf, shelves } from "../../../../lib/studio";
+import { byId, opened } from "../../../../lib/studio/catalog";
 import { MOST_TOGETHER } from "./filing";
 import type { Filters } from "./links";
 
-export interface ShelfOf {
+/** A collection as the team sees it: who keeps it, and what the viewer may do there. */
+export interface Collection {
+  id: string;
+  title: string;
   shelf: Shelf;
-  items: StudioItem<TeamFile>[];
+  open: boolean;
+  credit: string;
+  source: string;
+  rights: string;
+  terms: string;
+  /** The name of whoever keeps it, or nothing once their account is gone. */
+  keeper: string;
+  mine: boolean;
+  /** Whether the viewer may change it and every file in it, and whether they may add to it. */
+  keeps: boolean;
+  adds: boolean;
+}
+export type Shown = Collection & StudioAlbum<TeamFile>;
+
+/** Several files, and those of them the viewer may change. */
+export interface Files {
+  files: TeamFile[];
+  yours: string[];
   count: number;
 }
 /** What the team has said of other files, offered for the next. */
 export type Said = Record<TagKey | "credit" | "source" | "style", string[]> & {
-  albums: { id: string; title: string }[];
+  collections: Collection[];
 };
 
-/** A shelf beside the others, and one alone. */
+/** How many a shelf shows beside the others, and on a page of its own. */
 const SOME = 12;
 export const MANY = 60;
+/** The most collections one page reads. */
+const ALL = 500;
+
+type Db = Awaited<ReturnType<typeof authClient>>;
+
+const standing = (filters: Pick<Filters, "state">) =>
+  filters.state ? [filters.state] : ["draft", "review"];
+const collectionsOf = (db: Db, filters: Pick<Filters, "state" | "q" | "shelf">) =>
+  db
+    .rpc(
+      "studio_collections",
+      {
+        p_states: standing(filters),
+        p_query: filters.q,
+        ...(filters.shelf ? { p_shelf: filters.shelf } : {}),
+      },
+      { count: "exact" },
+    )
+    .order("newest", { ascending: false })
+    .order("id");
+const inTurn = (db: Db, filters: Filters) =>
+  db
+    .rpc(
+      "studio_files",
+      {
+        p_states: standing(filters),
+        p_query: filters.q,
+        ...(filters.shelf ? { p_shelf: filters.shelf } : {}),
+      },
+      { count: "exact" },
+    )
+    .order("turn")
+    .order("created_at", { ascending: false })
+    .order("id");
+const teamRows = (db: Db) => async (ids: string[]) => {
+  const { data, error } = await db.from("studio_assets").select("*").in("id", ids);
+  if (error) throw error;
+  return opened(db, data);
+};
+/** Past the last page there is nothing to show, which is no failure. */
+function failing(...read: Array<{ error: { code?: string } | null } | null>) {
+  for (const r of read) if (r?.error && r.error.code !== "PGRST103") throw r.error;
+}
+
+type Row = Returns<"studio_collections">[number];
+const collection = ({ firsts: _firsts, pieces: _pieces, newest: _newest, ...c }: Row) =>
+  isShelf(c.shelf) ? [{ ...c, shelf: c.shelf }] : [];
+
+/** The files among these the viewer may change: their own, and all in a collection they keep. */
+const yoursOf = (files: readonly TeamFile[], held: readonly Collection[], account: string) => {
+  const kept = new Set(held.filter((c) => c.keeps).map((c) => c.id));
+  return files.filter((a) => a.uploaded_by === account || kept.has(a.album)).map((a) => a.id);
+};
+
+export interface HomeRead {
+  /** Whether Studio holds a file, whatever the filters. */
+  any: boolean;
+  /** Every collection the viewer may add to, for the choice that comes before any file. */
+  into: Collection[];
+  shelves: { shelf: Shelf; collections: Shown[]; count: number }[];
+  /** The newest files, or, while something is looked for, a page of those found. */
+  files: Files;
+}
 
 /**
- * The files the filters leave, the newest first: the newest of them all, then each shelf's first,
- * or one shelf's page.
+ * Studio's collections by category, and its newest files. Of one category, all its collections;
+ * beside the others, the first of each.
  */
-export async function studioHome(filters: Filters) {
+export async function studioHome(filters: Filters, account: string): Promise<HomeRead> {
   const db = await authClient();
-  const read = (shelf: Shelf | null, from: number, most: number) =>
-    db
-      .rpc(
-        "studio_fold",
-        {
-          p_states: filters.state ? [filters.state] : ["draft", "review"],
-          ...(shelf ? { p_shelf: shelf } : {}),
-          p_query: filters.q,
-        },
-        { count: "exact" },
-      )
-      .order("newest", { ascending: false })
-      .order("id")
-      .range(from, from + most - 1);
-  const shown = filters.shelf ? [filters.shelf] : (Object.keys(shelves) as Shelf[]);
-  const [any, recent, ...each] = await Promise.all([
+  const from = (filters.page - 1) * MANY;
+  const [any, every, found, files] = await Promise.all([
     db.from("studio_assets").select("id", { count: "exact", head: true }),
-    filters.shelf ? null : read(null, 0, SOME),
-    ...shown.map((shelf) =>
-      filters.shelf ? read(shelf, (filters.page - 1) * MANY, MANY) : read(shelf, 0, SOME),
-    ),
+    collectionsOf(db, { state: null, q: "", shelf: null }).limit(ALL),
+    filters.q || filters.state ? collectionsOf(db, filters).limit(ALL) : null,
+    filters.q || filters.state
+      ? inTurn(db, filters).range(from, from + MANY - 1)
+      : filters.shelf
+        ? null
+        : inTurn(db, filters).limit(SOME),
   ]);
-  // Past the last page there is nothing to show, which is no failure.
-  for (const { error } of [any, ...(recent ? [recent] : []), ...each])
-    if (error && error.code !== "PGRST103") throw error;
-  // Read and signed once for the page: the newest stand on their shelves too.
-  const items = await unfolded(
-    db,
-    [recent, ...each].flatMap((r) => r?.data ?? []),
-    async (ids) => {
-      const { data, error } = await db.from("studio_assets").select("*").in("id", ids);
-      if (error) throw error;
-      return opened(db, data);
-    },
+  failing(any, every, found, files);
+  const all = (every.data ?? []).flatMap(collection);
+  const rows = (found ?? every).data ?? [];
+  const groups = (Object.keys(shelves) as Shelf[]).flatMap((shelf) => {
+    const held = rows.filter((c) => c.shelf === shelf);
+    return held.length && (!filters.shelf || filters.shelf === shelf)
+      ? [{ shelf, held: filters.shelf ? held : held.slice(0, SOME), count: held.length }]
+      : [];
+  });
+  const ids = (files?.data ?? []).map((f) => f.id);
+  const read = await byId(
+    [...ids, ...groups.flatMap((g) => g.held.flatMap((c) => c.firsts))],
+    teamRows(db),
   );
-  const held = (from: number, to: number) => items.slice(from, to).filter((i) => i !== null);
-  let at = recent?.data?.length ?? 0;
+  const shown = ids.flatMap((id) => read.get(id) ?? []);
   return {
-    /** Whether Studio holds anything, whatever the filters. */
     any: !!any.count,
-    recent: held(0, at),
-    shelves: each.flatMap((r, i): ShelfOf[] => {
-      const shelf = shown[i];
-      const from = at;
-      at += r.data?.length ?? 0;
-      return shelf && r.count ? [{ shelf, items: held(from, at), count: r.count }] : [];
-    }),
+    into: all.filter((c) => c.adds),
+    shelves: groups.map(({ shelf, held, count }) => ({
+      shelf,
+      count,
+      collections: held.flatMap((row) =>
+        collection(row).map((c) => ({
+          ...c,
+          pieces: row.pieces,
+          firsts: row.firsts.flatMap((id) => read.get(id) ?? []),
+        })),
+      ),
+    })),
+    files: { files: shown, yours: yoursOf(shown, all, account), count: files?.count ?? 0 },
   };
 }
 
-/** One album's files, a style after another and each in its order, a page at a time. */
-export async function studioAlbum(id: string, filters: Filters) {
+/** One collection and its files, a style after another and each in its order, a page at a time. */
+export async function studioCollection(id: string, filters: Filters, account: string) {
   const db = await authClient();
   const from = (filters.page - 1) * MOST_TOGETHER;
   const [album, files] = await Promise.all([
-    db.from("studio_albums").select("id,title").eq("id", id).maybeSingle(),
+    db.rpc("studio_collections", {}).eq("id", id).maybeSingle(),
     db
       .from("studio_assets")
       .select("*", { count: "exact" })
       .eq("album", id)
-      .in("state", filters.state ? [filters.state] : ["draft", "review"])
+      .in("state", standing(filters))
       .order("style")
       .order("place", { nullsFirst: false })
       .order("created_at")
       .order("id")
       .range(from, from + MOST_TOGETHER - 1),
   ]);
-  if (album.error) throw album.error;
-  if (files.error && files.error.code !== "PGRST103") throw files.error;
-  return album.data
-    ? { ...album.data, files: await opened(db, files.data ?? []), count: files.count ?? 0 }
-    : null;
+  failing(album, files);
+  const [held] = album.data ? collection(album.data) : [];
+  if (!held) return null;
+  const shown = await opened(db, files.data ?? []);
+  return {
+    collection: held,
+    files: { files: shown, yours: yoursOf(shown, [held], account), count: files.count ?? 0 },
+  };
 }
 
 /** These files in the order asked for; what is gone is left out. */
 export async function studioFiles(ids: readonly string[]): Promise<TeamFile[]> {
   const known = ids.filter(isUuid);
   if (!known.length) return [];
-  const db = await authClient();
-  const { data, error } = await db.from("studio_assets").select("*").in("id", known);
-  if (error) throw error;
-  const rows = new Map(data.map((a) => [a.id, a]));
-  return opened(
-    db,
-    known.flatMap((id) => rows.get(id) ?? []),
-  );
+  const rows = await byId(known, teamRows(await authClient()));
+  return known.flatMap((id) => rows.get(id) ?? []);
 }
 
 export async function studioSaid(): Promise<Said> {
   const db = await authClient();
-  const [labels, credits, albums, styles] = await Promise.all([
+  const [labels, credits, collections, styles] = await Promise.all([
     db.rpc("studio_tags"),
     db
       .from("studio_assets")
       .select("credit,source")
       .order("updated_at", { ascending: false })
       .limit(200),
-    db
-      .from("studio_albums")
-      .select("id,title")
-      .order("created_at", { ascending: false })
-      .limit(200),
+    collectionsOf(db, { state: null, q: "", shelf: null }).limit(ALL),
     db
       .from("studio_assets")
       .select("style")
@@ -137,7 +207,9 @@ export async function studioSaid(): Promise<Said> {
       .order("updated_at", { ascending: false })
       .limit(1000),
   ]);
-  const failed = labels.error ?? credits.error ?? albums.error ?? styles.error;
+  // What may be changed rests on the collections, so without them there is no page.
+  if (collections.error) throw collections.error;
+  const failed = labels.error ?? credits.error ?? styles.error;
   if (failed) console.error("studio: what others say", failed);
   const of = (key: TagKey) =>
     (labels.data ?? []).filter((t) => t.category === key).map((t) => t.label);
@@ -154,6 +226,12 @@ export async function studioSaid(): Promise<Said> {
     credit: last("credit"),
     source: last("source"),
     style: [...new Set((styles.data ?? []).map((a) => a.style))],
-    albums: albums.data ?? [],
+    collections: collections.data.flatMap(collection),
   };
 }
+
+/** The files among these the viewer may change, by what they may do in each one's collection. */
+export const changeable = (files: readonly TeamFile[], said: Said, account: string) => {
+  const yours = new Set(yoursOf(files, said.collections, account));
+  return files.filter((a) => yours.has(a.id));
+};

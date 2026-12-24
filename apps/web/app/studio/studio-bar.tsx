@@ -3,49 +3,32 @@
 import { site } from "@ws/site";
 import { cn, HStack, Segmented, SegmentedItem, Shell, Spacer } from "@ws/ui";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
 import { BarTrail } from "../../components/bar-trail";
 import { PageSearch } from "../../components/page-search";
 import type { SearchSuggestion } from "../../lib/search/types";
-import {
-  isShelf,
-  OPENING_ID,
-  RECENT,
-  recentHref,
-  type Shelf,
-  shelfHref,
-  shelves,
-} from "../../lib/studio";
+import { isShelf, RECENT, recentHref, type Shelf, shelfHref, shelves } from "../../lib/studio";
+import { useCardsPast } from "./cards-past";
 import { matchStudio, type StudioEntry } from "./match";
 
 export type { StudioEntry };
 
 /**
  * Studio's bar, beneath the navbar on every Studio page, as Music's is: all of it, the newest and each
- * shelf that holds something as one choice, or, on a file or an album, the way down to it. Its search ends it.
- * On the front it waits until the opening has scrolled past, and takes no room until then.
+ * shelf that holds something as one choice, or, on a file or a collection, the way down to it. Its search ends it.
+ * On the front the cards offer the same choices, so it waits until they have scrolled past, and
+ * takes no room until then.
  */
 export function StudioBar({ entries }: { entries: StudioEntry[] }) {
   const path = usePathname();
   const front = path === site.studio;
-  const [past, setPast] = useState(false);
-  useEffect(() => {
-    const opening = front ? document.getElementById(OPENING_ID) : null;
-    if (!opening) return;
-    const seen = new IntersectionObserver(([entry]) => setPast(!entry?.isIntersecting));
-    seen.observe(opening);
-    return () => {
-      seen.disconnect();
-      setPast(false);
-    };
-  }, [front]);
+  const past = useCardsPast();
   const waiting = front && !past;
   const file = entries.find((e) => e.href === path);
   const held = (Object.keys(shelves) as Shelf[]).filter((s) =>
     entries.some((e) => (s === "archives" ? e.archival : e.medium === s)),
   );
   const album = file?.album ? entries.find((e) => e.id === file.album) : undefined;
-  const above = file && isShelf(file.medium) ? file.medium : null;
+  const above = file && isShelf(file.shelf) && held.includes(file.shelf) ? file.shelf : null;
   return (
     <div
       inert={waiting}

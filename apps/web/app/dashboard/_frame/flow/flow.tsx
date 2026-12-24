@@ -329,20 +329,23 @@ export function FlowName({
   value,
   save,
   within = false,
+  above,
 }: {
   label: string;
   value: string;
   save: (value: string) => Save;
   within?: boolean;
+  /** What it is kept in, on the way down to it. Held steady by the page. */
+  above?: readonly { label: string; href: string }[] | undefined;
 }) {
   // The way down to the page, in the row above it, ends on this name.
   const crumb = useRecordCrumb();
   const path = useDashboardPath();
   useEffect(() => {
     if (within) return;
-    crumb({ title: value, path });
+    crumb({ title: value, path, above });
     return () => crumb(null);
-  }, [crumb, value, path, within]);
+  }, [crumb, value, path, within, above]);
   const Heading = within ? "h2" : "h1";
   return (
     <Heading className="min-w-0">
@@ -382,50 +385,65 @@ function Renamed({
   );
 }
 
-/** Words or notes of several lines under a heading of their own, edited where they stand. */
-export function FlowText({
-  title,
-  value,
-  save,
-  placeholder,
-  font = "body",
-  action,
-  still = false,
-}: {
-  /** Over the words, so what can be done about them stays put as they grow. */
-  action?: ReactNode;
+interface Prose {
   /** They are being written, so for now they are only read. */
   still?: boolean;
-  title: string;
   value: string;
   save: (value: string) => Save;
   placeholder?: string;
   font?: "body" | "reading";
-}) {
+}
+
+/** Words of several lines, edited where they stand, as part of what they stand among. */
+export function FlowProse({
+  label,
+  value,
+  save,
+  placeholder,
+  font = "body",
+  still = false,
+}: Prose & { label: string }) {
   const { editable, say } = useFlow();
   if (!editable && !value) return null;
   return (
+    <VStack width="reading">
+      <InPlaceText
+        label={label}
+        value={value}
+        font={font}
+        multiline
+        // As wide as its column however short its lines, as a page of words stands.
+        className="w-full"
+        {...(placeholder ? { placeholder } : {})}
+        onSave={
+          editable && !still
+            ? async (next) => {
+                const why = await tried(save(next));
+                if (why) say(why, "danger");
+                return why;
+              }
+            : undefined
+        }
+      />
+    </VStack>
+  );
+}
+
+/** Words or notes of several lines under a heading of their own. */
+export function FlowText({
+  title,
+  action,
+  ...prose
+}: Prose & {
+  title: string;
+  /** Over the words, so what can be done about them stays put as they grow. */
+  action?: ReactNode;
+}) {
+  const { editable } = useFlow();
+  if (!editable && !prose.value) return null;
+  return (
     <FlowPart title={title} action={action}>
-      <VStack width="reading">
-        <InPlaceText
-          label={title}
-          value={value}
-          font={font}
-          multiline
-          // As wide as its column however short its lines, as a page of words stands.
-          className="w-full"
-          {...(placeholder ? { placeholder } : {})}
-          onSave={
-            editable && !still
-              ? async (next) => {
-                  const why = await tried(save(next));
-                  if (why) say(why, "danger");
-                  return why;
-                }
-              : undefined
-          }
-        />
-      </VStack>
+      <FlowProse label={title} {...prose} />
     </FlowPart>
   );
 }
@@ -475,25 +493,31 @@ export function FlowPicture({
 export function FlowPart({
   title,
   href,
+  add,
   action,
   children,
 }: {
   title: string;
   /** The page of all it holds, where the part shows only the first of them. */
   href?: string | undefined;
-  /** Its Add, over what it holds, so a part that grows never pushes it down. */
+  /** What adds to this part alone, at the trailing end of its heading (`SectionAdd`). */
+  add?: ReactNode;
+  /** What else is done to it, over what it holds, so a part that grows never pushes it down. */
   action?: ReactNode;
   children: ReactNode;
 }) {
   return (
     <VStack as="section" spacing="md" className="min-w-0" aria-label={title}>
-      {href ? (
-        <ShelfName href={href} title={title} font="heading" level="h2" />
-      ) : (
-        <Text as="h2" font="heading">
-          {title}
-        </Text>
-      )}
+      <div className={cn("relative", add ? "pe-xl" : null)}>
+        {href ? (
+          <ShelfName href={href} title={title} font="heading" level="h2" />
+        ) : (
+          <Text as="h2" font="heading">
+            {title}
+          </Text>
+        )}
+        {add ? <div className="section-heading-add">{add}</div> : null}
+      </div>
       {action ? <HStack spacing="sm">{action}</HStack> : null}
       {children}
     </VStack>
@@ -504,12 +528,15 @@ export function FlowPart({
  * The head of a thing's page: its picture beside its name, its sentence and what can be done with
  * it, one above the other on a phone. `compact` is a small picture beside a name, where the page is
  * about what the thing holds; `wide` is a picture over it, uncropped, where the picture is the thing.
+ * `details` is the rest of what is said of it, read on from the sentence as one block. It grows, so
+ * then what can be done comes first, straight after the name.
  */
 export function FlowHead({
   picture,
   name,
   parts,
   acts,
+  details,
   compact = false,
   wide = false,
 }: {
@@ -521,6 +548,7 @@ export function FlowHead({
    * what stands beneath grows. Each says for itself who sees it.
    */
   acts?: ReactNode;
+  details?: ReactNode;
   compact?: boolean;
   wide?: boolean;
 }) {
@@ -529,8 +557,10 @@ export function FlowHead({
       <div className="flow-picture min-w-0">{picture}</div>
       <VStack spacing="md" className="min-w-0">
         {name}
+        {details && acts ? <FlowActs>{acts}</FlowActs> : null}
         {parts ? <FlowWords parts={parts} /> : null}
-        {acts ? <FlowActs>{acts}</FlowActs> : null}
+        {details}
+        {acts && !details ? <FlowActs>{acts}</FlowActs> : null}
       </VStack>
     </header>
   );
@@ -579,12 +609,22 @@ export function FlowChosen({
 
 /**
  * Everything on a flow's page, its parts a step apart, with room at the foot for the Line. A
- * `trail` is the way back from a list opened within the page, close over what it leads to.
+ * `trail` is the way back from a list opened within the page, and `name` that list's own
+ * (`FlowName` with `within`), each close over what it leads to.
  */
-export function FlowBody({ trail, children }: { trail?: ReactNode; children: ReactNode }) {
+export function FlowBody({
+  trail,
+  name,
+  children,
+}: {
+  trail?: ReactNode;
+  name?: ReactNode;
+  children: ReactNode;
+}) {
   return (
     <VStack spacing="md" className="flow-body enter min-w-0">
       {trail}
+      {name}
       <VStack spacing="xl" className="min-w-0">
         {children}
       </VStack>

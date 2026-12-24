@@ -6,6 +6,7 @@ import { useId, useState, useTransition } from "react";
 import { SuggestField } from "../../../../../../components/suggest-field";
 import { Labeled } from "../../../../_frame/compose";
 import { useEditAccess } from "../../../../_frame/edit-access";
+import { SectionAdd } from "../../../../_frame/section-add";
 import { addMeetup, type WhereDraft } from "../../actions/meetups";
 import {
   CHOOSE_WHERE,
@@ -50,6 +51,7 @@ export function AddMeetup({
   locations,
   names,
   tags: known,
+  glyph = false,
 }: {
   community: string;
   locations: ReadonlyArray<{ id: string; name: string }>;
@@ -57,6 +59,8 @@ export function AddMeetup({
   names: readonly string[];
   /** The tags gatherings already use, most used first. */
   tags: readonly string[];
+  /** The plus at the end of a section's heading, in place of the pill. */
+  glyph?: boolean;
 }) {
   const router = useRouter();
   const editable = useEditAccess();
@@ -94,7 +98,11 @@ export function AddMeetup({
     (!url || LINK.test(url));
   return (
     <>
-      <Button onClick={begin}>Add a gathering</Button>
+      {glyph ? (
+        <SectionAdd label="Add a gathering" onClick={begin} />
+      ) : (
+        <Button onClick={begin}>Add a gathering</Button>
+      )}
       <FieldDialog
         open={open}
         onClose={() => setOpen(false)}

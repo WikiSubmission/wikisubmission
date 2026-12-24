@@ -2,59 +2,33 @@
 
 import {
   Button,
+  Card,
   EmptyState,
   Grid,
-  MediaTile,
+  HStack,
   Pagination,
-  Segmented,
-  SegmentedItem,
-  Shelf,
-  Spacer,
+  PlusGlyph,
+  Shelf as Row,
   Text,
+  VStack,
 } from "@ws/ui";
-import { useRouter } from "next/navigation";
-import { useState } from "react";
 import { BarTrail } from "../../../../components/bar-trail";
-import { AlbumPicture } from "../../../../components/studio/album-picture";
-import { StudioPicture } from "../../../../components/studio/studio-picture";
-import { tried } from "../../../../lib/dashboard/refusals";
-import {
-  accept,
-  countOf,
-  fileInfo,
-  type State,
-  type StudioItem,
-  shelves as shelfNames,
-  states,
-  type TeamFile,
-  typeOf,
-} from "../../../../lib/studio";
-import { Flow, FlowBody, FlowFoot, FlowName, FlowPart, useFlow } from "../../_frame/flow";
-import { UploadCard } from "../../_frame/flow/upload-card";
-import { useUnsaved } from "../../_frame/unsaved";
+import { GLYPHS } from "../../../../components/studio/shelf-glyphs";
+import { type Shelf, shelves as shelfNames } from "../../../../lib/studio";
+import { Flow, FlowBody, FlowPart, useFlow } from "../../_frame/flow";
+import { SectionAdd } from "../../_frame/section-add";
 import { useListSearch } from "../library/list-search";
-import { renameAlbum, saveFiles } from "./actions";
-import { MOST_TOGETHER, placesOf, readable } from "./filing";
-import { type Filters, filePage, homeHref, setPage } from "./links";
-import type { ShelfOf, studioAlbum } from "./reads";
-import { transfer } from "./transfer";
+import { type Filters, homeHref } from "./links";
+import { groupsOf, usePick } from "./pick";
+import type { HomeRead, Shown } from "./reads";
+import { CollectionTile, Stands, useChosen } from "./tiles";
 
-interface HomeProps {
-  any: boolean;
-  recent: StudioItem<TeamFile>[];
-  shelves: ShelfOf[];
-  /** One album alone, in place of the shelves. */
-  album: Awaited<ReturnType<typeof studioAlbum>>;
-  filters: Filters;
-  /** How many a page holds, where one shelf is shown alone. */
-  size: number;
-  account: string;
-}
+type HomeProps = HomeRead & { filters: Filters; size: number };
 
 /**
- * Studio: add files, then what there is, the newest first and a shelf for each kind of thing, so a
- * library of any size is walked by its shelves. A shelf's name opens all of it. A file opens on its
- * own page; several are chosen by the mark on their pictures and set together.
+ * Studio: what is being added, then what there is, the newest files first and a shelf of
+ * collections for each category. A category opens all of its collections by whose they are. Files
+ * are added in a collection's page and nowhere else, so choosing one comes first.
  */
 export function StudioHome(props: HomeProps) {
   return (
@@ -64,147 +38,128 @@ export function StudioHome(props: HomeProps) {
   );
 }
 
-const STANDS = [[null, "All"], ...Object.entries(states)] as [State | null, string][];
+const lower = (s: string) => s.toLowerCase();
 
-function Home({ any, recent, shelves, album, filters, size, account }: HomeProps) {
+function Home({ any, into, shelves, files, filters, size }: HomeProps) {
   const { editable } = useFlow();
-  const router = useRouter();
-  const [chosen, setChosen] = useState<string[]>([]);
+  const { pick, start, menu } = usePick(into);
+  const { tile, foot, setChosen } = useChosen(files);
   const { search, words, navigate } = useListSearch(filters.q, (q) =>
     homeHref({ ...filters, q, page: 1 }),
   );
-  const alone = filters.shelf ? shelves[0] : undefined;
-  const pages = Math.ceil((album?.count ?? alone?.count ?? 0) / size);
-  const toggle = (id: string) =>
-    setChosen((was) => (was.includes(id) ? was.filter((x) => x !== id) : [...was, id]));
-  const tile = (file: TeamFile) => (
-    <MediaTile
-      key={file.id}
-      href={filePage(file.id)}
-      artwork={<StudioPicture file={file} />}
-      title={file.title}
-      subtitle={
-        file.state === "draft" && file.mime ? `Draft, ${lower(typeOf(file))}` : typeOf(file)
-      }
-      // What never arrived whole is not set with others, and what is put away is brought back first.
-      onChoose={editable && readable(file) ? () => toggle(file.id) : undefined}
-      chosen={chosen.length ? chosen.includes(file.id) : undefined}
-    />
+  const { shelf } = filters;
+  const sought = !!(filters.q || filters.state);
+  const pages = sought ? Math.ceil(files.count / size) : 1;
+  const found = shelves.flatMap((s) => s.collections);
+  const tiles = (held: readonly Shown[]) =>
+    held.map((c) => <CollectionTile key={c.id} held={c} state={filters.state} />);
+  const grid = (held: readonly Shown[]) => (
+    <Grid base={2} cols={3} lg={4} spacing="md">
+      {tiles(held)}
+    </Grid>
   );
-  const folded = ({ file, album: held }: StudioItem<TeamFile>) =>
-    held ? (
-      <MediaTile
-        key={held.id}
-        href={homeHref({ album: held.id, state: filters.state })}
-        artwork={<AlbumPicture album={held} />}
-        title={held.title}
-        subtitle={`Album, ${countOf(held.firsts, held.pieces)}`}
-      />
-    ) : (
-      tile(file)
-    );
-  const loose = [...recent, ...shelves.flatMap((s) => s.items)].flatMap((i) =>
-    i.album ? [] : [i.file],
-  );
-  const inView = [
-    ...new Map((album?.files ?? loose).filter(readable).map((a) => [a.id, a])).values(),
-  ];
-  const styles = [...new Set(album?.files.map((a) => a.style))];
-  // Beside one shelf alone the newest would be that shelf over again.
-  const newest = !filters.q && shelves.length > 1 ? recent : [];
-  const inside = album?.title ?? (filters.shelf ? shelfNames[filters.shelf] : null);
+  const groups = groupsOf(found);
+  const mine = groups.some((g) => g.title === "Yours");
   return (
     <FlowBody
       trail={
-        inside ? (
+        shelf ? (
           <BarTrail
             steps={[
-              {
-                label: "Studio",
-                href: homeHref({ ...filters, shelf: null, album: null, page: 1 }),
-              },
-              { label: inside },
+              { label: "Studio", href: homeHref({ state: filters.state }) },
+              { label: shelfNames[shelf] },
             ]}
           />
         ) : null
       }
     >
-      {album ? (
-        <FlowName
-          within
-          label="Album"
-          value={album.title}
-          save={(title) => renameAlbum(album.id, title)}
-        />
-      ) : null}
-      {editable && !filters.shelf ? (
-        <AddFiles account={account} album={album?.id ?? null} onPart={setChosen} />
-      ) : null}
-      {any ? (
+      {editable && !shelf ? <Start pick={pick} /> : null}
+      {any || filters.q ? (
         // One line: what is looked for at its start, and where that stands at its end.
         <div className="flex flex-wrap items-center justify-between gap-sm">
-          {album
-            ? null
-            : search(
-                filters.shelf ? `Search ${lower(shelfNames[filters.shelf])}` : "Search Studio",
-              )}
-          <Segmented size="large" aria-label="Where they stand">
-            {STANDS.map(([state, label]) => (
-              <SegmentedItem
-                key={label}
-                as="button"
-                selected={filters.state === state}
-                onClick={() => {
-                  setChosen([]);
-                  navigate(homeHref({ ...filters, q: words, state, page: 1 }));
-                }}
-              >
-                {label}
-              </SegmentedItem>
-            ))}
-          </Segmented>
+          {search(shelf ? `Search ${lower(shelfNames[shelf])}` : "Search Studio")}
+          <Stands
+            state={filters.state}
+            go={(state) => {
+              setChosen([]);
+              navigate(homeHref({ ...filters, q: words, state, page: 1 }));
+            }}
+          />
         </div>
       ) : null}
-      {newest.length ? (
-        <FlowPart title="Recent">
-          <Shelf label="Recent">{newest.map(folded)}</Shelf>
-        </FlowPart>
-      ) : null}
-      {album ? (
-        // Each style by itself, so all of one is seen, and chosen, together.
-        styles.map((style) => {
-          const run = (
-            <Grid key={style} base={2} cols={3} lg={4} spacing="md">
-              {album.files.filter((a) => a.style === style).map(tile)}
-            </Grid>
-          );
-          return styles.length > 1 ? (
-            <FlowPart key={style} title={style || "Other"}>
-              {run}
+      {sought ? (
+        <>
+          {found.length && filters.page === 1 ? (
+            <FlowPart title="Collections">{grid(found)}</FlowPart>
+          ) : null}
+          {files.files.length ? (
+            <FlowPart title="Files">
+              <Grid base={2} cols={3} lg={4} spacing="md">
+                {files.files.map(tile)}
+              </Grid>
             </FlowPart>
-          ) : (
-            run
-          );
-        })
-      ) : alone ? (
-        <FlowPart title={shelfNames[alone.shelf]}>
-          <Grid base={2} cols={3} lg={4} spacing="md">
-            {alone.items.map(folded)}
-          </Grid>
-        </FlowPart>
+          ) : null}
+          {found.length || files.files.length ? null : (
+            <EmptyState>Nothing here matches.</EmptyState>
+          )}
+        </>
+      ) : shelf ? (
+        <>
+          {editable && !mine ? (
+            <FlowPart
+              title="Yours"
+              action={
+                <Button onClick={() => start(shelf)}>
+                  <PlusGlyph aria-hidden />
+                  New collection
+                </Button>
+              }
+            >
+              {null}
+            </FlowPart>
+          ) : null}
+          {groups.map((g) => (
+            <FlowPart
+              key={g.title}
+              title={g.title}
+              add={
+                editable && g.title === "Yours" ? (
+                  <SectionAdd label="New collection" onClick={() => start(shelf)} />
+                ) : null
+              }
+            >
+              {grid(g.held)}
+            </FlowPart>
+          ))}
+          {groups.length || editable ? null : <EmptyState>Nothing is added yet.</EmptyState>}
+        </>
       ) : (
-        shelves.map(({ shelf, items }) => (
-          <FlowPart
-            key={shelf}
-            title={shelfNames[shelf]}
-            href={homeHref({ ...filters, shelf, page: 1 })}
-          >
-            <Shelf label={shelfNames[shelf]}>{items.map(folded)}</Shelf>
-          </FlowPart>
-        ))
-      )}
-      {shelves.length || album?.files.length ? null : (
-        <EmptyState>{any ? "Nothing here matches." : "Nothing is added yet."}</EmptyState>
+        <>
+          {files.files.length ? (
+            <FlowPart title="Recent">
+              <Row label="Recent">{files.files.map(tile)}</Row>
+            </FlowPart>
+          ) : null}
+          {shelves.map((s) => (
+            <FlowPart
+              key={s.shelf}
+              title={shelfNames[s.shelf]}
+              href={homeHref({ shelf: s.shelf })}
+              add={
+                editable ? (
+                  <SectionAdd
+                    label={`Add to ${lower(shelfNames[s.shelf])}`}
+                    aria-haspopup="dialog"
+                    onClick={(e) => pick(s.shelf, e.currentTarget, true)}
+                  />
+                ) : null
+              }
+            >
+              <Row label={shelfNames[s.shelf]}>{tiles(s.collections)}</Row>
+            </FlowPart>
+          ))}
+          {shelves.length ? null : <EmptyState>Nothing is added yet.</EmptyState>}
+        </>
       )}
       {pages > 1 ? (
         <Pagination
@@ -214,116 +169,36 @@ function Home({ any, recent, shelves, album, filters, size, account }: HomeProps
           next={filters.page < pages ? homeHref({ ...filters, page: filters.page + 1 }) : null}
         />
       ) : null}
-      {chosen.length ? (
-        <FlowFoot label="Chosen files">
-          <Text as="span" font="label" aria-live="polite">
-            {chosen.length > MOST_TOGETHER
-              ? `${chosen.length} chosen, ${MOST_TOGETHER} at most`
-              : `${chosen.length} chosen`}
-          </Text>
-          <Spacer />
-          <Button onClick={() => setChosen([])}>Cancel</Button>
-          {inView.some((a) => !chosen.includes(a.id)) ? (
-            <Button
-              onClick={() => setChosen([...new Set([...chosen, ...inView.map((a) => a.id)])])}
-            >
-              Choose all
-            </Button>
-          ) : null}
-          <Button
-            variant="primary"
-            disabled={chosen.length > MOST_TOGETHER}
-            onClick={() => {
-              const [first] = chosen;
-              if (first) router.push(chosen.length === 1 ? filePage(first) : setPage(chosen));
-            }}
-          >
-            Edit
-          </Button>
-        </FlowFoot>
-      ) : null}
+      {menu}
+      {foot}
     </FlowBody>
   );
 }
 
-const lower = (s: string) => s.toLowerCase();
-
-/**
- * Files chosen or dropped here, each sent in turn and kept as a draft. One opens on its page and
- * several open together, to be said what they are at once.
- */
-function AddFiles({
-  account,
-  album,
-  onPart,
-}: {
-  account: string;
-  /** The album they are added to, each with the number its name gives it. */
-  album: string | null;
-  /** Some arrived and some did not: those that did are chosen here, and the rest are named. */
-  onPart: (ids: string[]) => void;
-}) {
-  const { say } = useFlow();
-  const router = useRouter();
-  const [now, setNow] = useState<string | null>(null);
-  useUnsaved(now !== null);
-
-  const bring = async (files: File[]) => {
-    const sent: string[] = [];
-    const names: string[] = [];
-    const failed: string[] = [];
-    for (const [i, file] of files.entries()) {
-      const place = files.length > 1 ? `${i + 1} of ${files.length}, ` : "";
-      const info = fileInfo(file.name, file.size);
-      if ("error" in info) {
-        failed.push(`${file.name}: ${info.error}`);
-        continue;
-      }
-      try {
-        setNow(`Sending ${place}${file.name}`);
-        sent.push(
-          await transfer(file, account, undefined, (done) =>
-            setNow(`Sending ${place}${file.name}, ${done}%`),
-          ),
-        );
-        names.push(file.name);
-      } catch (error) {
-        failed.push(`${file.name}: ${error instanceof Error ? error.message : "Not sent."}`);
-      }
-    }
-    if (album && sent.length) {
-      const places = placesOf(names);
-      const kept = sent.map((id, i) => ({ id, patch: { album, place: places[i] ?? null } }));
-      for (let i = 0; i < kept.length; i += MOST_TOGETHER) {
-        const why = await tried(saveFiles(kept.slice(i, i + MOST_TOGETHER)));
-        if (why) failed.push(why);
-      }
-    }
-    setNow(null);
-    const [first] = sent;
-    if (!failed.length && first && sent.length <= MOST_TOGETHER)
-      return router.push(sent.length === 1 ? filePage(first) : setPage(sent));
-    router.refresh();
-    if (sent.length > 1) onPart(sent.slice(0, MOST_TOGETHER));
-    if (failed.length)
-      say(
-        failed.length === 1
-          ? (failed[0] ?? "")
-          : `${failed.length} files were not added. ${failed[0]}`,
-        "danger",
-      );
-    else say(`${sent.length} files added`);
-  };
-
+/** What is being added, asked before anything else: a category, and in it a collection. */
+function Start({ pick }: { pick: (shelf: Shelf, anchor: HTMLElement) => void }) {
   return (
-    <UploadCard
-      title="New files"
-      note={now ?? "Pictures, video, audio, PDF or ZIP, at most 4 GB each."}
-      action="Add files"
-      busy={now !== null}
-      accept={accept}
-      multiple
-      bring={(files) => void bring(files)}
-    />
+    <Card className="rounded-sheet p-md">
+      <VStack spacing="md">
+        <Text as="h2" font="heading">
+          What are you adding?
+        </Text>
+        <HStack role="group" aria-label="Category" spacing="xs" wrap>
+          {(Object.keys(shelfNames) as Shelf[]).map((shelf) => {
+            const Glyph = GLYPHS[shelf];
+            return (
+              <Button
+                key={shelf}
+                aria-haspopup="dialog"
+                onClick={(e) => pick(shelf, e.currentTarget)}
+              >
+                <Glyph aria-hidden />
+                {shelfNames[shelf]}
+              </Button>
+            );
+          })}
+        </HStack>
+      </VStack>
+    </Card>
   );
 }

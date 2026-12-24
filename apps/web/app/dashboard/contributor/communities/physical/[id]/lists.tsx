@@ -20,6 +20,91 @@ import {
 import { contactHref, locationHref, meetupHref } from "../../links";
 import { AddMeetup } from "./add-meetup";
 
+/** Its Add stands at the end of the section's heading, so the table draws one only while empty. */
+interface Headed {
+  headed?: boolean;
+}
+
+/** Adds a gathering: the pill, or with `glyph` the plus at its section's heading. */
+export function MeetupAdd({
+  community,
+  locations,
+  words,
+  glyph = false,
+}: {
+  community: string;
+  locations: Location[];
+  words: { names: string[]; tags: string[] };
+  glyph?: boolean;
+}) {
+  return (
+    <AddMeetup
+      community={community}
+      locations={locations.map((l) => ({ id: l.id, name: locationName(l) }))}
+      names={words.names}
+      tags={words.tags}
+      glyph={glyph}
+    />
+  );
+}
+
+/** Adds a location or links one another community has, in either form. */
+export function LocationAdd({
+  community,
+  locations,
+  every,
+  glyph = false,
+}: {
+  community: string;
+  locations: Location[];
+  every: Location[];
+  glyph?: boolean;
+}) {
+  const linked = new Set(locations.map((l) => l.id));
+  return (
+    <AddOrLink
+      label="Add a location"
+      field="Address"
+      placeholder="Street, city"
+      choices={every
+        .filter((l) => !linked.has(l.id))
+        .map((l) => ({ value: String(l.id), label: locationName(l) }))}
+      suggest={suggestAddresses}
+      chosen={{ accepts: isChosenAddress, hint: CHOOSE_ADDRESS }}
+      add={addLocation.bind(null, community)}
+      link={linkLocation.bind(null, community)}
+      glyph={glyph}
+    />
+  );
+}
+
+/** Adds a contact or links one another community has, in either form. */
+export function ContactAdd({
+  community,
+  contacts,
+  every,
+  glyph = false,
+}: {
+  community: string;
+  contacts: Contact[];
+  every: Contact[];
+  glyph?: boolean;
+}) {
+  const linked = new Set(contacts.map((t) => t.id));
+  return (
+    <AddOrLink
+      label="Add a contact"
+      field="Name"
+      choices={every
+        .filter((t) => !linked.has(t.id))
+        .map((t) => ({ value: String(t.id), label: t.name }))}
+      add={addContact.bind(null, community)}
+      link={linkContact.bind(null, community)}
+      glyph={glyph}
+    />
+  );
+}
+
 /**
  * A community's gatherings as a table, each row opening the gathering's page within the sheet:
  * its name (a row from before names by its kind, from `kinds`), when it falls ("Every Friday,
@@ -33,7 +118,8 @@ export function MeetupList({
   kinds,
   locations,
   words,
-}: {
+  headed = false,
+}: Headed & {
   community: string;
   meetups: Meetup[];
   kinds: ReadonlyArray<{ value: string; label: string }>;
@@ -41,14 +127,7 @@ export function MeetupList({
   /** The names and tags gatherings already use, offered as they are typed. */
   words: { names: string[]; tags: string[] };
 }) {
-  const pill = (
-    <AddMeetup
-      community={community}
-      locations={locations.map((l) => ({ id: l.id, name: locationName(l) }))}
-      names={words.names}
-      tags={words.tags}
-    />
-  );
+  const pill = <MeetupAdd {...{ community, locations, words }} />;
   const when = (m: Meetup) => `${scheduleWords(m)}, ${times(m)}`;
   const kindOf = (m: Meetup) => kinds.find((k) => k.value === m.kind)?.label ?? m.kind;
   // Dragged into the order the public page and the app list them, as the contacts are.
@@ -61,7 +140,7 @@ export function MeetupList({
   const draggable = useEditAccess() && meetups.length > 1;
   return (
     <VStack spacing="sm" alignment="leading">
-      {meetups.length ? pill : null}
+      {meetups.length && !headed ? pill : null}
       <Table
         label="Gatherings"
         columns={[
@@ -108,30 +187,17 @@ export function LocationList({
   community,
   locations,
   every,
-}: {
+  headed = false,
+}: Headed & {
   community: string;
   locations: Location[];
   /** Every location, to link one this community does not have. */
   every: Location[];
 }) {
-  const linked = new Set(locations.map((l) => l.id));
-  const pill = (
-    <AddOrLink
-      label="Add a location"
-      field="Address"
-      placeholder="Street, city"
-      choices={every
-        .filter((l) => !linked.has(l.id))
-        .map((l) => ({ value: String(l.id), label: locationName(l) }))}
-      suggest={suggestAddresses}
-      chosen={{ accepts: isChosenAddress, hint: CHOOSE_ADDRESS }}
-      add={addLocation.bind(null, community)}
-      link={linkLocation.bind(null, community)}
-    />
-  );
+  const pill = <LocationAdd {...{ community, locations, every }} />;
   return (
     <VStack spacing="sm" alignment="leading">
-      {locations.length ? pill : null}
+      {locations.length && !headed ? pill : null}
       <Table
         label="Locations"
         columns={[
@@ -167,13 +233,13 @@ export function ContactList({
   community,
   contacts,
   every,
-}: {
+  headed = false,
+}: Headed & {
   community: string;
   contacts: Contact[];
   /** Every contact, to link one this community does not have. */
   every: Contact[];
 }) {
-  const linked = new Set(contacts.map((t) => t.id));
   const order = useDragOrder(contacts, {
     shape: contacts.map((t) => `${t.id}:${t.name}`).join("|"),
     name: (t) => t.name,
@@ -181,20 +247,10 @@ export function ContactList({
   });
   // Read only where the viewer holds no grant for this part (`EditGate`): no grip column.
   const draggable = useEditAccess() && contacts.length > 1;
-  const pill = (
-    <AddOrLink
-      label="Add a contact"
-      field="Name"
-      choices={every
-        .filter((t) => !linked.has(t.id))
-        .map((t) => ({ value: String(t.id), label: t.name }))}
-      add={addContact.bind(null, community)}
-      link={linkContact.bind(null, community)}
-    />
-  );
+  const pill = <ContactAdd {...{ community, contacts, every }} />;
   return (
     <VStack spacing="sm" alignment="leading">
-      {contacts.length ? pill : null}
+      {contacts.length && !headed ? pill : null}
       <Table
         label="Contacts"
         columns={[

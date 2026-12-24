@@ -13,7 +13,6 @@ import { GONE, NOT_YOURS, type Refusal, refusalOf } from "../../../../lib/dashbo
 import { tabById, toolById } from "../../../../lib/dashboard/tools";
 import { MUSIC_BUCKET, RIGHTS } from "../../../../lib/music";
 import {
-  amountIn,
   dayIn,
   type Field,
   type Follows,
@@ -1038,15 +1037,4 @@ export async function reorder(kind: "artists" | "genres", ids: string[]): Promis
   return error?.message.includes("every one")
     ? "One was added or removed since. Reload and try again."
     : ended(error);
-}
-
-/* The limit */
-
-/** The most Claude's writing for the studio may cost in a month; an admin's to set. */
-export async function setLimit(typed: string): Promise<Why> {
-  await requireViewer("admin");
-  const dollars = typeof typed === "string" ? amountIn(typed) : null;
-  if (dollars === null || dollars > 500) return "An amount from $0 to $500.";
-  const { error } = await (await authClient()).rpc("save_music_studio", { p_dollars: dollars });
-  return ended(error);
 }

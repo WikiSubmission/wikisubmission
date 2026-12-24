@@ -5,7 +5,7 @@ The front door at `/`. Update this file in the same change that makes it stale.
 ## What it is
 
 The way into the Quran, what WikiSubmission believes, and its apps. The app's devices lead.
-Next come the Final Testament with SubmissionAI, Communities, Topics and the Library. Then what the site alone holds here: Music, What we believe, the
+Next come the Final Testament with SubmissionAI, Communities, Studio, Topics and the Library. Then what the site alone holds here: Music, What we believe, the
 scriptures' own words, and the app.
 
 ## Where it lives
@@ -14,7 +14,7 @@ scriptures' own words, and the app.
 | --- | --- |
 | `apps/web/app/page.tsx` | The page |
 | `apps/web/components/devices.tsx` | The app's renders (`apps/web/components/renders/`) on the grids `apps/web/lib/devices.ts` sets: `SuiteDevices` for the hero, `PairDevices` for the app section |
-| `apps/web/app/_landing/home-sections.tsx` | The Final Testament, SubmissionAI, Topics, Music and the Library's sections |
+| `apps/web/app/_landing/home-sections.tsx` | The Final Testament, SubmissionAI, Studio, Topics, Music and the Library's sections |
 | `apps/web/components/shelf-choice.tsx` | The book's chips and the row they choose |
 | `apps/web/app/_landing/recently-read.tsx`, `apps/web/app/_landing/pill-rail.tsx` | Recently read and the row of pills it sits in |
 | `apps/web/app/_landing/communities-globe.tsx`, `apps/web/app/_landing/communities-near.tsx` | The Communities section: read on the server, ordered and drawn in the browser |
@@ -58,6 +58,9 @@ scriptures' own words, and the app.
   introduces three ± notes about the growing list, the listing standard and how to write to us,
   and the link to the full directory. Explore on both apps uses the same notes and keeps its wider cards for touch.
   The town drawing sits behind the section's heading.
+- **Studio**, the site's alone, since neither app has it: its name, its line, and seven of the newest
+  pictures cut to shapes ([Studio](studio.md)). It appears once Studio holds seven, and the grounds
+  of the sections after it take their turn either way.
 - **Topics**, as the apps' Explore holds it too, in the same place. The heading opens the directory. The first 48 subjects
   in directory order fill three rows of large cards that scroll together (`SubjectWall`). Each opens its own page.
   Shuffle beside the heading draws another 48 from the full directory and returns to the start
@@ -114,6 +117,7 @@ chats, music favorites, and the communities with their nearness
 
 ## Decisions
 
+- 2026-12-23: At the owner's request, Studio has a section after Communities.
 - 2026-12-18: At the owner's request, a belief card is one block of text, cut to the essentials:
   a sentence or two in the lede's style, with no second paragraph in another style beneath it.
 - 2026-12-18: At the owner's request, a belief card no longer folds its explanation behind a

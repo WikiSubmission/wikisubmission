@@ -16,7 +16,8 @@ import { JsonLd } from "../../../lib/meta/json-ld";
 import { type PageMeta, pageMeta } from "../../../lib/meta/page-meta";
 import { RECENT, recentHref, type Shelf, shelfAt, shelfHref, shelves } from "../../../lib/studio";
 import { studioShelf } from "../../../lib/studio/catalog";
-import { StudioFiles } from "../studio-files";
+import { StudioCollections, StudioFiles } from "../studio-files";
+import { StudioSection } from "../studio-section";
 
 export const dynamic = "force-dynamic";
 
@@ -27,6 +28,8 @@ type Props = {
 
 /** Whole rows at two, three and four across. */
 const SIZE = 48;
+/** The collections over the files, two rows at most, before all of them are a page of their own. */
+const COLLECTIONS = 8;
 /** The subjects offered: enough to narrow by, never a wall of them. */
 const SUBJECTS = 24;
 
@@ -75,28 +78,34 @@ export default async function StudioShelfPage({ params, searchParams }: Props) {
   const asked = await searchParams;
   const one = (key: string) => (typeof asked[key] === "string" ? asked[key] : "");
   const page = Math.max(1, Math.floor(Number(one("page"))) || 1);
-  const { items, count, about, subjects } = await studioShelf(
-    shelf,
-    one("about").trim().slice(0, 100),
+  // The collections alone, once there are more than stand over the files.
+  const only = !!shelf && one("show") === "collections";
+  const { collections, collected, files, count, about, subjects } = await studioShelf(shelf, {
+    about: one("about").trim().slice(0, 100),
     page,
-    SIZE,
-  );
-  const pages = Math.ceil(count / SIZE);
-  const at = (n: number) => {
+    size: SIZE,
+    first: COLLECTIONS,
+    only,
+  });
+  const pages = Math.ceil((only ? collected : count) / SIZE);
+  const at = (n: number, sets = only) => {
+    const more = [...(sets ? ["show=collections"] : []), ...(n > 1 ? [`page=${n}`] : [])].join("&");
     const href = hrefOf(about);
-    return n > 1 ? `${href}${about ? "&" : "?"}page=${n}` : href;
+    return more ? `${href}${about ? "&" : "?"}${more}` : href;
   };
+  // They open the shelf, and its later pages go on with the files alone.
+  const sets = only || page === 1 ? collections : [];
   // The subject chosen is always among those offered, so it can be let go of.
   const offered = subjects.filter((s, i) => i < SUBJECTS || s.name === about);
   return (
     <Page
       header={
         <VStack spacing="md" alignment="leading">
-          <ButtonLink href={site.studio} variant="glass">
+          <ButtonLink href={only ? hrefOf(about) : site.studio} variant="glass">
             <ChevronGlyph direction="back" aria-hidden />
-            Studio
+            {only ? title : "Studio"}
           </ButtonLink>
-          <PageHeader title={title} />
+          <PageHeader title={only ? `${title} collections` : title} />
         </VStack>
       }
       backdrop="window"
@@ -115,9 +124,24 @@ export default async function StudioShelfPage({ params, searchParams }: Props) {
             ))}
           </ChipGroup>
         ) : null}
-        {items.length ? (
-          <StudioFiles items={items} shelf={shelf} />
-        ) : (
+        {only ? (
+          <StudioCollections albums={sets} />
+        ) : sets.length ? (
+          <StudioSection
+            id="studio-collections"
+            title="Collections"
+            {...(collected > sets.length ? { href: at(1, true) } : {})}
+          >
+            <StudioCollections albums={sets} />
+          </StudioSection>
+        ) : null}
+        {files.length && sets.length ? (
+          <StudioSection id="studio-all" title="All files">
+            <StudioFiles files={files} shelf={shelf} />
+          </StudioSection>
+        ) : files.length ? (
+          <StudioFiles files={files} shelf={shelf} />
+        ) : sets.length ? null : (
           <EmptyState>{about ? "Nothing here matches." : NOTHING_PUBLISHED}</EmptyState>
         )}
         {pages > 1 ? (

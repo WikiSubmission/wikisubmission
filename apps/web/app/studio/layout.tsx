@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { studioEntries } from "../../lib/studio/catalog";
+import { CardsPast } from "./cards-past";
 import { StudioBar, type StudioEntry } from "./studio-bar";
 
 /** What the bar finds. A read that fails leaves it with nothing to find, not the page. */
@@ -15,9 +16,9 @@ async function entries(): Promise<StudioEntry[]> {
 /** Every Studio page under one bar. */
 export default async function StudioLayout({ children }: { children: ReactNode }) {
   return (
-    <>
+    <CardsPast>
       <StudioBar entries={await entries()} />
       {children}
-    </>
+    </CardsPast>
   );
 }

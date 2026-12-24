@@ -112,7 +112,7 @@ export default async function WorkPage({ params }: { params: Promise<{ id: strin
                   <Group
                     id="authors"
                     title="Credits"
-                    action={
+                    add={
                       authors.length ? (
                         <AddLabel
                           kind="author"
@@ -128,7 +128,7 @@ export default async function WorkPage({ params }: { params: Promise<{ id: strin
                   <Group
                     id="topics"
                     title="Topics"
-                    action={
+                    add={
                       topics.length ? (
                         <AddLabel
                           kind="topic"
@@ -157,7 +157,7 @@ export default async function WorkPage({ params }: { params: Promise<{ id: strin
                   <Group
                     id="sources"
                     title="Sources"
-                    action={resources.length ? <AttachResource work={work} glyph /> : undefined}
+                    add={resources.length ? <AttachResource work={work} glyph /> : undefined}
                   >
                     {resources.length ? (
                       <VStack spacing="sm">
@@ -192,9 +192,7 @@ export default async function WorkPage({ params }: { params: Promise<{ id: strin
                   <Group
                     id="text"
                     title="Text"
-                    action={
-                      !reader && text.parts.length ? <AddText work={work} glyph /> : undefined
-                    }
+                    add={!reader && text.parts.length ? <AddText work={work} glyph /> : undefined}
                   >
                     {text.parts.length ? (
                       <VStack spacing="md">

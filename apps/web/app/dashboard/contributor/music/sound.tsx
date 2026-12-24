@@ -32,6 +32,7 @@ import {
   useRecording,
 } from "../../_frame/flow";
 import { RemoveRecord } from "../../_frame/remove-record";
+import { SectionAdd } from "../../_frame/section-add";
 import {
   addSound,
   bringSample,
@@ -310,7 +311,11 @@ function Samples({ sound, month }: SoundProps) {
   };
   if (!editable && !samples.length) return null;
   return (
-    <FlowPart title="Samples" action={editable ? <BringRecording sound={sound.id} /> : undefined}>
+    <FlowPart
+      title="Samples"
+      add={editable && samples.length ? <BringRecording sound={sound.id} glyph /> : null}
+      action={editable && !samples.length ? <BringRecording sound={sound.id} /> : null}
+    >
       {making && stages ? (
         <FlowProgress
           title={stages.title ?? making}
@@ -361,7 +366,7 @@ function Samples({ sound, month }: SoundProps) {
 const LONGEST = 600;
 
 /** A recording of ours brought for the sound to be written from. */
-function BringRecording({ sound }: { sound: string }) {
+function BringRecording({ sound, glyph = false }: { sound: string; glyph?: boolean }) {
   const { run, say } = useFlow();
   const file = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
@@ -382,10 +387,18 @@ function BringRecording({ sound }: { sound: string }) {
   };
   return (
     <div>
-      <Button disabled={busy} onClick={() => file.current?.click()}>
-        <PlusGlyph aria-hidden />
-        Add our own recording
-      </Button>
+      {glyph ? (
+        <SectionAdd
+          label="Add our own recording"
+          disabled={busy}
+          onClick={() => file.current?.click()}
+        />
+      ) : (
+        <Button disabled={busy} onClick={() => file.current?.click()}>
+          <PlusGlyph aria-hidden />
+          Add our own recording
+        </Button>
+      )}
       <input
         ref={file}
         type="file"

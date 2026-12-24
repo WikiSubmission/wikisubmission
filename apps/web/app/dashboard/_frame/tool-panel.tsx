@@ -299,6 +299,7 @@ function Panel({ tool, children }: { tool: Tool | undefined; children: ReactNode
                     // The section's own page goes by the section's name, as its address does.
                     { label: tab.title, href: tab.href },
                     ...(tool.root ? [] : [{ label: tool.title, href: tool.href }]),
+                    ...(record?.above ?? []),
                     ...(record ? [{ label: record.title }] : []),
                   ]}
                 />

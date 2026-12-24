@@ -16,11 +16,6 @@ export function answersOf<C extends { picture?: unknown }>(word: {
   return { list, pictures: list.length > 0 && list.every((c) => Boolean(c.picture)) };
 }
 
-const and = new Intl.ListFormat("en", { style: "long", type: "conjunction" });
-
-/** Several names as a sentence says them: "Yusuf, Sami and Zain". */
-export const namesOf = (names: readonly string[]) => and.format(names).replace(/, and /u, " and ");
-
 const ORDINALS = [
   "first",
   "second",

@@ -20,23 +20,15 @@ import {
   VStack,
 } from "@ws/ui";
 import { useRouter } from "next/navigation";
-import { useDeferredValue, useEffect, useRef, useState } from "react";
+import { type Ref, useDeferredValue, useEffect, useRef, useState } from "react";
 import { tried } from "../../../../lib/dashboard/refusals";
-import { Flow, FlowBody, FlowPart, FlowWords, useFlow } from "../../_frame/flow";
-import { UploadCard } from "../../_frame/flow/upload-card";
+import { Flow, FlowBody, FlowPart, useFlow } from "../../_frame/flow";
+import { UploadCard, type UploadHandle } from "../../_frame/flow/upload-card";
 import { RemoveDialog } from "../../_frame/remove-record";
-import { addSound, addTrack, removeTrack, setLimit, setTrackFile, startTrack } from "./actions";
+import { SectionAdd } from "../../_frame/section-add";
+import { addSound, addTrack, removeTrack, setTrackFile, startTrack } from "./actions";
 import { soundPage, trackPage } from "./links";
-import {
-  FRESH,
-  followsIn,
-  heardAs,
-  lyricsIn,
-  type Month,
-  type Settings,
-  saidIn,
-  voiceIn,
-} from "./music";
+import { FRESH, followsIn, heardAs, lyricsIn, type Settings, saidIn, voiceIn } from "./music";
 import type { SoundLine, TrackLine } from "./reads";
 import { TrackRows } from "./rows";
 import { MakeSettings, SoundPicks } from "./settings";
@@ -45,9 +37,6 @@ import { accepting, RECORDINGS, recordingLength, refusal, sendFile } from "./upl
 interface HomeProps {
   tracks: TrackLine[];
   sounds: SoundLine[];
-  month: Month;
-  /** Whether the viewer sets the month's limit on writing. */
-  sets: boolean;
   /** The sound chosen as the page opens, from a sound's own page. */
   sound: string | null;
 }
@@ -65,9 +54,10 @@ export function MusicHome(props: HomeProps) {
   );
 }
 
-function Home({ tracks, sounds, month, sets, sound }: HomeProps) {
+function Home({ tracks, sounds, sound }: HomeProps) {
   const { editable, say } = useFlow();
   const [draft, setDraft] = useState("");
+  const recording = useRef<UploadHandle>(null);
   // Lyrics given for the next track; null while the prompt is to inspire them.
   const [lyrics, setLyrics] = useState<string | null>(null);
   // The track whose removal is asked about; its name stays in the question as it closes.
@@ -85,30 +75,11 @@ function Home({ tracks, sounds, month, sets, sound }: HomeProps) {
     : live;
   const open = tracks.filter((t) => !t.live).sort((a, b) => b.created.localeCompare(a.created));
 
-  const made = Math.round(month.used.seconds / 60);
-  const { covers } = month.used;
   return (
     <FlowBody>
-      <FlowWords
-        parts={[
-          `${made} ${made === 1 ? "minute" : "minutes"} of music and ${covers} ${covers === 1 ? "cover" : "covers"} made this month, with $${month.used.dollars.toFixed(2)} of `,
-          sets
-            ? {
-                key: "dollars",
-                text: `$${month.dollars}`,
-                ask: {
-                  prompt: "How many dollars of writing a month, at most?",
-                  value: String(month.dollars),
-                },
-                save: setLimit,
-              }
-            : `$${month.dollars}`,
-          " spent on writing.",
-        ]}
-      />
       {editable ? (
         <VStack spacing="md">
-          <AddRecording />
+          <AddRecording ref={recording} />
           <MakeLine
             draft={draft}
             setDraft={setDraft}
@@ -120,7 +91,14 @@ function Home({ tracks, sounds, month, sets, sound }: HomeProps) {
         </VStack>
       ) : null}
       {open.length ? (
-        <FlowPart title="In the making">
+        <FlowPart
+          title="In the making"
+          add={
+            editable ? (
+              <SectionAdd label="Add recording" onClick={() => recording.current?.choose()} />
+            ) : null
+          }
+        >
           <Shelf label="In the making" size="large">
             {open.map((t) => (
               <MediaTile
@@ -180,7 +158,7 @@ function Home({ tracks, sounds, month, sets, sound }: HomeProps) {
  * The way most tracks begin: a finished recording, chosen or dropped here, which becomes a track
  * and opens on its page.
  */
-function AddRecording() {
+function AddRecording({ ref }: { ref: Ref<UploadHandle> }) {
   const { run, say } = useFlow();
   const router = useRouter();
 
@@ -214,6 +192,7 @@ function AddRecording() {
 
   return (
     <UploadCard
+      ref={ref}
       title="New track"
       note="MP3, M4A or AAC, at most 50 MB."
       action="Add recording"

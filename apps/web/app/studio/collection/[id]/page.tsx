@@ -3,11 +3,15 @@ import { ChipGroup, ChipLink, Page, PageHeader, VStack } from "@ws/ui";
 import { notFound } from "next/navigation";
 import { JsonLd } from "../../../../lib/meta/json-ld";
 import { type PageMeta, pageMeta } from "../../../../lib/meta/page-meta";
-import { albumHref, countOf, isShelf } from "../../../../lib/studio";
+import { namesOf } from "../../../../lib/names";
+import { albumHref, countOf, isShelf, shelfHref, shelves } from "../../../../lib/studio";
 import { albumShown, studioAlbum } from "../../../../lib/studio/catalog";
 import { StudioFiles } from "../../studio-files";
 
 export const dynamic = "force-dynamic";
+
+/** The most people a collection's first line names. */
+const NAMED = 3;
 
 type Props = {
   params: Promise<{ id: string }>;
@@ -16,17 +20,20 @@ type Props = {
 type Album = NonNullable<Awaited<ReturnType<typeof studioAlbum>>>;
 
 function meta(id: string, album: Album | null): PageMeta {
-  const title = album?.title ?? "An album in Studio";
+  const title = album?.title ?? "A collection in Studio";
   return {
     kind: "page",
     title,
-    description: `${title}, an album in WikiSubmission's Studio${album ? ` of ${countOf(album.files)}` : ""}, to look through in order and save for your own projects.`,
+    description: `${title}, a collection in WikiSubmission's Studio${album ? ` of ${countOf(album.files)}` : ""}, to look through in order and save for your own projects.`,
     path: albumHref(id),
     image: { kind: "page", p: "studio" },
     ...(album
       ? {
           breadcrumbs: [
             ["Studio", site.studio],
+            ...(isShelf(album.shelf)
+              ? [[shelves[album.shelf], shelfHref(album.shelf)] as const]
+              : []),
             [title, albumHref(id)],
           ] as const,
         }
@@ -39,8 +46,8 @@ export async function generateMetadata({ params }: Props) {
   return pageMeta(meta(id, await studioAlbum(id).catch(() => null)));
 }
 
-/** An album in its order, one style of it at a time where it was made in several. */
-export default async function StudioAlbumPage({ params, searchParams }: Props) {
+/** A collection in its order, one style of it at a time where it was made in several. */
+export default async function StudioCollectionPage({ params, searchParams }: Props) {
   const { id } = await params;
   const album = await studioAlbum(id);
   if (!album) notFound();
@@ -48,8 +55,17 @@ export default async function StudioAlbumPage({ params, searchParams }: Props) {
   const style = album.styles.find((s) => s === asked) ?? album.styles[0] ?? "";
   const files = await albumShown(album.files.filter((a) => a.style === style));
   const medium = files.every((a) => a.medium === files[0]?.medium) ? files[0]?.medium : null;
+  // Said of the files as they stand: an open collection holds more than one person's.
+  const by = [...new Set(album.files.map((a) => a.credit))];
+  const terms = [...new Set(album.files.map((a) => a.terms))];
+  const lede = [
+    `${countOf(album.files)}, credited to ${
+      by.length > NAMED ? `${by.slice(0, NAMED).join(", ")} and others` : namesOf(by)
+    }.`,
+    ...(terms.length === 1 && terms[0] ? [`${terms[0].replace(/\.$/u, "")}.`] : []),
+  ].join(" ");
   return (
-    <Page header={<PageHeader title={album.title} lede={countOf(album.files)} />} backdrop="window">
+    <Page header={<PageHeader title={album.title} lede={lede} />} backdrop="window">
       <JsonLd page={meta(id, album)} />
       <VStack spacing="lg">
         {album.styles.length > 1 ? (
@@ -61,10 +77,7 @@ export default async function StudioAlbumPage({ params, searchParams }: Props) {
             ))}
           </ChipGroup>
         ) : null}
-        <StudioFiles
-          items={files.map((file) => ({ file, album: null }))}
-          shelf={isShelf(medium) ? medium : null}
-        />
+        <StudioFiles files={files} shelf={isShelf(medium) ? medium : null} />
       </VStack>
     </Page>
   );

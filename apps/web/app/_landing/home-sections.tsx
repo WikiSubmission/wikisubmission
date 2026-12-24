@@ -1,4 +1,4 @@
-import { site } from "@ws/site";
+import { STUDIO_LINE, site } from "@ws/site";
 import {
   ArrowGlyph,
   BookGlyph,
@@ -28,6 +28,7 @@ import { SuraOrderButton } from "../../components/reader/sura-order";
 import { QuranRecent } from "../../components/recent-row";
 import { ShelfChoice } from "../../components/shelf-choice";
 import { ShelfName } from "../../components/shelf-name";
+import { StudioShapes } from "../../components/studio/studio-shapes";
 import { BOOKMARKS } from "../../content/bookmarks";
 import { withFallback } from "../../content/fallback-suggestions";
 import { LIBRARY_LEDE } from "../../content/library";
@@ -39,6 +40,7 @@ import { tracks } from "../../lib/music/catalog";
 import { getAppendices, getChapters, getDocuments, getSuggestions } from "../../lib/quran";
 import { getTopicsOrNone } from "../../lib/quran/topics";
 import { bookmarksHref, DOCUMENTS, indexHref, plainState, topicsHref } from "../../lib/reader/href";
+import type { StudioFile } from "../../lib/studio";
 import { QuranHead } from "../quran/_explore/head";
 import { HomeTopics } from "./home-topics";
 import { RAIL } from "./pill-rail";
@@ -223,6 +225,18 @@ export async function MusicSection({ treatment }: Placed) {
           tracks={(featured.length ? featured : list).slice(0, 12)}
           label={featured.length ? "Featured" : "New"}
         />
+      </VStack>
+    </Section>
+  );
+}
+
+/** Studio, seven of its newest pictures cut to shapes, each the way to its own page. */
+export function StudioSection({ treatment, files }: Placed & { files: StudioFile[] }) {
+  return (
+    <Section padding="lg" treatment={treatment} reveal aria-labelledby="studio-title">
+      <VStack spacing="lg">
+        <Heading id="studio-title" title="Studio" lede={STUDIO_LINE} href={site.studio} />
+        <StudioShapes files={files} />
       </VStack>
     </Section>
   );

@@ -4,7 +4,7 @@ import { getChapters } from "../../../../../lib/quran";
 import { requireTool } from "../../../_frame/access";
 import { MOST_TOGETHER, readable } from "../filing";
 import { filePage, setPage } from "../links";
-import { studioFiles, studioSaid } from "../reads";
+import { changeable, studioFiles, studioSaid } from "../reads";
 import { SetPage } from "../set";
 
 export const metadata = pageMeta({
@@ -26,14 +26,14 @@ export default async function StudioSetPage({
     0,
     MOST_TOGETHER,
   );
-  await requireTool("studio", setPage(ids));
+  const { viewer } = await requireTool("studio", setPage(ids));
   const [found, said, chapters] = await Promise.all([
     studioFiles(ids),
     studioSaid(),
     // Only what names an album numbered by chapter; without it the files are set all the same.
     getChapters("english").catch(() => []),
   ]);
-  const files = found.filter(readable);
+  const files = changeable(found.filter(readable), said, viewer.id);
   const [first] = files;
   if (!first) notFound();
   if (files.length === 1) redirect(filePage(first.id));

@@ -19,8 +19,15 @@ import { aiConfigured } from "../lib/ai";
 import { JsonLd } from "../lib/meta/json-ld";
 import { type PageMeta, pageMeta } from "../lib/meta/page-meta";
 import { indexHref, plainState } from "../lib/reader/href";
+import { studioShapes } from "../lib/studio/catalog";
 import { CommunitiesGlobe } from "./_landing/communities-globe";
-import { BookSection, LibrarySection, MusicSection, TopicsSection } from "./_landing/home-sections";
+import {
+  BookSection,
+  LibrarySection,
+  MusicSection,
+  StudioSection,
+  TopicsSection,
+} from "./_landing/home-sections";
 
 const meta: PageMeta = {
   kind: "site",
@@ -37,10 +44,11 @@ export const metadata = pageMeta(meta);
 // visitor and each crawler, and a tap on a link to it waited on that work with nothing to show.
 export const revalidate = 300;
 
-/** Home adds Topics between Communities and the Library on the web. */
+/** Home adds Studio and Topics between Communities and the Library on the web. */
 const SECTIONS = [
   "book",
   "communities",
+  "studio",
   "topics",
   "library",
   "music",
@@ -49,11 +57,13 @@ const SECTIONS = [
   "app",
 ] as const;
 
-/** A section's ground: the band and the page in turn, the band first under the opening. */
-const turn = (section: (typeof SECTIONS)[number]) =>
-  SECTIONS.indexOf(section) % 2 === 0 ? "band" : "page";
-
-export default function Landing() {
+export default async function Landing() {
+  // Studio has no section until it holds enough to make one.
+  const studio = await studioShapes().catch(() => []);
+  const sections = SECTIONS.filter((section) => section !== "studio" || studio.length);
+  /** A section's ground: the band and the page in turn, the band first under the opening. */
+  const turn = (section: (typeof SECTIONS)[number]) =>
+    sections.indexOf(section) % 2 === 0 ? "band" : "page";
   return (
     <main id="content" className="landing flex-1">
       <JsonLd page={meta} />
@@ -99,6 +109,8 @@ export default function Landing() {
       >
         <CommunitiesGlobe />
       </Section>
+
+      {studio.length ? <StudioSection treatment={turn("studio")} files={studio} /> : null}
 
       <TopicsSection treatment={turn("topics")} />
 

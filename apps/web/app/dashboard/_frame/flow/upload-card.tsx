@@ -1,9 +1,14 @@
 "use client";
 
-import { ArrowGlyph, Button, Card, cn, HStack, PlusGlyph, Text, VStack } from "@ws/ui";
-import { useEffect, useRef, useState } from "react";
+import { ArrowGlyph, Button, Card, cn, HStack, PlusGlyph, Text } from "@ws/ui";
+import { type Ref, useEffect, useImperativeHandle, useRef, useState } from "react";
 
 const carriesFiles = (e: DragEvent) => !!e.dataTransfer?.types.includes("Files");
+
+/** Opens the card's chooser from elsewhere on the page: a section's own Add. */
+export interface UploadHandle {
+  choose: () => void;
+}
 
 /**
  * Where a file comes in: a well to drop it on, its edge dashed as such a place is drawn, and a
@@ -11,6 +16,7 @@ const carriesFiles = (e: DragEvent) => !!e.dataTransfer?.types.includes("Files")
  * before it is reached, and one let go beside it is not opened by the browser in the page's place.
  */
 export function UploadCard({
+  ref,
   title,
   note,
   action,
@@ -19,6 +25,7 @@ export function UploadCard({
   multiple = false,
   bring,
 }: {
+  ref?: Ref<UploadHandle>;
   title: string;
   /** What it takes, or, while it is busy, how far it has come. */
   note: string;
@@ -34,6 +41,7 @@ export function UploadCard({
 
   useEffect(() => {
     let gone: ReturnType<typeof setTimeout>;
+    const clear = () => setDrag(null);
     const move = (e: DragEvent) => {
       if (!carriesFiles(e)) return;
       e.preventDefault();
@@ -42,12 +50,12 @@ export function UploadCard({
       setDrag(busy ? null : over ? "over" : "near");
       // A drag that leaves the window, or is let go of outside it, says nothing reliable of it.
       clearTimeout(gone);
-      gone = setTimeout(() => setDrag(null), 300);
+      gone = setTimeout(clear, 300);
     };
     const end = (e: DragEvent) => {
       if (carriesFiles(e)) e.preventDefault();
       clearTimeout(gone);
-      setDrag(null);
+      clear();
     };
     window.addEventListener("dragover", move);
     window.addEventListener("drop", end);
@@ -59,8 +67,17 @@ export function UploadCard({
   }, [busy]);
 
   function take(files: FileList | null) {
-    if (!busy && files?.length) bring(Array.from(files).slice(0, multiple ? files.length : 1));
+    if (busy || !files?.length) return;
+    const taken = Array.from(files).slice(0, multiple ? files.length : 1);
+    // Asked for from further down the page, how far it has come is still seen.
+    well.current?.scrollIntoView({ block: "nearest" });
+    bring(taken);
   }
+  useImperativeHandle(ref, () => ({
+    choose: () => {
+      if (!busy) field.current?.click();
+    },
+  }));
   return (
     <Card className="rounded-sheet p-sm">
       {/* biome-ignore lint/a11y/noStaticElementInteractions: the button inside is the same way in for a keyboard */}
@@ -77,7 +94,7 @@ export function UploadCard({
       >
         <HStack spacing="md" wrap>
           <ArrowGlyph aria-hidden className="drop-well-mark" />
-          <VStack className="min-w-0 flex-1">
+          <div className="flex min-w-0 flex-1 basis-56 flex-col">
             <Text as="h2" font="heading">
               {drag === "over" ? "Drop to add" : title}
             </Text>
@@ -85,7 +102,7 @@ export function UploadCard({
               {busy ? null : <span className="pointer-coarse:hidden">Drop here or choose. </span>}
               {note}
             </Text>
-          </VStack>
+          </div>
           <Button
             size="large"
             variant="primary"

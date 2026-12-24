@@ -6,6 +6,7 @@ import { type ReactNode, useState, useTransition } from "react";
 import { SuggestField } from "../../../components/suggest-field";
 import type { Suggested } from "../../../lib/suggested";
 import { useEditAccess } from "./edit-access";
+import { SectionAdd } from "./section-add";
 
 /**
  * Add a record by its name, and one choice where the record needs it from the start (a group's
@@ -68,10 +69,7 @@ function AddRecordControl({
   return (
     <>
       {glyph ? (
-        <Button size="small" onClick={begin}>
-          <PlusGlyph aria-hidden />
-          {label}
-        </Button>
+        <SectionAdd label={label} onClick={begin} />
       ) : primary ? (
         <Button variant="primary" onClick={begin}>
           <PlusGlyph aria-hidden />

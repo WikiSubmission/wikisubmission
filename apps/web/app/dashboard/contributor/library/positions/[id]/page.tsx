@@ -70,7 +70,7 @@ export default async function PositionPage({ params }: { params: Promise<{ id: s
         <Group
           id="topics"
           title="Topics"
-          action={
+          add={
             topics.length ? (
               <AddLabel
                 kind="position-topic"
@@ -86,7 +86,7 @@ export default async function PositionPage({ params }: { params: Promise<{ id: s
         <Group
           id="evidence"
           title="Evidence"
-          action={evidence.data?.length ? <AddEvidence position={record.id} glyph /> : undefined}
+          add={evidence.data?.length ? <AddEvidence position={record.id} glyph /> : undefined}
         >
           <EvidenceList
             position={record.id}

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { fields, fileInfo, kinds, media, terms } from "./index.ts";
+import { acceptOf, fields, fileInfo, holds, kinds, media, mediumIn, terms } from "./index.ts";
 
 test("files open in the right starting medium and keep dots in the title", () => {
   assert.deepEqual(fileInfo("High.tide.MOV", 300), {
@@ -15,6 +15,23 @@ test("files open in the right starting medium and keep dots in the title", () =>
   ]) {
     assert.equal(fileInfo(`Test.${ext}`, 1).medium, medium);
   }
+});
+test("a file starts in the category it is added to, where that holds such a file", () => {
+  const image = { mime: "image/png", medium: "photo" };
+  const sound = { mime: "audio/wav", medium: "sound" };
+  assert.equal(mediumIn("graphic", image), "graphic");
+  assert.equal(mediumIn("music", sound), "music");
+  assert.equal(mediumIn("community", sound), "community");
+  assert.equal(mediumIn("photo", sound), "sound");
+  assert.equal(mediumIn("archives", image), "photo");
+  assert.equal(mediumIn(null, image), "photo");
+});
+test("a category offers and takes its own types alone, and the broad ones take all", () => {
+  assert.equal(acceptOf("footage"), ".mp4,.mov,.webm");
+  assert.ok(acceptOf("graphic").endsWith(".pdf"));
+  assert.ok(!holds("photo", "audio/wav"));
+  for (const shelf of ["template", "community", "archives"] as const)
+    assert.ok(holds(shelf, "audio/wav") && holds(shelf, "application/zip"));
 });
 test("unsupported and empty files do not reserve a draft", () => {
   for (const name of ["bad.exe", "bad.constructor", "png", ".mp4"])

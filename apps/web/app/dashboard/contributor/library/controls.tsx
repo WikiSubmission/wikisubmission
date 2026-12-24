@@ -13,7 +13,6 @@ import {
   FieldDialog,
   GlyphButton,
   Input,
-  PlusGlyph,
   Segmented,
   SegmentedItem,
   TextArea,
@@ -28,6 +27,7 @@ import { EditOnly, useEditAccess } from "../../_frame/edit-access";
 import { LiveSwitch } from "../../_frame/live-switch";
 import { RecordFacts, type RecordField } from "../../_frame/record-facts";
 import { RemoveRecord } from "../../_frame/remove-record";
+import { SectionAdd } from "../../_frame/section-add";
 import { publishWork, removePart, savePart, saveWork, setAiPreface } from "./actions/works";
 import { textHref } from "./links";
 
@@ -419,10 +419,7 @@ export function AddText({ work, glyph = false }: { work: Row<"library_works">; g
   return (
     <EditOnly>
       {glyph ? (
-        <Button size="small" onClick={begin}>
-          <PlusGlyph aria-hidden />
-          Add text
-        </Button>
+        <SectionAdd label="Add text" onClick={begin} />
       ) : (
         <Button onClick={begin}>Add text</Button>
       )}

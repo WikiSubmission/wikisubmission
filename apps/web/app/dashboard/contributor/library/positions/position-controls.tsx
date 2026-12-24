@@ -21,6 +21,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { EditOnly } from "../../../_frame/edit-access";
 import { RecordFacts, type RecordField } from "../../../_frame/record-facts";
+import { SectionAdd } from "../../../_frame/section-add";
 import { SegmentedFact } from "../../../_frame/segmented-fact";
 import {
   addEvidence,
@@ -239,10 +240,7 @@ export function AddEvidence({ position, glyph = false }: { position: string; gly
   return (
     <EditOnly>
       {glyph ? (
-        <Button size="small" onClick={begin}>
-          <PlusGlyph aria-hidden />
-          Add quote
-        </Button>
+        <SectionAdd label="Add a quote" onClick={begin} />
       ) : (
         <Button onClick={begin}>Add a quote</Button>
       )}

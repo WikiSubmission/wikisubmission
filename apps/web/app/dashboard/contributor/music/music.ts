@@ -980,9 +980,3 @@ export function dayIn(typed: string): string | null {
   const day = new Date(`${v} UTC`);
   return Number.isNaN(day.getTime()) ? null : day.toISOString().slice(0, 10);
 }
-
-/** A whole amount said with its unit or without: "250 minutes", "$20", "1,200". */
-export function amountIn(typed: string): number | null {
-  const m = /^\D*(\d[\d,]*(?:\.\d+)?)\D*$/u.exec(typed);
-  return m ? Number((m[1] as string).replaceAll(",", "")) : null;
-}

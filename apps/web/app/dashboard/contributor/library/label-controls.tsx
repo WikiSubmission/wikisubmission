@@ -7,7 +7,6 @@ import {
   EmptyState,
   FieldDialog,
   GlyphButton,
-  PlusGlyph,
   Select,
   Table,
   TableRow,
@@ -19,6 +18,7 @@ import { Failure } from "../../../../components/failure";
 import { SuggestField } from "../../../../components/suggest-field";
 import { tried } from "../../../../lib/dashboard/refusals";
 import { EditOnly } from "../../_frame/edit-access";
+import { SectionAdd } from "../../_frame/section-add";
 import { creditAuthor, searchAuthors, setAuthorRole, uncreditAuthor } from "./actions/authors";
 import { filePositionTopic, unfilePositionTopic } from "./actions/positions";
 import { fileUnderTopic, searchTopics, unfileTopic } from "./actions/topics";
@@ -142,10 +142,7 @@ export function AddLabel({
   return (
     <EditOnly>
       {glyph ? (
-        <Button size="small" onClick={begin}>
-          <PlusGlyph aria-hidden />
-          {words_.add}
-        </Button>
+        <SectionAdd label={words_.add} onClick={begin} />
       ) : (
         <Button onClick={begin}>{words_.add}</Button>
       )}

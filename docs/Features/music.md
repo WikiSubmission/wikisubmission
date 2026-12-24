@@ -224,9 +224,7 @@ artist and genre is in `/music/sitemap.xml`; Favorites is kept out of the index.
 One track, one path, whether it is made here or sent in: say it, hear it, change it, make it live.
 The pages are One flow's (`docs/Features/dashboard.md`), for contributors with the music grant.
 
-- **Music's page** opens on what the month has made and spent (minutes, covers, and what
-  Claude cost against its limit, which an admin sets there). A track removed
-  still counts, since it was paid for. Then Add recording, the way most tracks begin: a finished file, chosen or dropped, becomes a track and
+- **Music's page** opens on Add recording, the way most tracks begin: a finished file, chosen or dropped, becomes a track and
   opens its page. A new track, brought or made, is by WikiSubmission until someone else is chosen. Beneath it the Line, named Prompt and marked Experimental. One prompt is one
   track, however long it is, and it is filled one of two ways. Inspire says what the track is about, a verse, a
   moment or a feeling, and leaves the rest open. Provide lyrics takes the words to sing, and Notes beneath
@@ -358,7 +356,8 @@ set; without the key a track says it waits, and after two minutes that the studi
 samples, `sample` makes one, and `hear` has ElevenLabs listen to a recording brought to a sound and
 asks for the draft. Two recordings at most are made at once. Music and covers have no limit of ours: ElevenLabs' plan is the
 ceiling, and its refusal is what the track's page says. What Claude writes for them is held to a
-month's dollars (`music_studio`, $20 unless an admin changes it), held as a job is claimed.
+month's dollars (`music_studio`, $20), held as a job is claimed. No page shows or changes that limit;
+a developer changes it with `save_music_studio`. A track removed still counts, since it was paid for.
 
 Minutes at Auto sets no length (`music_pieces.seconds` is null): the score settles it, 30 to 600
 seconds, by the length the line asks for, else by its words, its verses and three minutes

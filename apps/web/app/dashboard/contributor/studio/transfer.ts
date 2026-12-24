@@ -1,11 +1,12 @@
 import { browserAuth } from "../../../../lib/auth/client";
 import { supabaseEnv } from "../../../../lib/auth/env";
-import { BUCKET, fileInfo } from "../../../../lib/studio";
+import { BUCKET, fileInfo, mediumIn, type Shelf } from "../../../../lib/studio";
 
 export async function transfer(
   file: File,
   account: string,
-  existing: string | undefined,
+  /** The file it goes on with, or the collection it starts in and its number there. */
+  to: { id: string } | { album: string; shelf: Shelf; place: number | null },
   progress: (percent: number) => void,
 ) {
   const info = fileInfo(file.name, file.size);
@@ -21,15 +22,21 @@ export async function transfer(
     return session.access_token;
   }
   await token();
-  let id = existing;
-  if (!id) {
+  let id: string;
+  if ("id" in to) id = to.id;
+  else {
     const { data, error } = await client.rpc("start_studio_asset", {
+      p_album: to.album,
       p_filename: file.name,
       p_bytes: file.size,
-      p_medium: info.medium,
+      p_medium: mediumIn(to.shelf, info),
       p_title: info.title,
+      ...(to.place ? { p_place: to.place } : {}),
     });
-    if (error) throw new Error("Could not start this draft. Check your Studio access.");
+    if (error) {
+      if (error.code === "42501") throw new Error("This collection is closed to you.");
+      throw new Error("Could not start this draft. Try again.");
+    }
     id = data;
   }
   const { Upload } = await import("tus-js-client");

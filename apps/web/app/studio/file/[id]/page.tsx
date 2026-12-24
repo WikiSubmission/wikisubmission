@@ -164,7 +164,7 @@ export default async function StudioFilePage({ params }: Props) {
                 </VStack>
                 <Facts label="About this file">
                   {album ? (
-                    <Fact name="Album">
+                    <Fact name="Collection">
                       <TextLink href={albumHref(album.id, file.style)}>{album.title}</TextLink>
                     </Fact>
                   ) : null}

@@ -8,6 +8,7 @@ const entry = (id: string, title: string, words: string, medium = "photo"): Stud
   album: null,
   title,
   medium,
+  shelf: medium,
   archival: false,
   type: "Landscape",
   words,

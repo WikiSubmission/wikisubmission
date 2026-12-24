@@ -1,6 +1,6 @@
 import { isUuid } from "@ws/db";
 import { toolById } from "../../../../lib/dashboard/tools";
-import { isShelf, isState, type Shelf, type State } from "../../../../lib/studio";
+import { isShelf, isState, type Shelf, type State, shelves } from "../../../../lib/studio";
 
 const { href } = toolById("studio");
 
@@ -14,7 +14,7 @@ export interface Filters {
   q: string;
   /** One shelf alone, a page at a time. */
   shelf: Shelf | null;
-  /** One album alone, by its id. */
+  /** One collection alone, by its id. */
   album: string | null;
   /** Where the files stand; without one, all but what is put away. */
   state: State | null;
@@ -25,7 +25,7 @@ export function filtersOf(params: Record<string, string | string[] | undefined>)
   const one = (key: string) => (typeof params[key] === "string" ? params[key] : "");
   const shelf = one("shelf");
   const state = one("state");
-  const album = one("album");
+  const album = one("collection");
   return {
     q: one("q").trim().slice(0, 100),
     shelf: isShelf(shelf) ? shelf : null,
@@ -39,8 +39,19 @@ export function homeHref(f: Partial<Filters>) {
   const next = new URLSearchParams();
   if (f.q) next.set("q", f.q);
   if (f.shelf) next.set("shelf", f.shelf);
-  if (f.album) next.set("album", f.album);
+  if (f.album) next.set("collection", f.album);
   if (f.state) next.set("state", f.state);
   if (f.page && f.page > 1) next.set("page", String(f.page));
   return next.size ? `${href}?${next}` : href;
 }
+/** A collection's page, showing where its files stand as the page before it did. */
+export const collectionPage = (id: string, state: State | null = null) =>
+  homeHref({ album: id, state });
+/** The way down to a collection's files: its category, then itself. */
+export const wayTo = (c: { id: string; title: string; shelf: Shelf } | undefined) =>
+  c
+    ? [
+        { label: shelves[c.shelf], href: homeHref({ shelf: c.shelf }) },
+        { label: c.title, href: collectionPage(c.id) },
+      ]
+    : [];

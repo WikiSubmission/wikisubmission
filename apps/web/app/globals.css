@@ -199,4 +199,15 @@
       transparent
     );
   }
+
+  /* A section's own Add, centered on its heading's first line and at the edge of
+     what the section holds. */
+  .section-heading-add {
+    position: absolute;
+    top: 0;
+    inset-inline-end: 0;
+    display: flex;
+    align-items: center;
+    height: var(--text-heading--line-height);
+  }
 }

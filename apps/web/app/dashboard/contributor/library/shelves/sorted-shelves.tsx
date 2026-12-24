@@ -96,7 +96,7 @@ function SeriesTable({
  * The sections in their own order, each a group with its series beneath. Its heading opens the
  * section, led by the grip that drags it, as a row's grip leads the row, onto another section's
  * group, which takes the fill as the place it will land; its series are dragged among themselves
- * in its table, and its own action (Add series) stands beneath them, as every group's does.
+ * in its table, and its own Add (a series) stands at the end of its heading, as every group's does.
  */
 export function SortedShelves({
   sections,
@@ -105,7 +105,7 @@ export function SortedShelves({
 }: {
   sections: LibrarySection[];
   counts: Record<string, number>;
-  /** Each section's action beneath its series, by section id. */
+  /** Each section's own Add, at the end of its heading, by section id. */
   actions: Record<string, ReactNode>;
 }) {
   const order = useOrder(sections);
@@ -138,9 +138,9 @@ export function SortedShelves({
                   <ChevronGlyph color="secondary" className="heading-chevron" aria-hidden />
                 </NavLink>
               </Text>
+              {actions[s.id] ? <div className="ms-auto">{actions[s.id]}</div> : null}
             </HStack>
             <SeriesTable section={s} counts={counts} />
-            {actions[s.id] ? <HStack spacing="sm">{actions[s.id]}</HStack> : null}
           </VStack>
         </div>
       ))}

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { answersOf, moved, namesOf, placeOf } from "./words.ts";
+import { namesOf } from "../../../../lib/names.ts";
+import { answersOf, moved, placeOf } from "./words.ts";
 
 test("choices are pictures only where every one has one", () => {
   assert.equal(answersOf({}), null);

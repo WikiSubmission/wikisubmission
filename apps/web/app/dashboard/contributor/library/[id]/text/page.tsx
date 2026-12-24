@@ -35,7 +35,7 @@ export default async function TextPage({
       <Group
         id="text"
         title="Parts"
-        action={work.domain_ref ? undefined : <AddText work={work} glyph />}
+        add={work.domain_ref ? undefined : <AddText work={work} glyph />}
       >
         <VStack spacing="md">
           <OptionList aria-label="Text">

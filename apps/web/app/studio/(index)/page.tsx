@@ -9,6 +9,7 @@ import { StudioFiles } from "../studio-files";
 import { StudioSection } from "../studio-section";
 import { StudioKinds } from "./studio-kinds";
 import { openingOf, StudioOpening, StudioShapes } from "./studio-opening";
+import { StudioTerms } from "./studio-terms";
 
 export const dynamic = "force-dynamic";
 
@@ -36,7 +37,7 @@ const FIRST = {
   archives: 4,
 } as const;
 
-/** Studio: its name among the works, a collage of them, a card for each shelf, the newest, then all of them, a section each. */
+/** Studio: its name among the works, a collage of them, a card for each shelf, the newest, then all of them, a section each, and the terms. */
 export default async function StudioPage() {
   const { newest, shelves: held } = await studioFront(NEWEST, FIRST);
   const { pieces, shapes } = openingOf(newest);
@@ -84,6 +85,9 @@ export default async function StudioPage() {
                 </StudioSection>
               </Band>
             ))}
+            <Band index={first + held.length}>
+              <StudioTerms />
+            </Band>
           </Bands>
         </Shell>
       </div>

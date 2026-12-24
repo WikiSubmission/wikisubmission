@@ -1,5 +1,11 @@
 import type { StudioSuggestion } from "@ws/db/contract";
-import { type Asset, isShare, type TagKey, terms } from "../../../../lib/studio/index.ts";
+import {
+  type Asset,
+  DEFAULT_TERMS,
+  isShare,
+  type TagKey,
+  terms,
+} from "../../../../lib/studio/index.ts";
 
 // How one file or many are spoken of at once, apart from how that is drawn, so it can be tested.
 
@@ -91,6 +97,17 @@ export function readiness(drafts: readonly Asset[]) {
     ],
   };
 }
+
+/**
+ * A file moved to another medium. A type belongs to its medium, so it is asked for again. The terms
+ * every file starts on are not said of a community share, which others made and passed on.
+ */
+export const movedTo = (a: Asset, medium: string): FileChange => {
+  const patch: FilePatch = { medium, kind: "" };
+  if (medium === "community" && a.terms === DEFAULT_TERMS) patch.terms = "";
+  if (medium !== "community" && isShare(a) && !a.terms.trim()) patch.terms = DEFAULT_TERMS;
+  return { id: a.id, patch };
+};
 
 const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 

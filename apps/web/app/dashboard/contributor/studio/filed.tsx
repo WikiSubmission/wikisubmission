@@ -27,6 +27,7 @@ import {
   type Fact,
   type FileChange,
   intoAlbum,
+  movedTo,
   removing,
   sharedDetail,
   sharedTags,
@@ -156,8 +157,7 @@ export function useSentence(all: readonly TeamFile[], said: Said): Array<string 
       value: medium,
       // Files of several media are each filed on their own page, or all together as shares.
       choices: medium ? choices(media) : [{ value: "community", label: media.community ?? "" }],
-      // A type belongs to its medium, so another medium asks for it again.
-      save: (v) => file(all.map((a) => ({ id: a.id, patch: { medium: v, kind: "" } }))),
+      save: (v) => file(all.map((a) => movedTo(a, v))),
     },
     // A share says whom to credit and, where they are known, its terms.
     ...(all.every(isShare) ? [", credited to ", credit, ". ", termsWord, "."] : told),

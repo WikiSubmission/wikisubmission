@@ -50,8 +50,9 @@ export type Shelf = keyof typeof shelves;
 export const isShelf = (v: unknown): v is Shelf =>
   typeof v === "string" && Object.hasOwn(shelves, v);
 
-/** Where the terms say what a file's own mean: a section of the Terms of service. */
-export const TERMS_HREF = `${site.terms}#studio`;
+/** Studio's terms, a short section at the foot of its front. */
+export const TERMS_ID = "terms";
+export const TERMS_HREF = `${site.studio}#${TERMS_ID}`;
 
 /** The front's opening, which the bar waits for the end of. */
 export const OPENING_ID = "studio-opening";
@@ -141,9 +142,11 @@ export const rights: Record<string, string> = {
   public_domain: "Public domain",
   reference: "For reference only",
 };
+/** What Studio's terms say of everything, and what a new file starts on (its column's default). */
+export const DEFAULT_TERMS = "Free to use with credit";
 /** What a file without terms of its own is held to. */
 export const ASK_FIRST = "Ask before using";
-export const offeredTerms = ["Free to use with credit", "Free to use", ASK_FIRST];
+export const offeredTerms = [DEFAULT_TERMS, "Free to use", ASK_FIRST];
 export const kinds: Record<string, string[]> = {
   footage: ["Live action", "Time-lapse", "Slow motion", "Animation", "Motion background"],
   photo: ["Landscape", "Architecture", "Portrait", "Event", "Still life", "Documentary"],

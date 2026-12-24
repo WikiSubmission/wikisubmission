@@ -9,6 +9,7 @@ import {
   gapsOf,
   intoAlbum,
   keeping,
+  movedTo,
   newTo,
   placesOf,
   readiness,
@@ -75,6 +76,18 @@ test("a community share needs its file and whom to credit, and no more", () => {
   // Beside a photo, what it leaves unsaid is not the photo's answer.
   assert.deepEqual(standingOf([share, asset("b")], "terms").value, null);
   assert.equal(standingOf([share, asset("b", { terms: "" })], "terms").missing, 1);
+});
+test("the terms a file starts on are not said of a community share, and terms given are kept", () => {
+  const started = asset("a", { terms: "Free to use with credit" });
+  assert.deepEqual(movedTo(started, "community").patch, {
+    medium: "community",
+    kind: "",
+    terms: "",
+  });
+  assert.deepEqual(movedTo(asset("a"), "community").patch, { medium: "community", kind: "" });
+  assert.deepEqual(movedTo(started, "graphic").patch, { medium: "graphic", kind: "" });
+  const share = asset("a", { medium: "community", terms: "" });
+  assert.equal(movedTo(share, "photo").patch.terms, "Free to use with credit");
 });
 test("files of several media are never asked for a type their sentence does not hold", () => {
   const mixed = [asset("a", { kind: "" }), asset("b", { kind: "", medium: "sound", origin: "" })];

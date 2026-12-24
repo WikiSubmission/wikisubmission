@@ -13,6 +13,7 @@ import {
   Lede,
   Page,
   Pagination,
+  Rail,
   Text,
   TextLink,
   VStack,
@@ -127,6 +128,13 @@ function detailsOf(file: StudioFile) {
 /** A fact's own act, at the trailing edge of its row, so one stands under another. */
 const AtEnd = ({ children }: { children: ReactNode }) => (
   <span className="ms-auto shrink-0 ps-sm">{children}</span>
+);
+
+/** An ID or an address, whole on one line: it scrolls sideways, fading where more lies past. */
+const OneLine = ({ children }: { children: ReactNode }) => (
+  <Rail className="flex-1">
+    <span className="shrink-0 whitespace-nowrap">{children}</span>
+  </Rail>
 );
 
 const capital = (s: string) => `${s[0]?.toUpperCase() ?? ""}${s.slice(1)}`;
@@ -332,27 +340,31 @@ export default async function StudioFilePage({ params }: Props) {
                   <Fact
                     name="ID"
                     long
+                    scrolls
                     accessory={
                       <AtEnd>
                         <CopyText text={file.id} label="Copy the ID" />
                       </AtEnd>
                     }
                   >
-                    {file.id}
+                    <OneLine>{file.id}</OneLine>
                   </Fact>
                   {link ? (
                     <Fact
                       name="File link"
                       long
+                      scrolls
                       accessory={
                         <AtEnd>
                           <CopyText text={link} label="Copy the file link" />
                         </AtEnd>
                       }
                     >
-                      <TextLink href={rawHref(file)} target="_blank">
-                        {link.replace("https://", "")}
-                      </TextLink>
+                      <OneLine>
+                        <TextLink href={rawHref(file)} target="_blank">
+                          {link.replace("https://", "")}
+                        </TextLink>
+                      </OneLine>
                     </Fact>
                   ) : null}
                 </Facts>

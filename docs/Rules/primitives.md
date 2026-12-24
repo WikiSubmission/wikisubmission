@@ -288,7 +288,8 @@ The words are SwiftUI's wherever SwiftUI has one.
 - **Facts** and **Fact** are what one thing is (an account, a source, a document, the build): a
   name in the third ink in a column as wide as the longest name, its value beside it in the first
   ink, on the same panel with the same rows and hairlines as a Table and no head. A value wraps
-  rather than cut short, may be a control (a switch), and with `href` makes the row one link.
+  rather than cut short, may be a control (a switch), and with `href` makes the row one link. A
+  long ID or address beside a copy button stays one line in a **Rail** (`scrolls`).
   With `detail` a fact is a setting: the name in
   the first ink with what it means beneath in a caption, taking the row's width and wrapping, and
   the control fitted at the trailing edge. A setting spans both columns, so its label

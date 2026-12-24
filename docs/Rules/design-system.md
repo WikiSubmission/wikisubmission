@@ -577,6 +577,8 @@ same change.
 
 **Say a thing once**
 
+- A long ID or address beside a copy button is whole on one line that scrolls sideways, fading at
+  the trailing edge (a `Rail`). It is neither wrapped over several lines nor cut in the middle.
 - Nothing is listed twice on one page. What a card holds is not laid out again under it, and what
   is new is not on its shelf as well (`beside` in `apps/web/lib/studio/catalog.ts`).
 - Two fields that could hold the same answer say which leads and which follows: each named in sight

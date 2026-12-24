@@ -442,8 +442,8 @@ export type FactProps<T extends ElementType = "a"> = {
    */
   detail?: ReactNode;
   /**
-   * The value is a row that scrolls sideways (a run of pills in a Rail): its cell takes the width
-   * the name leaves and no more, so the row scrolls within it rather than widening the table.
+   * The value is a row that scrolls sideways (a run of pills, a long ID or address, in a Rail):
+   * its cell takes the width the name leaves and no more, so the row scrolls within it rather than widening the table.
    */
   scrolls?: boolean;
   /**

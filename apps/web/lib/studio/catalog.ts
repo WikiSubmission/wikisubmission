@@ -389,10 +389,12 @@ export const studioFile = cache(async (id: string): Promise<StudioFile | null> =
 
 /** What serving a live file from its own address asks of it, or null. It signs nothing. */
 export async function studioRaw(id: string) {
+  const by = keyOf(id);
+  if (!by) return null;
   const { data, error } = await guest(id)
     .from("studio_assets")
-    .select("id,filename,bytes,mime,rights,terms,updated_at")
-    .eq("id", id)
+    .select("id,code,filename,bytes,mime,rights,terms,updated_at")
+    .eq(by, id)
     .maybeSingle();
   if (error) throw error;
   return data;

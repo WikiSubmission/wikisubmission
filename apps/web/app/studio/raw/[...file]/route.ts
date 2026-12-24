@@ -1,4 +1,3 @@
-import { isUuid } from "@ws/db";
 import { fileCache, fileDisposition, refusal } from "../../../../lib/library/files";
 import { serveKept } from "../../../../lib/library/kept";
 import { RECITATION_BUCKET, verseFile } from "../../../../lib/quran/recitations";
@@ -13,7 +12,6 @@ import { studioRaw, studioRecitation } from "../../../../lib/studio/catalog";
  */
 async function serve(request: Request, { params }: { params: Promise<{ file: string[] }> }) {
   const [id = "", name] = (await params).file;
-  if (!isUuid(id)) return refusal(404, "Not found");
   let file: Awaited<ReturnType<typeof studioRaw>>;
   try {
     file = await studioRaw(id);
@@ -29,7 +27,7 @@ async function serve(request: Request, { params }: { params: Promise<{ file: str
     "cache-control": fileCache(true),
   });
   const verse = verseAsked(name);
-  if (verse) return serveVerse(request, id, verse, headers);
+  if (verse) return serveVerse(request, file.id, verse, headers);
   // One address each, so what the edge keeps is not kept again under every other spelling.
   const href = rawHref(file);
   if (new URL(request.url).pathname !== new URL(href, request.url).pathname) {

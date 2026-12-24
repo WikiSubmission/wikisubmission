@@ -86,7 +86,7 @@ test("a file of any kind free to use has a link other apps may point to", () => 
     { terms: ASK_FIRST },
   ])
     assert.ok(!linkable({ ...file, ...not }), JSON.stringify(not));
-  assert.equal(rawHref({ id: "x", filename: "Dawn #1.webp" }), "/studio/raw/x/Dawn%20%231.webp");
+  assert.equal(rawHref({ code: "x", filename: "Dawn #1.webp" }), "/studio/raw/x/Dawn%20%231.webp");
 });
 test("files keep their names in a collection's ZIP, and no two share one", () => {
   const of = (filename: string, style = "") => ({ filename, style });

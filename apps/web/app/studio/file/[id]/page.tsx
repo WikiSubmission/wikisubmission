@@ -178,7 +178,7 @@ async function versesOf(file: StudioFile, artwork: string | null) {
         artwork,
       }),
       save: `${src}?download=${encodeURIComponent(verseFile(sura.chapter, verse))}`,
-      link: linkable(file) ? absolute(verseRawHref(file.id, sura.chapter, verse)) : null,
+      link: linkable(file) ? absolute(verseRawHref(file.code, sura.chapter, verse)) : null,
     };
   });
   return {

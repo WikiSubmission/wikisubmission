@@ -149,14 +149,15 @@ export const linkable = (a: Pick<Asset, "mime" | "bytes" | "rights" | "terms">):
   a.terms !== ASK_FIRST;
 /**
  * That address, which stays the same for as long as the file is live. It ends in the file's own
- * name because the edge keeps what it serves by the extension alone; the route reads only the id.
+ * name because the edge keeps what it serves by the extension alone; the route reads only the code,
+ * or the long id an address copied before codes carries.
  */
-export const rawHref = (a: Pick<Asset, "id" | "filename">) =>
-  `${site.studio}/raw/${a.id}/${encodeURIComponent(a.filename)}`;
+export const rawHref = (a: Pick<Asset, "code" | "filename">) =>
+  `${site.studio}/raw/${a.code}/${encodeURIComponent(a.filename)}`;
 
 /** One verse of a recitation's sura, at an address beside the sura's own that lasts as long. */
-export const verseRawHref = (asset: string, chapter: number, verse: number) =>
-  `${site.studio}/raw/${asset}/${chapter}-${verse}.mp3`;
+export const verseRawHref = (code: string, chapter: number, verse: number) =>
+  `${site.studio}/raw/${code}/${chapter}-${verse}.mp3`;
 /** The verse a name under a sura's address asks for, or null where it is the sura's own. */
 export function verseAsked(name: string | undefined): { chapter: number; verse: number } | null {
   const m = /^([1-9]\d{0,2})-(0|[1-9]\d{0,2})\.mp3$/.exec(name ?? "");

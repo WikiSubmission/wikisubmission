@@ -129,6 +129,7 @@ private struct FlashcardStack: View {
               word: run.cards[index],
               // A card gone by keeps the face it left on, so it does not turn as it goes.
               turned: offset < 0 || (offset == 0 && shown),
+              held: offset == 0,
               pull: offset == 0 && width > 0 ? drag / width : 0,
               turn: turn
             )
@@ -200,6 +201,9 @@ private struct FlashcardStack: View {
 private struct Flashcard: View {
   let word: StudyWord
   let turned: Bool
+  /// Whether this is the card in hand, which alone carries the glyph that says it turns: on a
+  /// card behind, the glyph showed at the stack's edge with nothing around it.
+  let held: Bool
   /// How far the card is pulled, as a share of its width: toward the trailing edge it is known.
   let pull: CGFloat
   let turn: () -> Void
@@ -207,9 +211,10 @@ private struct Flashcard: View {
   @State private var angle: Double
   @State private var backShown: Bool
 
-  init(word: StudyWord, turned: Bool, pull: CGFloat, turn: @escaping () -> Void) {
+  init(word: StudyWord, turned: Bool, held: Bool, pull: CGFloat, turn: @escaping () -> Void) {
     self.word = word
     self.turned = turned
+    self.held = held
     self.pull = pull
     self.turn = turn
     _angle = State(initialValue: turned ? 180 : 0)
@@ -239,11 +244,13 @@ private struct Flashcard: View {
       .frame(maxWidth: .infinity, maxHeight: .infinity)
       // The glyph that says the card turns, in its corner, as the deck's front carries one.
       .overlay(alignment: .bottomTrailing) {
-        Image(systemName: "arrow.triangle.2.circlepath")
-          .role(WSTokens.Role.subhead)
-          .foregroundStyle(WSTokens.Color.ink3)
-          .padding(WSTokens.Space.md)
-          .accessibilityHidden(true)
+        if held {
+          Image(systemName: "arrow.triangle.2.circlepath")
+            .role(WSTokens.Role.subhead)
+            .foregroundStyle(WSTokens.Color.ink3)
+            .padding(WSTokens.Space.md)
+            .accessibilityHidden(true)
+        }
       }
       .solidSurface()
   }
@@ -255,11 +262,14 @@ private struct Flashcard: View {
         .foregroundStyle(WSTokens.Color.ink2)
         .lineLimit(1)
         .minimumScaleFactor(0.6)
+      // At the card's full width, so a meaning of any length stands centered: left to its own
+      // width with a scale factor it was set toward the leading edge.
       Text(word.gloss)
         .role(WSTokens.Role.title)
         .foregroundStyle(WSTokens.Color.ink1)
         .multilineTextAlignment(.center)
-        .minimumScaleFactor(0.6)
+        .fixedSize(horizontal: false, vertical: true)
+        .frame(maxWidth: .infinity)
       if let root = word.root, !root.isEmpty {
         Text("Root \(root)")
           .role(WSTokens.Role.subhead)

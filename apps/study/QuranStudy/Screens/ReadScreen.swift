@@ -3,32 +3,34 @@ import SwiftUI
 import UIKit
 import WSTokens
 
-/// The passage read: each verse a card of glass, as the WikiSubmission app's Verses sets one
-/// (`docs/Rules/ios.md`, Text is the object), or its words in a grid, the two chosen in the bar.
-/// A long press bookmarks or copies a verse; the suras before and after stand at the foot.
+/// The passage read, as a book sets it: each verse on the page itself, its number in the margin,
+/// with room between its parts and between it and the next, or its words in a grid, the two
+/// chosen in the bar. A long press bookmarks or copies a verse; the suras before and after stand
+/// at the foot.
 struct ReadScreen: View {
   @Environment(Study.self) private var study
-  /// The passage's words by verse, grouped once for each read.
-  @State private var words: [Int: [StudyWord]] = [:]
 
   var body: some View {
     @Bindable var study = study
     ScrollViewReader { proxy in
       ScrollView {
-        LazyVStack(alignment: .leading, spacing: WSTokens.Space.sm) {
+        LazyVStack(alignment: .leading, spacing: 0) {
           ForEach(study.verses) { verse in
-            if study.layout == .list, let subtitle = verse.subtitle {
+            if study.layout == .list, let subtitle = verse.heading {
+              // A section's subtitle, set off from the verse before it and standing with the
+              // verse it opens, in the text's own column.
               Text(subtitle)
-                .role(WSTokens.Role.label, weight: .semibold)
+                .role(WSTokens.Role.heading)
                 .foregroundStyle(WSTokens.Color.ink1)
-                .padding(.top, WSTokens.Space.md)
-                .padding(.horizontal, WSTokens.Space.md)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, WSTokens.Space.lg)
+                .padding(.leading, VerseBlock.margin + WSTokens.Space.md)
                 .accessibilityAddTraits(.isHeader)
             }
-            VerseCard(verse: verse, words: words[verse.ref.verse] ?? [], layout: study.layout)
+            VerseBlock(verse: verse, words: study.wordsByVerse[verse.ref.verse] ?? [], layout: study.layout)
               .id(verse.ref)
           }
-          foot.padding(.top, WSTokens.Space.md)
+          foot.padding(.top, WSTokens.Space.lg)
         }
         .frame(maxWidth: WSTokens.Screen.reading)
         .frame(maxWidth: .infinity)
@@ -44,8 +46,7 @@ struct ReadScreen: View {
     .id(study.passage)
     .pageBackground()
     .studyBar()
-    .toolbar { TileLayoutItem(layout: $study.layout, label: "How the passage is set") }
-    .onChange(of: study.reading, initial: true) { group() }
+    .toolbar { TileLayoutItem(layout: $study.layout, label: "How the passage is set", large: true) }
   }
 
   /// The sura before at the leading end and the sura after at the trailing end, as a book's
@@ -86,10 +87,6 @@ struct ReadScreen: View {
       study.landing = nil
     }
   }
-
-  private func group() {
-    words = Dictionary(grouping: study.words, by: \.key.verse).mapValues { $0.sorted { $0.key < $1.key } }
-  }
 }
 
 /// A label with its glyph after its words, for a button that leads onward.
@@ -102,19 +99,27 @@ private struct TrailingGlyph: LabelStyle {
   }
 }
 
-/// A verse on its card: its number small at the leading edge, then its English, its Arabic and
-/// its footnote, or its words in a grid.
-private struct VerseCard: View {
+/// A verse on the page: its number small in the margin, with a bookmark under it where the
+/// verse is bookmarked, and beside it the verse's English, then its Arabic, then its footnote
+/// folded until it is asked for; or its words in a grid. Each part stands apart from the next,
+/// and the verse from its neighbors, by space alone.
+private struct VerseBlock: View {
   let verse: StudyVerse
   let words: [StudyWord]
   let layout: TileLayout
   @Environment(Study.self) private var study
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @ScaledMetric(relativeTo: .title2) private var arabicSize = WSTokens.Role.arabic.size
+  /// Whether the footnote is open.
+  @State private var noted = false
+
+  /// The margin the number stands in.
+  static let margin = WSTokens.Space.lg
 
   var body: some View {
     let bookmarked = study.isBookmarked(verse.ref)
-    VStack(alignment: .leading, spacing: WSTokens.Space.sm) {
-      HStack(spacing: WSTokens.Space.xs) {
+    HStack(alignment: .top, spacing: WSTokens.Space.md) {
+      VStack(spacing: WSTokens.Space.xs) {
         Text(verse.ref.verse, format: .number)
           .monospacedDigit()
           .accessibilityLabel("Verse \(verse.ref.verse)")
@@ -122,16 +127,20 @@ private struct VerseCard: View {
           Image(systemName: "bookmark.fill").imageScale(.small).accessibilityLabel("Bookmarked")
         }
       }
-      .role(WSTokens.Role.caption)
+      .role(WSTokens.Role.subhead)
       .foregroundStyle(WSTokens.Color.ink3)
-      switch layout {
-      case .list: text
-      case .grid: WordGrid(words: words)
+      .frame(width: Self.margin, alignment: .leading)
+      // The number on the line the text starts on, whose line is taller than its own.
+      .padding(.top, layout == .list ? WSTokens.Space.xs : 0)
+      VStack(alignment: .leading, spacing: WSTokens.Space.md) {
+        switch layout {
+        case .list: text
+        case .grid: WordGrid(words: words)
+        }
       }
+      .frame(maxWidth: .infinity, alignment: .leading)
     }
-    .padding(WSTokens.Space.md)
-    .frame(maxWidth: .infinity, alignment: .leading)
-    .glassSurface()
+    .padding(.vertical, layout == .list ? WSTokens.Space.md : WSTokens.Space.lg)
     .contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: WSTokens.Radius.card, style: .continuous))
     .contextMenu {
       Button(bookmarked ? "Remove bookmark" : "Bookmark", systemImage: bookmarked ? "bookmark.slash" : "bookmark") {
@@ -156,10 +165,39 @@ private struct VerseCard: View {
       .environment(\.layoutDirection, .rightToLeft)
       .padding(.top, -arabicSize * WSTokens.quranUnusedAscent)
     if let note = verse.note {
-      Text(note)
-        .role(WSTokens.Role.subhead)
-        .foregroundStyle(WSTokens.Color.ink2)
-        .fixedSize(horizontal: false, vertical: true)
+      footnote(note)
+    }
+  }
+
+  /// The footnote behind its own word: folded, the verse is its text alone; pressed, the note
+  /// falls open beneath, and pressed again it folds. The chevron takes the accent, as a section
+  /// that folds does (`docs/Rules/ios.md`).
+  private func footnote(_ note: String) -> some View {
+    VStack(alignment: .leading, spacing: WSTokens.Space.xs) {
+      Button {
+        withAnimation(reduceMotion ? nil : WSTokens.Motion.Curve.settle(WSTokens.Motion.settle)) { noted.toggle() }
+      } label: {
+        HStack(spacing: WSTokens.Space.xs) {
+          Text("Footnote")
+            .role(WSTokens.Role.labelSm)
+            .foregroundStyle(WSTokens.Color.ink2)
+          Image(systemName: "chevron.down")
+            .imageScale(.small)
+            .fontWeight(.semibold)
+            .foregroundStyle(WSTokens.Color.accent)
+            .rotationEffect(.degrees(noted ? 180 : 0))
+        }
+        .contentShape(Rectangle())
+      }
+      .buttonStyle(.plain)
+      .accessibilityValue(noted ? Text("Shown") : Text("Folded"))
+      if noted {
+        Text(note)
+          .role(WSTokens.Role.subhead)
+          .foregroundStyle(WSTokens.Color.ink2)
+          .fixedSize(horizontal: false, vertical: true)
+          .transition(.opacity)
+      }
     }
   }
 }

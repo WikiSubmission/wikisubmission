@@ -134,6 +134,14 @@ extension StudyVerse {
   /// The verse's English as it is read, without its footnote marks.
   public var plainEnglish: String { Self.plain(english) }
 
+  /// The subtitle over the verse as it is read, without the mark of a footnote hung on it, or
+  /// nil where the verse has none.
+  public var heading: String? {
+    guard let subtitle else { return nil }
+    let text = Self.plain(subtitle)
+    return text.isEmpty ? nil : text
+  }
+
   /// The footnote as it is read, or nil where the verse has none.
   public var note: String? {
     guard let footnote else { return nil }

@@ -71,13 +71,16 @@ screen that offers the products. There is no Android app.
   to the one studied. A tap on a sura takes it whole; the verses it is studied from and to stand
   as two rows under the sura chosen. The passage, the way a deck is dealt and the way Read is
   set are kept between launches.
-- **Read** sets each verse of the passage as a card of glass: its number, its English without
-  the footnote marks, its Arabic, and its footnote, with a section's subtitle between cards. The
-  grid or list switch in the bar turns each card to the verse's words instead, read from the
-  right in the columns the WikiSubmission app sets a verse's words in; a word tapped shows
-  itself larger with its root and can be starred there, and a starred word carries a small star.
-  A long press on a verse bookmarks it or copies it, and a bookmarked verse carries a small
-  bookmark beside its number. The suras before and after stand as quiet buttons at the foot.
+- **Read** sets each verse of the passage on the page itself, as a book does, with no card
+  around it: its number small in the margin, and beside it its English without the footnote
+  marks, then its Arabic, with room between the two and between one verse and the next. A
+  verse's footnote is folded behind the word Footnote and falls open when pressed. A section's
+  subtitle stands over the verse it opens. The grid or list switch in the bar turns each verse
+  to its words instead, read from the right, three columns to a phone, each word's Arabic at
+  the reading size over its transliteration and its meaning; a word tapped shows itself larger
+  with its root and can be starred there, and a starred word carries a small star. A long press
+  on a verse bookmarks it or copies it, and a bookmarked verse carries a small bookmark under
+  its number. The suras before and after stand as quiet buttons at the foot.
 - **Flashcards** is a stack of cards, as the WikiSubmission app's own deck is: the card in hand
   with two behind it. A tap turns it over to its meaning and root. It is then thrown toward the
   trailing edge if the person knew it and toward the leading edge if not, by a pull, which
@@ -91,7 +94,8 @@ screen that offers the products. There is no Android app.
   many were known with the way to start over, and share one menu: Shuffle, Starred only, Start
   over. A star for the word in hand stands in the bar. A newer copy of the Quran whose words for
   the passage are the same leaves a run under way as it is.
-- **Saved** lists, under a track that switches between them, the verses a person bookmarked,
+- **Saved** lists, under a track that switches between them and says how many each holds once
+  it holds any, the verses a person bookmarked,
   the latest first, each opening in Read landed on the verse, and every word they starred,
   under its sura. A swipe removes either. Both are read by their addresses, so a mark on
   something the copy no longer has is simply not listed.
@@ -192,6 +196,11 @@ store calls and the screens have no tests of their own.
   behind the welcome, its deck's stack and turn for flashcards, its backdrop behind the drills,
   its verse card for Read. The reader and the word grid are one tab with the grid or list
   switch in the bar, bookmarks and starred words one tab, so the tabs stay five.
+- 2026-12-23: Read on glass cards, four columns of words to a verse, was sent back as crowded,
+  and the tracks as too thin. A verse now stands on the page with its number in the margin and
+  its footnote folded, the words three columns at the reading size, and the app's tracks are
+  the segmented control's larger size, which the WikiSubmission app's control gained for it as
+  the site's has it.
 - 2026-12-23: The first screens are tabs over one passage, with the sura chosen from the
   bar's title. The welcome about WikiSubmission is shown once to everyone, not only to a person
   who had the old app, so it is seen on any phone; narrowing it is one condition in
@@ -199,8 +208,9 @@ store calls and the screens have no tests of their own.
 - 2026-12-23: The screens take the WikiSubmission app's primitives as files compiled into both
   apps, listed in `apps/study/project.yml`, rather than a copy or a shared package: nothing in
   the WikiSubmission app changes but that the page's grounds, the empty state and the switch's
-  style have files of their own. The word grid is the one thing set a second time here, to the
-  measures of the WikiSubmission app's `WordsRow`, which is bound to that app's own types.
+  style have files of their own. The word grid is the one thing set a second time here, since
+  the WikiSubmission app's `WordsRow` is bound to that app's own types, and with more room than
+  it, the words being what is studied here.
 - 2026-12-23: The words come from the `quran` pack through the WikiSubmission app's own database
   and importer, linked into a package, so there is one importer in Swift and it is tested on a
   Mac. The build takes its site address and build number from the WikiSubmission app's

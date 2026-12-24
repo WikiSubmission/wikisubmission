@@ -27,7 +27,15 @@ final class Study {
   private(set) var passage: Passage
   /// The passage's verses and its words, in the Quran's order.
   private(set) var verses: [StudyVerse] = []
-  private(set) var words: [StudyWord] = []
+  private(set) var words: [StudyWord] = [] {
+    didSet {
+      wordsByVerse = Dictionary(grouping: words, by: \.key.verse).mapValues { $0.sorted { $0.key < $1.key } }
+    }
+  }
+  /// The passage's words under their verse, in the verse's order, kept with `words` so a screen
+  /// that sets a verse's words has them on its first pass: grouped by the screen a pass later,
+  /// a grid laid out empty stayed empty.
+  private(set) var wordsByVerse: [Int: [StudyWord]] = [:]
   /// A verse Read is to land on, set by whatever opens one and cleared once it stands there.
   var landing: VerseRef?
   /// How Read sets the passage: its verses as text, or their words in a grid.

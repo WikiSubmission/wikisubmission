@@ -410,6 +410,9 @@ same change.
   a row's title is the small pill, never taller than the title's line.
 - A wait in a row is the tracing star (`ThinkingStar`) where the button that asked for it stood. Not a
   line of words under the row, which also changes its height.
+- A segmented track that is a screen's own choice between views is the large one (44), in a bar
+  as on the page: the 32 beside the bar's own 44 buttons reads as too thin. A pair of glyphs
+  keeps the closer padding, so the bar's title holds the middle.
 - What opens or closes in place does it in an `Unfold`, so nothing beneath it jumps, and every
   picture that is pressed answers the pointer.
 - Buttons in one row are one height, the one that leads included: all of them `Button`, never one
@@ -489,6 +492,9 @@ same change.
   before `.glassAction`, inside its tint.
 - A list in the apps is the system's grouped list unless the feature document records why not:
   each group's rows in one panel, the groups set close.
+- Text meant to be read at length (a verse, its words) stands on the page with room around its
+  parts, not a card a verse: a column of cards, each holding several kinds of text at once,
+  reads as crowded.
 
 **Behavior that reads as a flaw**
 

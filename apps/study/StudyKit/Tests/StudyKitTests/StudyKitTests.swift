@@ -389,5 +389,11 @@ struct SupporterTests {
     #expect(StudyVerse(ref: VerseRef("1:1")!, arabic: "", footnote: "±1:1 ").note == nil)
     #expect(StudyVerse(ref: VerseRef("1:1")!, arabic: "").note == nil)
   }
+
+  @Test func aSubtitleReadsWithoutTheMarkOfItsFootnote() {
+    #expect(StudyVerse(ref: VerseRef("9:1")!, arabic: "", subtitle: "No Basmalah±").heading == "No Basmalah")
+    #expect(StudyVerse(ref: VerseRef("9:1")!, arabic: "", subtitle: "±").heading == nil)
+    #expect(StudyVerse(ref: VerseRef("9:2")!, arabic: "").heading == nil)
+  }
 }
 

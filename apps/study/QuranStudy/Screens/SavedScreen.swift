@@ -38,10 +38,10 @@ struct SavedScreen: View {
     .pinnedBar {
       Segmented(
         choices: [
-          RowChoice(id: Kind.bookmarks, title: String(localized: "Bookmarks"), count: study.progress.bookmarks.count),
-          RowChoice(id: Kind.starred, title: String(localized: "Starred"), count: study.progress.starred.count),
+          RowChoice(id: Kind.bookmarks, title: String(localized: "Bookmarks"), count: count(study.progress.bookmarks.count)),
+          RowChoice(id: Kind.starred, title: String(localized: "Starred"), count: count(study.progress.starred.count)),
         ],
-        chosen: kind
+        chosen: kind, large: true
       ) { kind = $0 }
       .accessibilityElement(children: .contain)
       .accessibilityLabel("What is listed")
@@ -54,6 +54,9 @@ struct SavedScreen: View {
     .task(id: study.progress.bookmarks) { bookmarks = await study.bookmarkedVerses() }
     .task(id: study.progress.starred) { starred = await study.starredWords() }
   }
+
+  /// A count beside a name where there is something to count; none says nothing.
+  private func count(_ count: Int) -> Int? { count > 0 ? count : nil }
 
   @ViewBuilder private var bookmarkRows: some View {
     if let bookmarks, bookmarks.isEmpty {

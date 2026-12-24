@@ -640,7 +640,7 @@ be found on a desk (the owner, 2026-12-22).
   a 32 capsule of floating glass (`bar-float`) tinted with the system fill. The chosen
   **SegmentedItem** rests on a brighter glass lens. Each segment is at least 44 wide. `size="large"`
   is 44 with wider segments, for a page's own choice between views (Physical and Online on
-  Communities); the 32 sits in the dashboard's bar for a section's tools. The segments not chosen are
+  Communities; `large` in the iOS app's `Segmented`, which Quran Study's tracks take); the 32 sits in the dashboard's bar for a section's tools. The segments not chosen are
   in the second ink, darkening on hover. No accent, since a view is not an
   action. `brief` keeps a segment to its name on a phone, its glyph and count left for wider
   screens (a topic's parts). A track that scrolls keeps the chosen segment in view. Items are links (a view is an address) or buttons. It is a named group (a `fieldset`),

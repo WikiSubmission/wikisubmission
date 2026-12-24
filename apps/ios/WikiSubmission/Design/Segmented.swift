@@ -11,6 +11,10 @@ struct Segmented<ID: Hashable>: View {
   let chosen: ID
   /// Each choice its glyph alone, its name for VoiceOver, as the site's picks a grid or a list.
   var glyphs = false
+  /// The site's `size="large"`: 44 tall with wider segments, for a page's own choice between
+  /// views. 32 tall otherwise. Glyphs keep the closer padding at either height, so a pair of
+  /// them in a bar leaves the title its place in the middle.
+  var large = false
   let choose: (ID) -> Void
   @Namespace private var surface
 
@@ -24,7 +28,7 @@ struct Segmented<ID: Hashable>: View {
         } label: {
           HStack(spacing: WSTokens.Space.xs) {
             if let glyph = choice.systemImage {
-              Image(systemName: glyph).imageScale(glyphs ? .medium : .small)
+              Image(systemName: glyph).imageScale(glyphs ? (large ? .large : .medium) : .small)
                 .accessibilityLabel(choice.title)
                 .accessibilityHidden(!glyphs)
             }
@@ -40,7 +44,7 @@ struct Segmented<ID: Hashable>: View {
           .foregroundStyle(selected ? WSTokens.Color.ink1 : WSTokens.Color.ink2)
           .lineLimit(1)
           .fixedSize()
-          .padding(.horizontal, WSTokens.Space.controlXSm)
+          .padding(.horizontal, large && !glyphs ? WSTokens.Space.controlX : WSTokens.Space.controlXSm)
           .frame(maxHeight: .infinity)
           .background {
             if selected {
@@ -59,7 +63,7 @@ struct Segmented<ID: Hashable>: View {
       }
     }
     .padding(WSTokens.hairline * 2)
-    .frame(height: WSTokens.Space.hitSm)
+    .frame(height: large ? WSTokens.Space.hit : WSTokens.Space.hitSm)
     .glassSurface(radius: WSTokens.Radius.pill)
     .sensoryFeedback(.selection, trigger: chosen)
   }

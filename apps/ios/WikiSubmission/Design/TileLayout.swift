@@ -14,6 +14,8 @@ enum TileLayout: String, CaseIterable {
 struct TileLayoutItem: ToolbarContent {
   @Binding var layout: TileLayout
   let label: LocalizedStringKey
+  /// The track at its larger size (`Segmented`'s `large`).
+  var large = false
 
   var body: some ToolbarContent {
     if #available(iOS 26, *) {
@@ -27,7 +29,7 @@ struct TileLayoutItem: ToolbarContent {
   private var picker: some View {
     Segmented(
       choices: TileLayout.allCases.map { RowChoice(id: $0, title: $0.title, systemImage: $0.symbol) },
-      chosen: layout, glyphs: true
+      chosen: layout, glyphs: true, large: large
     ) { layout = $0 }
     .accessibilityElement(children: .contain)
     .accessibilityLabel(label)

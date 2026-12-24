@@ -3,8 +3,9 @@ import SwiftUI
 import WSTokens
 
 /// A verse's words, read right to left as the Arabic runs: each word's Arabic, its
-/// transliteration and its meaning, set as the WikiSubmission app sets a verse's words
-/// (`WordsRow`). A word tapped shows itself larger with its root, and can be starred there.
+/// transliteration and its meaning, in the manner of the WikiSubmission app's `WordsRow` but with
+/// more room, since here the words are what is studied rather than a verse's aside. A word tapped
+/// shows itself larger with its root, and can be starred there.
 struct WordGrid: View {
   let words: [StudyWord]
   @Environment(Study.self) private var study
@@ -12,24 +13,22 @@ struct WordGrid: View {
   /// The grid's width, once laid out, which the columns are fitted to.
   @State private var width: CGFloat = 0
   /// The Arabic's size as Dynamic Type scales it, for the room above its letters.
-  @ScaledMetric(relativeTo: .title3) private var arabicSize = WSTokens.Role.arabic.size * 0.8
+  @ScaledMetric(relativeTo: .title2) private var arabicSize = WSTokens.Role.arabic.size
 
-  /// The narrowest a column may be, and the gap between columns.
-  private static let narrowest = WSTokens.Space.hit + WSTokens.Space.lg
-  private static let gap = WSTokens.Space.sm
-  /// The Arabic a step under the reading role's, so a verse's words sit compactly.
-  private static var arabic: Font {
-    .custom(WSTokens.quranFace, size: WSTokens.Role.arabic.size * 0.8, relativeTo: .title3)
-  }
+  /// The narrowest a column may be, and the gap between columns: wide enough that most meanings
+  /// stand on one line or two, where four narrow columns broke them over three and four and the
+  /// verse read as crowded.
+  private static let narrowest = WSTokens.Space.hit * 2
+  private static let gap = WSTokens.Space.md
 
-  /// As many columns as fit at the narrowest, four to a phone's verse card.
+  /// As many columns as fit at the narrowest, three to a phone.
   private var columns: [GridItem] {
-    let count = width > 0 ? max(2, Int((width + Self.gap) / (Self.narrowest + Self.gap))) : 4
+    let count = width > 0 ? max(2, Int((width + Self.gap) / (Self.narrowest + Self.gap))) : 3
     return Array(repeating: GridItem(.flexible(), spacing: Self.gap, alignment: .top), count: count)
   }
 
   var body: some View {
-    LazyVGrid(columns: columns, alignment: .trailing, spacing: WSTokens.Space.sm) {
+    LazyVGrid(columns: columns, alignment: .trailing, spacing: WSTokens.Space.lg) {
       ForEach(words) { word in
         Button {
           glance = word
@@ -54,11 +53,12 @@ struct WordGrid: View {
   private func cell(_ word: StudyWord) -> some View {
     VStack(alignment: .leading, spacing: 0) {
       Text(word.arabic)
-        .font(Self.arabic)
+        .role(WSTokens.Role.arabic)
         .foregroundStyle(WSTokens.Color.ink1)
         .lineLimit(1)
         .minimumScaleFactor(0.6)
         .padding(.top, -arabicSize * WSTokens.quranUnusedAscent)
+        .padding(.bottom, WSTokens.Space.xs)
       HStack(spacing: WSTokens.Space.xs / 2) {
         Text(word.transliteration)
           .lineLimit(1)
@@ -70,8 +70,8 @@ struct WordGrid: View {
       .role(WSTokens.Role.caption)
       .foregroundStyle(WSTokens.Color.ink3)
       Text(word.gloss)
-        .role(WSTokens.Role.caption)
-        .foregroundStyle(WSTokens.Color.ink2)
+        .role(WSTokens.Role.subhead)
+        .foregroundStyle(WSTokens.Color.ink1)
         .multilineTextAlignment(.leading)
         .fixedSize(horizontal: false, vertical: true)
     }

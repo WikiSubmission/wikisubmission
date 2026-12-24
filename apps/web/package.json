@@ -13,8 +13,8 @@
     "seo:check": "node scripts/seo-check.mjs"
   },
   "dependencies": {
-    "@fontsource/inter": "^5.3.1",
-    "@sentry/nextjs": "11.24.0",
+    "@fontsource/inter": "^5.3.2",
+    "@sentry/nextjs": "11.28.0",
     "@supabase/ssr": "0.12.7",
     "@ws/db": "workspace:*",
     "@ws/practices": "workspace:*",
@@ -25,7 +25,7 @@
     "@ws/ui": "workspace:*",
     "client-zip": "2.6.0",
     "geo-tz": "8.1.11",
-    "libphonenumber-js": "^1.13.18",
+    "libphonenumber-js": "^1.13.19",
     "next": "16.5.3",
     "pdfjs-dist": "^6.5.438",
     "react": "19.3.1",

@@ -3,7 +3,7 @@
 import { site } from "@ws/site";
 import { Button, CopyGlyph, Sheet, Text, TextButton, TextLink, useToast, VStack } from "@ws/ui";
 import { type ReactNode, useState } from "react";
-import { termsGuidance } from "../../lib/studio";
+import { TERMS_TYPES, termsGuidance } from "../../lib/studio";
 
 /**
  * A work's stated terms, and how to act on terms of any kind, in a small card in the middle of the
@@ -25,7 +25,7 @@ export function TermsDialog({
   return (
     <>
       {trigger ? trigger(open) : <TextButton onClick={open}>{terms}</TextButton>}
-      <Sheet open={shown} onClose={() => setShown(false)} title="Using this" anchor="center">
+      <Sheet open={shown} onClose={() => setShown(false)} title={TERMS_TYPES} anchor="center">
         <VStack spacing="md" alignment="leading">
           {termsGuidance.map(([name, says]) => (
             <VStack key={name} spacing="xs" alignment="leading">

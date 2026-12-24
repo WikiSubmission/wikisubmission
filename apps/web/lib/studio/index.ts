@@ -215,12 +215,14 @@ export const rights: Record<string, string> = {
   public_domain: "Public domain",
   reference: "For reference only",
 };
-/** What Studio's terms say of everything, and what a new file starts on (its column's default). */
+/** The usual terms, which a new file starts on (its column's default). */
 export const DEFAULT_TERMS = "Free to use with credit";
 /** What a file without terms of its own is held to. */
 export const ASK_FIRST = "Ask before using";
 export const offeredTerms = [DEFAULT_TERMS, "Free to use", ASK_FIRST];
-/** What each kind of stated terms asks of whoever uses the work. */
+/** What names the list of them, wherever it is shown. */
+export const TERMS_TYPES = "Types of terms";
+/** What each type of terms asks of whoever uses the work. */
 export const termsGuidance = [
   [
     DEFAULT_TERMS,

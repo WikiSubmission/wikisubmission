@@ -178,6 +178,11 @@ export async function recitation(id: string) {
     ? await db.rpc("studio_collections", {}).eq("id", into.data.album).maybeSingle()
     : null;
   if (album?.error) throw album.error;
+  // The public page is addressed by the collection's code, which the listing does not carry.
+  const coded = album?.data
+    ? await db.from("studio_albums").select("code").eq("id", album.data.id).single()
+    : null;
+  if (coded?.error) throw coded.error;
   const read: SuraRead[] = (suras.data ?? []).map((s) => ({
     number: s.chapter_number,
     title: s.title,
@@ -194,6 +199,7 @@ export async function recitation(id: string) {
     studio: album?.data
       ? {
           id: album.data.id,
+          code: coded?.data?.code ?? album.data.id,
           title: album.data.title,
           keeper: album.data.keeper,
           mine: album.data.mine,

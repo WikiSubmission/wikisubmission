@@ -8,7 +8,8 @@ export const dynamic = "force-dynamic";
 async function serve(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   try {
-    const [file, recitation] = await Promise.all([studioFile(id), studioRecitation(id)]);
+    const file = await studioFile(id);
+    const recitation = file && (await studioRecitation(file.id));
     if (!file || !recitation) return refusal(404, "Not found");
     return sendZip(request, `${file.title}, by verse`, verseEntries(recitation));
   } catch (error) {

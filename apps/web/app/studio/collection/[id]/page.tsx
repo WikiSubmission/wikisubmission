@@ -9,7 +9,7 @@ import {
   Text,
   VStack,
 } from "@ws/ui";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { StudioMarks } from "../../../../components/studio/studio-marks";
 import { plural } from "../../../../lib/format";
 import { JsonLd } from "../../../../lib/meta/json-ld";
@@ -48,11 +48,11 @@ function meta(id: string, album: Album | null): PageMeta {
     kind: "page",
     title,
     description: `${title}, a collection in WikiSubmission's Studio${album ? ` of ${countOf(album.files)}` : ""}, to look through in order and save for your own projects.`,
-    path: albumHref(id),
+    path: albumHref(album ?? { code: id }),
     image: album
       ? {
           kind: "studio-collection",
-          id,
+          id: album.id,
           at: cardMark(album.files, album.title, album.credit, album.picture),
         }
       : { kind: "page", p: "studio" },
@@ -63,7 +63,7 @@ function meta(id: string, album: Album | null): PageMeta {
             ...(isShelf(album.shelf)
               ? [[shelves[album.shelf], shelfHref(album.shelf)] as const]
               : []),
-            [title, albumHref(id)],
+            [title, albumHref(album)],
           ] as const,
         }
       : { index: false }),
@@ -78,17 +78,17 @@ export async function generateMetadata({ params }: Props) {
 /** A collection in its order, one style of it at a time where it was made in several. */
 export default async function StudioCollectionPage({ params, searchParams }: Props) {
   const { id } = await params;
-  const [album, recitation] = await Promise.all([
-    studioAlbum(id),
-    studioRecitation(id).catch((error: unknown) => {
-      console.error(`studio verses ${id}:`, error);
-      return null;
-    }),
-  ]);
+  const album = await studioAlbum(id);
   if (!album) notFound();
+  const asked = (await searchParams).style;
+  if (id !== album.code)
+    permanentRedirect(albumHref(album, typeof asked === "string" ? asked : undefined));
+  const recitation = await studioRecitation(album.id).catch((error: unknown) => {
+    console.error(`studio verses ${album.id}:`, error);
+    return null;
+  });
   const verses = recitation?.suras.flatMap((s) => s.verses) ?? [];
   const size = sizeOf(album.files.reduce((n, a) => n + a.bytes, 0));
-  const asked = (await searchParams).style;
   const style = album.styles.find((s) => s === asked) ?? album.styles[0] ?? "";
   const files = await albumShown(album.files.filter((a) => a.style === style));
   const medium = files.every((a) => a.medium === files[0]?.medium) ? files[0]?.medium : null;
@@ -135,7 +135,7 @@ export default async function StudioCollectionPage({ params, searchParams }: Pro
       <JsonLd page={meta(id, album)} />
       <CollectionActions
         title={album.title}
-        path={albumHref(id)}
+        path={albumHref(album)}
         downloads={
           verses.length
             ? [
@@ -163,7 +163,7 @@ export default async function StudioCollectionPage({ params, searchParams }: Pro
         {album.styles.length > 1 ? (
           <ChipGroup label="Style" scroll>
             {album.styles.map((s) => (
-              <ChipLink key={s} href={albumHref(id, s)} selected={s === style}>
+              <ChipLink key={s} href={albumHref(album, s)} selected={s === style}>
                 {s || "Other"}
               </ChipLink>
             ))}

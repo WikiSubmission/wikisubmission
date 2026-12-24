@@ -26,7 +26,7 @@ export function StudioRoll({ files, label }: { files: StudioFile[]; label: strin
           >
             <Text as="h2" font="title">
               {/* The title is the card's press; it covers the card. */}
-              <LinkElement href={fileHref(file.id)} className={`day-cover-link ${focusRing}`}>
+              <LinkElement href={fileHref(file)} className={`day-cover-link ${focusRing}`}>
                 {file.title}
               </LinkElement>
             </Text>

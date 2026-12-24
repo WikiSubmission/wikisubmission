@@ -13,7 +13,7 @@ export function StudioSounds({ files }: { files: StudioFile[] }) {
       {files.map((file) => (
         <li key={file.id}>
           <TrackRow
-            href={fileHref(file.id)}
+            href={fileHref(file)}
             artwork={<StudioPicture file={file} shape="row" />}
             title={file.title}
             subtitle={[typeOf(file), ...file.subjects.slice(0, 2)].join(", ")}

@@ -35,6 +35,7 @@ export interface Seen {
  */
 export interface StudioAlbum<F = StudioFile> {
   id: string;
+  code: string;
   title: string;
   /** Whom it is by, as its keeper says it. */
   credit: string;
@@ -79,9 +80,12 @@ export const recentHref = (about?: string) =>
   `${site.studio}/recent${about ? `?about=${encodeURIComponent(about)}` : ""}`;
 export const shelfAt = (slug: string): Shelf | null =>
   (Object.keys(shelves) as Shelf[]).find((s) => shelves[s].toLowerCase() === slug) ?? null;
-export const albumHref = (id: string, style?: string) =>
-  `${site.studio}/collection/${id}${style ? `?style=${encodeURIComponent(style)}` : ""}`;
-export const fileHref = (id: string) => `${site.studio}/file/${id}`;
+/** A file's or a collection's short public code (`studio_code` in the database). */
+export const isCode = (v: string) => /^[2-9a-hjkmnp-z]{8}$/.test(v);
+/** Pages are addressed by the code. They answer the id too, and send it on to the code. */
+export const albumHref = (a: { code: string }, style?: string) =>
+  `${site.studio}/collection/${a.code}${style ? `?style=${encodeURIComponent(style)}` : ""}`;
+export const fileHref = (a: { code: string }) => `${site.studio}/file/${a.code}`;
 
 /**
  * Whether a file is a community share: what people pass on that no other medium fits, or that says

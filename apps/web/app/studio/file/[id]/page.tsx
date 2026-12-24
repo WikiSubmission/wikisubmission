@@ -17,7 +17,7 @@ import {
   TextLink,
   VStack,
 } from "@ws/ui";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { CopyText } from "../../../../components/copy-text";
 import { SharePage } from "../../../../components/share-page";
@@ -84,11 +84,11 @@ function meta(id: string, file: StudioFile | null): PageMeta {
       ? file.description
       : said
     ).slice(0, DESCRIPTION.max),
-    path: fileHref(id),
+    path: fileHref(file ?? { code: id }),
     image: file
       ? {
           kind: "studio-file",
-          id,
+          id: file.id,
           at: cardMark([file], file.collection?.picture ?? null),
         }
       : { kind: "page", p: "studio" },
@@ -98,7 +98,7 @@ function meta(id: string, file: StudioFile | null): PageMeta {
           breadcrumbs: [
             ["Studio", site.studio],
             ...(shelf ? ([[shelves[shelf], shelfHref(shelf)]] as const) : []),
-            [file.title, fileHref(id)],
+            [file.title, fileHref(file)],
           ] as const,
         }
       : { index: false }),
@@ -131,7 +131,7 @@ const capital = (s: string) => `${s[0]?.toUpperCase() ?? ""}${s.slice(1)}`;
 
 /** A sound as the site's player holds it. */
 const playable = (
-  file: Pick<StudioFile, "id">,
+  file: Pick<StudioFile, "id" | "code">,
   {
     key = file.id,
     ...said
@@ -145,7 +145,7 @@ const playable = (
   src: said.src,
   duration: 0,
   lyrics: false,
-  file: { id: file.id, by: said.by },
+  file: { id: file.id, code: file.code, by: said.by },
 });
 
 /** A recitation's sura by the verse, with the words recited; null for any other file. */
@@ -192,6 +192,7 @@ export default async function StudioFilePage({ params }: Props) {
   const { id } = await params;
   const file = await studioFile(id);
   if (!file) notFound();
+  if (id !== file.code) permanentRedirect(fileHref(file));
   const album = file.album ? await studioAlbum(file.album) : null;
   const cover = album?.picture ?? null;
   const [alike, recitation] = await Promise.all([
@@ -203,7 +204,7 @@ export default async function StudioFilePage({ params }: Props) {
   const at = run.findIndex((a) => a.id === file.id);
   const beside = (step: number) => {
     const next = run[at + step];
-    return next ? fileHref(next.id) : null;
+    return next ? fileHref(next) : null;
   };
   const styled =
     album && file.place !== null ? album.files.filter((a) => a.place === file.place) : [];
@@ -212,7 +213,7 @@ export default async function StudioFilePage({ params }: Props) {
   const shelf = isShelf(file.medium) ? file.medium : null;
   // It plays on through its collection, from addresses that last: a signed one is only for a file
   // whose terms ask first, which is heard alone.
-  const heard = (a: Pick<StudioFile, "id" | "title" | "credit">, src: string) =>
+  const heard = (a: Pick<StudioFile, "id" | "code" | "title" | "credit">, src: string) =>
     playable(a, { title: a.title, by: album?.title || a.credit, src, artwork: cover });
   const sound = isAudio(file) && file.src ? heard(file, link ? rawHref(file) : file.src) : null;
   const after = run.filter((a) => isAudio(a) && linkable(a)).map((a) => heard(a, rawHref(a)));
@@ -270,7 +271,7 @@ export default async function StudioFilePage({ params }: Props) {
                       </ButtonLink>
                     ) : null}
                     <SharePage
-                      path={fileHref(file.id)}
+                      path={fileHref(file)}
                       title={file.title}
                       size="large"
                       brief={Boolean(sound && save)}
@@ -279,7 +280,7 @@ export default async function StudioFilePage({ params }: Props) {
                   {styled.length > 1 ? (
                     <HStack spacing="xs" wrap aria-label="Style" role="group">
                       {styled.map((a) => (
-                        <ChipLink key={a.id} href={fileHref(a.id)} selected={a.id === file.id}>
+                        <ChipLink key={a.id} href={fileHref(a)} selected={a.id === file.id}>
                           {a.style || "Other"}
                         </ChipLink>
                       ))}
@@ -298,7 +299,7 @@ export default async function StudioFilePage({ params }: Props) {
                 <Facts label="About this file">
                   {album ? (
                     <Fact name="Collection">
-                      <TextLink href={albumHref(album.id, file.style)}>{album.title}</TextLink>
+                      <TextLink href={albumHref(album, file.style)}>{album.title}</TextLink>
                     </Fact>
                   ) : null}
                   <Fact name="Type">{typeOf(file)}</Fact>

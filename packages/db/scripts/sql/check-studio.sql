@@ -24,6 +24,10 @@ begin
   if has_column_privilege('anon','public.studio_assets','uploaded_by','select')
     or has_column_privilege('anon','public.studio_albums','owner','select')
     then raise exception 'Guest reads an uploader'; end if;
+  -- Pages are addressed by the code, so a guest reads it.
+  if not has_column_privilege('anon','public.studio_assets','code','select')
+    or not has_column_privilege('anon','public.studio_albums','code','select')
+    then raise exception 'Guest reads no code'; end if;
   execute 'set local role authenticated';
   perform set_config('request.jwt.claims', json_build_object('sub',editor,'role','authenticated')::text,true);
   begin
@@ -47,6 +51,9 @@ begin
     raise exception 'Unknown order';
   exception when check_violation then null; end;
   asset := public.start_studio_asset(clips,'sea.mp4',100,'footage','Sea');
+  if (select code from public.studio_assets where id = asset) !~ '^[2-9a-hjkmnp-z]{8}$'
+    or (select code from public.studio_albums where id = clips) !~ '^[2-9a-hjkmnp-z]{8}$'
+    then raise exception 'No short code'; end if;
   begin
     perform public.start_studio_asset(clips,'sea.png',100,'photo','Sea');
     raise exception 'A photo went in a footage collection';

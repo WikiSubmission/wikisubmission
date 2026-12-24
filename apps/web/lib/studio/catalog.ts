@@ -12,6 +12,7 @@ import {
   BUCKET,
   fileHref,
   inTurns,
+  isCode,
   orderedShelves,
   SHAPES,
   type Shelf,
@@ -78,7 +79,7 @@ type Guest = ReturnType<typeof guest>;
 
 /** All a guest may read of a file: everything but the account that uploaded it. */
 const FIELDS =
-  "id,filename,bytes,mime,title,medium,kind,description,credit,source,archival,origin,rights,terms,subjects,themes,moods,uses,details,state,album,place,style,width,height,still,created_at,updated_at,studio_albums(title,picture_path)";
+  "id,code,filename,bytes,mime,title,medium,kind,description,credit,source,archival,origin,rights,terms,subjects,themes,moods,uses,details,state,album,place,style,width,height,still,created_at,updated_at,studio_albums(title,picture_path)";
 
 /** What is live, the newest first. `review` is the stored word for it. */
 const live = (db: Guest) =>
@@ -173,7 +174,7 @@ async function named(
   if (!rows.length) return [];
   const { data, error } = await db
     .from("studio_albums")
-    .select("id,title,credit,ai_label,language,picture_path")
+    .select("id,code,title,credit,ai_label,language,picture_path")
     .in(
       "id",
       rows.map((r) => r.album),
@@ -364,11 +365,15 @@ export async function studioShelf(
   };
 }
 
-/** One live file, or null. */
+/** Which column an address names a file or a collection by, or null where it names neither. */
+const keyOf = (v: string) => (isUuid(v) ? "id" : isCode(v) ? "code" : null);
+
+/** One live file, by its id or its code, or null. */
 export const studioFile = cache(async (id: string): Promise<StudioFile | null> => {
-  if (!isUuid(id)) return null;
+  const by = keyOf(id);
+  if (!by) return null;
   const db = guest();
-  const { data, error } = await live(db).eq("id", id).maybeSingle();
+  const { data, error } = await live(db).eq(by, id).maybeSingle();
   if (error) throw error;
   return data ? ((await shown([data]))[0] ?? null) : null;
 });
@@ -415,19 +420,22 @@ export const studioRecitation = cache(async (id: string): Promise<StudioRecitati
 /** The most files an album shows. */
 const ALBUM = 1000;
 
-/** A live album and its files in their order, a style after another; null when none is live. */
+/** A live album, by its id or its code, and its files in their order, a style after another; null when none is live. */
 export const studioAlbum = cache(async (id: string) => {
-  if (!isUuid(id)) return null;
+  const by = keyOf(id);
+  if (!by) return null;
   const db = guest();
   const album = await db
     .from("studio_albums")
-    .select("id,title,shelf,credit,ai_label,language,picture_path,about,contributors,link,sort_by")
-    .eq("id", id)
+    .select(
+      "id,code,title,shelf,credit,ai_label,language,picture_path,about,contributors,link,sort_by",
+    )
+    .eq(by, id)
     .maybeSingle();
   if (album.error) throw album.error;
   if (!album.data) return null;
   const files = await inCollection(
-    db.from("studio_assets").select(FIELDS).eq("state", "review").eq("album", id),
+    db.from("studio_assets").select(FIELDS).eq("state", "review").eq("album", album.data.id),
     album.data.sort_by,
   ).limit(ALBUM);
   if (files.error) throw files.error;
@@ -491,10 +499,16 @@ export async function studioAlike(
 export async function studioEntries() {
   const db = guest();
   const [albums, { data, error }] = await Promise.all([
-    db.from("studio_albums").select("id,title,shelf,credit").order("title").limit(READ_FOR_TAGS),
+    db
+      .from("studio_albums")
+      .select("id,code,title,shelf,credit")
+      .order("title")
+      .limit(READ_FOR_TAGS),
     db
       .from("studio_assets")
-      .select("id,title,medium,kind,mime,archival,album,style,credit,subjects,themes,moods,uses")
+      .select(
+        "id,code,title,medium,kind,mime,archival,album,style,credit,subjects,themes,moods,uses",
+      )
       .eq("state", "review")
       .order("created_at", { ascending: false })
       .limit(READ_FOR_TAGS),
@@ -503,7 +517,7 @@ export async function studioEntries() {
   const named = new Map((albums.data ?? []).map((a) => [a.id, a.title]));
   const files = (data ?? []).map((a) => ({
     id: a.id,
-    href: fileHref(a.id),
+    href: fileHref(a),
     album: a.album,
     title: a.title,
     medium: a.medium,
@@ -523,7 +537,7 @@ export async function studioEntries() {
   return [
     ...(albums.data ?? []).map((a) => ({
       id: a.id,
-      href: albumHref(a.id),
+      href: albumHref(a),
       album: null,
       title: a.title,
       medium: "album",

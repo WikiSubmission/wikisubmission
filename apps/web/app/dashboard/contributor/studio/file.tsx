@@ -179,7 +179,7 @@ function Page({ file, said, account }: FileProps) {
               {file.state === "review" ? (
                 // A row of its own beneath what is done to the file, as it only leads to it.
                 <div className="basis-full">
-                  <PublicPage size="large" href={fileHref(file.id)} label="Open in Studio" />
+                  <PublicPage size="large" href={fileHref(file)} label="Open in Studio" />
                 </div>
               ) : null}
             </>

@@ -19,7 +19,7 @@ const MOST = 300_000_000;
 /** The shorter side it is drawn at. */
 const SIDE = 480;
 
-type Clip = Pick<StudioFile, "id" | "mime" | "bytes" | "width" | "height">;
+type Clip = Pick<StudioFile, "id" | "code" | "mime" | "bytes" | "width" | "height">;
 
 /** The size a clip's preview is drawn at, in the even numbers its picture needs, or null for none. */
 export function previewSize(a: Clip): { width: number; height: number } | null {
@@ -42,4 +42,4 @@ export const previewKey = (a: Clip) =>
   digest([PREVIEW_VERSION, a.id, a.bytes, a.width, a.height]).slice(0, 16);
 
 export const previewHref = (a: Clip): string | null =>
-  previewSize(a) ? `${fileHref(a.id)}/preview.mp4?v=${previewKey(a)}` : null;
+  previewSize(a) ? `${fileHref(a)}/preview.mp4?v=${previewKey(a)}` : null;

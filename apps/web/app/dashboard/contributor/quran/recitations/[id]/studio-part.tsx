@@ -109,7 +109,7 @@ export function InStudio({
                   {there.length ? (
                     <GlyphLink
                       as="a"
-                      href={albumHref(r.studio.id)}
+                      href={albumHref(r.studio)}
                       target="_blank"
                       rel="noreferrer"
                       aria-label="Public page"

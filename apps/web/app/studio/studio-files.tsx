@@ -47,7 +47,7 @@ const FileTile = ({
   own?: boolean;
 }) => (
   <MediaTile
-    href={fileHref(file.id)}
+    href={fileHref(file)}
     artwork={<StudioPicture file={file} shape={shape} />}
     title={file.title}
     subtitle={own ? typeOf(file) : lineOf(file)}
@@ -72,7 +72,7 @@ export function StudioCollections({ albums }: { albums: StudioAlbum[] }) {
       {albums.map((album) => (
         <MediaTile
           key={album.id}
-          href={albumHref(album.id)}
+          href={albumHref(album)}
           artwork={<AlbumPicture album={album} />}
           title={
             album.ai_label || album.language ? (

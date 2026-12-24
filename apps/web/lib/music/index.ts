@@ -117,7 +117,7 @@ export interface Playable {
    * and in order whatever shuffle and repeat are set to, is shared by its page there, and is no one's
    * favorite. `by` is the line beneath its title.
    */
-  file?: { id: string; by: string } | undefined;
+  file?: { id: string; code: string; by: string } | undefined;
   /** A video: its picture shows where a place asks for it (`MusicValue.host`). */
   video?: boolean | undefined;
 }

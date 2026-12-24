@@ -115,7 +115,7 @@ export function NowPlaying() {
       ? // A recording is shared by its page in the Library.
         await shareLink(`${window.location.origin}/library/work/${work.slug}`, track.title)
       : file
-        ? await shareLink(`${window.location.origin}${fileHref(file.id)}`, track.title)
+        ? await shareLink(`${window.location.origin}${fileHref(file)}`, track.title)
         : await shareTrack(track.slug, track.title, creditLine(track.artists));
     if (said) show(said);
   };
@@ -254,7 +254,7 @@ export function NowPlaying() {
           <HStack spacing="sm" className="justify-around">
             {file ? (
               <GlyphLink
-                href={fileHref(file.id)}
+                href={fileHref(file)}
                 aria-label="Open in Studio"
                 title="Open in Studio"
                 onClick={close}

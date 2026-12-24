@@ -40,7 +40,7 @@ import { transfer } from "./transfer";
 import { capital, keptBy } from "./yours";
 
 interface CollectionProps {
-  collection: Collection;
+  collection: Collection & { code: string };
   standingInfo: { live: string[]; ready: string[]; total: number };
   files: Files;
   told: Told & { sort_by: string };
@@ -186,7 +186,7 @@ function Page({
                   }}
                 />
               ) : null}
-              {live.length ? <PublicPage size="large" href={albumHref(c.id)} /> : null}
+              {live.length ? <PublicPage size="large" href={albumHref(c)} /> : null}
             </>
           }
           parts={parts}

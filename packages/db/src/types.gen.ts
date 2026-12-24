@@ -2029,14 +2029,14 @@ isOneToOne: false
                   ]
                 },"studio_albums": {
                   Row: {
-                    "about": string,"ai_label": boolean,"contributors": (string)[],"created_at": string,"credit": string,"id": string,"language": string,"link": string,"open": boolean,"owner": string | null,"picture_path": string,"rights": string,"shelf": string,"sort_by": string,"source": string,"terms": string,"title": string
+                    "about": string,"ai_label": boolean,"code": string,"contributors": (string)[],"created_at": string,"credit": string,"id": string,"language": string,"link": string,"open": boolean,"owner": string | null,"picture_path": string,"rights": string,"shelf": string,"sort_by": string,"source": string,"terms": string,"title": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "about"?: string,"ai_label"?: boolean,"contributors"?: (string)[],"created_at"?: string,"credit"?: string,"id"?: string,"language"?: string,"link"?: string,"open"?: boolean,"owner"?: string | null,"picture_path"?: string,"rights"?: string,"shelf": string,"sort_by"?: string,"source"?: string,"terms"?: string,"title": string
+                    "about"?: string,"ai_label"?: boolean,"code"?: string,"contributors"?: (string)[],"created_at"?: string,"credit"?: string,"id"?: string,"language"?: string,"link"?: string,"open"?: boolean,"owner"?: string | null,"picture_path"?: string,"rights"?: string,"shelf": string,"sort_by"?: string,"source"?: string,"terms"?: string,"title": string
                   }
                   Update: {
-                    "about"?: string,"ai_label"?: boolean,"contributors"?: (string)[],"created_at"?: string,"credit"?: string,"id"?: string,"language"?: string,"link"?: string,"open"?: boolean,"owner"?: string | null,"picture_path"?: string,"rights"?: string,"shelf"?: string,"sort_by"?: string,"source"?: string,"terms"?: string,"title"?: string
+                    "about"?: string,"ai_label"?: boolean,"code"?: string,"contributors"?: (string)[],"created_at"?: string,"credit"?: string,"id"?: string,"language"?: string,"link"?: string,"open"?: boolean,"owner"?: string | null,"picture_path"?: string,"rights"?: string,"shelf"?: string,"sort_by"?: string,"source"?: string,"terms"?: string,"title"?: string
                   }
                   Relationships: [
                     {
@@ -2049,14 +2049,14 @@ isOneToOne: false
                   ]
                 },"studio_assets": {
                   Row: {
-                    "album": string,"archival": boolean,"bytes": number,"created_at": string,"credit": string,"description": string,"details": NonNullable<Json>,"filename": string,"height": number | null,"id": string,"kind": string,"medium": string,"mime": string | null,"moods": (string)[],"origin": string,"place": number | null,"rights": string,"source": string,"state": string,"still": boolean,"style": string,"subjects": (string)[],"terms": string,"themes": (string)[],"title": string,"updated_at": string,"uploaded_by": string,"uses": (string)[],"width": number | null
+                    "album": string,"archival": boolean,"bytes": number,"code": string,"created_at": string,"credit": string,"description": string,"details": NonNullable<Json>,"filename": string,"height": number | null,"id": string,"kind": string,"medium": string,"mime": string | null,"moods": (string)[],"origin": string,"place": number | null,"rights": string,"source": string,"state": string,"still": boolean,"style": string,"subjects": (string)[],"terms": string,"themes": (string)[],"title": string,"updated_at": string,"uploaded_by": string,"uses": (string)[],"width": number | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "album": string,"archival"?: boolean,"bytes": number,"created_at"?: string,"credit"?: string,"description"?: string,"details"?: NonNullable<Json>,"filename": string,"height"?: number | null,"id"?: string,"kind"?: string,"medium": string,"mime"?: string | null,"moods"?: (string)[],"origin"?: string,"place"?: number | null,"rights"?: string,"source"?: string,"state"?: string,"still"?: boolean,"style"?: string,"subjects"?: (string)[],"terms"?: string,"themes"?: (string)[],"title": string,"updated_at"?: string,"uploaded_by"?: string,"uses"?: (string)[],"width"?: number | null
+                    "album": string,"archival"?: boolean,"bytes": number,"code"?: string,"created_at"?: string,"credit"?: string,"description"?: string,"details"?: NonNullable<Json>,"filename": string,"height"?: number | null,"id"?: string,"kind"?: string,"medium": string,"mime"?: string | null,"moods"?: (string)[],"origin"?: string,"place"?: number | null,"rights"?: string,"source"?: string,"state"?: string,"still"?: boolean,"style"?: string,"subjects"?: (string)[],"terms"?: string,"themes"?: (string)[],"title": string,"updated_at"?: string,"uploaded_by"?: string,"uses"?: (string)[],"width"?: number | null
                   }
                   Update: {
-                    "album"?: string,"archival"?: boolean,"bytes"?: number,"created_at"?: string,"credit"?: string,"description"?: string,"details"?: NonNullable<Json>,"filename"?: string,"height"?: number | null,"id"?: string,"kind"?: string,"medium"?: string,"mime"?: string | null,"moods"?: (string)[],"origin"?: string,"place"?: number | null,"rights"?: string,"source"?: string,"state"?: string,"still"?: boolean,"style"?: string,"subjects"?: (string)[],"terms"?: string,"themes"?: (string)[],"title"?: string,"updated_at"?: string,"uploaded_by"?: string,"uses"?: (string)[],"width"?: number | null
+                    "album"?: string,"archival"?: boolean,"bytes"?: number,"code"?: string,"created_at"?: string,"credit"?: string,"description"?: string,"details"?: NonNullable<Json>,"filename"?: string,"height"?: number | null,"id"?: string,"kind"?: string,"medium"?: string,"mime"?: string | null,"moods"?: (string)[],"origin"?: string,"place"?: number | null,"rights"?: string,"source"?: string,"state"?: string,"still"?: boolean,"style"?: string,"subjects"?: (string)[],"terms"?: string,"themes"?: (string)[],"title"?: string,"updated_at"?: string,"uploaded_by"?: string,"uses"?: (string)[],"width"?: number | null
                   }
                   Relationships: [
                     {
@@ -3302,6 +3302,9 @@ isOneToOne: false
                            },
 "studio_admits":
 { Args: { "p_album": string,"p_medium": string }; Returns: undefined
+                           },
+"studio_code":
+{ Args: Record<PropertyKey, never>; Returns: string
                            },
 "studio_collections":
 { Args: { "p_query"?: string,"p_shelf"?: string,"p_states"?: (string)[] }; Returns: {

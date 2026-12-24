@@ -27,7 +27,7 @@ export interface Collection {
   keeps: boolean;
   adds: boolean;
 }
-export type Shown = Collection & Omit<StudioAlbum<TeamFile>, "language" | "picture">;
+export type Shown = Collection & Omit<StudioAlbum<TeamFile>, "code" | "language" | "picture">;
 
 /** Several files, and those of them the viewer may change. */
 export interface Files {
@@ -188,7 +188,11 @@ export async function studioCollection(id: string, filters: Filters, account: st
   const from = (filters.page - 1) * MOST_TOGETHER;
   const [album, told, standingInfo] = await Promise.all([
     db.rpc("studio_collections", {}).eq("id", id).maybeSingle(),
-    db.from("studio_albums").select("about,contributors,link,sort_by").eq("id", id).maybeSingle(),
+    db
+      .from("studio_albums")
+      .select("code,about,contributors,link,sort_by")
+      .eq("id", id)
+      .maybeSingle(),
     standingOfAlbum(db, id),
   ]);
   failing(album, told);
@@ -205,7 +209,7 @@ export async function studioCollection(id: string, filters: Filters, account: st
   failing(files);
   const shown = await opened(db, files.data ?? []);
   return {
-    collection: held,
+    collection: { ...held, code: told.data.code },
     standingInfo,
     told: told.data,
     files: { files: shown, yours: yoursOf(shown, [held], account), count: files.count ?? 0 },

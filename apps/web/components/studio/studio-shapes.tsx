@@ -6,11 +6,7 @@ import "./studio-shapes.css";
 /** One work, whatever its room is cut to, and the way to it. */
 export function StudioPiece({ file, className }: { file: StudioFile; className: string }) {
   return (
-    <LinkElement
-      href={fileHref(file.id)}
-      aria-label={file.title}
-      className={cn(className, focusRing)}
-    >
+    <LinkElement href={fileHref(file)} aria-label={file.title} className={cn(className, focusRing)}>
       <StudioPicture file={file} shape="cover" />
     </LinkElement>
   );

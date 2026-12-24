@@ -1,4 +1,3 @@
-import { isUuid } from "@ws/db";
 import { refusal } from "../../../../../lib/library/files";
 import { BUCKET, namesInZip } from "../../../../../lib/studio";
 import { studioAlbum, studioRecitation } from "../../../../../lib/studio/catalog";
@@ -9,13 +8,10 @@ export const dynamic = "force-dynamic";
 /** Every live file of a collection as one ZIP, or, for a recitation asked `?by=verse`, every verse. */
 async function serve(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  if (!isUuid(id)) return refusal(404, "Not found");
   const byVerse = new URL(request.url).searchParams.get("by") === "verse";
   try {
-    const [album, recitation] = await Promise.all([
-      studioAlbum(id),
-      byVerse ? studioRecitation(id) : null,
-    ]);
+    const album = await studioAlbum(id);
+    const recitation = album && byVerse ? await studioRecitation(album.id) : null;
     if (!album || (byVerse && !recitation)) return refusal(404, "Not found");
     if (recitation) return sendZip(request, `${album.title}, by verse`, verseEntries(recitation));
     const names = namesInZip(album.files);

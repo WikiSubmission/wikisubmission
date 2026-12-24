@@ -2,7 +2,7 @@
 
 import { site } from "@ws/site";
 import { usePathname } from "next/navigation";
-import { type ReactNode, type RefObject, useEffect, useRef, useState } from "react";
+import { type ReactNode, type RefObject, useEffect, useRef, useState, ViewTransition } from "react";
 
 /** Whether a page has already been drawn in this tab. */
 let drawn = false;
@@ -50,7 +50,7 @@ function useOpenAtTop(arrived: boolean, left: number, page: RefObject<HTMLDivEle
   }, [arrived, left, page]);
 }
 
-/** A route swaps in place. The template remounts only when a route segment changes. */
+/** Only a segment mounting or leaving fades. Edits and filters within the page stay live. */
 export function PageTransition({ children }: { children: ReactNode }) {
   const path = usePathname();
   const dashboard = path === site.dashboard || path.startsWith(`${site.dashboard}/`);
@@ -61,9 +61,15 @@ export function PageTransition({ children }: { children: ReactNode }) {
   useEffect(() => {
     drawn = true;
   }, []);
-  return (
+  const content = (
     <div ref={page} className="flex flex-1 flex-col">
       {children}
     </div>
+  );
+  if (dashboard) return content;
+  return (
+    <ViewTransition default="none" exit="route">
+      {content}
+    </ViewTransition>
   );
 }

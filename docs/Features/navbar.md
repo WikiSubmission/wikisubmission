@@ -25,6 +25,10 @@ the front page; the open page's own bar stands beneath it (`page-sheet.md`, Push
 
 ## How it works
 
+- The bar stays in place while the main content fades in, including on a first visit or
+  refresh. On navigation, browsers with View Transitions also fade out the previous page
+  below the shared bar. Reduce Motion turns off both fades.
+
 - Links come from the site map. Every link says its `status`, and one without is a type error. A
   link with `status: "planned"` is not shown until it is live, never as a dead link; `isLive`
   decides. `apps/web/app/site-routes.test.ts` fails when a live link has no route.

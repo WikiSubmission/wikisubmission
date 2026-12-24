@@ -331,10 +331,12 @@ whose things are made, brought in or published one at a time. Records that are m
   rows, and text change color only and never scale. One exception, at the owner's request: a word in
   Words and in the Arabic line of Verses grows to 1.06 under the pointer, never under Reduce
   Motion.
-- Moving between pages: ready content replaces the previous page immediately. The navbar, the
-  section bar, and the dock hold their place. Route templates still handle scroll on arrival
-  through `PageTransition` in `apps/web/components/page-transition.tsx`. The reader and dashboard
-  manage their own sheets and scroll.
+- On the web, fade in the main content over `motion.duration.page` when it appears, including
+  direct links and refreshes. The route template can arrive before the content. Keep the fade
+  on the main itself so it starts when there is something to see. On a route change,
+  `PageTransition` in `apps/web/components/page-transition.tsx` fades out the previous page
+  and handles scroll on arrival. The navbar, dock and shared section bars stay in place.
+  Filters change in place. The reader and dashboard keep their own navigation.
 - Entrances: a section marked `reveal` is in the markup and shows as it is until the page has
   hydrated; then, if it is below the screen, it waits hidden and rises once as any of it comes
   into view (`Reveal`, an observer, never the scroll's position), so where the script does not run

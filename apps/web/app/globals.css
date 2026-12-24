@@ -211,3 +211,29 @@
     height: var(--text-heading--line-height);
   }
 }
+
+/* The template can arrive before its content. Fade the main when it actually paints,
+   including direct loads, refreshes and history restores without a View Transition. */
+@media (prefers-reduced-motion: no-preference) {
+  main#content {
+    animation: ws-fade var(--duration-page) ease-in-out;
+  }
+}
+
+/* Keep the bars and dock live while the outgoing page fades over the new one. */
+::view-transition-group(root) {
+  animation-duration: 0s;
+}
+
+::view-transition-group(.route) {
+  animation-duration: var(--duration-page);
+  animation-timing-function: ease-in-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none;
+  }
+}

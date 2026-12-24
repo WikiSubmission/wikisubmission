@@ -339,7 +339,6 @@ export default async function StudioFilePage({ params }: Props) {
                   {file.uses.length ? <Fact name="Good for">{file.uses.join(", ")}</Fact> : null}
                   <Fact
                     name="ID"
-                    long
                     scrolls
                     accessory={
                       <AtEnd>
@@ -352,7 +351,6 @@ export default async function StudioFilePage({ params }: Props) {
                   {link ? (
                     <Fact
                       name="File link"
-                      long
                       scrolls
                       accessory={
                         <AtEnd>

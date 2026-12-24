@@ -39,6 +39,7 @@ of the footer's Legal group, which is part of it (`partOf`, `partLinks`).
 - Each live destination gets one card with its name and description from the site map.
   The description uses `subhead` below the title. Reading shortcuts stay on the Quran page.
 - A card with a painting takes the full row. The Quran uses the open book from its introduction.
+  The painting fades into charcoal beside the title, or below it on a phone.
   This directory is web only. Both phone apps have their own Quran navigation.
 - Other cards use a `TileLink` with pixels drifting behind the words
   (`TileField`), the tones taken in order so

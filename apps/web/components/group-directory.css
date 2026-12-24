@@ -9,17 +9,16 @@
   padding: var(--spacing-md);
 }
 .directory-painting {
-  --ground: color-mix(in srgb, var(--color-tile-teal) 26%, var(--color-page));
   position: absolute;
   inset: 0;
   overflow: hidden;
   border-radius: inherit;
-  background: var(--ground);
+  background: linear-gradient(135deg, var(--color-panel), var(--color-page));
 }
 .directory-painting > img {
   object-fit: cover;
   object-position: center 46%;
-  mask-image: linear-gradient(to bottom, transparent, black 52%);
+  mask-image: linear-gradient(to bottom, transparent 14%, black 65%);
 }
 @variant md {
   .directory-cover {
@@ -27,10 +26,15 @@
     padding: var(--spacing-xl);
   }
   .directory-painting > img {
-    max-width: min(50%, calc(var(--spacing-xl) * 14));
-    object-position: center 56%;
+    max-width: 54%;
+    object-position: center 52%;
     margin-left: auto;
-    mask-image: linear-gradient(to right, transparent, black 32%);
+    mask-image: linear-gradient(
+      to right,
+      transparent,
+      color-mix(in srgb, black 12%, transparent) 10%,
+      black 46%
+    );
   }
 }
 /* A compact tile keeps some of its tone below a description of one line. */

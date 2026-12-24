@@ -38,9 +38,10 @@ the front page; the open page's own bar stands beneath it (`page-sheet.md`, Push
   tab; it shows only where the site has an AI service.
 - The account menu opens under the avatar or person glyph, aligned to its trailing edge.
   Guests see Sign in and what they keep on this device. Signed in, the menu shows the
-  person's picture, name, email and role. Dashboard appears for people with work sections.
+  person's picture, their name beside a small role badge and their email below. Long names
+  and addresses wrap. Dashboard appears for people with work sections.
   For everyone else Profile already opens their dashboard home. Personal pages come from
-  `accountTabsFor`. The current destination has a check. Bookmarks, History and Favorite
+  `accountTabsFor`. The current destination has a quiet fill and a check. Bookmarks, History and Favorite
   tracks stay together, with Sign out in a separate group for signed-in readers.
 - A group cannot open on hover while Account is open. Opening search, including by keyboard,
   dismisses either menu. Left and Right move between desktop groups, Down opens a group,

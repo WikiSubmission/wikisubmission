@@ -3019,6 +3019,10 @@
 /* A menu's options lie on its glass with no fill of their own. Among the utilities, since the
    list's own fill is one and stood over this from a layer beneath. */
 @layer utilities {
+  /* Keep labels readable when a menu opens over bright artwork. */
+  .popover.menu > .popover-body {
+    background-color: color-mix(in srgb, var(--color-bar) 64%, transparent);
+  }
   .popover.menu .options {
     border-radius: 0;
     background: none;

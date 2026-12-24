@@ -60,7 +60,7 @@ export function GroupDirectory({
             >
               {art ? (
                 <span className="directory-painting appearance-dark" aria-hidden>
-                  <CoverImage src={art} sizes="(min-width: 48em) 50vw, 100vw" loading="eager" />
+                  <CoverImage src={art} sizes="(min-width: 48em) 54vw, 100vw" loading="eager" />
                 </span>
               ) : compact ? null : (
                 <TileField tone={tone} seed={seed} />

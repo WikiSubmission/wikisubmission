@@ -4,6 +4,7 @@ import { site } from "@ws/site";
 import {
   Avatar,
   BookmarkGlyph,
+  cn,
   GridGlyph,
   HeartGlyph,
   HistoryGlyph,
@@ -13,9 +14,11 @@ import {
   OptionGroup,
   OptionList,
   PersonGlyph,
+  Pill,
   SignOutGlyph,
   Text,
   Tooltip,
+  VStack,
 } from "@ws/ui";
 import { usePathname } from "next/navigation";
 import { useId, useRef } from "react";
@@ -26,6 +29,8 @@ import { GLYPH } from "../lib/dashboard/glyphs";
 import { roleLabel } from "../lib/dashboard/roles";
 import { accountTabsFor, hasWork } from "../lib/dashboard/tools";
 import { FAVORITES_HREF } from "../lib/music";
+
+const row = "rounded-control px-sm";
 
 const kept = [
   { href: site.bookmarks, title: BOOKMARKS, glyph: BookmarkGlyph },
@@ -51,6 +56,16 @@ export function AccountMenu({
   const close = () => onOpenChange(false);
   const current = (href: string) => path === href || path.startsWith(`${href}/`);
   const pages = viewer ? accountTabsFor(viewer) : [];
+  const destination = (href: string) => {
+    const selected =
+      current(href) && (href !== site.dashboard || !pages.some((page) => current(page.href)));
+    return {
+      href,
+      selected,
+      onClick: close,
+      className: cn(viewer && row, viewer && selected && "bg-fill"),
+    };
+  };
   return (
     <>
       <Tooltip label="Account">
@@ -71,35 +86,33 @@ export function AccountMenu({
         </button>
       </Tooltip>
       <Menu anchor={anchor} trailing open={open} onClose={close} aria-label="Account">
-        <OptionList>
+        <OptionList className={viewer ? "w-figure-hero max-w-full" : undefined}>
           {viewer ? (
             <>
               <OptionGroup aria-label="You">
                 <HStack spacing="sm" className="px-md py-sm">
-                  <Avatar name={viewer.name} src={viewer.avatar} />
-                  <div className="flex min-w-0 flex-col">
-                    <Text as="span" font="label" className="truncate">
-                      {viewer.name}
-                    </Text>
+                  <Avatar name={viewer.name} src={viewer.avatar} size="large" />
+                  <VStack spacing="xs" className="min-w-0 flex-1">
+                    <HStack spacing="xs" wrap>
+                      <Text as="span" font="label" color="primary" className="wrap-anywhere">
+                        {viewer.name}
+                      </Text>
+                      <Pill size="small">{roleLabel(viewer.role)}</Pill>
+                    </HStack>
                     {viewer.email ? (
-                      <Text as="span" font="caption" className="truncate">
+                      <Text as="span" font="caption" color="secondary" className="wrap-anywhere">
                         {viewer.email}
                       </Text>
                     ) : null}
-                    <Text as="span" font="caption" color="tertiary">
-                      {roleLabel(viewer.role)}
-                    </Text>
-                  </div>
+                  </VStack>
                 </HStack>
               </OptionGroup>
-              <OptionGroup aria-label="Your account">
+              <OptionGroup aria-label="Your account" className="px-xs">
                 {hasWork(viewer) ? (
                   <Option
-                    href={site.dashboard}
+                    {...destination(site.dashboard)}
                     leading={<GridGlyph aria-hidden />}
                     title="Dashboard"
-                    selected={current(site.dashboard) && !pages.some((page) => current(page.href))}
-                    onClick={close}
                   />
                 ) : null}
                 {pages.map((page) => {
@@ -107,11 +120,9 @@ export function AccountMenu({
                   return (
                     <Option
                       key={page.id}
-                      href={page.href}
+                      {...destination(page.href)}
                       leading={<Glyph aria-hidden />}
-                      selected={current(page.href)}
                       title={page.title}
-                      onClick={close}
                     />
                   );
                 })}
@@ -128,21 +139,24 @@ export function AccountMenu({
               />
             </OptionGroup>
           )}
-          <OptionGroup heading={viewer ? "Saved" : "On this device"}>
+          <OptionGroup
+            aria-label={viewer ? "Saved" : undefined}
+            heading={viewer ? undefined : "On this device"}
+            className={viewer ? "px-xs" : undefined}
+          >
             {kept.map(({ href, title, glyph: Glyph }) => (
               <Option
                 key={href}
-                href={href}
+                {...destination(href)}
                 leading={<Glyph aria-hidden />}
                 title={title}
-                selected={current(href)}
-                onClick={close}
               />
             ))}
           </OptionGroup>
           {viewer ? (
-            <OptionGroup>
+            <OptionGroup className="px-xs">
               <Option
+                className={row}
                 leading={<SignOutGlyph aria-hidden />}
                 title="Sign out"
                 destructive

@@ -721,8 +721,8 @@ underline, a button. **NavLink** is the
   or a glyph takes `variant="glass"` to float in the dock's glass in the first ink, as a page
   sheet's corner buttons and a shelf's arrows do. A ChipLink that is `selected` is prominent glass
   and says `aria-current`.
-- **Menu** is the small card of options that opens from a control (the search's order); the
-  arrow keys move the focus through its choices and round, Home and End to the first and the last
+- **Menu** is the small card of options that opens from a control (the search's order).
+  Its floating glass uses the bar's tint to keep labels legible over artwork. The arrow keys move the focus through its choices and round, Home and End to the first and the last
   (2026-10-17), except in a field or a radio group, where the arrows are theirs. Escape, a press
   outside, or Tab leaving it closes it, and the focus goes back to its control unless Tab took it
   on. **Rail** is a row that scrolls sideways without a bar and fades at whichever edge

@@ -2,11 +2,15 @@ import StudyKit
 import SwiftUI
 import WSTokens
 
-/// Every sura as a list, and nothing else, opened from a screen's title: the suras' rows
-/// (`SuraRows`), scrolled to the one studied, which is checked. A tap takes a sura whole and
-/// closes the sheet. The field finds a sura by its number or its name, and a verse by its
-/// address ("9:12"), which the reader then opens on.
+/// Every sura as a list, and nothing else, opened from a screen's title or from the home: the
+/// suras' rows (`SuraRows`), scrolled to the one studied, which is checked. A tap takes a sura
+/// whole and closes the sheet; from the home (`reads`) it opens the sura in the reader too. The
+/// field finds a sura by its number or its name, and a verse by its address ("9:12"), which the
+/// reader then opens on.
 struct PassageSheet: View {
+  /// Whether a sura taken is opened in the reader, as the home's list does; a screen's title
+  /// only changes the sura it studies.
+  var reads = false
   @Environment(Study.self) private var study
   @Environment(\.dismiss) private var dismiss
   @State private var search = ""
@@ -17,7 +21,11 @@ struct PassageSheet: View {
         List {
           SuraRows(search: search, chosen: study.passage.chapter) { chapter in
             Task {
-              if let whole = chapter.passage { await study.choose(whole) }
+              if reads {
+                await study.read(chapter)
+              } else if let whole = chapter.passage {
+                await study.choose(whole)
+              }
               dismiss()
             }
           } verse: { ref in

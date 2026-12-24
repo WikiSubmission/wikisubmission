@@ -497,7 +497,8 @@ same change.
 - A list that will grow is parted into sections by kind, the newest first, each name opening all of it. Filters narrow, and are not the only way through.
 - A picture or a clip shown whole has nothing drawn behind it: a frame of another shape shows as bars.
 - What a thing is, said in a word or two under its title, is a `Pill` drawn by its nature: a fact
-  quiet, a permission in the success ink, a condition outlined, each with its glyph. Never one
+  quiet, a permission in the success ink, a condition plain, each with its glyph. One that answers a
+  press is a small glass button, so it moves as one. Never one
   square box for all of them.
 - Where a thing stands (Live, Unlisted) is one button that says it and changes it, Delete last in
   its menu. Never Take down beside Make live beside Delete.
@@ -580,6 +581,11 @@ same change.
   empty band, most of all over one row. Look at the first thing under every bar before handoff.
 - An app's first tab is a home: where the person was, and the ways in. It does not open inside
   one piece of content (a sura).
+- A front page is composed, not listed. A large title over a search field and one grouped list,
+  or the same card of figures twice, reads as a starter app. Set it as the fronts already are:
+  sections on the page and the band in turn, a row that swipes, shelves of the things' own
+  pictures, tiles in the tile tones, and content drawn from what the data can already answer.
+  The grouped list stays for what is long and searched (every sura, every root).
 - Tabs are few, each for a use that demands a place of its own. Screens that belong to another
   (a drill, its scores) open inside the tab they belong to. Asked for fewer tabs, cut to the
   few; do not remove the tab bar.

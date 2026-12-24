@@ -31,6 +31,10 @@ final class Study {
   /// The word whose sheet is up, from the reader's words or the starred list.
   var word: StudyWord?
   private(set) var chapters: [StudyChapter] = []
+  /// Every root of the Quran's words, the most used first; none until the home asks for them.
+  private(set) var roots: [StudyRoot] = []
+  /// Counts each copy of the Quran read, so what was drawn from an older one is drawn again.
+  private(set) var copy = 0
   private(set) var passage: Passage
   /// The passage's verses and its words, in the Quran's order.
   private(set) var verses: [StudyVerse] = []
@@ -89,6 +93,8 @@ final class Study {
   @ObservationIgnored private var edits = 0
   /// Counts each passage asked for, so the last one asked for is the one that stands.
   @ObservationIgnored private var asked = 0
+  /// The copy `roots` was counted from.
+  @ObservationIgnored private var rootsCopy = 0
 
   private static let passageKey = "study.passage"
   private static let deckKey = "study.deck"
@@ -168,6 +174,7 @@ final class Study {
       let chapters = try await store.chapters()
       guard let first = chapters.first?.passage else { return false }
       self.chapters = chapters
+      copy += 1
       // A passage kept from an earlier launch is held to its sura as it now stands.
       let kept = chapters.first { $0.number == passage.chapter }?
         .passage(from: passage.verses.lowerBound, to: passage.verses.upperBound)
@@ -222,6 +229,13 @@ final class Study {
     showsReader = true
   }
 
+  /// How far through the passage the person last stood, none before they have read past its top.
+  var reached: Double? {
+    guard let stood else { return nil }
+    let verses = passage.verses
+    return Double(stood - verses.lowerBound + 1) / Double(max(verses.count, 1))
+  }
+
   /// Opens a sura whole in the reader, from its top unless it is the one already studied.
   func read(_ chapter: StudyChapter) async {
     if let whole = chapter.passage { await choose(whole) }
@@ -259,6 +273,35 @@ final class Study {
     word = nil
     tab = .home
     showsReader = true
+  }
+
+  // MARK: Roots
+
+  /// Counts the roots from the copy held, once for each copy.
+  func loadRoots() async {
+    guard rootsCopy != copy else { return }
+    let asked = copy
+    guard let counted = try? await store.roots(), asked == copy else { return }
+    roots = counted
+    rootsCopy = asked
+  }
+
+  /// Every word of the Quran from a root, in the Quran's order.
+  func words(of root: StudyRoot) async -> [StudyWord] {
+    (try? await store.words(root: root.letters)) ?? []
+  }
+
+  /// A word drawn from the whole Quran by a number, the same word for the same number: one of
+  /// the words of a root of three letters or more, so a day's word is never a particle and its
+  /// sheet has a family to show. None until the roots are counted.
+  func word(drawn number: Int) async -> StudyWord? {
+    let full = roots.filter { $0.letters.split(separator: " ").count >= 3 }
+    guard !full.isEmpty else { return nil }
+    let root = full[Int(number.magnitude % UInt(full.count))]
+    let words = await words(of: root).filter(\.isStudied)
+    guard !words.isEmpty else { return nil }
+    // A second number from the first, so the days do not walk a root's words in order.
+    return words[Int((number.magnitude &* 2_654_435_761) % UInt(words.count))]
   }
 
   /// Every word of the Quran from a word's root, in the Quran's order; none for a word with no

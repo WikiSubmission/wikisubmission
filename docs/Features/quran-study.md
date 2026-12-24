@@ -16,8 +16,9 @@ WikiSubmission's style: the design values of `packages/tokens`, the surfaces and
 `docs/Rules/design-system.md` and `docs/Rules/ios.md`, and the words of `docs/Rules/voice.md`.
 Nothing of the old app's look is carried over.
 
-What stands so far: a welcome that says WikiSubmission now runs the app; a passage read verse
-by verse or word by word; its words as a stack of flashcards and as questions with choices; the
+What stands so far: a welcome that says WikiSubmission now runs the app; a home with the sura
+in hand, a word of the day, the suras and the roots; a passage read verse
+by verse or word by word; a root's words; its words as a stack of flashcards and as questions with choices; the
 choice of a sura and its verses; bookmarks and starred words, with the list of each; and the
 passage's scores. Behind them, the study logic, the Quran read from the phone's copy of the
 offline pack, what a person holds of the app's products, and the reading of what the old app left
@@ -33,11 +34,12 @@ screen that offers the products. There is no Android app.
   Quran, the passage and its words, the person's marks and their file, what they hold.
   `RootView.swift` is the welcome, the wait for a first copy, and the tabs with the sheets over
   them.
-- `apps/study/QuranStudy/Screens`: `Welcome.swift`; `HomeScreen.swift`, the home, and
+- `apps/study/QuranStudy/Screens`: `Welcome.swift`; `HomeScreen.swift`, the home;
+  `RootScreen.swift`, a root's page and the list of every root;
   `SuraRows.swift`, the suras as rows with what a field over them finds; `StudyBar.swift`, the
   bar the passage's screens share, and `PassageSheet.swift`, the suras it opens and the wheels
   of the verses practiced; `ReadScreen.swift` and `WordGrid.swift`; `WordSheet.swift`, a word's sheet, and
-  `WordRow.swift`, a word as a row; `PracticeScreen.swift`; `FlashcardsScreen.swift` and
+  `WordRow.swift`, a word as a row, as a group of rows and as a tile; `PracticeScreen.swift`; `FlashcardsScreen.swift` and
   `ChoicesScreen.swift`, with what the two drills share in `DrillParts.swift`;
   `SavedScreen.swift`.
 - The screens are drawn with the WikiSubmission app's own primitives, compiled here as they are:
@@ -46,13 +48,15 @@ screen that offers the products. There is no Android app.
   a card, the segmented track and the grid or list switch, the flowing layout, the typed line,
   the page's grounds and margins, the
   empty state, the switch's style, the tracing star, haptics, the entering motion, the window's
-  tint, the painted covers with their poster and thumbnail, and the tile, picture loader,
-  connection and sura tones those are drawn from), the site's Arabic face, and the folder of the
+  tint, the painted covers with their poster, thumbnail and the card that holds up what to go
+  back to, the tile, picture loader, connection and sura tones those are drawn from, and a
+  front page's parts: its sections on the page and the band, a row that scrolls sideways, and a
+  section's heading with the menu of the suras' order it can carry), the site's Arabic face, and the folder of the
   suras' paintings, `packages/ui/assets/covers`, bundled whole as the WikiSubmission app bundles
   it, which adds about 21 MB to the app.
 - `apps/study/StudyKit`: a Swift package with no screens and no dependencies. `Keys.swift` (a
-  verse's and a word's address), `Words.swift` (a word, a verse and a sura as they are studied,
-  and the passage chosen),
+  verse's and a word's address), `Words.swift` (a word, a verse, a sura and a root as they are
+  studied, and the passage chosen),
   `Deck.swift`, `Quiz.swift`, `Run.swift` (one pass through a deck), `Score.swift`,
   `StudyProgress.swift` (what a person has marked, and
   its file) and `Supporter.swift` (what they hold of the products).
@@ -78,16 +82,27 @@ screen that offers the products. There is no Android app.
   inside it; and Saved, over the whole Quran. A thing is given a tab only for a use that
   demands a place of its own, so the reader, a drill, the scores and a word are not tabs.
 - **Home** is where the app opens, and the reader opens out of it; the app does not open
-  inside a sura. Under the app's name it sets the sura being studied on its painting, the
-  WikiSubmission app's poster set wide, with the verse last stood on, kept between launches; a
-  tap goes back to that verse. Under it every sura is a row led by its painting at a row's
-  size, its number on it, and a tap opens that sura in the reader. The field in the bar finds a sura by its number or name and a verse by
-  its address ("9:12"), and is put away once what it found is opened.
+  inside a sura. It is a page set as the WikiSubmission app sets its Quran front, under the
+  app's name on that front's folds of light, its sections on the page and the band in turn.
+  First a row that swipes: the sura in hand on its painting (`ContinueCard`), Begin or Continue
+  over its name, the verse last stood on of how many, kept between launches, and a bar of how
+  far through, a tap going back to that verse; then a word of the day on glass, large over how
+  it is said and what it means, with where it stands, a tap raising its sheet and a round
+  button drawing another. The day's word is drawn by the day's number from the words of roots
+  of three letters or more, so it is never a particle. Then Suras: every sura as a shelf of its
+  paintings, a tap opening it in the reader. Then Roots: the roots the Quran's words grow
+  from, the most used first, as a shelf of glass tiles (its letters, the meaning most of its
+  words carry, how many words). The Suras heading and the magnifier in the bar raise the
+  suras' sheet; the Roots heading opens every root as a list found by meaning.
+- **A root** opens as a page on the home's stack, named in the bar by the meaning most of its
+  words carry: its letters large over how many words in how many suras, then every one of
+  those words by sura, each a row raising its sheet.
 - **The suras** are one sheet over the tabs: a list of suras and nothing else, each a row as
   the WikiSubmission app sets a sura (its number, its name, and beneath it the name as it is
   said with its count of verses), scrolled to the one studied, which is checked. A tap takes a
-  sura whole. The field finds a sura by its number or name, and a verse by its address
-  ("9:12"), which Read then opens on. The bar of Read, of Practice and of the drills names the
+  sura whole, and raised from the home it opens that sura in the reader. The field finds a sura
+  by its number or name, and a verse by its address ("9:12"), which Read then opens on. The bar
+  of Read, of Practice and of the drills names the
   sura, with a chevron after the name, over where the passage stands in it,
   and a tap on it opens that sheet. The passage, the way a deck is dealt and the way Read is
   set are kept between launches.
@@ -116,14 +131,17 @@ screen that offers the products. There is no Android app.
   said, its Arabic) that opens its verse, the word itself on the wash. The first two hundred
   of a root's words are listed, and the sheet says so past that. The starred words in Saved
   raise the same sheet.
-- **Practice** is a card a drill for the passage, on the ground the drills stand on: the
-  drill's name, the words last answered right as a large figure of those studied, a meter
-  filled green as far as those and red as far as the words last answered wrong, then how many
-  were missed and how many of the passage's roots a known word belongs to. A card opens its
-  drill on Practice's own stack, with the bar's way back. Under the cards a row says which of
-  the sura's verses are practiced and opens two wheels, From and To, in a small sheet with
-  Whole sura in its bar. The verses finished on the reader, the grid and color, which the old
-  app counted, are kept from it and not shown, since no screen here marks a verse finished yet.
+- **Practice** stands on the ground the drills stand on. The two drills are side by side as
+  tiles in the WikiSubmission app's tones and geometry (Flashcards on the indigo with the rays,
+  Choices on the plum with the rings): the drill's name, the words last answered right as a
+  large figure, of how many, how many of the passage's roots a known word belongs to, and a
+  meter of the words known. A tile opens its drill on Practice's own stack, with the bar's way
+  back. Under them a row says which of the sura's verses are practiced and opens two wheels,
+  From and To, in a small sheet with Whole sura in its bar. Then Missed, the words last
+  answered wrong in either drill, and Most used, the twenty words the passage has most often,
+  each with how many times, each row raising the word's sheet. The verses finished on the
+  reader, the grid and color, which the old app counted, are kept from it and not shown, since
+  no screen here marks a verse finished yet.
 - **Flashcards** is a stack of cards, as the WikiSubmission app's own deck is: the card in hand
   with two behind it. A tap turns it over to its meaning and root. It is then thrown toward the
   trailing edge if the person knew it and toward the leading edge if not, by a pull, which
@@ -137,11 +155,13 @@ screen that offers the products. There is no Android app.
   many were known with the way to start over, and share one menu: Shuffle, Starred only, Start
   over. A star for the word in hand stands in the bar. A newer copy of the Quran whose words for
   the passage are the same leaves a run under way as it is.
-- **Saved** lists, under a track that switches between them and says how many each holds once
-  it holds any, the verses a person bookmarked, the latest first, each opening in Read landed
-  on the verse, and every word they starred, under its sura, each raising its sheet. A
-  swipe removes either. Both are read by their addresses, so a mark on something the copy no
-  longer has is simply not listed.
+- **Saved** sets, under a track that switches between them and says how many each holds once
+  it holds any, what a person kept as the reader sets the same things. A bookmarked verse is a
+  card of glass, the latest first: its sura and address small, its words, its Arabic, and its
+  mark at the corner, which takes it off; the card opens in Read landed on the verse. The
+  starred words are a grid of glass tiles in the Quran's order, each its address, the word
+  over how it is said and what it means, raising its sheet, where its star is. Both are read
+  by their addresses, so a mark on something the copy no longer has is simply not listed.
 - **Until a first copy is held** the tracing star stands in place of the tabs, and a fetch that
   fails says so once with Try again.
 - **Addresses.** A verse is `chapter:verse` and a word `chapter:verse:index`, the index counted
@@ -155,8 +175,8 @@ screen that offers the products. There is no Android app.
   address off the site is never fetched. Every read is then made on the phone: the suras with
   their verse counts and names; a passage's verses in Arabic, transliteration and English, each
   with the subtitle over it and the footnote under it, the footnote marks left in the text as
-  stored; a sura's words, a passage's, every word of a root, and the words and the verses at a
-  set of addresses. Until a first pack is held there are no words to read,
+  stored; a sura's words, a passage's, every word of a root, the words and the verses at a
+  set of addresses, and every root counted with the meaning most of its words carry. Until a first pack is held there are no words to read,
   so a first launch needs a connection, where the old app carried its words inside it.
 - **A deck** is the words of the chosen passage that have both an Arabic form and a meaning, in
   the Quran's order or shuffled, all of them or only the starred.
@@ -229,6 +249,14 @@ store calls and the screens have no tests of their own.
 
 ## Decisions
 
+- 2026-12-23: The app was sent back as reading like a starter app: a large title over a search
+  field and one grouped list on the home, two alike cards of figures on Practice, plain rows in
+  Saved. The home became a page in the WikiSubmission app's own front's composition, with a
+  word of the day and the roots, which the pack could already answer; Practice's drills became
+  toned tiles with the passage's missed and commonest words under them; Saved took the
+  reader's verse card and a grid of word tiles. A bookmark is now taken off by its mark on the
+  card, since a card in a scrolling page has no swipe. The home's search field went: the
+  magnifier and the Suras heading raise the suras' sheet, which has it.
 - 2026-12-23: The reader's opening takes the sura's painting, approved after the home took the
   paintings. It is the WikiSubmission app's `CoverHead`, moved to `Design/Covers.swift`. The
   name at the opening no longer opens the suras: the head has no such door without that app's

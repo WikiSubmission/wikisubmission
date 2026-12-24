@@ -2,64 +2,117 @@ import StudyKit
 import SwiftUI
 import WSTokens
 
-/// Practice, the tab the two drills open inside, on the ground they stand on: a card a drill,
-/// which opens it, each with the words last answered right as a figure, a meter filled green as far
-/// as those and red as far as the words last answered wrong, then the words missed and the roots
-/// a known word belongs to; and under them the verses of the sura that are practiced, which
-/// open on two wheels.
+/// Practice, the tab the two drills open inside, on the ground they stand on: the drills side by
+/// side as tiles in the WikiSubmission app's tones and geometry, each opening its drill and
+/// saying how many of the passage's words were last answered right there, of how many, the roots
+/// a known word belongs to, and a meter of the same; under them the verses of the sura that are
+/// practiced, which open on two wheels; then the words last answered wrong in either drill, and
+/// the passage's words that come most often, the ones worth knowing first, each raising its
+/// sheet.
 struct PracticeScreen: View {
   @Environment(Study.self) private var study
+  /// The passage's commonest words, counted when its words change.
+  @State private var common: [Common] = []
+
+  /// A word of the passage with how many times the passage has it.
+  private struct Common: Equatable {
+    let word: StudyWord
+    let times: Int
+  }
+
+  /// How many of the commonest words are listed.
+  private static let shown = 20
+
+  /// How many missed words are listed; the count beside the heading says the rest.
+  private static let listed = 100
 
   var body: some View {
     ScrollView {
-      VStack(spacing: WSTokens.Space.sm) {
-        ForEach(Drill.allCases, id: \.self) { drill in
-          card(drill)
+      VStack(alignment: .leading, spacing: WSTokens.Space.lg) {
+        VStack(spacing: WSTokens.Space.sm) {
+          // One height, the taller's, however their words wrap.
+          HStack(alignment: .top, spacing: WSTokens.Space.sm) {
+            tile(.flashcards)
+            tile(.choices)
+          }
+          .fixedSize(horizontal: false, vertical: true)
+          verses
         }
-        verses
+        missed
+        mostUsed
       }
       .drillColumn()
     }
     .drillGround()
     .studyBar()
+    .task(id: study.reading) { common = Self.common(in: study.words) }
   }
 
-  private func card(_ drill: Drill) -> some View {
+  /// The words written the same way, counted, the most frequent first and equal counts in the
+  /// Quran's order, each as its first place in the passage.
+  private static func common(in words: [StudyWord]) -> [Common] {
+    Dictionary(grouping: words.filter(\.isStudied), by: \.arabic)
+      .compactMap { group in group.value.min { $0.key < $1.key }.map { Common(word: $0, times: group.value.count) } }
+      .filter { $0.times > 1 }
+      .sorted { ($1.times, $0.word.key) < ($0.times, $1.word.key) }
+      .prefix(shown)
+      .map { $0 }
+  }
+
+  private func tile(_ drill: Drill) -> some View {
     let words = study.progress.score(drill, over: study.words)
     let roots = study.progress.rootScore(drill, among: study.words)
+    let shape = RoundedRectangle(cornerRadius: WSTokens.Radius.card, style: .continuous)
+    let cards = drill == .flashcards
     return Button {
       study.drill = [drill]
     } label: {
-      VStack(alignment: .leading, spacing: WSTokens.Space.md) {
-        ChevronTitle(drill == .flashcards ? String(localized: "Flashcards") : String(localized: "Choices"), forward: true)
+      VStack(alignment: .leading, spacing: 2) {
+        Text(cards ? "Flashcards" : "Choices")
           .role(WSTokens.Role.heading)
-          .foregroundStyle(WSTokens.Color.ink1)
-        VStack(alignment: .leading, spacing: WSTokens.Space.sm) {
-          HStack(alignment: .firstTextBaseline, spacing: WSTokens.Space.xs) {
-            Text(words.known, format: .number)
-              .role(WSTokens.Role.numeral)
-              .foregroundStyle(WSTokens.Color.ink1)
-              .monospacedDigit()
-              .contentTransition(.numericText())
-            Text("of \(words.total) known")
-              .role(WSTokens.Role.subhead)
-              .foregroundStyle(WSTokens.Color.ink2)
-              .monospacedDigit()
-          }
-          meter(words)
+        Spacer(minLength: WSTokens.Space.xl)
+        Text(words.known, format: .number)
+          .role(WSTokens.Role.numeral)
+          .monospacedDigit()
+          .contentTransition(.numericText())
+        // The tile's white is its only ink, so its second is the white held back.
+        Group {
+          Text("of \(words.total) words")
+          Text("\(roots.known) of \(roots.total) roots")
         }
-        HStack(alignment: .top, spacing: WSTokens.Space.lg) {
-          fact("Missed", "\(words.missed)")
-          fact("Roots", "\(roots.known) of \(roots.total)")
-        }
+        .role(WSTokens.Role.subhead)
+        .monospacedDigit()
+        .opacity(0.8)
+        meter(words).padding(.top, WSTokens.Space.sm)
       }
+      .multilineTextAlignment(.leading)
+      .foregroundStyle(WSTokens.Color.accentInk)
       .padding(WSTokens.Space.md)
-      .frame(maxWidth: .infinity, alignment: .leading)
-      .glassSurface()
-      .contentShape(RoundedRectangle(cornerRadius: WSTokens.Radius.card, style: .continuous))
+      .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+      .background {
+        TileBackdrop(
+          tone: cards ? WSTokens.Color.tileIndigo : WSTokens.Color.tilePlum,
+          pattern: cards ? .rays : .rings, flip: cards)
+      }
+      .clipShape(shape)
+      .contentShape(shape)
     }
     .buttonStyle(.plain)
     .accessibilityElement(children: .combine)
+  }
+
+  /// The words known as a share of a track, in the tile's white.
+  private func meter(_ score: Score) -> some View {
+    Capsule()
+      .fill(WSTokens.Color.accentInk.opacity(0.25))
+      .frame(height: WSTokens.Space.xs)
+      .overlay(alignment: .leading) {
+        GeometryReader { space in
+          Capsule().fill(WSTokens.Color.accentInk).frame(width: space.size.width * score.fraction)
+        }
+      }
+      .clipShape(Capsule())
+      .accessibilityHidden(true)
   }
 
   /// The verses practiced, as a row that says them and opens the wheels that set them.
@@ -88,30 +141,37 @@ struct PracticeScreen: View {
     .accessibilityElement(children: .combine)
   }
 
-  /// The words known and the words missed as shares of one meter.
-  private func meter(_ score: Score) -> some View {
-    let total = CGFloat(max(score.total, 1))
-    return Capsule()
-      .fill(WSTokens.Color.hairline1)
-      .frame(height: WSTokens.Space.xs)
-      .overlay(alignment: .leading) {
-        GeometryReader { space in
-          HStack(spacing: 0) {
-            Rectangle().fill(WSTokens.Color.success).frame(width: space.size.width * CGFloat(score.known) / total)
-            Rectangle().fill(WSTokens.Color.danger).frame(width: space.size.width * CGFloat(score.missed) / total)
-          }
+  @ViewBuilder private var mostUsed: some View {
+    if !common.isEmpty {
+      let times = Dictionary(uniqueKeysWithValues: common.map { ($0.word.key, $0.times) })
+      VStack(alignment: .leading, spacing: WSTokens.Space.sm) {
+        Text("Most used")
+          .role(WSTokens.Role.heading)
+          .foregroundStyle(WSTokens.Color.ink1)
+          .accessibilityAddTraits(.isHeader)
+        WordRows(words: common.map(\.word), place: { "\(times[$0.key] ?? 1)\u{00D7}" }) {
+          study.word = $0
         }
       }
-      .clipShape(Capsule())
-      .accessibilityHidden(true)
+    }
   }
 
-  /// A count: its number over its name.
-  private func fact(_ name: LocalizedStringKey, _ value: LocalizedStringKey) -> some View {
-    VStack(alignment: .leading, spacing: 2) {
-      Text(value).role(WSTokens.Role.label).foregroundStyle(WSTokens.Color.ink1).monospacedDigit()
-      Text(name).role(WSTokens.Role.caption).foregroundStyle(WSTokens.Color.ink3)
+  /// The passage's words last answered wrong in either drill, in the Quran's order.
+  private var missedWords: [StudyWord] {
+    let cards = study.progress[.flashcards]
+    let choices = study.progress[.choices]
+    return study.words.filter { cards[$0.key] == .missed || choices[$0.key] == .missed }
+  }
+
+  @ViewBuilder private var missed: some View {
+    let words = missedWords
+    if !words.isEmpty {
+      VStack(alignment: .leading, spacing: WSTokens.Space.sm) {
+        CountedHeading(title: "Missed", count: words.count)
+        WordRows(words: Array(words.prefix(Self.listed)), place: { String(localized: "\($0.key.verse)") }) {
+          study.word = $0
+        }
+      }
     }
-    .accessibilityElement(children: .combine)
   }
 }

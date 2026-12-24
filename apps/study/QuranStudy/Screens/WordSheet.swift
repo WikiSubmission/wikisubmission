@@ -96,33 +96,10 @@ struct WordSheet: View {
   @ViewBuilder private var related: some View {
     if let family, family.count > 1 {
       VStack(alignment: .leading, spacing: WSTokens.Space.sm) {
-        HStack(alignment: .firstTextBaseline, spacing: WSTokens.Space.xs) {
-          Text("From this root").role(WSTokens.Role.heading).foregroundStyle(WSTokens.Color.ink1)
-          Text(family.count, format: .number).role(WSTokens.Role.subhead).foregroundStyle(WSTokens.Color.ink3).monospacedDigit()
+        CountedHeading(title: "From this root", count: family.count)
+        WordRows(words: Array(family.prefix(Self.listed)), place: { $0.key.verseRef.description }, marked: word.key) {
+          go(to: $0.key.verseRef)
         }
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(.isHeader)
-        LazyVStack(spacing: 0) {
-          let shown = Array(family.prefix(Self.listed))
-          ForEach(shown) { other in
-            Button {
-              go(to: other.key.verseRef)
-            } label: {
-              WordRow(word: other, place: other.key.verseRef.description)
-                .padding(.horizontal, WSTokens.Space.md)
-                .padding(.vertical, WSTokens.Space.sm)
-                .background(other.key == word.key ? WSTokens.Color.accentWash : .clear)
-            }
-            .buttonStyle(.plain)
-            if other.id != shown.last?.id {
-              Rectangle().fill(WSTokens.Color.hairline1).frame(height: WSTokens.hairline).padding(.leading, WSTokens.Space.md)
-            }
-          }
-        }
-        .clipShape(RoundedRectangle(cornerRadius: WSTokens.Radius.card, style: .continuous))
-        // Solid, as a tall group of rows is everywhere: glass under one casts a shadow that a
-        // scroll view cuts.
-        .solidSurface()
         if family.count > Self.listed {
           Text("The first \(Self.listed) are listed.")
             .role(WSTokens.Role.caption)

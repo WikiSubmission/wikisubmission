@@ -101,6 +101,17 @@ targets:
         group: Shared
       - path: ../ios/Shared/ChapterTone.swift
         group: Shared
+      # The home's page as the WikiSubmission app sets its own: a row that scrolls sideways
+      # and its items' widths, a section's heading with the menu of the suras' order it can
+      # carry.
+      - path: ../ios/WikiSubmission/Design/Shelf.swift
+        group: Shared
+      - path: ../ios/WikiSubmission/Design/Wide.swift
+        group: Shared
+      - path: ../ios/WikiSubmission/Design/SectionHeader.swift
+        group: Shared
+      - path: ../ios/WikiSubmission/Design/SuraOrder.swift
+        group: Shared
       # The Arabic scripture face, the site's own file.
       - path: ../web/app/fonts/AmiriQuran-Regular.ttf
         buildPhase: resources

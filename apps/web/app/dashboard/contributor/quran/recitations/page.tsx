@@ -1,5 +1,5 @@
 import { supabaseEnv } from "../../../../../lib/auth/env";
-import { recitationUrl } from "../../../../../lib/quran/recitations";
+import { recitationUrl, reciterPicture } from "../../../../../lib/quran/recitations";
 import { requireTool, toolMeta } from "../../../_frame/access";
 import { recitations } from "../reads";
 import { RecitationsHome } from "./home";
@@ -15,7 +15,11 @@ export default async function RecitationsPage() {
     <RecitationsHome
       verses={verses}
       // Heard from its row by its first verse, where it has it.
-      list={list.map((r) => ({ ...r, src: r.opens ? recitationUrl(url, r.id, 1, 1) : null }))}
+      list={list.map((r) => ({
+        ...r,
+        src: r.opens ? recitationUrl(url, r.id, 1, 1) : null,
+        picture: reciterPicture(url, r),
+      }))}
     />
   );
 }

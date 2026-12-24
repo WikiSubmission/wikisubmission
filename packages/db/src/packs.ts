@@ -194,6 +194,8 @@ export const PACKS: Record<PackId, PackDefinition> = {
           "position",
           "published",
           "in_progress",
+          "picture_path",
+          "is_default",
           "created_at",
           "updated_at",
         ],

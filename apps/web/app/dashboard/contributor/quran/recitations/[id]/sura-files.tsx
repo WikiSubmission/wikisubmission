@@ -29,7 +29,7 @@ export function SuraFiles({ suras }: { suras: SuraHeld[] }) {
       label="Files by sura"
       columns={[
         { key: "n", header: "Sura", kind: "mono" },
-        { key: "title", header: "Title", size: "flex" },
+        { key: "title", header: "Title" },
         { key: "verses", header: "Verses", kind: "mono", alignment: "trailing" },
       ]}
       toolbar={

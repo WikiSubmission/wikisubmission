@@ -1,21 +1,25 @@
 "use client";
 
-import { Artwork, Button, Card, EmptyState, HStack, Text, VStack } from "@ws/ui";
+import { Artwork, Button, Card, cn, EmptyState, HStack, Text, VStack } from "@ws/ui";
 import { useRouter } from "next/navigation";
+import { Failure } from "../../../../../components/failure";
 import { tried } from "../../../../../lib/dashboard/refusals";
 import { count } from "../../../../../lib/format";
 import {
   byLanguage,
   languageLabel,
+  languageMark,
   RECITATION_LANGUAGES,
 } from "../../../../../lib/quran/recitations";
+import { useDragOrder } from "../../../_frame/drag-order";
 import { Flow, FlowBody, FlowPart, FlowRow, FlowRows, useFlow } from "../../../_frame/flow";
 import { SectionAdd } from "../../../_frame/section-add";
-import { addRecitation } from "../actions";
+import { addRecitation, orderRecitations } from "../actions";
+import { Letters } from "../letters";
 import { recitationHref } from "../links";
 import type { Recitation } from "../reads";
 
-type Line = Recitation & { src: string | null };
+type Line = Recitation & { src: string | null; picture: string | null };
 
 /**
  * The Quran recited: the language of a new recitation is asked first, then whose it is, and its
@@ -30,11 +34,6 @@ export function RecitationsHome(props: { list: Line[]; verses: number }) {
   );
 }
 
-const rank = (language: string) => {
-  const i = RECITATION_LANGUAGES.findIndex((l) => l.id === language);
-  return i === -1 ? RECITATION_LANGUAGES.length : i;
-};
-
 /** Where a recitation stands, in a few words. */
 function standing(r: Line, verses: number) {
   const held = r.held >= verses ? "All verses" : `${count(r.held)} of ${count(verses)} verses`;
@@ -45,7 +44,12 @@ function standing(r: Line, verses: number) {
     : r.held >= verses
       ? "ready to go live"
       : "not live";
-  return [r.held ? held : "No verses yet", r.held ? heard : "", r.inStudio ? "in Studio" : ""]
+  return [
+    r.is_default ? "The default" : "",
+    r.held ? held : "No verses yet",
+    r.held ? heard : "",
+    r.inStudio ? "in Studio" : "",
+  ]
     .filter(Boolean)
     .join(", ");
 }
@@ -66,7 +70,9 @@ function Home({ list, verses }: { list: Line[]; verses: number }) {
         return null;
       },
     });
-  const groups = byLanguage([...list].sort((a, b) => rank(a.language) - rank(b.language)));
+  const groups = byLanguage(list);
+  const orderOf = (next: readonly (readonly Line[])[]) =>
+    orderRecitations(next.flatMap((voices) => voices.map((r) => r.id)));
   return (
     <FlowBody>
       {editable ? (
@@ -98,21 +104,106 @@ function Home({ list, verses }: { list: Line[]; verses: number }) {
             ) : null
           }
         >
-          <FlowRows>
-            {voices.map((r) => (
-              <FlowRow
-                key={r.id}
-                href={recitationHref(r.id)}
-                picture={<Artwork seed={r.id} glyph={!r.src} />}
-                title={r.name}
-                note={standing(r, verses)}
-                recording={r.src ? { id: r.id, src: r.src } : null}
-              />
-            ))}
-          </FlowRows>
+          <Voices
+            voices={voices}
+            verses={verses}
+            save={(ids) =>
+              orderOf(
+                groups.map(([l, held]) =>
+                  l === language ? ids.flatMap((id) => held.find((r) => r.id === id) ?? []) : held,
+                ),
+              )
+            }
+          />
         </FlowPart>
       ))}
+      {editable && groups.length > 1 ? (
+        <Languages
+          groups={groups}
+          save={(ids) =>
+            orderOf(ids.flatMap((id) => groups.filter(([l]) => l === id).map(([, held]) => held)))
+          }
+        />
+      ) : null}
       {groups.length ? null : <EmptyState>No recitations yet.</EmptyState>}
     </FlowBody>
+  );
+}
+
+/** A language's reciters, dragged into the order readers see them. */
+function Voices({
+  voices,
+  verses,
+  save,
+}: {
+  voices: Line[];
+  verses: number;
+  save: (ids: string[]) => Promise<string | null>;
+}) {
+  const order = useDragOrder(voices, {
+    shape: voices
+      .map((r) => `${r.id}:${r.name}:${r.held}:${r.published}:${r.is_default}`)
+      .join("|"),
+    name: (r) => r.name,
+    save,
+  });
+  const sorts = voices.length > 1;
+  return (
+    <VStack spacing="sm">
+      <FlowRows>
+        {order.ordered.map((r) => (
+          <FlowRow
+            key={r.id}
+            href={recitationHref(r.id)}
+            picture={<Artwork src={r.picture} seed={r.id} glyph={!r.src} />}
+            title={r.name}
+            note={standing(r, verses)}
+            recording={r.src ? { id: r.id, src: r.src } : null}
+            grip={sorts ? order.grip(r) : null}
+            {...(sorts ? { place: order.target(r.id) } : {})}
+            drag={order.dragging === r.id ? "held" : order.landing(r.id) ? "landing" : undefined}
+          />
+        ))}
+      </FlowRows>
+      {order.why ? <Failure why={order.why} /> : null}
+    </VStack>
+  );
+}
+
+/** The languages themselves, dragged into the order readers see them. */
+function Languages({
+  groups,
+  save,
+}: {
+  groups: readonly [string, Line[]][];
+  save: (ids: string[]) => Promise<string | null>;
+}) {
+  const rows = groups.map(([id, held]) => ({ id, held: held.length }));
+  const order = useDragOrder(rows, {
+    shape: rows.map((r) => `${r.id}:${r.held}`).join("|"),
+    name: (r) => languageLabel(r.id),
+    save,
+  });
+  return (
+    <FlowPart title="Order of languages">
+      <FlowRows>
+        {order.ordered.map((r) => (
+          <li
+            key={r.id}
+            {...order.target(r.id)}
+            className={cn(
+              "flex min-h-hit items-center gap-sm rounded-control pe-sm",
+              order.dragging === r.id && "opacity-disabled",
+              order.landing(r.id) && "bg-fill",
+            )}
+          >
+            {order.grip(r)}
+            <Letters>{languageMark(r.id)}</Letters>
+            <Text font="label">{languageLabel(r.id)}</Text>
+          </li>
+        ))}
+      </FlowRows>
+      {order.why ? <Failure why={order.why} /> : null}
+    </FlowPart>
   );
 }

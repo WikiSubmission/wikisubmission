@@ -1,10 +1,10 @@
 "use client";
 
 import { isTranslation } from "@ws/quran";
-import { Menu, Option, OptionHeading, OptionList, Pill } from "@ws/ui";
+import { Artwork, Menu, Option, OptionHeading, OptionList, Pill } from "@ws/ui";
 import { useRouter } from "next/navigation";
 import { Fragment, type ReactNode, useRef, useState } from "react";
-import { byLanguage, languageLabel, shortName } from "../../lib/quran/recitations";
+import { byLanguage, languageLabel, reciterPicture, shortName } from "../../lib/quran/recitations";
 import { readerStateFrom, withSettings } from "../../lib/reader/href";
 import { useAddressSearch } from "../../lib/reader/overlay";
 import { quranQuery } from "../../lib/reader/params";
@@ -35,6 +35,8 @@ export function ReciterMenu({
   const languages = readerStateFrom(quranQuery(new URLSearchParams(useAddressSearch())));
   const reciter = recitation?.reciter;
   if (!recitation || !reciter) return null;
+  // Once one has a picture they all stand beside one, so the names keep a line.
+  const pictured = recitation.reciters.some((r) => r.picture_path);
 
   const choose = (id: string, language: string) => {
     recitation.choose(id);
@@ -74,6 +76,17 @@ export function ReciterMenu({
               {voices.map((r) => (
                 <Option
                   key={r.id}
+                  {...(pictured
+                    ? {
+                        leading: (
+                          <Artwork
+                            src={reciterPicture(recitation.backend, r)}
+                            seed={r.id}
+                            size="small"
+                          />
+                        ),
+                      }
+                    : {})}
                   title={
                     r.in_progress ? (
                       // The name and a pill on one line, as the app's menu sets them, the pill at

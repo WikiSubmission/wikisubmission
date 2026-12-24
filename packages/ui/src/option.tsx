@@ -140,7 +140,7 @@ export function Option<T extends ElementType = "button">({
         // Over a subtitle, the glyph centers on the title's line, one line of body tall.
         <span
           className={cn(
-            "flex w-icon-md shrink-0 items-center",
+            "flex min-w-icon-md shrink-0 items-center",
             subtitle ? "text-body h-lh self-start" : "self-center",
           )}
         >

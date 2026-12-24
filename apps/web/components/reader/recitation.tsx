@@ -18,7 +18,7 @@ import {
 import { UNRECORDED } from "../../content/quran";
 import { holdAudio, leftTooLong, takeAudio } from "../../lib/audio-focus";
 import {
-  DEFAULT_RECITER,
+  defaultReciter,
   type Reciter,
   recitationUrl,
   recitedVerses,
@@ -93,6 +93,8 @@ function bringToSteady(el: HTMLElement) {
 export interface RecitationValue {
   /** The recitations readers hear, the Arabic first. */
   reciters: Reciter[];
+  /** Where their pictures are served from. */
+  backend: string;
   reciter: Reciter | null;
   choose: (id: string) => void;
   /** The verse playing or paused; null when nothing is. */
@@ -183,7 +185,7 @@ const write = (key: string, value: string) => {
  * past a nudge is left there, verse after verse, with a way back (`rejoin`) while the verse playing
  * is out of view. The system's controls (a lock screen, a headset)
  * pause it and step it. The reciter and repeat are the reader's choices,
- * kept in this browser; Callum (DEFAULT_RECITER) until one is chosen. Files stream straight
+ * kept in this browser; the default (`defaultReciter`) until one is chosen. Files stream straight
  * from Storage's public bucket. It shares the sound with the site's music: whichever begins, the
  * other stops.
  */
@@ -236,11 +238,7 @@ export function RecitationProvider({
     setChosen(read(KEPT_RECITER));
     setRepeatState(read(KEPT_REPEAT) === "on");
   }, []);
-  const reciter =
-    reciters.find((r) => r.id === chosen) ??
-    reciters.find((r) => r.id === DEFAULT_RECITER) ??
-    reciters[0] ??
-    null;
+  const reciter = reciters.find((r) => r.id === chosen) ?? defaultReciter(reciters);
 
   const versesOf = useCallback(
     (chapter: number) => recitedVerses(chapter, counts[chapter - 1] ?? 0),
@@ -580,6 +578,7 @@ export function RecitationProvider({
   const value = useMemo<RecitationValue>(
     () => ({
       reciters,
+      backend,
       reciter,
       choose,
       current,
@@ -599,6 +598,7 @@ export function RecitationProvider({
     }),
     [
       reciters,
+      backend,
       reciter,
       choose,
       current,

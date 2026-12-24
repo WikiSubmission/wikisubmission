@@ -1,11 +1,12 @@
 "use client";
 
-import { Artwork } from "@ws/ui";
+import { Artwork, Button, PauseGlyph, PlayGlyph } from "@ws/ui";
 import { useRouter } from "next/navigation";
-import { useMemo, useRef } from "react";
+import { useRef } from "react";
 import { count, plural } from "../../../../../../lib/format";
 import {
   languageLabel,
+  PICTURE_BUCKET,
   RECITATION_LANGUAGES,
   shortName,
 } from "../../../../../../lib/quran/recitations";
@@ -15,17 +16,21 @@ import {
   FlowHead,
   FlowName,
   FlowPart,
-  FlowPlay,
+  FlowPicture,
   FlowStanding,
   type FlowWord,
   useFlow,
+  useRecording,
 } from "../../../../_frame/flow";
 import type { UploadHandle } from "../../../../_frame/flow/upload-card";
 import { PublicPage } from "../../../../_frame/public-page";
+import { useBringPicture } from "../../../music/bring-picture";
 import {
   removeRecitation,
+  setDefaultRecitation,
   setRecitation,
   setRecitationInProgress,
+  setRecitationPicture,
   setRecitationPublished,
 } from "../../actions";
 import { recitationSuraHref, recitationsHome } from "../../links";
@@ -38,7 +43,8 @@ import { removeFiles } from "./verse-storage";
 
 interface Props {
   recitation: RecitationRead;
-  /** Its first verse, heard from its picture. */
+  picture: string | null;
+  /** Its first verse, to hear who it is. */
   src: string | null;
   /** Whether the viewer may add to Studio, and whether they have asked to. */
   studio: { may: boolean; asked: boolean };
@@ -56,10 +62,15 @@ export function RecitationPage(props: Props) {
   );
 }
 
-function Page({ recitation: r, src, studio }: Props) {
+function Page({ recitation: r, picture, src, studio }: Props) {
   const { editable, need, run, say } = useFlow();
   const router = useRouter();
   const upload = useRef<UploadHandle>(null);
+  const bring = useBringPicture({
+    folder: r.id,
+    bucket: PICTURE_BUCKET,
+    save: (path) => setRecitationPicture(r.id, path),
+  });
   const whole = r.held >= r.verses;
   const language: FlowWord = {
     key: "language",
@@ -84,6 +95,19 @@ function Page({ recitation: r, src, studio }: Props) {
     ],
     save: (v) => setRecitationInProgress(r.id, v === "growing"),
   };
+  const first: FlowWord = {
+    key: "first",
+    text: r.is_default ? "until they choose another" : "once they choose it",
+    value: r.is_default ? "first" : "chosen",
+    choices: [
+      { value: "first", label: "Until they choose another, the default" },
+      { value: "chosen", label: "Once they choose it" },
+    ],
+    save: (v) =>
+      v === "first"
+        ? setDefaultRecitation(r.id)
+        : Promise.resolve("Make another reciter the default first."),
+  };
   const parts = [
     "In ",
     language,
@@ -97,6 +121,7 @@ function Page({ recitation: r, src, studio }: Props) {
       : r.held
         ? `${count(r.held)} of ${count(r.verses)} verses are here.`
         : "No verses are here yet.",
+    ...(r.published ? [" Readers hear it ", first, "."] : []),
   ];
   const publish = (next: boolean) =>
     void run(
@@ -112,18 +137,17 @@ function Page({ recitation: r, src, studio }: Props) {
     if (!whole && !r.in_progress) return need("when");
     publish(true);
   };
-  const sources = useMemo(() => (src ? { id: r.id, src } : null), [r.id, src]);
   return (
     <FlowBody>
       <FlowHead
         compact
         picture={
-          // A grid of one, so the button that plays it is as wide as the picture's room.
-          <div className="grid">
-            <FlowPlay title={r.name} recording={sources} large>
-              <Artwork seed={r.id} size="fill" glyph={!src} />
-            </FlowPlay>
-          </div>
+          <FlowPicture
+            label={picture ? "Change the picture" : "Add a picture"}
+            onPress={() => bring.choose()}
+          >
+            <Artwork src={picture} seed={r.id} size="fill" />
+          </FlowPicture>
         }
         name={
           <FlowName label="Reciter" value={r.name} save={(v) => setRecitation(r.id, "name", v)} />
@@ -159,12 +183,26 @@ function Page({ recitation: r, src, studio }: Props) {
                 onRemoved: () => router.push(recitationsHome, { scroll: false }),
               }}
             />
+            {src ? <Hear name={r.name} recording={{ id: r.id, src }} /> : null}
+            {picture && editable ? (
+              <Button
+                size="large"
+                onClick={() =>
+                  void run(setRecitationPicture(r.id, ""), "The picture is gone", () =>
+                    setRecitationPicture(r.id, r.picture_path),
+                  )
+                }
+              >
+                Remove picture
+              </Button>
+            ) : null}
             {r.published ? (
               <PublicPage size="large" href="/quran/1" label="Open in the Quran" />
             ) : null}
           </>
         }
       />
+      {bring.field}
       {editable ? <AddVerses ref={upload} reciter={r.id} /> : null}
       <InStudio recitation={r} {...studio} />
       <FlowPart
@@ -182,5 +220,16 @@ function Page({ recitation: r, src, studio }: Props) {
         />
       </FlowPart>
     </FlowBody>
+  );
+}
+
+/** Who it is, by its first verse. */
+function Hear({ name, recording }: { name: string; recording: { id: string; src: string } }) {
+  const { on, toggle } = useRecording(recording);
+  return (
+    <Button size="large" aria-label={on ? `Pause ${name}` : `Hear ${name}`} onClick={toggle}>
+      {on ? <PauseGlyph aria-hidden /> : <PlayGlyph aria-hidden />}
+      Hear
+    </Button>
   );
 }

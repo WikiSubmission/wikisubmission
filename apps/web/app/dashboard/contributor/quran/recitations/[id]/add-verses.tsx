@@ -7,6 +7,7 @@ import { verseOfFile } from "../../../../../../lib/quran/recitations";
 import { useFlow } from "../../../../_frame/flow";
 import { UploadCard, type UploadHandle } from "../../../../_frame/flow/upload-card";
 import { useUnsaved } from "../../../../_frame/unsaved";
+import { keepUp } from "./studio-actions";
 import { LARGEST, putVerse } from "./verse-storage";
 
 /** Names enough to find the rest by, with how many more there are. */
@@ -67,6 +68,8 @@ export function AddVerses({
       }),
     );
     setAt(null);
+    // Its suras in Studio follow, where it is there.
+    if (of) void keepUp(reciter).catch(() => {});
     const rest = left.length
       ? ` Left out, not one verse's name${chapter ? ` in sura ${chapter}` : ""}, there twice, or past 25 MB: ${listed(left)}.`
       : "";

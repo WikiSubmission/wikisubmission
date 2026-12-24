@@ -12,7 +12,6 @@ import {
   PlayGlyph,
   StopGlyph,
   TrashGlyph,
-  VStack,
 } from "@ws/ui";
 import { useRouter } from "next/navigation";
 import { useCallback, useMemo, useRef, useState, useTransition } from "react";
@@ -20,11 +19,11 @@ import { count, plural } from "../../../../../../../lib/format";
 import {
   Flow,
   FlowBody,
+  FlowIntro,
   FlowName,
   FlowPart,
   FlowRow,
   FlowRows,
-  FlowWords,
   useFlow,
   useRecording,
 } from "../../../../../_frame/flow";
@@ -32,6 +31,7 @@ import { Letters } from "../../../letters";
 import { recitationHref, recitationSuraHref } from "../../../links";
 import { AddVerses } from "../add-verses";
 import { RemoveFiles } from "../remove-files";
+import { keepUp } from "../studio-actions";
 import { putVerse, removeVerse } from "../verse-storage";
 
 interface Verse {
@@ -101,7 +101,10 @@ function Page({ reciter, chapter, title, last, lang, verses }: Props) {
       `${chapter}:${verse} is in`,
     );
     setBusy(null);
-    if (kept) router.refresh();
+    if (!kept) return;
+    // Its file in Studio follows, where it is there.
+    void keepUp(reciter.id).catch(() => {});
+    router.refresh();
   };
   const step = (to: number, label: string) =>
     to >= 1 && to <= last ? (
@@ -111,27 +114,27 @@ function Page({ reciter, chapter, title, last, lang, verses }: Props) {
     ) : null;
   return (
     <FlowBody>
-      <VStack spacing="md">
-        <FlowName label="Sura" value={`${chapter}. ${title}`} above={above} />
-        <FlowWords
-          parts={[
-            missing
-              ? `${count(held.length)} of ${plural(verses.length, "verse", "verses")} recorded by ${reciter.name}.`
-              : `All ${plural(verses.length, "verse", "verses")} recorded by ${reciter.name}.`,
-          ]}
-        />
-        <HStack spacing="sm" wrap>
-          {held[0] ? <PlaySura verses={held} /> : null}
-          {step(chapter - 1, "Previous")}
-          {step(chapter + 1, "Next")}
-          <RemoveFiles
-            reciter={reciter.id}
-            name={reciter.name}
-            chapter={chapter}
-            held={held.length}
-          />
-        </HStack>
-      </VStack>
+      <FlowIntro
+        name={<FlowName label="Sura" value={`${chapter}. ${title}`} above={above} />}
+        parts={[
+          missing
+            ? `${count(held.length)} of ${plural(verses.length, "verse", "verses")} recorded by ${reciter.name}.`
+            : `All ${plural(verses.length, "verse", "verses")} recorded by ${reciter.name}.`,
+        ]}
+        acts={
+          <>
+            {held[0] ? <PlaySura verses={held} /> : null}
+            {step(chapter - 1, "Previous")}
+            {step(chapter + 1, "Next")}
+            <RemoveFiles
+              reciter={reciter.id}
+              name={reciter.name}
+              chapter={chapter}
+              held={held.length}
+            />
+          </>
+        }
+      />
       {editable ? <AddVerses reciter={reciter.id} chapter={chapter} /> : null}
       <FlowPart
         title="Verses"

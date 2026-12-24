@@ -8,7 +8,10 @@ import { CHAPTER_COUNT, hasVerse, TRANSLATIONS, type Translation } from "@ws/qur
  */
 export const RECITATION_BUCKET = "quran-audio";
 
-/** The recitation a reader hears until they choose one: Callum, in English. */
+/**
+ * The recitation a reader hears until they choose one, where the dashboard has named no other
+ * (`quran_reciters.is_default`): Callum, in English.
+ */
 export const DEFAULT_RECITER = "english-callum";
 
 export interface Reciter {
@@ -20,7 +23,25 @@ export interface Reciter {
   language: string;
   /** Still being recorded: some verses have no file yet, and a player skips them. */
   in_progress: boolean;
+  /** Their picture in the `quran-reciters` bucket, or nothing. */
+  picture_path: string;
+  /** Heard until a reader chooses. */
+  is_default: boolean;
 }
+
+/** The reciters' pictures, public as their recitations are. */
+export const PICTURE_BUCKET = "quran-reciters";
+export const reciterPicture = (backend: string, r: Pick<Reciter, "picture_path">) =>
+  r.picture_path ? `${backend}/storage/v1/object/public/${PICTURE_BUCKET}/${r.picture_path}` : null;
+
+/** The one heard until a reader chooses, among those they can hear. */
+export const defaultReciter = <R extends Pick<Reciter, "id" | "is_default">>(
+  reciters: readonly R[],
+): R | null =>
+  reciters.find((r) => r.is_default) ??
+  reciters.find((r) => r.id === DEFAULT_RECITER) ??
+  reciters[0] ??
+  null;
 
 /** A reciter as a player names it: the short name where there is one. */
 export const shortName = (r: Pick<Reciter, "name" | "short_name">) => r.short_name || r.name;
@@ -70,7 +91,7 @@ export function reciterId(language: string, name: string): string | null {
 }
 
 /** A verse's file name in its reciter's folder. */
-const verseFile = (chapter: number, verse: number) => `${chapter}-${verse}.mp3`;
+export const verseFile = (chapter: number, verse: number) => `${chapter}-${verse}.mp3`;
 
 /** Whether a sura has an unnumbered opening: all but the first (its Basmalah is verse 1) and the ninth. */
 const hasOpening = (chapter: number) => chapter !== 1 && chapter !== 9;

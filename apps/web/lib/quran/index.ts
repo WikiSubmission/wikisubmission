@@ -307,13 +307,13 @@ export const getReciters = cache(() =>
     const db = createWsClient({ ...serverSupabaseEnv(), fetch: timedFetch });
     const { data, error } = await db
       .from("quran_reciters")
-      .select("id, name, short_name, language, in_progress")
+      .select("id, name, short_name, language, in_progress, picture_path, is_default")
       .eq("published", true)
       .order("position")
       .order("name");
     if (error) throw error;
     return data;
-  }, "quran-reciters").catch((error: unknown) => {
+  }, "quran-reciters-shown").catch((error: unknown) => {
     console.warn(`recitations unavailable: ${String(error)}`);
     return [];
   }),

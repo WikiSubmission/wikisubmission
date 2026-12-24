@@ -56,6 +56,18 @@ const onePage = (href: string | undefined, links: SiteLink[]) =>
   links.length === 1 && links[0]?.href === href;
 const quickHrefs = new Set(quickLinks.map((link) => link.href));
 
+// Where a group's word in the bar leads, which is also where its heading in the phone's menu does.
+const groupHome = (id: string) => barItems.find((entry) => entry.id === id)?.href;
+const lonePages = navGroups.filter((group) => onePage(groupHome(group.id), group.links));
+type MenuList = { id: string; label?: string; home?: string | undefined; links: SiteLink[] };
+/** The phone menu's lists: a group under its heading, and the groups of one page together in the
+ * place of the first, with none, since each alone between two gaps read as left over. */
+const menuLists = navGroups.flatMap((group): MenuList[] => {
+  const { id, label, links } = group;
+  if (!lonePages.includes(group)) return [{ id, label, home: groupHome(id), links }];
+  return group === lonePages[0] ? [{ id, links: lonePages.flatMap((lone) => lone.links) }] : [];
+});
+
 /** The bar's controls a keyboard can reach, in order: the mark, the groups, the glyphs. */
 const reachable = (bar: HTMLElement | null) =>
   [...(bar?.querySelectorAll<HTMLElement>("a[href], button") ?? [])].filter(
@@ -431,34 +443,30 @@ export function Navbar({ areas }: { areas: Promise<PanelRow[]> }) {
                   ))}
                 </ul>
                 <div className="mt-lg grid gap-md sm:grid-cols-2">
-                  {navGroups.map((group) => {
+                  {menuLists.map((group) => {
                     const current = deepest(group.links.map((link) => link.href));
-                    // Every heading leads to its group's page, where the bar's word leads.
-                    const home = barItems.find((entry) => entry.id === group.id)?.href;
+                    const { home } = group;
                     return (
                       <VStack key={group.id} spacing="xs">
-                        <Text
-                          as="h2"
-                          font="caption"
-                          color="tertiary"
-                          hidden={onePage(home, group.links)}
-                        >
-                          {home ? (
-                            <NavLink
-                              href={home}
-                              font="caption"
-                              color="tertiary"
-                              onClick={pick}
-                              selected={path === home}
-                              className="min-h-hit-sm gap-xs"
-                            >
-                              {group.label}
-                              <ChevronGlyph color="tertiary" aria-hidden />
-                            </NavLink>
-                          ) : (
-                            group.label
-                          )}
-                        </Text>
+                        {group.label ? (
+                          <Text as="h2" font="caption" color="tertiary">
+                            {home ? (
+                              <NavLink
+                                href={home}
+                                font="caption"
+                                color="tertiary"
+                                onClick={pick}
+                                selected={path === home}
+                                className="min-h-hit-sm gap-xs"
+                              >
+                                {group.label}
+                                <ChevronGlyph color="tertiary" aria-hidden />
+                              </NavLink>
+                            ) : (
+                              group.label
+                            )}
+                          </Text>
+                        ) : null}
                         {/* Each group whole, the common destinations above included, so no group
                             stands short or empty. */}
                         <ul>

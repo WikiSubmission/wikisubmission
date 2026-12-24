@@ -68,7 +68,8 @@ the front page; the open page's own bar stands beneath it (`page-sheet.md`, Push
   and account controls also close it.
 - On a phone or small tablet, the menu starts with four shortcuts in two columns, Read the Quran, Browse the Library,
   Prayer times, and Find a community (`quickLinks` in the site map). Other links sit under
-  their group headings. The short list is eligible for full prefetch on mouse or keyboard
+  their group headings, except the groups that are one page (Library, Music, Studio), which make
+  one list with no heading where the first of them falls. The short list is eligible for full prefetch on mouse or keyboard
   intent; other links use the router's defaults. Each group marks the deepest matching link
   it shows.
 - While the panel is open the page holds still through `data-menu="open"` on the root and a rule in
@@ -88,6 +89,9 @@ Every page. Accounts, through the account menu and the dashboard's registry
 (`apps/web/lib/dashboard/tools.ts`). Search, through the glyph and the shortcut. The chat (`ai.md`).
 
 ## Decisions
+
+- 2026-12-23: The phone's menu lists the groups of one page together; each alone between two
+  gaps looked out of place.
 
 - 2026-12-17: At the owner's request, a panel's rows are one run that wraps, the chevron beside
   the name; in the tiles' three columns a short name stood far from its chevron.

@@ -3,23 +3,7 @@
 import { site } from "@ws/site";
 import { Button, CopyGlyph, Sheet, Text, TextButton, TextLink, useToast, VStack } from "@ws/ui";
 import { type ReactNode, useState } from "react";
-
-/** What each kind of stated terms asks of whoever uses the work. */
-const GUIDANCE = [
-  [
-    "Free to use with credit",
-    "Use it and change it in your own projects, and give the credit beside your work.",
-  ],
-  ["Free to use", "Use it and change it. No credit is asked, though it is welcome."],
-  [
-    "Ask before using",
-    "Get permission from whoever is credited before you publish, share or change it.",
-  ],
-  [
-    "Other terms",
-    "Follow them as written. Where they do not cover what you have in mind, ask first.",
-  ],
-] as const;
+import { termsGuidance } from "../../lib/studio";
 
 /**
  * A work's stated terms, and how to act on terms of any kind, in a small card in the middle of the
@@ -43,7 +27,7 @@ export function TermsDialog({
       {trigger ? trigger(open) : <TextButton onClick={open}>{terms}</TextButton>}
       <Sheet open={shown} onClose={() => setShown(false)} title="Using this" anchor="center">
         <VStack spacing="md" alignment="leading">
-          {GUIDANCE.map(([name, says]) => (
+          {termsGuidance.map(([name, says]) => (
             <VStack key={name} spacing="xs" alignment="leading">
               <Text font="label">{name}</Text>
               <Text color="secondary">{says}</Text>

@@ -227,6 +227,19 @@ export const DEFAULT_TERMS = "Free to use with credit";
 /** What a file without terms of its own is held to. */
 export const ASK_FIRST = "Ask before using";
 export const offeredTerms = [DEFAULT_TERMS, "Free to use", ASK_FIRST];
+/** What each kind of stated terms asks of whoever uses the work. */
+export const termsGuidance = [
+  [
+    DEFAULT_TERMS,
+    "Use it and change it in your own projects, and give the credit beside your work.",
+  ],
+  ["Free to use", "Use it and change it. No credit is asked, though it is welcome."],
+  [ASK_FIRST, "Get permission from whoever is credited before you publish, share or change it."],
+  [
+    "Other terms",
+    "Follow them as written. Where they do not cover what you have in mind, ask first.",
+  ],
+] as const;
 /** What someone gives beside a work that uses a file or a collection. */
 export const creditLine = (a: { title: string; credit: string }) =>
   `${a.title}, ${a.credit}, WikiSubmission Studio`;

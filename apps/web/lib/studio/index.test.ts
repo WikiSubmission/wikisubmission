@@ -1,15 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
-  ASK_FIRST,
   acceptOf,
-  DEFAULT_TERMS,
   fields,
   fileInfo,
   holds,
   kinds,
   lineOf,
-  linkable,
   media,
   mediumIn,
   namesInZip,
@@ -72,20 +69,7 @@ test("every medium but a community share offers types and details, with archival
   }
   assert.equal(media.archives, undefined);
 });
-test("a file of any kind free to use has a link other apps may point to", () => {
-  const file = { mime: "image/webp", bytes: 150_000, rights: "original", terms: DEFAULT_TERMS };
-  assert.ok(linkable(file));
-  for (const mime of ["audio/mpeg", "video/mp4", "application/pdf", "application/zip"])
-    assert.ok(linkable({ ...file, mime }), mime);
-  assert.ok(linkable({ ...file, bytes: 500_000_000 }));
-  for (const not of [
-    { mime: null },
-    { bytes: 500_000_001 },
-    { rights: "reference" },
-    { terms: "" },
-    { terms: ASK_FIRST },
-  ])
-    assert.ok(!linkable({ ...file, ...not }), JSON.stringify(not));
+test("a file link is the code and the extension, whatever the file is called", () => {
   assert.equal(rawHref({ code: "x", filename: "Dawn #1. A long name.WEBP" }), "/studio/raw/x.webp");
   assert.equal(rawHref({ code: "x", filename: "Dawn" }), "/studio/raw/x");
 });

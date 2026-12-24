@@ -42,7 +42,6 @@ import {
   isAudio,
   isShelf,
   isWide,
-  linkable,
   origins,
   rawHref,
   type StudioFile,
@@ -186,7 +185,7 @@ async function versesOf(file: StudioFile, artwork: string | null) {
         artwork,
       }),
       save: `${src}?download=${encodeURIComponent(verseFile(sura.chapter, verse))}`,
-      link: linkable(file) ? absolute(verseRawHref(file.code, sura.chapter, verse)) : null,
+      link: absolute(verseRawHref(file.code, sura.chapter, verse)),
     };
   });
   return {
@@ -219,14 +218,14 @@ export default async function StudioFilePage({ params }: Props) {
   const styled =
     album && file.place !== null ? album.files.filter((a) => a.place === file.place) : [];
   const save = saveHref(file);
-  const link = linkable(file) ? absolute(rawHref(file)) : null;
+  // Whatever its terms: whoever uses a link is trusted to follow them.
+  const link = file.mime ? absolute(rawHref(file)) : null;
   const shelf = isShelf(file.medium) ? file.medium : null;
-  // It plays on through its collection, from addresses that last: a signed one is only for a file
-  // whose terms ask first, which is heard alone.
+  // It plays on through its collection, from addresses that last.
   const heard = (a: Pick<StudioFile, "id" | "code" | "title" | "credit">, src: string) =>
     playable(a, { title: a.title, by: album?.title || a.credit, src, artwork: cover });
-  const sound = isAudio(file) && file.src ? heard(file, link ? rawHref(file) : file.src) : null;
-  const after = run.filter((a) => isAudio(a) && linkable(a)).map((a) => heard(a, rawHref(a)));
+  const sound = isAudio(file) && file.src ? heard(file, rawHref(file)) : null;
+  const after = run.filter(isAudio).map((a) => heard(a, rawHref(a)));
   return (
     <Page>
       <JsonLd page={meta(id, file)} />

@@ -137,21 +137,6 @@ export const sizeOf = (bytes: number) =>
       : `${Math.max(1, Math.round(bytes / 1e3))} KB`;
 
 /**
- * The largest file another app may point to. Cloudflare keeps nothing over 512 MB, so past this every
- * view would be the one server's to send.
- */
-const LINKED_MOST = 500_000_000;
-/**
- * Whether a live file has an address of its own that other apps and sites may point to: one of any
- * kind the edge can keep, whose terms let it be used without asking.
- */
-export const linkable = (a: Pick<Asset, "mime" | "bytes" | "rights" | "terms">): boolean =>
-  !!a.mime &&
-  a.bytes <= LINKED_MOST &&
-  a.rights !== "reference" &&
-  !!a.terms &&
-  a.terms !== ASK_FIRST;
-/**
  * That address, which stays the same for as long as the file is live: the code and the extension,
  * which the edge needs to keep what it serves. The route reads only the code, or the long id an
  * address copied before codes carries, and sends a longer spelling on to this one.

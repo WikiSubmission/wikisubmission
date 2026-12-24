@@ -1,12 +1,12 @@
 import { fileCache, fileDisposition, refusal } from "../../../../lib/library/files";
 import { serveKept } from "../../../../lib/library/kept";
 import { RECITATION_BUCKET, verseFile } from "../../../../lib/quran/recitations";
-import { BUCKET, linkable, rawHref, verseAsked } from "../../../../lib/studio";
+import { BUCKET, rawHref, verseAsked } from "../../../../lib/studio";
 import { studioRaw, studioRecitation } from "../../../../lib/studio/catalog";
 
 /**
  * A live file at an address that does not change, for other apps and sites to show
- * from here (`linkable` says which). It is read as a guest reads it, so a file taken down answers
+ * from here, whatever its terms. It is read as a guest reads it, so a file taken down answers
  * 404, and a copy already kept by a browser or the edge is let go of within the hour (`fileCache`).
  * A recitation's file can be made again at the same id, so when it last changed is in its validator.
  */
@@ -20,7 +20,7 @@ async function serve(request: Request, { params }: { params: Promise<{ file: str
     console.error(`studio raw ${id}:`, error);
     return refusal(503, "Studio is unavailable. Try again.");
   }
-  if (!file?.mime || !linkable(file)) return refusal(404, "Not found");
+  if (!file?.mime) return refusal(404, "Not found");
   // Any site's code may read it, not only show it, and see its length and its ranges.
   const headers = new Headers({
     "access-control-allow-origin": "*",

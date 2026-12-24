@@ -55,6 +55,14 @@ begin
       '','pending','','{}','{}','{}','{}','{}','draft');
     raise exception 'Stale edit succeeded';
   exception when serialization_failure then null; end;
+  -- A file is live on its name and its sentence, without tags or a description, but not without terms.
+  perform public.save_studio_asset(asset,(select updated_at from public.studio_assets where id = asset),
+    'Sea','footage','Live action','','A','Camera',false,'captured','original','Own work','{}','{}','{}','{}','{}','review');
+  begin
+    perform public.save_studio_asset(asset,(select updated_at from public.studio_assets where id = asset),
+      'Sea','footage','Live action','','A','Camera',false,'captured','original','','{}','{}','{}','{}','{}','review');
+    raise exception 'A file without terms went live';
+  exception when check_violation then null; end;
   -- A community share is held to its credit alone, and to that much.
   begin
     perform public.save_studio_asset(asset,(select updated_at from public.studio_assets where id = asset),

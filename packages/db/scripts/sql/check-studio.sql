@@ -28,6 +28,8 @@ begin
   perform public.grant_contribution(editor,'studio');
   perform set_config('request.jwt.claims', json_build_object('sub',editor,'role','authenticated')::text,true);
   asset := public.start_studio_asset('sea.mp4',100,'footage','Sea');
+  if (select terms from public.studio_assets where id = asset) <> 'Free to use with credit'
+    then raise exception 'A new file has no terms'; end if;
   select updated_at into strict stamp from public.studio_assets where id = asset;
   begin
     perform public.save_studio_asset(asset,stamp,'Sea','footage','Live action','Surf','A','Camera',false,

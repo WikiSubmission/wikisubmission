@@ -12,7 +12,7 @@ import {
   Button,
   Card,
   CloseGlyph,
-  DownloadGlyph,
+  EyeGlyph,
   GlyphButton,
   GlyphLink,
   HStack,
@@ -194,12 +194,20 @@ export function Editions({
                     </Button>
                   ) : null}
                   {file ? (
-                    <GlyphLink as="a" href={`${file}?download`} aria-label={`Download ${label}`}>
-                      <DownloadGlyph />
+                    <GlyphLink
+                      as="a"
+                      variant="glass"
+                      href={file}
+                      target="_blank"
+                      rel="noreferrer"
+                      aria-label={`Open ${label}`}
+                    >
+                      <EyeGlyph />
                     </GlyphLink>
                   ) : null}
                   {builds && kept && edition.beside && !busy ? (
                     <GlyphButton
+                      variant="glass"
                       aria-label={`Remove ${label}`}
                       disabled={making !== null}
                       onClick={async () => {

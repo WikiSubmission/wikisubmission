@@ -104,10 +104,15 @@ export function FlowRow({
   drag,
 }: FlowRowProps) {
   const { on, at } = useRecording(recording ?? null);
+  const leads = !!(href || onOpen);
+  // Its press reaches over the whole row, its picture and its edge included; what else is pressed
+  // on the row (play, the grip, the actions) stands above it.
   const target = cn(
     "flex min-h-hit min-w-0 flex-1 items-center gap-sm rounded-control text-start",
+    leads && "after:absolute after:inset-0",
     focusRing,
   );
+  const art = recording ? null : <span className="m-xs shrink-0">{picture}</span>;
   const label = (
     <>
       <span className="flex min-w-0 flex-1 flex-col">
@@ -148,21 +153,24 @@ export function FlowRow({
       {...place}
       className={cn(
         "flex min-w-0 items-center gap-sm rounded-control pe-sm",
+        leads && "relative",
         (href || onOpen || recording) && "hover-wash",
         marks && "max-sm:py-xs",
         drag === "held" && "opacity-disabled",
         drag === "landing" && "bg-fill",
       )}
     >
-      {grip}
-      {recording || !onOpen ? (
-        <FlowPlay title={title} recording={recording ?? null}>
-          {picture}
-        </FlowPlay>
+      {grip ? <span className="relative z-raised flex shrink-0 items-center">{grip}</span> : null}
+      {recording ? (
+        <span className="relative z-raised flex shrink-0">
+          <FlowPlay title={title} recording={recording}>
+            {picture}
+          </FlowPlay>
+        </span>
       ) : null}
       {onOpen ? (
         <button type="button" className={target} onClick={onOpen}>
-          {!recording ? <span className="m-xs shrink-0">{picture}</span> : null}
+          {art}
           {label}
         </button>
       ) : href ? (
@@ -172,12 +180,18 @@ export function FlowRow({
           {...(file === "open" ? { as: "a", target: "_blank", rel: "noreferrer" } : {})}
           {...(file === "save" ? { as: "a", download: true } : {})}
         >
+          {art}
           {label}
         </LinkElement>
       ) : (
-        <span className={target}>{label}</span>
+        <span className={target}>
+          {art}
+          {label}
+        </span>
       )}
-      {actions}
+      {actions ? (
+        <span className="relative z-raised flex shrink-0 items-center gap-sm">{actions}</span>
+      ) : null}
     </li>
   );
 }

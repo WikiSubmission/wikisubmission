@@ -1,6 +1,15 @@
 "use client";
 
-import { Button, ChevronGlyph, Menu, Option, OptionGroup, Pill, TrashGlyph } from "@ws/ui";
+import {
+  ArrowOutGlyph,
+  Button,
+  ChevronGlyph,
+  Menu,
+  Option,
+  OptionGroup,
+  Pill,
+  TrashGlyph,
+} from "@ws/ui";
 import { type ReactNode, useRef, useState } from "react";
 import { RemoveDialog } from "../remove-record";
 import { useFlow } from "./flow";
@@ -33,6 +42,7 @@ export function FlowStanding({
   label,
   choices,
   choose,
+  opens,
   remove,
   busy = false,
 }: {
@@ -41,6 +51,8 @@ export function FlowStanding({
   label?: string;
   choices: readonly StandingChoice[];
   choose: (value: string) => void;
+  /** Where it can be seen as it stands now, a tab of its own: "Open in Studio". */
+  opens?: { label: string; href: string } | undefined;
   remove?:
     | {
         /** "Delete track", the menu's words and the question's. */
@@ -91,6 +103,19 @@ export function FlowStanding({
             />
           ))}
         </OptionGroup>
+        {opens ? (
+          <OptionGroup>
+            <Option
+              as="a"
+              href={opens.href}
+              target="_blank"
+              rel="noreferrer"
+              leading={<ArrowOutGlyph aria-hidden />}
+              title={opens.label}
+              onClick={() => setTimeout(() => setOpen(false))}
+            />
+          </OptionGroup>
+        ) : null}
         {remove ? (
           <OptionGroup>
             <Option

@@ -3072,11 +3072,12 @@
   }
 }
 
-/* An iPhone zooms the page into any field set under 16 pixels and leaves it there, the page pushed
-   past both edges, so where a finger points a field's words are never smaller. */
+/* An iPhone zooms the page into a field typed into that is set under 16 pixels and leaves it there,
+   the page pushed past both edges, so where a finger points its words are never smaller. A select
+   opens a list without the zoom, so it keeps the size of the buttons it stands beside. */
 @layer utilities {
   @media (pointer: coarse) {
-    :is(input, select, textarea, .growing-text):is(.text-subhead, .text-label-sm, .text-caption) {
+    :is(input, textarea, .growing-text):is(.text-subhead, .text-label-sm, .text-caption) {
       font-size: var(--text-body);
     }
   }

@@ -10,6 +10,7 @@ import {
   RECITATION_LANGUAGES,
   shortName,
 } from "../../../../../../lib/quran/recitations";
+import { albumHref } from "../../../../../../lib/studio";
 import {
   Flow,
   FlowBody,
@@ -166,6 +167,7 @@ function Page({ recitation: r, picture, src, studio }: Props) {
                 { value: "unlisted", label: "Unlisted", says: "Readers are not offered it" },
               ]}
               choose={(next) => (next === "live" ? makeLive() : publish(false))}
+              opens={r.published ? { label: "Open in the Quran", href: "/quran/1" } : undefined}
               remove={{
                 label: "Delete recitation",
                 note: r.held
@@ -220,6 +222,11 @@ function Page({ recitation: r, picture, src, studio }: Props) {
                   { value: "not", label: "Not in Studio", says: "Heard with the Quran alone" },
                 ]}
                 choose={(next) => place.put(next === "there")}
+                opens={
+                  r.studio && r.suras.some((s) => s.madeOf)
+                    ? { label: "Open in Studio", href: albumHref(r.studio) }
+                    : undefined
+                }
               />
             ) : null}
             {src ? <Hear name={r.name} recording={{ id: r.id, src }} /> : null}

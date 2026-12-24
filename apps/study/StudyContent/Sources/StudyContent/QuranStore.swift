@@ -130,6 +130,22 @@ public struct QuranStore: Sendable {
     try await words("where trim(root_word) = ?", [.text(root.trimmingCharacters(in: .whitespacesAndNewlines))])
   }
 
+  /// Every root of the Quran's words, the most used first, each with how many words come from
+  /// it and the meaning most of them are given (`StudyRoot.tallied`). One pass over the words.
+  public func roots() async throws -> [StudyRoot] {
+    let rows = try await reader.rows(
+      """
+      select trim(root_word) as root, english, count(*) as uses from quran_words
+      where root_word is not null and trim(root_word) not in ('', '-')
+      group by trim(root_word), english
+      """)
+    return StudyRoot.tallied(
+      rows.compactMap { row in
+        guard let root = Self.root(row["root"]?.string), let uses = row["uses"]?.int else { return nil }
+        return (root: root, gloss: row["english"]?.string ?? "", uses: uses)
+      })
+  }
+
   /// The words at the addresses given, in the Quran's order, as the words a person starred are
   /// read. An address the copy has no word at is left out. Asked a few hundred at a time, so no
   /// one statement outgrows what SQLite binds.

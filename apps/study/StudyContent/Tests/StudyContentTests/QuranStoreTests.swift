@@ -115,6 +115,20 @@ struct QuranStoreTests {
     }
   }
 
+  @Test func rootsAreCountedWithTheMeaningMostOfTheirWordsCarry() async throws {
+    let site = Site()
+    site.words = opening
+    try await withStore(site) { store in
+      try await store.sync()
+      // The most used first, a root written with a space after it counted with itself, and a
+      // dash or nothing no root.
+      let roots = try await store.roots()
+      #expect(roots.map(\.letters) == ["ر ح م", "س م و", "ا ل ه", "ح م د", "و ق ي"])
+      #expect(roots.map(\.uses) == [2, 2, 1, 1, 1])
+      #expect(roots.prefix(2).map(\.gloss) == ["Most Gracious", "In (the) name"])
+    }
+  }
+
   @Test func wordsAreReadByTheirAddresses() async throws {
     let site = Site()
     site.words = opening

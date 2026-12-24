@@ -397,3 +397,26 @@ struct SupporterTests {
   }
 }
 
+
+struct RootTests {
+  @Test func rootsAreTalliedMostUsedFirstWithTheirCommonestMeaning() {
+    let roots = StudyRoot.tallied([
+      (root: "ا ل ه", gloss: "God", uses: 3),
+      (root: "ق و ل", gloss: "Say,", uses: 2),
+      (root: "ق و ل", gloss: "Say", uses: 1),
+      (root: "ق و ل", gloss: "He said,", uses: 2),
+      (root: "ا ن ن", gloss: " ", uses: 5),
+      (root: "ر ب ب", gloss: "Lord", uses: 3),
+    ])
+    // Every word of a root is counted, a meaning with or without its comma is one meaning, and
+    // equal counts fall in the letters' order.
+    #expect(roots.map(\.letters) == ["ا ن ن", "ق و ل", "ا ل ه", "ر ب ب"])
+    #expect(roots.map(\.uses) == [5, 5, 3, 3])
+    #expect(roots.map(\.gloss) == ["", "Say", "God", "Lord"])
+  }
+
+  @Test func equalMeaningsFallInTheirOwnOrder() {
+    let roots = StudyRoot.tallied([(root: "ر ح م", gloss: "Most Merciful.", uses: 1), (root: "ر ح م", gloss: "Most Gracious,", uses: 1)])
+    #expect(roots.first?.gloss == "Most Gracious")
+  }
+}

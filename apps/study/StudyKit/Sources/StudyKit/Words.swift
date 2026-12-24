@@ -31,6 +31,45 @@ public struct StudyWord: Hashable, Identifiable, Sendable {
   }
 }
 
+/// A root the Quran's words grow from: its letters as the words carry them, how many words of the
+/// Quran come from it, and the meaning those words are most often given.
+public struct StudyRoot: Hashable, Identifiable, Sendable {
+  public var letters: String
+  public var uses: Int
+  public var gloss: String
+
+  public var id: String { letters }
+
+  public init(letters: String, uses: Int, gloss: String = "") {
+    self.letters = letters
+    self.uses = uses
+    self.gloss = gloss
+  }
+
+  /// The roots of a count of their words by meaning (a root, a meaning, how many words of the
+  /// root carry it): each root once, with all its words counted and the meaning most of them
+  /// carry, the most used root first. A meaning is counted without the punctuation the verse
+  /// left on it ("Indeed," and "Indeed" are one). Equal counts fall in the letters' order, and
+  /// equal meanings in theirs, so the same words always give the same list.
+  public static func tallied(_ counts: some Sequence<(root: String, gloss: String, uses: Int)>) -> [StudyRoot] {
+    var uses: [String: Int] = [:]
+    var meanings: [String: [String: Int]] = [:]
+    for count in counts {
+      uses[count.root, default: 0] += count.uses
+      let gloss = count.gloss.trimmingCharacters(in: Self.edges)
+      if !gloss.isEmpty { meanings[count.root, default: [:]][gloss, default: 0] += count.uses }
+    }
+    return uses.map { root, total in
+      let most = meanings[root]?.min { ($1.value, $0.key) < ($0.value, $1.key) }
+      return StudyRoot(letters: root, uses: total, gloss: most?.key ?? "")
+    }
+    .sorted { ($1.uses, $0.letters) < ($0.uses, $1.letters) }
+  }
+
+  /// What a verse leaves at a meaning's ends: space and the marks that close a phrase.
+  private static let edges = CharacterSet.whitespacesAndNewlines.union(CharacterSet(charactersIn: ".,;:!?\"'"))
+}
+
 /// The verses a person chose to study: a sura, and a run of its verses.
 public struct Passage: Hashable, Codable, Sendable {
   public var chapter: Int

@@ -1,6 +1,6 @@
 "use client";
 
-import { EmptyState, Grid, Pagination, Text } from "@ws/ui";
+import { ButtonLink, EmptyState, Grid, Pagination, Text } from "@ws/ui";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { BarTrail } from "../../../../components/bar-trail";
@@ -29,6 +29,7 @@ import {
 import { UploadCard } from "../../_frame/flow/upload-card";
 import { PublicPage } from "../../_frame/public-page";
 import { useUnsaved } from "../../_frame/unsaved";
+import { recitationHref } from "../quran/links";
 import { removeAlbum, saveAlbum, setAccess, sortAlbum, standAlbum } from "./actions";
 import {
   type Access,
@@ -48,6 +49,8 @@ import { capital, keptBy } from "./yours";
 
 interface CollectionProps {
   collection: Collection & { code: string };
+  /** The recitation whose suras this is, which alone says whether they are in Studio. */
+  recitation: string | null;
   standingInfo: { live: string[]; ready: string[]; total: number };
   files: Files;
   told: Told & { sort_by: string };
@@ -74,6 +77,7 @@ export function CollectionPage(props: CollectionProps) {
 
 function Page({
   collection: c,
+  recitation,
   standingInfo: { live, ready, total },
   told,
   known,
@@ -160,7 +164,12 @@ function Page({
           }
           acts={
             <>
-              {editable && c.keeps ? (
+              {editable && recitation ? (
+                <ButtonLink size="large" href={recitationHref(recitation)}>
+                  Manage on recitation
+                </ButtonLink>
+              ) : null}
+              {editable && c.keeps && !recitation ? (
                 <FlowStanding
                   value={live.length ? "review" : "draft"}
                   busy={changing}

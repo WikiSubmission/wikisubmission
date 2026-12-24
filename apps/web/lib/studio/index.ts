@@ -22,7 +22,11 @@ export type StudioFile = Omit<Asset, "uploaded_by"> &
     collection?: { title: string; picture: string | null };
   };
 /** The same as the team sees it. */
-export type TeamFile = Asset & Seen;
+export type TeamFile = Asset &
+  Seen & {
+    /** The recitation it is a sura of, which alone says whether it is in Studio. */
+    recitation?: string;
+  };
 /** The addresses a browser opens: the file's, and its small still's where one is kept. */
 export interface Seen {
   src: string | null;

@@ -81,10 +81,27 @@ const inTurn = (db: Db, filters: Filters) =>
     .order("turn")
     .order("created_at", { ascending: false })
     .order("id");
+/** Marks a recitation's suras: whether each is in Studio is the recitation's to say. */
+async function recited(db: Db, files: TeamFile[]): Promise<TeamFile[]> {
+  if (!files.length) return files;
+  const { data, error } = await db
+    .from("quran_reciter_assets")
+    .select("asset,reciter")
+    .in(
+      "asset",
+      files.map((f) => f.id),
+    );
+  if (error) throw error;
+  const of = new Map(data.map((s) => [s.asset, s.reciter]));
+  return files.map((f) => {
+    const recitation = of.get(f.id);
+    return recitation ? { ...f, recitation } : f;
+  });
+}
 const teamRows = (db: Db) => async (ids: string[]) => {
   const { data, error } = await db.from("studio_assets").select("*").in("id", ids);
   if (error) throw error;
-  return opened(db, data);
+  return recited(db, await opened(db, data));
 };
 /** Past the last page there is nothing to show, which is no failure. */
 function failing(...read: Array<{ error: { code?: string } | null } | null>) {
@@ -209,7 +226,7 @@ async function namedBefore(db: Awaited<ReturnType<typeof authClient>>): Promise<
 export async function studioCollection(id: string, filters: Filters, account: string) {
   const db = await authClient();
   const from = (filters.page - 1) * MOST_TOGETHER;
-  const [album, told, standingInfo, known, invitees] = await Promise.all([
+  const [album, told, standingInfo, known, invitees, kept] = await Promise.all([
     db.rpc("studio_collections", {}).eq("id", id).maybeSingle(),
     db
       .from("studio_albums")
@@ -219,9 +236,10 @@ export async function studioCollection(id: string, filters: Filters, account: st
     standingOfAlbum(db, id),
     namedBefore(db),
     db.rpc("studio_invitees", { p_id: id }),
+    db.from("quran_reciter_albums").select("reciter").eq("album", id).maybeSingle(),
   ]);
   if (invitees.error) console.error("studio: who may be invited", invitees.error);
-  failing(album, told);
+  failing(album, told, kept);
   const [held] = album.data ? collection(album.data) : [];
   if (!held || !told.data) return null;
   const files = await inCollection(
@@ -233,9 +251,10 @@ export async function studioCollection(id: string, filters: Filters, account: st
     told.data.sort_by,
   ).range(from, from + MOST_TOGETHER - 1);
   failing(files);
-  const shown = await opened(db, files.data ?? []);
+  const shown = await recited(db, await opened(db, files.data ?? []));
   return {
     collection: { ...held, code: told.data.code },
+    recitation: kept.data?.reciter ?? null,
     standingInfo,
     told: told.data,
     known,

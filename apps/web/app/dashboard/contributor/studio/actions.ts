@@ -34,6 +34,16 @@ function refused(error: { code?: string; message: string }): string {
   return NOT_SAVED_SHORT;
 }
 
+/** A recitation's suras are in Studio, where they stand and in what order as the recitation says. */
+const THEIRS = "Its recitation decides that.";
+
+/** Those among these files that are a recitation's suras. */
+async function surasAmong(db: Awaited<ReturnType<typeof authClient>>, ids: string[]) {
+  const { data, error } = await db.from("quran_reciter_assets").select("asset").in("asset", ids);
+  if (error) throw error;
+  return new Set(data.map((s) => s.asset));
+}
+
 function reread() {
   revalidatePath(tabById("studio").href, "layout");
 }
@@ -61,11 +71,17 @@ export async function saveFiles(changes: FileChange[]): Promise<Why> {
     );
   if (error) return refused(error);
   const rows = new Map(data.map((a) => [a.id, a]));
+  const suras = await surasAmong(
+    db,
+    data.map((a) => a.id),
+  );
 
   const save = async ({ id, patch }: FileChange): Promise<Why> => {
     const was = rows.get(id);
     if (!was) return "Gone since the page was drawn.";
     const a: Asset = { ...was, ...patch };
+    if (suras.has(id) && (a.state !== was.state || a.album !== was.album || a.place !== was.place))
+      return THEIRS;
     if (!a.title.trim()) return "It needs a name.";
     if (a.state === "review" && gapsOf(a).length)
       return was.state === "review"
@@ -250,6 +266,7 @@ export async function removeFiles(ids: string[]): Promise<Why> {
   if (!Array.isArray(ids) || !ids.length || ids.length > MOST_TOGETHER || !ids.every(isUuid))
     return NOT_REMOVED;
   const db = await authClient();
+  if ((await surasAmong(db, ids)).size) return THEIRS;
   const { data: live, error } = await db
     .from("studio_assets")
     .select("id")
@@ -302,6 +319,13 @@ export async function sortAlbum(id: string, sort: string): Promise<Why> {
 export async function standAlbum(id: string, files: string[], live: boolean): Promise<Why> {
   await requireViewer(toolById("studio").minimum);
   const db = await authClient();
+  const { data: recitation, error: unread } = await db
+    .from("quran_reciter_albums")
+    .select("reciter")
+    .eq("album", id)
+    .maybeSingle();
+  if (unread) return refused(unread);
+  if (recitation) return THEIRS;
   const { error } = await db.rpc("stand_studio_album", { p_id: id, p_files: files, p_live: live });
   if (error)
     return error.code === "23514" ? "Check the file details before publishing." : refused(error);

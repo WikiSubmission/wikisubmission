@@ -53,8 +53,10 @@ function Together({
   const from = useSuggestions(files);
   useStills(files, editable);
   const file = useFiling(files);
-  const named = byChapter(files, chapters);
-  const drafts = files.filter((a) => a.state === "draft");
+  // A recitation's suras are named, shown and taken out by their recitation.
+  const recited = files.some((a) => a.recitation);
+  const named = recited ? [] : byChapter(files, chapters);
+  const drafts = files.filter((a) => a.state === "draft" && !a.recitation);
 
   const makeLive = async () => {
     const { ready, ask, wants } = readiness(drafts);
@@ -89,7 +91,7 @@ function Together({
                 Name by chapter
               </Button>
             ) : null}
-            {files.some((a) => a.state === "review") ? null : (
+            {recited || files.some((a) => a.state === "review") ? null : (
               <RemoveRecord
                 label={`Delete ${name}`}
                 brief="Delete"

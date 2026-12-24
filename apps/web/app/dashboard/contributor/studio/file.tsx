@@ -27,6 +27,7 @@ import {
 } from "../../_frame/flow";
 import { PublicPage } from "../../_frame/public-page";
 import { useUnsaved } from "../../_frame/unsaved";
+import { recitationHref } from "../quran/links";
 import { finishFile, removeFiles, saveFiles } from "./actions";
 import { Filed, useSentence } from "./filed";
 import { gapsOf } from "./filing";
@@ -114,7 +115,12 @@ function Page({ file, said, account }: FileProps) {
     if (gap) need(gap);
     else stand("review", `${file.title} is live`);
   };
-  const standing = (
+  // A recitation's sura is in Studio as its recitation says, never by itself.
+  const standing = file.recitation ? (
+    <ButtonLink size="large" href={recitationHref(file.recitation)}>
+      Manage on recitation
+    </ButtonLink>
+  ) : (
     <FlowStanding
       value={file.state}
       choices={file.mime ? STANDINGS : STANDINGS.filter((c) => c.value === "draft")}
@@ -147,7 +153,7 @@ function Page({ file, said, account }: FileProps) {
           shown ? (
             <FileWhole file={file} videoRef={editable ? player : null} />
           ) : (
-            <VStack spacing="md">
+            <VStack spacing="md" data-heard={isAudio(file) || undefined}>
               <StudioPicture file={file} />
               {file.src && isAudio(file) ? <FileHeard file={file} src={file.src} /> : null}
             </VStack>
@@ -186,7 +192,7 @@ function Page({ file, said, account }: FileProps) {
             </>
           ) : editable ? (
             <>
-              <Resume file={file} account={account} />
+              {file.recitation ? null : <Resume file={file} account={account} />}
               {standing}
             </>
           ) : null

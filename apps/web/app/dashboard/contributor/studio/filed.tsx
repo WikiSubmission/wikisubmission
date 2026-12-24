@@ -196,6 +196,8 @@ function useAlbumWord(all: readonly TeamFile[], said: Said) {
     .slice(0, OFFERED);
   const word: FlowWord = {
     key: "album",
+    // A recitation's sura stays in its recitation's collection.
+    still: all.some((a) => a.recitation),
     text: held?.title ?? "several collections",
     value: held?.id,
     choices: offered.map((c) => ({
@@ -287,7 +289,8 @@ export function Filed({ all, said }: { all: readonly TeamFile[]; said: Said }) {
           },
         ]
       : []),
-    ...(album && all.length === 1
+    // A recitation's sura is numbered by its sura.
+    ...(album && all.length === 1 && !first?.recitation
       ? [
           {
             held: place ? [String(place)] : [],
@@ -357,7 +360,7 @@ export function Filed({ all, said }: { all: readonly TeamFile[]; said: Said }) {
                   {...(clear ? { onDismiss: clear } : {})}
                   dismissLabel={`Remove ${word.text}`}
                 >
-                  <span className="truncate">{held[0]}</span>
+                  <span className="block truncate">{held[0]}</span>
                 </Chip>
               )}
             </SetupRow>

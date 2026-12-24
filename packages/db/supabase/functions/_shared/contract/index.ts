@@ -16,3 +16,4 @@ export * from "./score.ts";
 export * from "./search.ts";
 export * from "./shelves.ts";
 export * from "./slug.ts";
+export * from "./studio.ts";

@@ -20,6 +20,8 @@ import {
   SEARCH_EACH,
   SEARCH_LIMIT,
   type SearchResults,
+  type StudioQuote,
+  type StudioSuggestion,
   type VerseLanguage,
   verseLanguageOf,
 } from "../_shared/contract/index.ts";
@@ -27,6 +29,7 @@ import { env } from "../_shared/env.ts";
 import { isUuid } from "../_shared/ids.ts";
 import type { Database } from "../_shared/types.gen.ts";
 import { chatAllowance } from "./allowances.ts";
+import { readTagRequest, suggestTags } from "./asset-tags.ts";
 import { mayReadStaff } from "./auth.ts";
 import { asMessage, bounded } from "./bounded.ts";
 import {
@@ -130,6 +133,8 @@ export interface Task<I> {
     | LibraryResults
     | SearchResults
     | { work: string; parts: number }
+    | { quote: StudioQuote }
+    | { suggestions: StudioSuggestion[] }
     | { share: string }
     | { conversation: string }
   >;
@@ -482,6 +487,14 @@ async function chatContext(
 }
 
 export const TASKS: Record<string, Task<unknown>> = {
+  "studio-tags": {
+    role: "contributor",
+    day: null,
+    body: 100_000,
+    parse: ({ body }) => readTagRequest(body),
+    ask: (input, signal, ctx) =>
+      suggestTags(input as ReturnType<typeof readTagRequest>, signal, ctx),
+  },
   "library-extract": {
     parse: ({ body }) => readExtractInput(body),
     ask: (input, signal, { caller }) => extractResource(input as ExtractInput, caller, signal),

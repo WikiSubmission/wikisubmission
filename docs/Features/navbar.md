@@ -67,9 +67,9 @@ the front page; the open page's own bar stands beneath it (`page-sheet.md`, Push
   leaving the navbar closes the panel. The scrim, choosing a link, and the chat, search, theme,
   and account controls also close it.
 - On a phone or small tablet, the menu starts with four shortcuts in two columns, Read the Quran, Browse the Library,
-  Prayer times, and Find a community (`quickLinks` in the site map). Other links sit under
-  their group headings, except the groups that are one page (Library, Music, Studio), which make
-  one list with no heading where the first of them falls. The short list is eligible for full prefetch on mouse or keyboard
+  Prayer times, and Find a community (`quickLinks` in the site map). Under them, each of the bar's words is a row of one style, in
+  the bar's order, leading to its page; a group of more than one page lists them beneath, in the
+  same wrapping run as a panel's rows. The short list is eligible for full prefetch on mouse or keyboard
   intent; other links use the router's defaults. Each group marks the deepest matching link
   it shows.
 - While the panel is open the page holds still through `data-menu="open"` on the root and a rule in
@@ -90,9 +90,8 @@ Every page. Accounts, through the account menu and the dashboard's registry
 
 ## Decisions
 
-- 2026-12-23: The phone's menu lists the groups of one page together; each alone between two
-  gaps looked out of place.
-
+- 2026-12-23: The phone's menu gives every bar word one row style with its pages beneath. Groups
+  as captions over large rows made Music and Studio read as pages of the group above them.
 - 2026-12-17: At the owner's request, a panel's rows are one run that wraps, the chevron beside
   the name; in the tiles' three columns a short name stood far from its chevron.
 - 2026-12-17: At the owner's request, every panel can list rows beneath its tiles as Communities

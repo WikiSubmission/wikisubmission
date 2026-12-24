@@ -56,18 +56,6 @@ const onePage = (href: string | undefined, links: SiteLink[]) =>
   links.length === 1 && links[0]?.href === href;
 const quickHrefs = new Set(quickLinks.map((link) => link.href));
 
-// Where a group's word in the bar leads, which is also where its heading in the phone's menu does.
-const groupHome = (id: string) => barItems.find((entry) => entry.id === id)?.href;
-const lonePages = navGroups.filter((group) => onePage(groupHome(group.id), group.links));
-type MenuList = { id: string; label?: string; home?: string | undefined; links: SiteLink[] };
-/** The phone menu's lists: a group under its heading, and the groups of one page together in the
- * place of the first, with none, since each alone between two gaps read as left over. */
-const menuLists = navGroups.flatMap((group): MenuList[] => {
-  const { id, label, links } = group;
-  if (!lonePages.includes(group)) return [{ id, label, home: groupHome(id), links }];
-  return group === lonePages[0] ? [{ id, links: lonePages.flatMap((lone) => lone.links) }] : [];
-});
-
 /** The bar's controls a keyboard can reach, in order: the mark, the groups, the glyphs. */
 const reachable = (bar: HTMLElement | null) =>
   [...(bar?.querySelectorAll<HTMLElement>("a[href], button") ?? [])].filter(
@@ -442,50 +430,29 @@ export function Navbar({ areas }: { areas: Promise<PanelRow[]> }) {
                     </li>
                   ))}
                 </ul>
-                <div className="mt-lg grid gap-md sm:grid-cols-2">
-                  {menuLists.map((group) => {
-                    const current = deepest(group.links.map((link) => link.href));
-                    const { home } = group;
+                {/* One style for every word the bar holds, its pages in the panel's run beneath:
+                    set as captions over their pages, a group read as less than a page alone. */}
+                <ul className="mt-lg grid items-start gap-x-md sm:grid-cols-2">
+                  {barItems.map(({ id, label, href }) => {
+                    const links = navGroups.find((group) => group.id === id)?.links ?? [];
                     return (
-                      <VStack key={group.id} spacing="xs">
-                        {group.label ? (
-                          <Text as="h2" font="caption" color="tertiary">
-                            {home ? (
-                              <NavLink
-                                href={home}
-                                font="caption"
-                                color="tertiary"
-                                onClick={pick}
-                                selected={path === home}
-                                className="min-h-hit-sm gap-xs"
-                              >
-                                {group.label}
-                                <ChevronGlyph color="tertiary" aria-hidden />
-                              </NavLink>
-                            ) : (
-                              group.label
-                            )}
-                          </Text>
-                        ) : null}
-                        {/* Each group whole, the common destinations above included, so no group
-                            stands short or empty. */}
-                        <ul>
-                          {group.links.map((link) => (
-                            <li key={link.href} className="border-b border-hairline-1">
-                              <PanelLink
-                                variant="row"
-                                size="large"
-                                link={link}
-                                selected={link.href === current}
-                                onPick={pick}
-                              />
-                            </li>
-                          ))}
-                        </ul>
-                      </VStack>
+                      <li key={id} className="border-b border-hairline-1">
+                        <PanelLink
+                          variant="row"
+                          size="large"
+                          link={{ label, href }}
+                          selected={path === href}
+                          onPick={pick}
+                        />
+                        {onePage(href, links) ? null : (
+                          <div className="pb-xs">
+                            <PanelRows rows={links} path={path} onPick={pick} />
+                          </div>
+                        )}
+                      </li>
                     );
                   })}
-                </div>
+                </ul>
               </nav>
             )}
           </Shell>

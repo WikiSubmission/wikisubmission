@@ -16,8 +16,8 @@ Three places, one for each kind of work:
       and how far the language has come. A language with nothing left to write says so in its
       sentence, with no meters and no way on. English is the source, so its page gives its counts,
       and a developer's list of its suras opens each in Data.
-    - Editions: the language alone and with the Arabic, each opened in a new tab or downloaded,
-      with its size and the edition code its notice page prints, or Not built yet. Build and
+    - Editions: the language alone and with the Arabic, each opened in a new tab, where it can be
+      saved, with its size and the edition code its notice page prints, or Not built yet. Build and
       Rebuild set one from the text as it stands, and the plus makes one with a second language
       beside it, with the Arabic or without, which can be removed again.
     - Credits: the translators its editions are signed with, the credits of its work on the
@@ -60,8 +60,8 @@ Three places, one for each kind of work:
       allows its use are asked first (`recitations/studio-place.tsx`, for the row and the page
       alike). Each whole sura is
       joined by the site from its verses' own MP3 frames, encoded again nowhere
-      (`apps/web/lib/quran/mp3.ts`), one at a time while the page is open, and can be stopped and
-      gone on with. A verse that is no MP3, or is of another sample rate than the rest, is named.
+      (`apps/web/lib/quran/mp3.ts`), one at a time on the server, and titled with its language.
+      A verse that is no MP3, or is of another sample rate than the rest, is named.
       What each file was joined from is kept, so a sura whose verses have changed is made again at
       the same address, by the page the change was made on (`recitations/keep-up.ts`), or by the
       recitation's page when it is next open. Once there it is a row that opens its collection, with

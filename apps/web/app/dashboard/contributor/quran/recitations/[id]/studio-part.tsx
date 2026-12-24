@@ -75,9 +75,9 @@ export function InStudio({
         ? `All ${r.suras.length} suras`
         : `${there.length} of ${r.suras.length} suras`,
       now
-        ? `making sura ${now}${behind.length > 1 ? `, ${behind.length - 1} to follow` : ""}`
+        ? `joining sura ${now}${behind.length > 1 ? `, ${behind.length - 1} to follow` : ""}`
         : behind.length
-          ? `${count(behind.length)} to be made`
+          ? `${count(behind.length)} to be joined`
           : "",
       r.studio.mine ? "" : `kept by ${r.studio.keeper || "no one"}`,
     ];
@@ -93,7 +93,7 @@ export function InStudio({
               note={note.filter(Boolean).join(", ")}
               actions={
                 <HStack spacing="xs" alignment="center">
-                  {waiting ? <ThinkingStar label="Making suras" /> : null}
+                  {waiting ? <ThinkingStar label="Joining verses" /> : null}
                   {editable && failed.length ? (
                     <Button
                       onClick={() =>

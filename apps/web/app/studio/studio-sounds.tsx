@@ -16,7 +16,11 @@ export function StudioSounds({ files }: { files: StudioFile[] }) {
             href={fileHref(file)}
             artwork={<StudioPicture file={file} shape="row" />}
             title={file.title}
-            subtitle={[typeOf(file), ...file.subjects.slice(0, 2)].join(", ")}
+            subtitle={[
+              typeOf(file),
+              // A language its title already names is not said again under it.
+              ...file.subjects.slice(0, 2).filter((s) => !file.title.endsWith(`(${s})`)),
+            ].join(", ")}
             trailing={<ChevronGlyph aria-hidden />}
             live={file.id === playing}
           />

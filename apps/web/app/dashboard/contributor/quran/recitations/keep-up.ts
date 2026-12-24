@@ -157,7 +157,7 @@ async function joinSura(id: string, chapter: number, token: string): Promise<Why
   );
   if (why) return why;
   const joined = joinMp3(sounds, {
-    TIT2: `Chapter ${chapter}, ${suras.data.title}`,
+    TIT2: `Chapter ${chapter}, ${suras.data.title} (${languageLabel(reciter.data.language)})`,
     TPE1: shortName(reciter.data),
     TALB: `The Quran in ${languageLabel(reciter.data.language)}`,
     TRCK: `${chapter}/114`,

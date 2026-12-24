@@ -61,7 +61,7 @@ export function useStudioPlace({
       if (refused) return;
       await keepUp(id, true).catch(() => {});
       setAsking(false);
-      say(`${called} is in Studio. The suras are being made`);
+      say(`${called} is in Studio. Each sura appears once its verses are joined`);
       router.refresh();
     });
   return {

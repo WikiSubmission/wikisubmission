@@ -39,6 +39,7 @@
     "quran:audio": "node ../../scripts/with-env.mjs sh scripts/quran-audio.sh",
     "quran:pdf": "node ../../scripts/with-env.mjs sh scripts/quran-pdf.sh",
     "quran:publish": "node ../../scripts/with-env.mjs sh scripts/quran-publish.sh",
+    "restore:drill": "node ../../scripts/ops.mjs restore:drill",
     "prod:status": "node ../../scripts/with-env.mjs sh scripts/prod.sh status",
     "prod:migrate": "node ../../scripts/with-env.mjs sh scripts/prod.sh migrate",
     "prod:run": "node ../../scripts/with-env.mjs sh scripts/prod.sh run",

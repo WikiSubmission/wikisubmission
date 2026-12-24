@@ -10,6 +10,7 @@ const COMMANDS = {
   "dev:prod": "deployment/scripts/dev-prod.mjs",
   secrets: "deployment/scripts/secrets.mjs",
   "auth:apple-secret": "deployment/scripts/apple-secret.mjs",
+  "restore:drill": "deployment/scripts/restore-drill.mjs",
   "release:export": "deployment/release/export.mjs",
 };
 

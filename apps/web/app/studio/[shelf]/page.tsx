@@ -97,6 +97,7 @@ export default async function StudioShelfPage({ params, searchParams }: Props) {
   const sets = only || page === 1 ? collections : [];
   // The subject chosen is always among those offered, so it can be let go of.
   const offered = subjects.filter((s, i) => i < SUBJECTS || s.name === about);
+  const heading = !shelf && about ? about : title;
   return (
     <Page
       header={
@@ -105,14 +106,14 @@ export default async function StudioShelfPage({ params, searchParams }: Props) {
             <ChevronGlyph direction="back" aria-hidden />
             {only ? title : "Studio"}
           </ButtonLink>
-          <PageHeader title={only ? `${title} collections` : title} />
+          <PageHeader title={only ? `${title} collections` : heading} />
         </VStack>
       }
       backdrop="window"
     >
       <JsonLd page={meta} />
       <VStack spacing="lg">
-        {offered.length > 1 ? (
+        {offered.length > 1 || about ? (
           <ChipGroup label="Subject" scroll>
             <ChipLink href={hrefOf()} selected={!about}>
               All

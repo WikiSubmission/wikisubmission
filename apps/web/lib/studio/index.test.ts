@@ -13,6 +13,7 @@ import {
   orderedShelves,
   rawHref,
   type StudioFile,
+  subjectTiles,
   swapShelves,
   terms,
 } from "./index.ts";
@@ -107,4 +108,33 @@ test("moving visible shelves leaves hidden categories in place", () => {
   assert.deepEqual(moved.slice(0, 3), ["footage", "sound", "photo"]);
   assert.deepEqual(swapShelves(moved, "photo", "footage"), order);
   assert.equal(new Set(moved).size, 8);
+});
+
+test("subjects across media share one tile and use a fresh picture when available", () => {
+  const first = { id: "a", medium: "photo", mime: "image/jpeg", src: "a.jpg", subjects: ["Snow"] };
+  const sea = { ...first, id: "b", subjects: ["Sea", "Waves"] };
+  const sound = { ...first, id: "c", medium: "sound", mime: "audio/wav", subjects: ["sea"] };
+  const clip = { ...sea, id: "d", medium: "footage", mime: "video/mp4", subjects: ["Sea"] };
+  assert.deepEqual(subjectTiles([first, sea, sound, clip], [sea]), [
+    { name: "Sea", cover: clip },
+    { name: "Snow", cover: first },
+    { name: "Waves", cover: sea },
+  ]);
+  assert.deepEqual(
+    subjectTiles([sound, { ...first, src: null }, { ...sea, medium: "community" }], []),
+    [],
+  );
+});
+
+test("a picture appears only once and the front holds at most six subjects", () => {
+  const files = Array.from({ length: 8 }, (_, i) => ({
+    id: String(i),
+    medium: "graphic",
+    mime: "image/png",
+    src: "a.png",
+    subjects: [String(i), "Art"],
+  }));
+  const tiles = subjectTiles(files, []);
+  assert.equal(tiles.length, 6);
+  assert.equal(new Set(tiles.map((t) => t.cover.id)).size, 6);
 });

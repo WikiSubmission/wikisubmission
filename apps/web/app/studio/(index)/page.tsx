@@ -1,10 +1,17 @@
 import { STUDIO_LINE, site } from "@ws/site";
-import { Band, Bands, EmptyState, Shell, VStack } from "@ws/ui";
-import { StudioShapes } from "../../../components/studio/studio-shapes";
+import { Band, Bands, EmptyState, Grid, MediaTile, Shell, VStack } from "@ws/ui";
+import { StudioPicture } from "../../../components/studio/studio-picture";
 import { NOTHING_PUBLISHED } from "../../../content/errors";
 import { JsonLd } from "../../../lib/meta/json-ld";
 import { pageMeta } from "../../../lib/meta/page-meta";
-import { BROWSE_ID, RECENT, recentHref, shelfHref, shelves } from "../../../lib/studio";
+import {
+  BROWSE_ID,
+  RECENT,
+  recentHref,
+  shelfHref,
+  shelves,
+  subjectTiles,
+} from "../../../lib/studio";
 import { studioFront } from "../../../lib/studio/catalog";
 import { StudioCollections, StudioFiles, StudioRow } from "../studio-files";
 import { StudioSection } from "../studio-section";
@@ -41,14 +48,15 @@ const FIRST = {
   archives: 4,
 } as const;
 
-/** Studio: its name among the works, a collage of them, a card for each shelf, the newest, then every shelf, a section each with its collections, and the terms. */
+/** Studio: its name among the works, a collage of them, categories, subjects, the newest, then every shelf, a section each with its collections, and the terms. */
 export default async function StudioPage() {
   const { newest, there, shelves: held } = await studioFront(NEWEST, COLLECTIONS, FIRST);
   // With one shelf the newest are what it opens with.
   const recent = there.length > 1 ? newest.slice(0, RECENTLY) : [];
-  const { pieces, shapes } = openingOf(newest);
-  const cards = shapes.length ? 1 : 0;
-  const first = cards + (recent.length ? 2 : 1);
+  const pieces = openingOf(newest);
+  const subjects = subjectTiles(newest, pieces);
+  const recentIndex = subjects.length ? 2 : 1;
+  const first = recentIndex + (recent.length ? 1 : 0);
   return (
     <main id="content" className="under-bars flex-1">
       <JsonLd page={meta} />
@@ -67,19 +75,30 @@ export default async function StudioPage() {
                 <EmptyState>{NOTHING_PUBLISHED}</EmptyState>
               </Band>
             )}
-            {shapes.length ? (
-              <Band index={0}>
-                <StudioShapes files={shapes} />
-              </Band>
-            ) : null}
             {there.length ? (
-              <Band index={cards} id={BROWSE_ID} className="scroll-mt-hit">
+              <Band index={0} id={BROWSE_ID} className="scroll-mt-hit">
                 <ArriveAt id={BROWSE_ID} />
                 <StudioKinds shelves={there} />
               </Band>
             ) : null}
+            {subjects.length ? (
+              <Band index={1}>
+                <StudioSection id="studio-subjects" title="Explore by subject">
+                  <Grid base={2} cols={3} spacing="md">
+                    {subjects.map(({ name, cover }) => (
+                      <MediaTile
+                        key={name}
+                        href={recentHref(name)}
+                        artwork={<StudioPicture file={cover} shape="wide" />}
+                        title={name}
+                      />
+                    ))}
+                  </Grid>
+                </StudioSection>
+              </Band>
+            ) : null}
             {recent.length ? (
-              <Band index={cards + 1}>
+              <Band index={recentIndex}>
                 <StudioSection id="studio-recent" title={RECENT} href={recentHref()}>
                   <StudioRow label={RECENT} files={recent} />
                 </StudioSection>

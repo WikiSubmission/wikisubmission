@@ -404,6 +404,37 @@ export function inTurns<F extends Pick<Asset, "medium">>(files: readonly F[]): F
   ).flat();
 }
 
+/** Favor subjects with several works. Give each its own picture, looking past the opening first. */
+export function subjectTiles<
+  F extends Pick<StudioFile, "id" | "medium" | "mime" | "subjects" | "src">,
+>(newest: readonly F[], opening: readonly F[]) {
+  const groups = new Map<string, { name: string; files: F[] }>();
+  for (const file of newest) {
+    for (const name of file.subjects) {
+      const key = name.toLowerCase();
+      const group = groups.get(key) ?? { name, files: [] };
+      if (!group.files.includes(file)) group.files.push(file);
+      groups.set(key, group);
+    }
+  }
+  const seen = new Set(opening.map((file) => file.id));
+  const used = new Set<string>();
+  const tiles: { name: string; cover: F }[] = [];
+  for (const { name, files } of [...groups.values()].sort(
+    (a, b) => b.files.length - a.files.length,
+  )) {
+    const pictures = files.filter(
+      (f) => !used.has(f.id) && !isShare(f) && f.src && (isImage(f) || isVideo(f)),
+    );
+    const cover = pictures.find((f) => !seen.has(f.id)) ?? pictures[0];
+    if (!cover) continue;
+    tiles.push({ name, cover });
+    used.add(cover.id);
+    if (tiles.length === 6) break;
+  }
+  return tiles;
+}
+
 export const collectionSorts = {
   name: "By name",
   newest: "Newest first",

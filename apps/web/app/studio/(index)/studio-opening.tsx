@@ -7,7 +7,6 @@ import {
   inTurns,
   isImage,
   isVideo,
-  SHAPES,
   type StudioFile,
   TERMS_HREF,
 } from "../../../lib/studio";
@@ -17,16 +16,10 @@ import "./studio-opening.css";
 /** How many the collage is composed of. */
 const PIECES = 9;
 
-/**
- * The works the front opens with, taken in turn from each medium so no one kind fills it, and the
- * shapes after them. With too few for a collage there is none, and with too few left for the
- * shapes there are none.
- */
+/** Show a full collage or just the name. */
 export function openingOf(newest: readonly StudioFile[]) {
   const mixed = inTurns(newest.filter((file) => file.src && (isImage(file) || isVideo(file))));
-  const pieces = mixed.length >= PIECES ? mixed.slice(0, PIECES) : [];
-  const rest = mixed.slice(PIECES, PIECES + SHAPES);
-  return { pieces, shapes: rest.length === SHAPES ? rest : [] };
+  return mixed.length >= PIECES ? mixed.slice(0, PIECES) : [];
 }
 
 /** How many the search's prompt types out, and the longest that fits it on a phone. */

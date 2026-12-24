@@ -98,7 +98,8 @@ One `.env` at the repository root feeds every tool; `.env.example` holds the loc
   behaves (`docs/Rules/android.md`). Never commit `env.properties`. See
   `docs/Features/android-app.md`.
 - Quran Study: `apps/study`, the word by word study app's rebuild for iOS, a project of its own
-  under the old app's bundle id, drawn from the same tokens and rules as the iOS app. Its logic is
+  under the old app's bundle id. Its look is its own, apart from the iOS app's: the tokens'
+  `study` group, drawn by `apps/study/QuranStudy/Design`; no glass, violet or painting. Its logic is
   the Swift package `apps/study/StudyKit`; `apps/study/StudyContent` keeps the `quran` pack with
   the iOS app's own importer, linked in, so a change to `PackImport.swift` or
   `ContentDatabase.swift` is a change to both apps, as is a change to a file of

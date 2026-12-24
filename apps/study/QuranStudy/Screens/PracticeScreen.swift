@@ -2,13 +2,13 @@ import StudyKit
 import SwiftUI
 import WSTokens
 
-/// Practice, the tab the two drills open inside, on the ground they stand on: the drills side by
-/// side as tiles in the WikiSubmission app's tones and geometry, each opening its drill and
-/// saying how many of the passage's words were last answered right there, of how many, the roots
-/// a known word belongs to, and a meter of the same; under them the verses of the sura that are
-/// practiced, which open on two wheels; then the words last answered wrong in either drill, and
-/// the passage's words that come most often, the ones worth knowing first, each raising its
-/// sheet.
+/// Practice, the tab the two drills open inside: the page's head with the sura practiced, which
+/// opens every sura, over where the passage is; the drills side by side as leaves, each opening
+/// its drill and saying how many of the passage's words were last answered right there, of how
+/// many, the roots a known word belongs to, and a line of the same; under them the verses of
+/// the sura that are practiced, which open on two wheels; then the words last answered wrong in
+/// either drill, and the passage's words that come most often, the ones worth knowing first,
+/// each raising its sheet.
 struct PracticeScreen: View {
   @Environment(Study.self) private var study
   /// The passage's commonest words, counted when its words change.
@@ -29,6 +29,7 @@ struct PracticeScreen: View {
   var body: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: WSTokens.Space.lg) {
+        PageHead(study.suraName, place: study.standing(following: false), choose: { study.choosing = true })
         VStack(spacing: WSTokens.Space.sm) {
           // One height, the taller's, however their words wrap.
           HStack(alignment: .top, spacing: WSTokens.Space.sm) {
@@ -43,8 +44,9 @@ struct PracticeScreen: View {
       }
       .drillColumn()
     }
-    .drillGround()
-    .studyBar()
+    .paperGround()
+    .navigationTitle("Practice")
+    .tabPage()
     .task(id: study.reading) { common = Self.common(in: study.words) }
   }
 
@@ -62,52 +64,41 @@ struct PracticeScreen: View {
   private func tile(_ drill: Drill) -> some View {
     let words = study.progress.score(drill, over: study.words)
     let roots = study.progress.rootScore(drill, among: study.words)
-    let shape = RoundedRectangle(cornerRadius: WSTokens.Radius.card, style: .continuous)
     return Button {
       study.drill = [drill]
     } label: {
       VStack(alignment: .leading, spacing: 2) {
-        Text(drill.name)
-          .role(WSTokens.Role.heading)
-        Spacer(minLength: WSTokens.Space.xl)
+        HStack(alignment: .firstTextBaseline) {
+          Text(drill.name).role(Script.heading).foregroundStyle(Tint.ink1)
+          Spacer(minLength: WSTokens.Space.xs)
+          Image(systemName: "arrow.forward")
+            .font(.footnote.weight(.semibold))
+            .foregroundStyle(Tint.rubric)
+            .accessibilityHidden(true)
+        }
+        Spacer(minLength: WSTokens.Space.lg)
         Text(words.known, format: .number)
-          .role(WSTokens.Role.numeral)
+          .role(Script.numeral)
+          .foregroundStyle(Tint.ink1)
           .monospacedDigit()
           .contentTransition(.numericText())
-        // The tile's white is its only ink, so its second is the white held back.
         Group {
           Text("of \(words.total) words")
           Text("\(roots.known) of \(roots.total) roots")
         }
-        .role(WSTokens.Role.subhead)
+        .role(Script.small)
+        .foregroundStyle(Tint.ink2)
         .monospacedDigit()
-        .opacity(0.8)
-        meter(words).padding(.top, WSTokens.Space.sm)
+        Meter(share: words.fraction).padding(.top, WSTokens.Space.sm)
       }
       .multilineTextAlignment(.leading)
-      .foregroundStyle(WSTokens.Color.accentInk)
       .padding(WSTokens.Space.md)
       .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-      .background { drill.backdrop }
-      .clipShape(shape)
-      .contentShape(shape)
+      .leaf()
+      .contentShape(leafShape)
     }
     .buttonStyle(.plain)
     .accessibilityElement(children: .combine)
-  }
-
-  /// The words known as a share of a track, in the tile's white.
-  private func meter(_ score: Score) -> some View {
-    Capsule()
-      .fill(WSTokens.Color.accentInk.opacity(0.25))
-      .frame(height: WSTokens.Space.xs)
-      .overlay(alignment: .leading) {
-        GeometryReader { space in
-          Capsule().fill(WSTokens.Color.accentInk).frame(width: space.size.width * score.fraction)
-        }
-      }
-      .clipShape(Capsule())
-      .accessibilityHidden(true)
   }
 
   /// The verses practiced, as a row that says them and opens the wheels that set them.
@@ -116,21 +107,18 @@ struct PracticeScreen: View {
       study.ranging = true
     } label: {
       HStack(spacing: WSTokens.Space.sm) {
-        Text("Verses").role(WSTokens.Role.label).foregroundStyle(WSTokens.Color.ink1)
+        Text("Verses").role(Script.label).foregroundStyle(Tint.ink1)
         Spacer(minLength: WSTokens.Space.sm)
         Text(study.isWholeSura ? String(localized: "All") : String(localized: "\(study.passage.verses.lowerBound) to \(study.passage.verses.upperBound)"))
-          .role(WSTokens.Role.subhead)
-          .foregroundStyle(WSTokens.Color.ink3)
+          .role(Script.note)
+          .foregroundStyle(Tint.ink3)
           .monospacedDigit()
-        Image(systemName: "chevron.forward")
-          .font(.footnote.weight(.semibold))
-          .foregroundStyle(WSTokens.Color.ink3)
-          .accessibilityHidden(true)
+        RowChevron()
       }
       .padding(WSTokens.Space.md)
       .frame(maxWidth: .infinity)
-      .glassSurface()
-      .contentShape(RoundedRectangle(cornerRadius: WSTokens.Radius.card, style: .continuous))
+      .leaf()
+      .contentShape(leafShape)
     }
     .buttonStyle(.plain)
     .accessibilityElement(children: .combine)
@@ -141,8 +129,8 @@ struct PracticeScreen: View {
       let times = Dictionary(uniqueKeysWithValues: common.map { ($0.word.key, $0.times) })
       VStack(alignment: .leading, spacing: WSTokens.Space.sm) {
         Text("Most used")
-          .role(WSTokens.Role.heading)
-          .foregroundStyle(WSTokens.Color.ink1)
+          .role(Script.heading)
+          .foregroundStyle(Tint.ink1)
           .accessibilityAddTraits(.isHeader)
         WordRows(words: common.map(\.word), place: { "\(times[$0.key] ?? 1)\u{00D7}" }) {
           study.word = $0

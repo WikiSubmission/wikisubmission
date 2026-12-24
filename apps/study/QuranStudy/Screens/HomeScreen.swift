@@ -2,49 +2,46 @@ import StudyKit
 import SwiftUI
 import WSTokens
 
-/// The home, the first tab, which the reader opens out of, set as the WikiSubmission app sets
-/// its Quran front: a row that swipes, the sura in hand on its painting, where the person stands
-/// in it and how far through, which takes them back there, then a word for the day on glass;
-/// then every sura as a shelf of its paintings, each opening in the reader; then the roots the
-/// Quran's words grow from, the most used first, each opening its words. The Suras heading and
-/// the magnifier in the bar open every sura as a list, where a sura is found by its number or
-/// name and a verse by its address ("9:12").
+/// The home, the first tab, which the reader opens out of, set as a book opens: the page's head
+/// with the app's name and the magnifier, the sura in hand on a framed leaf, its name in Arabic over its name, where the person stands in it and
+/// how far through, which takes them back there; a word for the day on a leaf; every sura as a
+/// row of leaves that scrolls sideways, each opening in the reader; then the roots the Quran's
+/// words grow from, the most used first, each opening its words. The Suras heading and the
+/// magnifier open every sura as a list, where a sura is found by its number or name
+/// and a verse by its address ("9:12").
 struct HomeScreen: View {
   @Environment(Study.self) private var study
   /// Whether every sura is up as a list.
   @State private var browsing = false
   @State private var showsRoots = false
 
-  /// How many roots the shelf holds; its heading opens them all.
+  /// How many roots the row holds; its heading opens them all.
   private static let shelved = 24
 
   var body: some View {
     ScrollView {
-      VStack(alignment: .leading, spacing: 0) {
-        HomeHead()
-          .pageSection(band: false)
-          // The folds of light the WikiSubmission app's Quran front opens on, reaching up under
-          // the title and staying behind at half speed, fading, as the page scrolls.
-          .background(alignment: .top) {
-            Backdrop(drawing: .flourish, prominence: 1.5)
-              .frame(height: WSTokens.Figure.hero * 1.6)
-              .offset(y: -WSTokens.Figure.hero * 0.9)
-              .visualEffect { content, proxy in
-                let risen = max(0, -proxy.frame(in: .scrollView).minY)
-                return content.offset(y: risen * 0.5).opacity(1 - min(1, risen / 360))
-              }
-          }
+      VStack(alignment: .leading, spacing: WSTokens.Space.xl) {
+        VStack(spacing: WSTokens.Space.md) {
+          PageHead("Quran Study", actions: {
+            Button("Search", systemImage: "magnifyingglass") { browsing = true }
+              .sealAction()
+          })
+          .padding(.bottom, WSTokens.Space.xs)
+          InHand()
+          DayWord()
+        }
+        .frame(maxWidth: WSTokens.Screen.reading)
+        .frame(maxWidth: .infinity)
+        .pageMargins()
         VStack(alignment: .leading, spacing: WSTokens.Space.md) {
-          SectionHeader(title: "Suras", more: { browsing = true })
+          SectionHead(title: "Suras", more: { browsing = true }).pageMargins()
           SuraShelf()
         }
-        .pageSection(band: true)
         if !study.roots.isEmpty {
           VStack(alignment: .leading, spacing: WSTokens.Space.md) {
-            SectionHeader(title: "Roots", more: { showsRoots = true })
+            SectionHead(title: "Roots", more: { showsRoots = true }).pageMargins()
             RootShelf(roots: Array(study.roots.prefix(Self.shelved)))
           }
-          .pageSection(band: false)
           .transition(.opacity)
         }
       }
@@ -52,13 +49,9 @@ struct HomeScreen: View {
       .animation(WSTokens.Motion.Curve.settle(WSTokens.Motion.settle), value: study.roots.isEmpty)
     }
     .scrollIndicators(.hidden)
-    .background(WSTokens.Color.page.ignoresSafeArea())
+    .paperGround()
     .navigationTitle("Quran Study")
-    .toolbar {
-      ToolbarItem(placement: .topBarTrailing) {
-        Button("Search", systemImage: "magnifyingglass") { browsing = true }
-      }
-    }
+    .tabPage()
     .navigationDestination(isPresented: $showsRoots) { RootsScreen() }
     .navigationDestination(for: StudyRoot.self) { RootScreen(root: $0) }
     .sheet(isPresented: $browsing) {
@@ -68,39 +61,77 @@ struct HomeScreen: View {
   }
 }
 
-/// The head of the home: the row that swipes, as the WikiSubmission app's day row does, each
-/// card the page's width less a little so the next shows at the edge, the two one height.
-private struct HomeHead: View {
-  @Environment(Study.self) private var study
-
-  /// The row's least height, the WikiSubmission app's compact day row's.
-  private static let height = WSTokens.Space.xl * 6
+/// A sura's name in Arabic, in the Quran's face, at a share of the reading Arabic's size.
+struct SuraName: View {
+  let arabic: String
+  var scale: CGFloat = 1.75
+  @ScaledMetric(relativeTo: .title) private var unit: CGFloat = 1
 
   var body: some View {
-    Shelf(even: true) {
-      Button {
-        study.resume()
-      } label: {
-        ContinueCard(
-          caption: study.stood == nil ? String(localized: "Begin") : String(localized: "Continue"),
-          title: study.suraName,
-          subtitle: said,
-          foot: foot,
-          progress: study.reached,
-          visual: "sura-\(study.passage.chapter)",
-          tone: ChapterTone.tone(study.passage.chapter)
-        )
-        .frame(minHeight: Self.height)
+    let size = WSTokens.Role.arabic.size * scale
+    Text(arabic)
+      .font(.custom(WSTokens.quranFace, size: size, relativeTo: .title))
+      .foregroundStyle(Tint.ink1)
+      .lineLimit(1)
+      .minimumScaleFactor(0.5)
+      .padding(.top, -size * unit * WSTokens.quranUnusedAscent)
+      .environment(\.layoutDirection, .rightToLeft)
+      .accessibilityHidden(true)
+  }
+}
+
+/// The sura in hand, as a book's title page: Begin or Continue in the rubric, the sura's name
+/// in Arabic over its name and how it is said, then a line of how far through and where the
+/// person stands. A tap goes back to that verse in the reader.
+private struct InHand: View {
+  @Environment(Study.self) private var study
+
+  var body: some View {
+    Button {
+      study.resume()
+    } label: {
+      VStack(spacing: WSTokens.Space.sm) {
+        HStack(alignment: .firstTextBaseline) {
+          Text(study.stood == nil ? "Begin" : "Continue")
+            .role(Script.small, weight: .semibold)
+            .foregroundStyle(Tint.rubric)
+          Spacer(minLength: WSTokens.Space.sm)
+          Image(systemName: "arrow.forward")
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(Tint.rubric)
+            .accessibilityHidden(true)
+        }
+        if let arabic = study.chapter?.arabic, !arabic.isEmpty {
+          SuraName(arabic: arabic, scale: 2.25)
+            .padding(.top, WSTokens.Space.sm)
+        }
+        VStack(spacing: 2) {
+          Text(study.suraName)
+            .role(Script.title)
+            .foregroundStyle(Tint.ink1)
+            .multilineTextAlignment(.center)
+          if let said {
+            Text(said).role(Script.said).foregroundStyle(Tint.ink2)
+          }
+        }
+        if let reached = study.reached {
+          Meter(share: reached).padding(.top, WSTokens.Space.sm)
+        }
+        Text(foot)
+          .role(Script.small)
+          .foregroundStyle(Tint.ink3)
+          .monospacedDigit()
+          .contentTransition(.numericText())
       }
-      .buttonStyle(.plain)
-      .accessibilityElement(children: .ignore)
-      .accessibilityLabel(Text("\(study.stood == nil ? "Begin" : "Continue"), \(study.suraName), \(foot)"))
-      .accessibilityAddTraits(.isButton)
-      .shelfItem()
-      DayWord()
-        .frame(minHeight: Self.height)
-        .shelfItem()
+      .padding(WSTokens.Space.lg)
+      .frame(maxWidth: .infinity)
+      .leaf(framed: true)
+      .contentShape(leafShape)
     }
+    .buttonStyle(.plain)
+    .accessibilityElement(children: .ignore)
+    .accessibilityLabel(Text("\(study.stood == nil ? "Begin" : "Continue"), \(study.suraName), \(foot)"))
+    .accessibilityAddTraits(.isButton)
   }
 
   /// The sura's name as it is said, where it has one.
@@ -121,11 +152,11 @@ private struct HomeHead: View {
   }
 }
 
-/// A word for the day on glass, as the WikiSubmission app holds up the day's verse: the word
-/// large over how it is said, what it means, and where it stands at the card's foot; a tap
-/// raises its sheet. Another draws a word from the whole Quran in its place for as long as the
-/// page stands; each launch opens on the day's word again. Until its word comes, the card holds
-/// its room as the system's placeholder.
+/// A word for the day on a leaf: the word large over how it is said, a stroke of the rubric,
+/// what it means, and where it stands at the leaf's foot; a tap raises its sheet. Another draws
+/// a word from the whole Quran in its place for as long as the page stands; each launch opens
+/// on the day's word again. Until its word comes, the leaf holds its room as the system's
+/// placeholder.
 private struct DayWord: View {
   @Environment(Study.self) private var study
   @State private var word: StudyWord?
@@ -145,44 +176,39 @@ private struct DayWord: View {
     VStack(spacing: WSTokens.Space.sm) {
       HStack(alignment: .center) {
         Text(drawn == nil ? "Word of the day" : "Another word")
-          .role(WSTokens.Role.caption, weight: .semibold)
-          .textCase(.uppercase)
-          .tracking(WSTokens.Role.caption.size * 0.08)
-          .foregroundStyle(WSTokens.Color.ink3)
+          .role(Script.small, weight: .semibold)
+          .foregroundStyle(Tint.rubric)
           .lineLimit(1)
         Spacer(minLength: WSTokens.Space.sm)
         Button("Another word", systemImage: "arrow.clockwise") {
           drawn = Int.random(in: 0..<Int(Int32.max))
         }
-        .labelStyle(.iconOnly)
-        .glassAction(size: .small)
+        .sealAction(small: true)
         .disabled(word == nil)
       }
-      Spacer(minLength: 0)
       VStack(spacing: WSTokens.Space.sm) {
         WordFace(word: shown)
+        RubricDash()
         Text(shown.gloss)
-          .role(WSTokens.Role.heading)
-          .foregroundStyle(WSTokens.Color.ink1)
+          .role(Script.gloss)
+          .foregroundStyle(Tint.ink1)
           .multilineTextAlignment(.center)
           .lineLimit(2)
       }
       .redacted(reason: word == nil ? .placeholder : [])
       .id(shown.key)
       .transition(.opacity)
-      Spacer(minLength: 0)
       Text(citation(shown.key.verseRef))
-        .role(WSTokens.Role.subhead)
-        .foregroundStyle(WSTokens.Color.ink2)
+        .role(Script.small)
+        .foregroundStyle(Tint.ink3)
         .monospacedDigit()
         .redacted(reason: word == nil ? .placeholder : [])
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.top, WSTokens.Space.xs)
     }
     .padding(WSTokens.Space.md)
-    // The row's height, the tallest card's, so the glass stands as tall as the card beside it.
-    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-    .glassSurface()
-    .contentShape(RoundedRectangle(cornerRadius: WSTokens.Radius.card, style: .continuous))
+    .frame(maxWidth: .infinity)
+    .leaf()
+    .contentShape(leafShape)
     .onTapGesture { if let word { study.word = word } }
     .accessibilityElement(children: .combine)
     .accessibilityHint("Shows the word")
@@ -207,9 +233,10 @@ private struct DayWord: View {
   }
 }
 
-/// Every sura as a shelf of its paintings, in the Quran's order, a little over two to a phone's
-/// width so the next one's edge invites the swipe: its name and how it is said at the head, its
-/// number at the foot. A tap opens the sura whole in the reader.
+/// Every sura as a row of leaves, in the Quran's order, a little over two to a phone's width so
+/// the next one's edge invites the swipe: its number in the rubric and its count of verses at
+/// the head, its name in Arabic at the middle, its name and how it is said at the foot. A tap
+/// opens the sura whole in the reader.
 private struct SuraShelf: View {
   @Environment(Study.self) private var study
 
@@ -220,25 +247,43 @@ private struct SuraShelf: View {
         Button {
           Task { await study.read(chapter) }
         } label: {
-          Poster(
-            visual: "sura-\(chapter.number)",
-            tone: ChapterTone.tone(chapter.number),
-            title: name,
-            subtitle: chapter.transliteration.isEmpty ? nil : chapter.transliteration,
-            figure: "\(chapter.number)",
-            label: Text("Sura \(chapter.number), \(name)"),
-            aspect: WSTokens.Aspect.chapter
-          )
+          VStack(spacing: WSTokens.Space.xs) {
+            HStack(alignment: .firstTextBaseline) {
+              Address("\(chapter.number)")
+              Spacer(minLength: WSTokens.Space.xs)
+              Text(chapter.verses, format: .number)
+                .role(Script.small)
+                .foregroundStyle(Tint.ink3)
+                .monospacedDigit()
+            }
+            SuraName(arabic: chapter.arabic.isEmpty ? " " : chapter.arabic)
+              .padding(.vertical, WSTokens.Space.sm)
+            Text(name)
+              .role(Script.label)
+              .foregroundStyle(Tint.ink1)
+              .multilineTextAlignment(.center)
+              .lineLimit(2, reservesSpace: true)
+            Text(chapter.transliteration.isEmpty ? " " : chapter.transliteration)
+              .role(Script.said)
+              .foregroundStyle(Tint.ink3)
+              .lineLimit(1)
+          }
+          .padding(WSTokens.Space.md)
+          .frame(maxWidth: .infinity)
+          .leaf()
+          .contentShape(leafShape)
         }
         .buttonStyle(.plain)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text("Sura \(chapter.number), \(name), \(chapter.verses) verses"))
         .shelfItem(.covers)
       }
     }
   }
 }
 
-/// Roots as a shelf of glass tiles: a root's letters large, the meaning most of its words carry,
-/// and how many words of the Quran come from it. A tile opens the root's words.
+/// Roots as a row of leaves: a root's letters large, the meaning most of its words carry, and
+/// how many words of the Quran come from it. A leaf opens the root's words.
 private struct RootShelf: View {
   let roots: [StudyRoot]
 
@@ -251,19 +296,19 @@ private struct RootShelf: View {
               .frame(maxWidth: .infinity, alignment: .trailing)
             Spacer(minLength: WSTokens.Space.sm)
             Text(root.gloss)
-              .role(WSTokens.Role.label)
-              .foregroundStyle(WSTokens.Color.ink1)
+              .role(Script.label)
+              .foregroundStyle(Tint.ink1)
               .multilineTextAlignment(.leading)
               .lineLimit(2)
             Text("\(root.uses) words")
-              .role(WSTokens.Role.subhead)
-              .foregroundStyle(WSTokens.Color.ink3)
+              .role(Script.small)
+              .foregroundStyle(Tint.ink3)
               .monospacedDigit()
           }
           .padding(WSTokens.Space.md)
           .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-          .glassSurface()
-          .contentShape(RoundedRectangle(cornerRadius: WSTokens.Radius.card, style: .continuous))
+          .leaf()
+          .contentShape(leafShape)
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)

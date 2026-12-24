@@ -42,18 +42,17 @@ screen that offers the products. There is no Android app.
   `WordRow.swift`, a word as a row, as a group of rows and as a tile; `PracticeScreen.swift`; `FlashcardsScreen.swift` and
   `ChoicesScreen.swift`, with what the two drills share in `DrillParts.swift`;
   `SavedScreen.swift`.
-- The screens are drawn with the WikiSubmission app's own primitives, compiled here as they are:
-  `apps/study/project.yml` lists the files of `apps/ios/WikiSubmission` it takes (glass and its
-  buttons, the drawn backdrops and their shaders, the onboarding's backdrop, the turning face of
-  a card, the segmented track and the grid or list switch, the flowing layout, the typed line,
-  the page's grounds and margins, the
-  empty state, the switch's style, the tracing star, haptics, the entering motion, the window's
-  tint, the painted covers with their poster, thumbnail and the card that holds up what to go
-  back to, the tile, picture loader, connection and sura tones those are drawn from, and a
-  front page's parts: its sections on the page and the band, a row that scrolls sideways, and a
-  section's heading with the menu of the suras' order it can carry), the site's Arabic face, and the folder of the
-  suras' paintings, `packages/ui/assets/covers`, bundled whole as the WikiSubmission app bundles
-  it, which adds about 21 MB to the app.
+- `apps/study/QuranStudy/Design/Manuscript.swift`: the app's own look, apart from the
+  WikiSubmission app's. Its values are the tokens' `study` group, written to Swift alone as
+  `WSTokens.Study` (colors, text roles in the serif, one radius). On them stand the paper
+  ground, the leaf and the framed leaf, the rules, the ink, ruled and round buttons, a page's
+  head, a section's heading, an address in the rubric, the note a place with nothing says, the
+  headings that switch between lists, and the meter.
+- What it still takes from the WikiSubmission app is what has no look, as files compiled here
+  as they are and listed in `apps/study/project.yml`: haptics, the tracing star, the entering
+  motion, the typed line, the turning face of a card, the window's tint, the system's page
+  margin, the flowing layout and the row that scrolls sideways. It bundles the site's Arabic
+  face and no paintings.
 - `apps/study/StudyKit`: a Swift package with no screens and no dependencies. `Keys.swift` (a
   verse's and a word's address), `Words.swift` (a word, a verse, a sura and a root as they are
   studied, and the passage chosen),
@@ -70,110 +69,126 @@ screen that offers the products. There is no Android app.
 
 ## How it works
 
-- **The welcome** stands once, on the first launch of the rebuild, for everyone, over the
-  drawing the WikiSubmission app's own onboarding opens on: the title over the door, under it
-  that WikiSubmission now runs the app and has rebuilt it, typed as that app's opening line is,
-  and, over Continue with the drawing's light between, what is in the app, a row each with its
-  symbol in the accent, and, where they apply, what came with the person: their marks from the
-  old app by their counts, and their subscription or purchase. The Quran is fetched behind it.
-  Continue fades the words while the drawing goes through its door, then the app stands, and the
-  welcome is not shown again.
+- **The look** is a copied page, the app's own (`Design/Manuscript.swift`): warm paper under
+  everything, a lighter leaf for what is held up, a framed leaf (an ink line with a gilt one
+  inside) for what leads a screen, ink for words and for the action that leads, and one red,
+  the rubric, for where a thing stands, what was missed and what is chosen. English is set in
+  the serif. Nothing is glass, nothing casts a shadow, and corners are nearly square. Dark is a
+  deep brown with cream ink. The system keeps the tab bar, a pushed screen's bar, the sheets
+  and the menus, tinted ink, with the tab chosen in the rubric and the bars' titles in the
+  serif.
+- **A tab's page opens on its own head**, in place of the system's bar: the title large with
+  its first letter in the rubric, where the page stands under it, the page's actions as rounds
+  at the trailing end, and a rule of ink over gilt under all of it. The title stands at one
+  height on every tab.
+- **The welcome** stands once, on the first launch of the rebuild, for everyone, as a title
+  page: the title over the head's rule, under it that WikiSubmission now runs the app and has
+  rebuilt it, typed in the slanted hand, and over Continue a ledger of what is in the app and,
+  where they apply, what came with the person: their marks from the old app by their counts,
+  and their subscription or purchase. The Quran is fetched behind it. Continue fades the page,
+  then the app stands, and the welcome is not shown again.
 - **The tabs are three**: Home; Practice, the passage practiced, with the two drills opening
   inside it; and Saved, over the whole Quran. A thing is given a tab only for a use that
   demands a place of its own, so the reader, a drill, the scores and a word are not tabs.
 - **Home** is where the app opens, and the reader opens out of it; the app does not open
-  inside a sura. It is a page set as the WikiSubmission app sets its Quran front, under the
-  app's name on that front's folds of light, its sections on the page and the band in turn.
-  First a row that swipes: the sura in hand on its painting (`ContinueCard`), Begin or Continue
-  over its name, the verse last stood on of how many, kept between launches, and a bar of how
-  far through, a tap going back to that verse; then a word of the day on glass, large over how
-  it is said and what it means, with where it stands, a tap raising its sheet and a round
-  button drawing another. The day's word is drawn by the day's number from the words of roots
-  of three letters or more, so it is never a particle. Then Suras: every sura as a shelf of its
-  paintings, a tap opening it in the reader. Then Roots: the roots the Quran's words grow
-  from, the most used first, as a shelf of glass tiles (its letters, the meaning most of its
-  words carry, how many words). The Suras heading and the magnifier in the bar raise the
-  suras' sheet; the Roots heading opens every root as a list found by meaning.
+  inside a sura. Under its head, with the app's name and the magnifier, the sura in hand
+  stands on a framed leaf: Begin or Continue in the rubric, its name in Arabic over its name
+  and how it is said, a line of how far through and the verse last stood on of how many, kept
+  between launches, a tap going back to that verse. Then a word of the day on a leaf, large
+  over how it is said and what it means, with where it stands, a tap raising its sheet and a
+  round drawing another. The day's word is drawn by the day's number from the words of roots
+  of three letters or more, so it is never a particle. Then Suras: every sura as a row of
+  leaves that scrolls sideways (its number in the rubric, its count of verses, its name in
+  Arabic, its name and how it is said), a tap opening it in the reader. Then Roots: the roots
+  the Quran's words grow from, the most used first, as leaves (its letters, the meaning most
+  of its words carry, how many words). The Suras heading and the magnifier raise the suras'
+  sheet; the Roots heading opens every root as a ledger found by meaning.
 - **A root** opens as a page on the home's stack, named in the bar by the meaning most of its
   words carry: its letters large over how many words in how many suras, then every one of
-  those words by sura, each a row raising its sheet.
-- **The suras** are one sheet over the tabs: a list of suras and nothing else, each a row as
-  the WikiSubmission app sets a sura (its number, its name, and beneath it the name as it is
-  said with its count of verses), scrolled to the one studied, which is checked. A tap takes a
-  sura whole, and raised from the home it opens that sura in the reader. The field finds a sura
-  by its number or name, and a verse by its address ("9:12"), which Read then opens on. The bar
-  of Read, of Practice and of the drills names the
+  those words as a ledger under its sura's name, each row raising its sheet.
+- **The suras** are one sheet of paper over the tabs: a ledger of suras and nothing else, each
+  row its number in the rubric, its name over the name as it is said with its count of verses,
+  and its name in Arabic at the trailing edge, scrolled to the one studied, which stands on the
+  rubric's wash. A tap takes a sura whole, and raised from the home it opens that sura in the
+  reader. The field finds a sura by its number or name, and a verse by its address ("9:12"),
+  which Read then opens on. Practice's head and the bar of Read and of the drills name the
   sura, with a chevron after the name, over where the passage stands in it,
   and a tap on it opens that sheet. The passage, the way a deck is dealt and the way Read is
   set are kept between launches.
-- **The reader**, opened out of Home with the bar's way back, opens on the sura's painting, the
-  WikiSubmission app's own head of a sura's page: the painting to the screen's top behind the
-  bar, faded into the dark at its foot, and over the last of it the sura's name, the name as
-  it is said and its facts ("Sura 3 · 200 verses"), with a step to the sura before and the
-  sura after beside those. The head is dark in both appearances. While it is in view the bar's
-  own title stays out, and once it has gone the bar says the sura and the verse the page
-  stands on, and a tap on that title opens the suras. Each verse then
-  stands on the page itself, with no card around it and a hairline between it and the next,
-  under its address ("9:1") with the mark that bookmarks it. Word by word, a verse is its
+- **The reader**, opened out of Home with the bar's way back, opens on the sura's heading, a
+  framed leaf as a copied sura opens under its own: its number in the rubric, its name in
+  Arabic, its name large and how it is said, its count of verses, and a step to the sura
+  before and the sura after at its two lower corners. While it is in view the bar's own title
+  stays out, and once it has gone the bar says the sura and the verse the page stands on, and
+  a tap on that title opens the suras. Each verse then
+  stands on the page itself, with no card around it and a rule between it and the next,
+  under its address in the rubric ("9:1") with the mark that bookmarks it. Word by word, a
+  verse is its
   words flowed from the right as a line of text is, each word as wide as its own Arabic and
   meaning need, the Arabic half again the reading size over its transliteration and its
   meaning, a starred word carrying a small star. As verses, a verse is its Arabic first, a
   quarter again the reading size, since it is what is studied, then its English without the
   footnote marks, then its footnote folded behind the word Footnote, which falls open when
   pressed; a section's subtitle stands over the verse it opens. A long press on a verse copies
-  it or bookmarks it. The suras before and after stand again as quiet buttons at the foot. A
-  round of glass floats at the trailing corner of the foot, over the tabs, where a thumb rests,
+  it or bookmarks it. The suras before and after stand again as ruled buttons at the foot. A
+  round of ink floats at the trailing corner of the foot, over the tabs, where a thumb rests,
   and holds how the passage is set: word by word or as verses.
 - **A word tapped** raises its sheet, at half the screen and drawn up to the whole of it: the
-  word large over how it is said and what it means, its star in the sheet's bar; its root as a
-  card of glass (its letters, the meaning most of its words carry, how many they are), which
+  word large over how it is said, a stroke of the rubric and what it means, its star in the
+  sheet's bar; its root as a leaf (its letters, the meaning most of its words carry, how many
+  they are), which
   opens the root's page inside the sheet; and, drawn up, the verse it stands in: its sura and
   address as a heading that opens it in Read, its English, then its words as the reader flows
   them, the word itself on the wash. A word of the verse tapped turns the sheet to that word,
   and so does a word picked on the root's page, so a person walks a verse or a root without
   leaving the sheet. One sheet serves every word and stays up while its word changes. A row
-  of Practice, a tile in Saved, a root's page and a drill's card raise the same sheet.
-- **Practice** stands on the ground the drills stand on. The two drills are side by side as
-  tiles in the WikiSubmission app's tones and geometry (Flashcards on the indigo with the rays,
-  Choices on the plum with the rings): the drill's name, the words last answered right as a
+  of Practice, a leaf in Saved, a root's page and a drill's card raise the same sheet.
+- **Practice** opens on its head: the sura practiced, which opens every sura, over where the
+  passage is. The two drills are side by side as leaves: the drill's name, the words last
+  answered right as a
   large figure, of how many, how many of the passage's roots a known word belongs to, and a
-  meter of the words known. A tile opens its drill on Practice's own stack, with the bar's way
+  line of the words known. A leaf opens its drill on Practice's own stack, with the bar's way
   back; a drill has the screen to itself, the tabs out of the way until it is left. Under them a row says which of the sura's verses are practiced and opens two wheels,
   From and To, in a small sheet with Whole sura in its bar. Then Missed, the words last
   answered wrong in either drill, and Most used, the twenty words the passage has most often,
-  each with how many times, each row raising the word's sheet. The verses finished on the
+  each with how many times, each row of the ledger raising the word's sheet. The verses
+  finished on the
   reader, the grid and color, which the old app counted, are kept from it and not shown, since
   no screen here marks a verse finished yet.
-- **Flashcards** is a stack of cards, as the WikiSubmission app's own deck is: the card in hand
-  with two behind it. A card's front is the sura's painting, darkened, with the word large in
-  white over how it is said, where it stands in one corner and the glyph that says it turns in
-  the other. A tap turns it over to its back, the card's solid surface: the meaning large under
-  the word, and at its foot the root in its letters with the meaning most of its words carry
+- **Flashcards** is a stack of leaves: the card in hand, framed,
+  with two bare behind it. A card's front is the word large
+  over how it is said, where it stands in one corner and the glyph that says it turns in
+  the other. A tap turns it over to its back: the word small over a stroke of the rubric and
+  the meaning large, and under a gilt rule at its foot the root in its letters with the meaning
+  most of its words carry
   and how many they are, over the verse in English; a mark in its corner raises the word's
   sheet. It is then thrown toward the trailing edge if the person knew it and toward the
-  leading edge if not, by a pull, which washes the card green or red as it goes, or by Missed
-  and Knew it at the foot.
-- **Choices** shows a word on a card of the sura's painting over its meaning among others. The
-  first pick is the answer: the right choice takes the green wash and a check, a wrong pick the
-  red and a cross, and the rest step back. A right answer moves on by itself after a moment; a
-  wrong one waits for Next, so the right one can be read. Once an answer is given the card
+  leading edge if not, by a pull, which washes the card gilt or in the rubric as it goes, or by
+  Missed and Knew it at the foot.
+- **Choices** shows a word on a framed leaf over its meaning among others, each a ruled row. The
+  first pick is the answer: the right choice takes an ink line and a check, a wrong pick the
+  rubric's wash and a cross, and the rest step back. A right answer moves on by itself after a moment; a
+  wrong one waits for Next, so the right one can be read. Once an answer is given the leaf
   carries the mark that raises the word's sheet.
 - **Both drills** deal the passage's words not yet known there, so a drill opened again picks
-  up after what was learned, and go a round of twenty at a time. A track over the card has a
-  segment a card: green where the answer was right, red where it was missed, the one in hand in
-  the first ink. After a round the drill rests on what it came to, on the cards' own painting:
-  the round's number, how many of its words were known and its track, then the words missed,
+  up after what was learned, and go a round of twenty at a time. A tally over the card has a
+  stroke a card: ink where the answer was right, the rubric where it was missed, the one in
+  hand gilt. After a round the drill rests on what it came to, on a framed leaf:
+  the round's number, how many of its words were known and its tally, then the words missed,
   each raising its sheet, with Next round held at the foot; after the last, Start over. With
   every word known the drill says so and offers Review, which deals the known ones too. They
-  open on the folds of light the WikiSubmission app's chat opens on, keep each answer as it is
+  keep each answer as it is
   given, and share one menu: Shuffle, Starred only, Known words too, Start over. A star for
-  the word in hand stands in the bar. A newer copy of the Quran whose words for the passage
+  the word in hand stands in the bar, in the rubric once set. A newer copy of the Quran whose
+  words for the passage
   are the same leaves a run under way as it is.
-- **Saved** sets, under a track that switches between them and says how many each holds once
-  it holds any, what a person kept as the reader sets the same things. A bookmarked verse is a
-  card of glass, the latest first: its sura and address small, its words, its Arabic, and its
-  mark at the corner, which takes it off; the card opens in Read landed on the verse. The
-  starred words are a grid of glass tiles in the Quran's order, each its address, the word
+- **Saved** sets, under its head and two headings side by side that switch between them, the
+  one chosen over a stroke of the rubric, each saying how many it holds once
+  it holds any, what a person kept as the reader sets the same things. The head and the
+  headings stay while the lists pass beneath. A bookmarked verse is a
+  leaf, the latest first: its sura and address in the rubric, its words, its Arabic, and its
+  mark at the corner, which takes it off; the leaf opens in Read landed on the verse. The
+  starred words are a grid of leaves in the Quran's order, each its address, the word
   over how it is said and what it means, raising its sheet, where its star is. Both are read
   by their addresses, so a mark on something the copy no longer has is simply not listed.
 - **Until a first copy is held** the tracing star stands in place of the tabs, and a fetch that
@@ -265,6 +280,15 @@ store calls and the screens have no tests of their own.
 
 ## Decisions
 
+- 2026-12-24: The app took a look of its own. The screens drawn from the WikiSubmission app's
+  primitives (glass, the violet, toned tiles, the suras' paintings) were sent back: the tabs
+  could stay, the primitives were to be the app's own, in a direction of its own if need be.
+  Of three directions sketched, the copied page was taken: paper, leaves, ink, one rubric and
+  a gilt rule, in the serif. Its values are a `study` group in the tokens, written to Swift
+  alone, since no site or Android app draws them. The app stopped compiling the WikiSubmission
+  app's glass, grounds, backdrops, covers and tracks and stopped bundling the paintings, about
+  21 MB; it keeps that app's files that have no look. The system's bar on the three tabs was
+  sent back the same day as too generic, and each tab's page now opens on a head of its own.
 - 2026-12-24: The drills and the word's sheet took the pass the home took. A run was one pass
   of every word of the passage from its first, each time a drill was opened, on blank white
   cards: it now deals what is not yet known, a round of twenty at a time with a rest between,

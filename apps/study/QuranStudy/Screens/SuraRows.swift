@@ -35,18 +35,16 @@ struct SuraSearch {
   var isEmpty: Bool { address == nil && suras.isEmpty }
 }
 
-/// Every sura as rows for a list, wherever the suras are chosen from (the home and the suras'
-/// sheet): each a row as the WikiSubmission app sets a sura (its `SuraRow`: the number, the name,
-/// and beneath it the name as it is said with the count of verses). What is typed finds a sura
-/// by its number or its name, and a verse by its address ("9:12"), which stands as the one row.
+/// Every sura as rows of a ledger, wherever the suras are chosen from: its number in the rubric,
+/// its name over the name as it is said with the count of verses, and its name in Arabic at the
+/// trailing edge, a rule under each. The one studied stands on the rubric's wash. What is typed
+/// finds a sura by its number or its name, and a verse by its address ("9:12"), which stands as
+/// the one row.
 struct SuraRows: View {
   @Environment(Study.self) private var study
   let search: String
-  /// The sura checked as the one studied, where the list says so.
+  /// The sura marked as the one studied, where the list says so.
   var chosen: Int?
-  /// Whether each sura leads with its painting at a row's size, its number on it, as the
-  /// WikiSubmission app's shelf of suras does; a bare number where the list is only chosen from.
-  var pictured = false
   let sura: (StudyChapter) -> Void
   let verse: (VerseRef) -> Void
 
@@ -58,19 +56,21 @@ struct SuraRows: View {
       Button {
         verse(address.ref)
       } label: {
-        row(number: address.chapter.number, title: String(localized: "\(name(address.chapter)), verse \(address.ref.verse)"), detail: address.chapter.transliteration)
+        row(address.chapter, title: String(localized: "\(name(address.chapter)), verse \(address.ref.verse)"), detail: address.chapter.transliteration)
       }
       .buttonStyle(.plain)
+      Rule()
     } else {
       ForEach(finding.suras) { chapter in
         Button {
           sura(chapter)
         } label: {
-          row(number: chapter.number, title: name(chapter), detail: detail(chapter), chosen: chapter.number == chosen)
+          row(chapter, title: name(chapter), detail: detail(chapter), chosen: chapter.number == chosen)
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(chapter.number == chosen ? .isSelected : [])
         .id(chapter.number)
+        Rule()
       }
     }
   }
@@ -85,33 +85,24 @@ struct SuraRows: View {
     return chapter.transliteration.isEmpty ? verses : String(localized: "\(chapter.transliteration), \(verses)")
   }
 
-  /// A row to the measures of the WikiSubmission app's `SuraRow`, with the check of the one
-  /// studied at its end.
-  private func row(number: Int, title: String, detail: String, chosen: Bool = false) -> some View {
-    HStack(spacing: WSTokens.Space.md) {
-      if pictured {
-        CoverThumb(visual: "sura-\(number)", tone: ChapterTone.tone(number), number: number)
-      } else {
-        Text(number, format: .number)
-          .role(WSTokens.Role.subhead)
-          .monospacedDigit()
-          .foregroundStyle(WSTokens.Color.ink3)
-          .frame(minWidth: WSTokens.Space.lg, alignment: .leading)
-      }
+  private func row(_ chapter: StudyChapter, title: String, detail: String, chosen: Bool = false) -> some View {
+    HStack(spacing: WSTokens.Space.sm) {
+      Address("\(chapter.number)")
+        .frame(minWidth: WSTokens.Space.lg, alignment: .leading)
       VStack(alignment: .leading, spacing: 2) {
-        Text(title).role(WSTokens.Role.label).foregroundStyle(WSTokens.Color.ink1)
+        Text(title).role(Script.label).foregroundStyle(Tint.ink1).multilineTextAlignment(.leading)
         if !detail.isEmpty {
-          Text(detail).role(WSTokens.Role.subhead).foregroundStyle(WSTokens.Color.ink3).monospacedDigit()
+          Text(detail).role(Script.small).foregroundStyle(Tint.ink3).monospacedDigit()
         }
       }
-      Spacer(minLength: 0)
-      if chosen {
-        Image(systemName: "checkmark")
-          .font(.body.weight(.semibold))
-          .foregroundStyle(WSTokens.Color.accent)
-          .accessibilityHidden(true)
+      Spacer(minLength: WSTokens.Space.sm)
+      if !chapter.arabic.isEmpty {
+        SuraName(arabic: chapter.arabic, scale: 1)
       }
     }
+    .padding(.vertical, WSTokens.Space.sm)
+    .padding(.horizontal, WSTokens.Space.sm)
+    .background(chosen ? Tint.rubricWash : .clear)
     .contentShape(Rectangle())
     .accessibilityElement(children: .combine)
   }

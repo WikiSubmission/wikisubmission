@@ -4,6 +4,12 @@ import StudyContent
 import StudyKit
 import StudyLegacy
 
+/// How the reader sets a passage: its verses' words flowed as lines, or its verses as text. The
+/// names are the kept setting's values.
+enum ReadLayout: String {
+  case grid, list
+}
+
 /// What every screen shares: the phone's copy of the Quran, the passage being studied and its
 /// words, what the person has marked, and what they hold of the app's products.
 @MainActor @Observable
@@ -70,7 +76,7 @@ final class Study {
   /// A verse Read is to land on, set by whatever opens one and cleared once it stands there.
   var landing: VerseRef?
   /// How Read sets the passage: its verses as text, or their words in a grid.
-  var layout: TileLayout {
+  var layout: ReadLayout {
     didSet { defaults.set(layout.rawValue, forKey: Self.layoutKey) }
   }
   /// Counts each change of `words`, so a drill under way knows to deal again.
@@ -110,7 +116,7 @@ final class Study {
     passage = Self.kept(Passage.self, from: defaults, as: Self.passageKey) ?? Passage(chapter: 1, verses: 1...7)
     deck = Self.kept(Deck.Options.self, from: defaults, as: Self.deckKey) ?? Deck.Options()
     welcomed = defaults.bool(forKey: Self.welcomedKey)
-    layout = defaults.string(forKey: Self.layoutKey).flatMap(TileLayout.init(rawValue:)) ?? .grid
+    layout = defaults.string(forKey: Self.layoutKey).flatMap(ReadLayout.init(rawValue:)) ?? .grid
     stood = (defaults.object(forKey: Self.stoodKey) as? Int).flatMap { passage.verses.contains($0) ? $0 : nil }
   }
 

@@ -41,7 +41,7 @@ struct WordGrid: View {
     VStack(alignment: .leading, spacing: 0) {
       Text(word.arabic)
         .font(Self.arabic)
-        .foregroundStyle(WSTokens.Color.ink1)
+        .foregroundStyle(Tint.ink1)
         .lineLimit(1)
         .fixedSize()
         .padding(.top, -arabicSize * WSTokens.quranUnusedAscent)
@@ -49,22 +49,22 @@ struct WordGrid: View {
       HStack(spacing: WSTokens.Space.xs / 2) {
         Text(word.transliteration).lineLimit(1)
         if study.isStarred(word.key) {
-          Image(systemName: "star.fill").imageScale(.small).accessibilityLabel("Starred")
+          Image(systemName: "star.fill").imageScale(.small).foregroundStyle(Tint.rubric).accessibilityLabel("Starred")
         }
       }
-      .role(WSTokens.Role.subhead)
-      .foregroundStyle(WSTokens.Color.ink3)
+      .role(Script.said)
+      .foregroundStyle(Tint.ink3)
       Text(word.gloss)
-        .role(WSTokens.Role.label)
-        .foregroundStyle(WSTokens.Color.ink1)
+        .role(Script.label)
+        .foregroundStyle(Tint.ink1)
         .multilineTextAlignment(.leading)
         .fixedSize(horizontal: false, vertical: true)
     }
     // The word glanced at stands on the wash.
     .background {
       if study.word == word {
-        RoundedRectangle(cornerRadius: WSTokens.Radius.control, style: .continuous)
-          .fill(WSTokens.Color.accentWash)
+        leafShape
+          .fill(Tint.rubricWash)
           .padding(-WSTokens.Space.xs)
       }
     }

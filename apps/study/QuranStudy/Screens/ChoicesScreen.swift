@@ -2,16 +2,17 @@ import StudyKit
 import SwiftUI
 import WSTokens
 
-/// The passage's words still to learn, a question at a time: the word on a card of the sura's
-/// painting, and its meaning to pick among others drawn from the passage. The right choice takes the
-/// green wash and a wrong pick the red; a right answer moves on by itself, a wrong one waits for
-/// Next so the right one can be read, and once picked the card carries the way to the word's
-/// sheet. The questions go a round at a time, with what the round came to between.
+/// The passage's words still to learn, a question at a time: the word on a framed leaf, and its
+/// meaning to pick among others drawn from the passage, each a ruled row. The right choice takes
+/// an ink line and a check, a wrong pick the rubric's wash and a cross; a right answer moves on
+/// by itself, a wrong one waits for Next so the right one can be read, and once picked the leaf
+/// carries the way to the word's sheet. The questions go a round at a time, with what the round
+/// came to between.
 struct ChoicesScreen: View {
   @Environment(Study.self) private var study
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @State private var run = Run([])
-  @State private var dealt: Hand?
+  @State private var dealt: Dealt?
   @State private var pool = Quiz.Pool([StudyWord]())
   @State private var question: Question?
   /// The choice picked, until the question gives way to the next.
@@ -20,11 +21,12 @@ struct ChoicesScreen: View {
   @State private var asked = 0
   /// Whether the run rests on a round just closed.
   @State private var resting = false
-  /// The painting the word's card stands on.
-  @State private var painting: UIImage?
 
   /// How long a right answer stands before the next question.
   private static let dwell = 0.7
+
+  /// A leaf's own margin, clear of the gilt rule inside its edge.
+  private static let margin = WSTokens.Space.md + WSTokens.Space.xs
 
   private var motion: Animation? {
     reduceMotion ? nil : WSTokens.Motion.Curve.settle(WSTokens.Motion.settle)
@@ -43,36 +45,35 @@ struct ChoicesScreen: View {
         }
         .drillColumn()
       } else {
-        DrillRest(drill: .choices, run: run, painting: painting, proceed: { withAnimation(motion) { resting = false } }, restart: deal)
+        DrillRest(run: run, proceed: { withAnimation(motion) { resting = false } }, restart: deal)
       }
     }
     .drillChrome(word: resting ? nil : run.current?.key, restart: deal)
-    .task(id: study.passage.chapter) { painting = await study.painting() }
-    .onChange(of: study.hand, initial: true) { _, hand in
-      if dealt != hand { deal() }
+    .onChange(of: study.dealt, initial: true) { _, from in
+      if dealt != from { deal() }
     }
   }
 
-  /// The word asked about, large on the sura's painting, where it stands in one corner and, once
-  /// an answer is given, the way to its sheet in the other.
+  /// The word asked about, large on its leaf, where it stands in one corner and, once an answer
+  /// is given, the way to its sheet in the other.
   private func card(_ question: Question) -> some View {
-    WordFace(word: question.word, onTone: true)
+    WordFace(word: question.word)
       .padding(WSTokens.Space.lg)
       .frame(maxWidth: .infinity, maxHeight: .infinity)
       .overlay(alignment: .topLeading) {
-        CardAddress(word: question.word.key, onTone: true)
-          .padding(WSTokens.Space.md + WSTokens.Space.xs)
+        Address(question.word.key.verseRef.description)
+          .padding(Self.margin)
+          .accessibilityLabel("Verse \(question.word.key.verseRef.description)")
       }
       .overlay(alignment: .topTrailing) {
         if picked != nil {
-          AboutWord(word: question.word, onTone: true)
+          AboutWord(word: question.word)
             .padding(WSTokens.Space.sm)
             .transition(.opacity)
         }
       }
       .animation(motion, value: picked != nil)
-      .background { CardGround(drill: .choices, painting: painting) }
-      .clipShape(RoundedRectangle(cornerRadius: WSTokens.Radius.card, style: .continuous))
+      .leaf(framed: true)
       .id(question.id)
       .transition(.opacity)
   }
@@ -90,7 +91,7 @@ struct ChoicesScreen: View {
       } label: {
         Text("Next").frame(maxWidth: .infinity)
       }
-      .primaryAction()
+      .inkAction()
       .padding(.top, WSTokens.Space.sm)
       .opacity(wrong ? 1 : 0)
       .disabled(!wrong)
@@ -107,52 +108,55 @@ struct ChoicesScreen: View {
     return picked == index ? .wrong : .other
   }
 
-  /// A choice as a capsule of glass: plain while the question is open, then washed green where it
-  /// is the right one and red where it was picked wrongly, the rest stepping back.
+  /// A choice as a ruled row: a leaf with a rule round it while the question is open, then an
+  /// ink line and a check where it is the right one, the rubric's wash and a cross where it was
+  /// picked wrongly, the rest stepping back.
   private func choice(_ index: Int, in question: Question) -> some View {
     let verdict = verdict(index, in: question)
-    let wash: Color? =
-      switch verdict {
-      case .right: WSTokens.Color.successWash
-      case .wrong: WSTokens.Color.dangerWash
-      case .open, .other: nil
-      }
     return Button {
       pick(index, in: question)
     } label: {
       HStack(spacing: WSTokens.Space.sm) {
         Text(question.choices[index])
-          .role(WSTokens.Role.label)
-          .foregroundStyle(WSTokens.Color.ink1)
+          .role(Script.label)
+          .foregroundStyle(Tint.ink1)
           .multilineTextAlignment(.leading)
           .lineLimit(2)
           .minimumScaleFactor(0.8)
         Spacer(minLength: WSTokens.Space.sm)
         switch verdict {
         case .right:
-          Image(systemName: "checkmark.circle.fill")
-            .foregroundStyle(WSTokens.Color.success)
+          Image(systemName: "checkmark")
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(Tint.ink1)
             .accessibilityLabel("Right")
         case .wrong:
-          Image(systemName: "xmark.circle.fill")
-            .foregroundStyle(WSTokens.Color.danger)
+          Image(systemName: "xmark")
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(Tint.rubric)
             .accessibilityLabel("Wrong")
         case .open, .other:
           EmptyView()
         }
       }
-      .padding(.horizontal, WSTokens.Space.controlX)
+      .padding(.horizontal, WSTokens.Space.md)
       .frame(maxWidth: .infinity, minHeight: WSTokens.Space.hitLg, alignment: .leading)
-      .glassSurface(radius: WSTokens.Radius.pill, tint: wash)
-      .contentShape(Capsule())
+      .background(verdict == .wrong ? Tint.rubricWash : .clear, in: leafShape)
+      .background(Tint.leaf, in: leafShape)
+      .overlay {
+        leafShape.strokeBorder(
+          verdict == .right ? Tint.ink1 : verdict == .wrong ? Tint.rubric : Tint.rule,
+          lineWidth: verdict == .right ? WSTokens.hairline * 2 : WSTokens.hairline)
+      }
+      .contentShape(leafShape)
     }
-    .buttonStyle(PressableStyle())
+    .buttonStyle(.plain)
     .allowsHitTesting(picked == nil)
     .opacity(verdict == .other ? WSTokens.Opacity.disabled : 1)
   }
 
   private func deal() {
-    dealt = study.hand
+    dealt = study.dealt
     run = study.deal(.choices)
     pool = Quiz.Pool(study.words)
     resting = false

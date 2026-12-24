@@ -628,6 +628,9 @@ same change.
 - A list to choose from is that list alone, in the row its kind already has elsewhere. Controls
   for something else (a range, a jump) set among its rows read as crowded and demanding: they
   go behind the screen's menu or into the field.
+- Quran Study draws its own primitives (`apps/study/QuranStudy/Design`), never the
+  WikiSubmission app's glass, violet, toned tiles or paintings, and a tab's page there opens on
+  the app's own head (`PageHead`), never the system's bar title, which read as generic.
 
 **Behavior that reads as a flaw**
 

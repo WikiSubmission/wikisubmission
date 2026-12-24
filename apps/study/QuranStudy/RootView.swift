@@ -15,15 +15,18 @@ struct RootView: View {
       } else {
         switch study.stage {
         case .waiting:
-          ThinkingStar(size: .large, label: "Getting the Quran", messages: [String(localized: "Getting the Quran")], quiet: 1)
-            .transition(.opacity)
+          VStack(spacing: WSTokens.Space.md) {
+            ThinkingStar(size: .large, label: "Getting the Quran", color: Tint.ink2)
+            Text("Getting the Quran").role(Script.said).foregroundStyle(Tint.ink2).accessibilityHidden(true)
+          }
+          .transition(.opacity)
         case .failed:
-          EmptyState("The Quran could not be loaded.") {
+          Note("The Quran could not be loaded.") {
             Button("Try again") { Task { await study.retry() } }
-              .glassAction(size: .small)
+              .ruledAction(small: true)
           }
           .frame(maxWidth: WSTokens.Screen.status)
-          .pageGutter()
+          .pageMargins()
           .transition(.opacity)
         case .ready:
           StudyTabs().transition(.opacity)
@@ -31,7 +34,7 @@ struct RootView: View {
       }
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity)
-    .background(WSTokens.Color.page.ignoresSafeArea())
+    .paperGround()
     .animation(WSTokens.Motion.Curve.settle(WSTokens.Motion.settle), value: study.welcomed)
     .animation(WSTokens.Motion.Curve.settle(WSTokens.Motion.settle), value: study.stage)
     // The Quran is fetched behind the welcome, so it is often there once the welcome is read.
@@ -55,6 +58,7 @@ private struct StudyTabs: View {
         HomeScreen()
           .navigationDestination(isPresented: $study.showsReader) { ReadScreen() }
       }
+      .tint(Tint.ink1)
       .tabItem { Label("Home", systemImage: "house") }
       .tag(Study.Tab.home)
       NavigationStack(path: $study.drill) {
@@ -66,12 +70,16 @@ private struct StudyTabs: View {
             }
           }
       }
+      .tint(Tint.ink1)
       .tabItem { Label("Practice", systemImage: "rectangle.on.rectangle") }
       .tag(Study.Tab.practice)
       NavigationStack { SavedScreen() }
+        .tint(Tint.ink1)
         .tabItem { Label("Saved", systemImage: "bookmark") }
         .tag(Study.Tab.saved)
     }
+    // The tab chosen takes the rubric; everything inside a tab stays ink.
+    .tint(Tint.rubric)
     .haptic(.selection, trigger: study.tab)
     .sheet(isPresented: $study.choosing) {
       PassageSheet().environment(study)

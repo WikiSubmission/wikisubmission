@@ -2,11 +2,11 @@ import StudyKit
 import SwiftUI
 import WSTokens
 
-/// What a person saved, anywhere in the Quran, set as the reader sets the same things: the
-/// verses they bookmarked, the latest first, each on a card of glass (its address small, its
-/// words, its Arabic), opening in the reader, with its mark at the card's corner to take it
-/// off; and the words they starred, in the Quran's order, as a grid of glass tiles (`WordTile`),
-/// each raising its sheet, where its star is.
+/// What a person saved, anywhere in the Quran, under the page's head and two headings side by
+/// side, which stay while the lists pass beneath: the verses they bookmarked, the latest first, each on a leaf (where it stands in the
+/// rubric, its words, its Arabic), opening in the reader, with its mark at the leaf's corner to
+/// take it off; and the words they starred, in the Quran's order, as a grid of leaves
+/// (`WordTile`), each raising its sheet, where its star is.
 struct SavedScreen: View {
   @Environment(Study.self) private var study
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -19,7 +19,7 @@ struct SavedScreen: View {
     case bookmarks, starred
   }
 
-  /// As many columns as fit at a tile's least width: two to a phone, more to an iPad.
+  /// As many columns as fit at a leaf's least width: two to a phone, more to an iPad.
   private static let columns = [GridItem(.adaptive(minimum: WSTokens.Space.hit * 3.25), spacing: WSTokens.Space.sm)]
 
   var body: some View {
@@ -32,24 +32,32 @@ struct SavedScreen: View {
       }
       .frame(maxWidth: WSTokens.Screen.reading, alignment: .leading)
       .frame(maxWidth: .infinity)
-      .pageGutter()
+      .pageMargins()
       .padding(.top, WSTokens.Space.xs)
       .padding(.bottom, WSTokens.Space.lg)
     }
-    .background(WSTokens.Color.page.ignoresSafeArea())
-    .pinnedBar {
-      Segmented(
-        choices: [
-          RowChoice(id: Kind.bookmarks, title: String(localized: "Bookmarks"), count: count(study.progress.bookmarks.count)),
-          RowChoice(id: Kind.starred, title: String(localized: "Starred"), count: count(study.progress.starred.count)),
-        ],
-        chosen: kind, large: true
-      ) { kind = $0 }
-      .accessibilityElement(children: .contain)
-      .accessibilityLabel("What is listed")
-      .pageGutter()
-      .padding(.vertical, WSTokens.Space.xs)
+    .paperGround()
+    // Held at the head while the lists pass beneath, on the paper so nothing shows through.
+    .safeAreaInset(edge: .top, spacing: 0) {
+      VStack(alignment: .leading, spacing: WSTokens.Space.md) {
+        PageHead("Saved")
+        Switcher(
+          choices: [
+            .init(id: Kind.bookmarks, title: String(localized: "Bookmarks"), count: count(study.progress.bookmarks.count)),
+            .init(id: Kind.starred, title: String(localized: "Starred"), count: count(study.progress.starred.count)),
+          ],
+          chosen: kind
+        ) { kind = $0 }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("What is listed")
+      }
+      .frame(maxWidth: WSTokens.Screen.reading, alignment: .leading)
+      .frame(maxWidth: .infinity)
+      .pageMargins()
+      .padding(.bottom, WSTokens.Space.xs)
+      .background(Tint.paper)
     }
+    .toolbar(.hidden, for: .navigationBar)
     .navigationTitle("Saved")
     .navigationBarTitleDisplayMode(.inline)
     // Read as the screen comes into view and again whenever a mark is set or removed.
@@ -68,7 +76,7 @@ struct SavedScreen: View {
 
   @ViewBuilder private var bookmarkCards: some View {
     if let bookmarks, bookmarks.isEmpty {
-      EmptyState("No bookmarks.")
+      Note("No bookmarks.")
     }
     LazyVStack(spacing: WSTokens.Space.sm) {
       ForEach(bookmarks ?? []) { verse in
@@ -80,7 +88,7 @@ struct SavedScreen: View {
 
   @ViewBuilder private var starredWords: some View {
     if let starred, starred.isEmpty {
-      EmptyState("No starred words.")
+      Note("No starred words.")
     }
     LazyVGrid(columns: Self.columns, spacing: WSTokens.Space.sm) {
       ForEach(starred ?? []) { word in
@@ -101,9 +109,9 @@ struct SavedScreen: View {
   }
 }
 
-/// A bookmarked verse on glass, as the WikiSubmission app sets a verse: where it stands small in
-/// the third ink, with its mark at the trailing corner, which takes it off; its words at the
-/// verse role; its Arabic beneath, from the right. The card opens the verse in the reader.
+/// A bookmarked verse on a leaf: where it stands in the rubric, with its mark at the trailing
+/// corner, which takes it off; its words in the verse's hand; its Arabic beneath, from the
+/// right. The leaf opens the verse in the reader.
 private struct BookmarkCard: View {
   let verse: StudyVerse
   /// The verse's sura by name.
@@ -113,30 +121,27 @@ private struct BookmarkCard: View {
   var body: some View {
     VStack(alignment: .leading, spacing: WSTokens.Space.sm) {
       HStack(alignment: .center, spacing: WSTokens.Space.sm) {
-        Text(verbatim: "\(name), \(verse.ref)")
-          .role(WSTokens.Role.subhead)
-          .foregroundStyle(WSTokens.Color.ink3)
-          .monospacedDigit()
-          .lineLimit(1)
+        Address("\(name), \(verse.ref)").lineLimit(1)
         Spacer(minLength: WSTokens.Space.sm)
         Button("Remove bookmark", systemImage: "bookmark.fill") {
           study.toggleBookmark(verse.ref)
         }
         .labelStyle(.iconOnly)
-        .foregroundStyle(WSTokens.Color.ink3)
+        .buttonStyle(.plain)
+        .foregroundStyle(Tint.rubric)
         .frame(minWidth: WSTokens.Space.hitSm, minHeight: WSTokens.Space.hitSm, alignment: .trailing)
         .contentShape(Rectangle())
       }
       Text(verse.plainEnglish)
-        .role(WSTokens.Role.verse)
-        .foregroundStyle(WSTokens.Color.ink1)
+        .role(Script.verse)
+        .foregroundStyle(Tint.ink1)
         .multilineTextAlignment(.leading)
         .lineLimit(6)
         .frame(maxWidth: .infinity, alignment: .leading)
       if !verse.arabic.isEmpty {
         Text(verse.arabic)
           .role(WSTokens.Role.arabic)
-          .foregroundStyle(WSTokens.Color.ink2)
+          .foregroundStyle(Tint.ink2)
           .multilineTextAlignment(.trailing)
           .lineLimit(3)
           .frame(maxWidth: .infinity, alignment: .trailing)
@@ -146,8 +151,8 @@ private struct BookmarkCard: View {
     .padding(.horizontal, WSTokens.Space.md)
     .padding(.top, WSTokens.Space.xs)
     .padding(.bottom, WSTokens.Space.md)
-    .glassSurface()
-    .contentShape(RoundedRectangle(cornerRadius: WSTokens.Radius.card, style: .continuous))
+    .leaf()
+    .contentShape(leafShape)
     .onTapGesture { Task { await study.open(verse.ref) } }
     .accessibilityElement(children: .contain)
     .accessibilityAction(named: "Open in the reader") { Task { await study.open(verse.ref) } }

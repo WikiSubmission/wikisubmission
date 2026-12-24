@@ -2,22 +2,20 @@ import StudyKit
 import SwiftUI
 import WSTokens
 
-/// Shown once, on the first launch of the rebuilt app, over the drawing the WikiSubmission app's
-/// own onboarding opens on: the title, then that WikiSubmission now runs Quran Study, typed as
-/// that app's opening line is, and over Continue what is in the app and what of the person's
-/// came with them from the version before. Continue goes through the door into the app.
+/// Shown once, on the first launch of the rebuilt app, as a book's title page: the title over
+/// the head's rule, as a tab's page opens, then that WikiSubmission now runs Quran Study, typed in the slanted
+/// hand, and over Continue a ledger of what is in the app and what of the person's came with
+/// them from the version before. Continue fades the page into the app.
 struct Welcome: View {
   @Environment(Study.self) private var study
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @State private var appeared = false
-  /// Set by Continue: the words fade while the drawing goes through its door.
+  /// Set by Continue: the page fades before the app stands.
   @State private var leaving = false
-  @State private var route: OnboardingBackdrop.Route = .resting(.entrance)
   /// How much of the lead is typed.
   @State private var typed = 0
 
   private struct Row: Identifiable {
-    let symbol: String
     let title: String
     let detail: String
     var id: String { title }
@@ -27,23 +25,21 @@ struct Welcome: View {
   /// any, and what they hold of the app's products.
   private var rows: [Row] {
     var rows = [
-      Row(
-        symbol: "book", title: String(localized: "Word by word"),
+      Row(title: String(localized: "Word by word"),
         detail: String(localized: "Every verse with its words, their meanings and their roots.")),
-      Row(
-        symbol: "rectangle.on.rectangle", title: String(localized: "Two drills"),
+      Row(title: String(localized: "Two drills"),
         detail: String(localized: "Flashcards and choices over any sura or passage.")),
     ]
     if study.cameFromEarlier, !study.progress.isEmpty {
-      rows.append(Row(symbol: "star", title: String(localized: "Your study"), detail: marks))
+      rows.append(Row(title: String(localized: "Your study"), detail: marks))
     }
     switch study.support {
     case .none:
       break
     case .subscribed:
-      rows.append(Row(symbol: "checkmark.seal", title: String(localized: "Your subscription"), detail: String(localized: "Carried over.")))
+      rows.append(Row(title: String(localized: "Your subscription"), detail: String(localized: "Carried over.")))
     case .lifetime:
-      rows.append(Row(symbol: "checkmark.seal", title: String(localized: "Your purchase"), detail: String(localized: "Carried over.")))
+      rows.append(Row(title: String(localized: "Your purchase"), detail: String(localized: "Carried over.")))
     }
     return rows
   }
@@ -66,12 +62,13 @@ struct Welcome: View {
     return parts.isEmpty ? String(localized: "Carried over.") : parts.formatted(.list(type: .and, width: .narrow))
   }
 
+  private static let title = String(localized: "A new Quran Study")
   private static let lead = String(localized: "WikiSubmission now runs the app and has rebuilt it.")
 
-  /// When each part enters, in seconds after the welcome appears: the title once the drawing
-  /// has formed most of the way, the lead typed after it, then the rows.
+  /// When each part enters, in seconds after the welcome appears: the title, the lead typed
+  /// after it, then the rows.
   private enum Cue {
-    static let title = 0.5
+    static let title = 0.2
     static let lead = title + 0.5
     static let rows = lead + 1.2
   }
@@ -82,33 +79,30 @@ struct Welcome: View {
         ScrollView {
           VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: WSTokens.Space.md) {
-              Text("A new Quran Study")
-                .role(WSTokens.Role.display)
-                .foregroundStyle(WSTokens.Color.ink1)
+              Text(lettered: Self.title)
+                .role(Script.display)
+                .foregroundStyle(Tint.ink1)
+                .accessibilityLabel(Self.title)
                 .accessibilityAddTraits(.isHeader)
-                .entering(appeared, after: Cue.title)
+              HeadRule()
               TypedText(text: Self.lead, shown: typed)
-                .role(WSTokens.Role.lead)
-                .foregroundStyle(WSTokens.Color.ink2)
+                .role(Script.lead)
+                .foregroundStyle(Tint.ink2)
                 .fixedSize(horizontal: false, vertical: true)
             }
-            // The drawing shows between the title and what the app holds, which stands over
-            // Continue rather than leaving the foot of the screen empty.
+            .entering(appeared, after: Cue.title)
+            // What the app holds stands over Continue rather than leaving the foot empty.
             Spacer(minLength: WSTokens.Space.xl)
-            VStack(alignment: .leading, spacing: WSTokens.Space.lg) {
+            VStack(alignment: .leading, spacing: 0) {
               ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
-                HStack(alignment: .top, spacing: WSTokens.Space.md) {
-                  // The symbol bare, in the accent, as a What's New feature's is.
-                  Image(systemName: row.symbol)
-                    .role(WSTokens.Role.heading)
-                    .foregroundStyle(WSTokens.Color.accent)
-                    .frame(width: WSTokens.Space.hitSm)
-                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 0) {
+                  Rule()
                   VStack(alignment: .leading, spacing: 2) {
-                    Text(row.title).role(WSTokens.Role.label).foregroundStyle(WSTokens.Color.ink1)
-                    Text(row.detail).role(WSTokens.Role.subhead).foregroundStyle(WSTokens.Color.ink2)
+                    Text(row.title).role(Script.label, weight: .semibold).foregroundStyle(Tint.ink1)
+                    Text(row.detail).role(Script.note).foregroundStyle(Tint.ink2)
                       .fixedSize(horizontal: false, vertical: true)
                   }
+                  .padding(.vertical, WSTokens.Space.md)
                 }
                 .accessibilityElement(children: .combine)
                 .entering(appeared, after: Cue.rows + Double(index) * 0.22)
@@ -117,7 +111,7 @@ struct Welcome: View {
           }
           .frame(maxWidth: .infinity, alignment: .leading)
           .padding(.top, WSTokens.Space.xl)
-          .padding(.bottom, WSTokens.Space.lg)
+          .padding(.bottom, WSTokens.Space.sm)
           // At least the screen's height, so the spacer has room; taller text scrolls.
           .frame(minHeight: proxy.size.height)
         }
@@ -128,7 +122,7 @@ struct Welcome: View {
       Button(action: go) {
         Text("Continue").frame(maxWidth: .infinity)
       }
-      .primaryAction(feel: .success)
+      .inkAction(feel: .success)
       .padding(.vertical, WSTokens.Space.md)
       .entering(appeared, after: Cue.rows + Double(rows.count) * 0.22)
     }
@@ -136,16 +130,10 @@ struct Welcome: View {
     .frame(maxWidth: WSTokens.Screen.sheet, maxHeight: .infinity, alignment: .topLeading)
     .frame(maxWidth: .infinity)
     .opacity(leaving ? 0 : 1)
-    .animation(WSTokens.Motion.Curve.settle(WSTokens.Motion.form), value: leaving)
+    .animation(WSTokens.Motion.Curve.settle(WSTokens.Motion.settle), value: leaving)
     // The marks are read a moment after the welcome stands, so their row comes in where it goes.
     .animation(WSTokens.Motion.Curve.settle(WSTokens.Motion.settle), value: rows.count)
-    .background(alignment: .top) {
-      GeometryReader { proxy in
-        OnboardingBackdrop(route: route, crossing: leaving)
-          .frame(height: proxy.size.height * 0.6)
-      }
-      .ignoresSafeArea()
-    }
+    .paperGround()
     .onAppear { appeared = true }
     .task {
       if !reduceMotion { try? await Task.sleep(for: .seconds(Cue.lead)) }
@@ -153,8 +141,7 @@ struct Welcome: View {
     }
   }
 
-  /// The words fade and the drawing goes through its door, then the app stands. Under Reduce
-  /// Motion the app stands at once.
+  /// The page fades, then the app stands. Under Reduce Motion the app stands at once.
   private func go() {
     guard !leaving else { return }
     guard !reduceMotion else {
@@ -162,9 +149,8 @@ struct Welcome: View {
       return
     }
     leaving = true
-    route = route.advancing(to: .passage, at: .now)
     Task {
-      try? await Task.sleep(for: .seconds(WSTokens.Motion.form + 0.24))
+      try? await Task.sleep(for: .seconds(WSTokens.Motion.settle))
       study.finishWelcome()
     }
   }

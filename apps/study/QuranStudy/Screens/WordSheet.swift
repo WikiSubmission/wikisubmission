@@ -2,9 +2,9 @@ import StudyKit
 import SwiftUI
 import WSTokens
 
-/// A word in a sheet that stands at half the screen and opens to the whole of it: the word
-/// large over how it is said and what it means, with its star in the bar; its root as a card
-/// that opens the root's page inside the sheet; then, drawn up, the verse it stands in, in
+/// A word in a sheet of paper that stands at half the screen and opens to the whole of it: the
+/// word large over how it is said, a stroke of the rubric and what it means, with its star in
+/// the bar; its root as a leaf that opens the root's page inside the sheet; then, drawn up, the verse it stands in, in
 /// English over its words as the reader flows them, the word itself on the wash. Each of those
 /// words changes the sheet to itself, so a person walks a verse word by word without leaving
 /// it, and the verse's heading opens it in the reader. The sheet stays up while its word
@@ -36,7 +36,7 @@ struct WordSheet: View {
               if let root = study.root(of: word) { rootCard(root) }
               inVerse(word)
             }
-            .pageGutter()
+            .pageMargins()
             .padding(.bottom, WSTokens.Space.lg)
           }
           // A new word is a new page: from its top, crossed to and not slid.
@@ -56,6 +56,8 @@ struct WordSheet: View {
       .navigationDestination(for: StudyRoot.self) { RootScreen(root: $0) }
     }
     .presentationDetents([.medium, .large])
+    .presentationBackground(Tint.paper)
+    .tint(Tint.ink1)
     .onChange(of: study.word) { _, asked in
       guard let asked, asked != word else { return }
       // A word picked on the root's page comes back to the word's own.
@@ -74,9 +76,10 @@ struct WordSheet: View {
   private func head(_ word: StudyWord) -> some View {
     VStack(spacing: WSTokens.Space.sm) {
       WordFace(word: word)
+      RubricDash()
       Text(word.gloss)
-        .role(WSTokens.Role.title)
-        .foregroundStyle(WSTokens.Color.ink1)
+        .role(Script.title)
+        .foregroundStyle(Tint.ink1)
         .multilineTextAlignment(.center)
         .fixedSize(horizontal: false, vertical: true)
     }
@@ -94,24 +97,21 @@ struct WordSheet: View {
         RootLetters(root: root, scale: 1.5)
         VStack(alignment: .leading, spacing: 2) {
           Text(root.gloss.isEmpty ? String(localized: "Root") : root.gloss)
-            .role(WSTokens.Role.label)
-            .foregroundStyle(WSTokens.Color.ink1)
+            .role(Script.label)
+            .foregroundStyle(Tint.ink1)
             .multilineTextAlignment(.leading)
           Text("Root, \(root.uses) words")
-            .role(WSTokens.Role.subhead)
-            .foregroundStyle(WSTokens.Color.ink3)
+            .role(Script.small)
+            .foregroundStyle(Tint.ink3)
             .monospacedDigit()
         }
         Spacer(minLength: WSTokens.Space.sm)
-        Image(systemName: "chevron.forward")
-          .font(.footnote.weight(.semibold))
-          .foregroundStyle(WSTokens.Color.ink3)
-          .accessibilityHidden(true)
+        RowChevron()
       }
       .padding(WSTokens.Space.md)
       .frame(maxWidth: .infinity)
-      .glassSurface()
-      .contentShape(RoundedRectangle(cornerRadius: WSTokens.Radius.card, style: .continuous))
+      .leaf()
+      .contentShape(leafShape)
     }
     .buttonStyle(.plain)
     .accessibilityElement(children: .combine)
@@ -129,8 +129,8 @@ struct WordSheet: View {
         Task { await study.open(ref) }
       } label: {
         ChevronTitle(String(localized: "\(name(ref.chapter)) \(ref.description)"), forward: true)
-          .role(WSTokens.Role.heading)
-          .foregroundStyle(WSTokens.Color.ink1)
+          .role(Script.heading)
+          .foregroundStyle(Tint.ink1)
           .monospacedDigit()
           .multilineTextAlignment(.leading)
           .contentShape(Rectangle())
@@ -140,8 +140,8 @@ struct WordSheet: View {
       .accessibilityHint("Opens the verse")
       if let verse, !verse.plainEnglish.isEmpty {
         Text(verse.plainEnglish)
-          .role(WSTokens.Role.verse)
-          .foregroundStyle(WSTokens.Color.ink2)
+          .role(Script.verse)
+          .foregroundStyle(Tint.ink2)
           .multilineTextAlignment(.leading)
           .fixedSize(horizontal: false, vertical: true)
       }

@@ -2,11 +2,11 @@ import StudyKit
 import SwiftUI
 import WSTokens
 
-/// Every sura as a list, and nothing else, opened from a screen's title or from the home: the
-/// suras' rows (`SuraRows`), scrolled to the one studied, which is checked. A tap takes a sura
-/// whole and closes the sheet; from the home (`reads`) it opens the sura in the reader too. The
-/// field finds a sura by its number or its name, and a verse by its address ("9:12"), which the
-/// reader then opens on.
+/// Every sura as a ledger on paper, and nothing else, opened from a screen's title or from the
+/// home: the suras' rows (`SuraRows`), scrolled to the one studied, which stands on the rubric's
+/// wash. A tap takes a sura whole and closes the sheet; from the home (`reads`) it opens the
+/// sura in the reader too. The field finds a sura by its number or its name, and a verse by its
+/// address ("9:12"), which the reader then opens on.
 struct PassageSheet: View {
   /// Whether a sura taken is opened in the reader, as the home's list does; a screen's title
   /// only changes the sura it studies.
@@ -18,27 +18,28 @@ struct PassageSheet: View {
   var body: some View {
     NavigationStack {
       ScrollViewReader { proxy in
-        List {
-          SuraRows(search: search, chosen: study.passage.chapter) { chapter in
-            Task {
-              if reads {
-                await study.read(chapter)
-              } else if let whole = chapter.passage {
-                await study.choose(whole)
+        ScrollView {
+          LazyVStack(spacing: 0) {
+            SuraRows(search: search, chosen: study.passage.chapter) { chapter in
+              Task {
+                if reads {
+                  await study.read(chapter)
+                } else if let whole = chapter.passage {
+                  await study.choose(whole)
+                }
+                dismiss()
               }
-              dismiss()
-            }
-          } verse: { ref in
-            Task {
-              await study.open(ref)
-              dismiss()
+            } verse: { ref in
+              Task {
+                await study.open(ref)
+                dismiss()
+              }
             }
           }
-          .panelRows()
+          .pageMargins()
+          .padding(.bottom, WSTokens.Space.lg)
         }
-        .listStyle(.insetGrouped)
-        .closeUnderBar()
-        .groupedBackground()
+        .paperGround()
         .overlay {
           if SuraSearch(search, in: study.chapters).isEmpty { ContentUnavailableView.search(text: search) }
         }
@@ -54,6 +55,8 @@ struct PassageSheet: View {
       }
     }
     .presentationDetents([.large])
+    .presentationBackground(Tint.paper)
+    .tint(Tint.ink1)
   }
 }
 
@@ -72,7 +75,7 @@ struct VersesSheet: View {
         wheel("From", selection: start)
         wheel("To", selection: end)
       }
-      .pageGutter()
+      .pageMargins()
       .padding(.top, WSTokens.Space.sm)
       .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
       .navigationTitle("Verses")
@@ -81,8 +84,7 @@ struct VersesSheet: View {
         ToolbarItem(placement: .topBarLeading) {
           Button("Close", systemImage: "xmark") { dismiss() }
         }
-        // In the bar, where a sheet's steps stand: under the wheels it sat on the glass over
-        // whatever the screen behind had there.
+        // In the bar, where a sheet's steps stand, not under the wheels.
         ToolbarItem(placement: .topBarTrailing) {
           Button("Whole sura") { set(study.chapter?.passage) }
             .disabled(study.isWholeSura)
@@ -90,14 +92,16 @@ struct VersesSheet: View {
       }
     }
     .presentationDetents([.medium])
+    .presentationBackground(Tint.paper)
+    .tint(Tint.ink1)
   }
 
   private func wheel(_ name: LocalizedStringKey, selection: Binding<Int>) -> some View {
     VStack(spacing: 0) {
-      Text(name).role(WSTokens.Role.labelSm).foregroundStyle(WSTokens.Color.ink2)
+      Text(name).role(Script.small, weight: .semibold).foregroundStyle(Tint.rubric)
       Picker(name, selection: selection) {
         ForEach(1...max(count, 1), id: \.self) { verse in
-          Text(verse, format: .number).monospacedDigit().tag(verse)
+          Text(verse, format: .number).role(Script.gloss).foregroundStyle(Tint.ink1).monospacedDigit().tag(verse)
         }
       }
       .pickerStyle(.wheel)

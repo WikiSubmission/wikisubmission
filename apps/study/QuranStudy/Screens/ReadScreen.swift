@@ -3,18 +3,17 @@ import SwiftUI
 import UIKit
 import WSTokens
 
-/// The passage read. It opens on the sura's painting, with its name, its
-/// count of verses and the steps to the suras before and after. Each
-/// verse then stands on the page under its own address, a hairline between one verse and the
-/// next, as its words or as text. A verse is bookmarked by the mark beside its address, and a
-/// long press copies it; the suras before and after stand again at the foot. One round of glass
-/// floats at the trailing corner of the foot, over the tabs: how the passage is set.
+/// The passage read, as a page of the book. It opens on the sura's heading, a framed leaf as a
+/// copied sura opens under its own: its number in the rubric, its name in Arabic, its name and
+/// how it is said, its count of verses, and the steps to the suras before and after. Each verse
+/// then stands on the page under its own address in the rubric, a rule between one verse and
+/// the next, as its words or as text. A verse is bookmarked by the mark beside its address, and
+/// a long press copies it; the suras before and after stand again at the foot. One round floats
+/// at the trailing corner of the foot, over the tabs: how the passage is set.
 struct ReadScreen: View {
   @Environment(Study.self) private var study
-  /// Whether the sura's opening is in view, which stands in for the bar's title while it is.
+  /// Whether the sura's heading is in view, which stands in for the bar's title while it is.
   @State private var opening = true
-  /// The screen the painting at the opening is drawn against.
-  @State private var space = HeroSpace()
 
   var body: some View {
     @Bindable var study = study
@@ -23,23 +22,18 @@ struct ReadScreen: View {
         LazyVStack(alignment: .leading, spacing: 0) {
           head
           ForEach(study.verses) { verse in
-            // A hairline between one verse and the next. Over the first there is none, only
-            // one step of room: the foot of the painting already parts it from what is above,
-            // and the hairline's room on both sides left a gap there.
+            // A rule between one verse and the next. Over the first there is none, only room:
+            // the heading's own foot already parts it from what is above.
             if verse.id == study.verses.first?.id {
-              Color.clear.frame(height: WSTokens.Space.md).accessibilityHidden(true)
+              Color.clear.frame(height: WSTokens.Space.lg).accessibilityHidden(true)
             } else {
-              Rectangle()
-                .fill(WSTokens.Color.hairline1)
-                .frame(height: WSTokens.hairline)
-                .padding(.vertical, WSTokens.Space.lg)
-                .accessibilityHidden(true)
+              Rule().padding(.vertical, WSTokens.Space.lg)
             }
             if study.layout == .list, let subtitle = verse.heading {
               // A section's subtitle, standing with the verse it opens.
               Text(subtitle)
-                .role(WSTokens.Role.heading)
-                .foregroundStyle(WSTokens.Color.ink1)
+                .role(Script.heading)
+                .foregroundStyle(Tint.ink1)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.bottom, WSTokens.Space.md)
                 .accessibilityAddTraits(.isHeader)
@@ -52,10 +46,10 @@ struct ReadScreen: View {
         .scrollTargetLayout()
         .frame(maxWidth: WSTokens.Screen.reading)
         .frame(maxWidth: .infinity)
-        .pageGutter()
+        .pageMargins()
+        .padding(.top, WSTokens.Space.sm)
         .padding(.bottom, WSTokens.Space.md)
       }
-      .coverEdge(hidden: opening)
       // Room at the foot for the floating control, so the last buttons clear it.
       .contentMargins(.bottom, WSTokens.Space.hit + WSTokens.Space.lg, for: .scrollContent)
       .scrollPosition(id: $study.place, anchor: .top)
@@ -66,8 +60,7 @@ struct ReadScreen: View {
     }
     // A new passage is read from its first verse.
     .id(study.passage)
-    .pageBackground()
-    .measuresHeroSpace($space)
+    .paperGround()
     .readBar(quiet: atOpening)
     .overlay(alignment: .bottomTrailing) { controls }
   }
@@ -76,25 +69,25 @@ struct ReadScreen: View {
   /// not in the bar: how the passage is set.
   private var controls: some View {
     @Bindable var study = study
+    let side = WSTokens.Space.hit + WSTokens.Space.sm
     return Menu {
       Picker("How the passage is set", selection: $study.layout) {
-        Label("Word by word", systemImage: "square.grid.2x2").tag(TileLayout.grid)
-        Label("Verses", systemImage: "text.alignleft").tag(TileLayout.list)
+        Label("Word by word", systemImage: "square.grid.2x2").tag(ReadLayout.grid)
+        Label("Verses", systemImage: "text.alignleft").tag(ReadLayout.list)
       }
     } label: {
-      // The round drawn here, on the app's own glass: a menu takes no button's glass from a
-      // style, and stood as three bare dots over the text.
+      // The round drawn here: a menu takes no button's style.
       Image(systemName: "ellipsis")
-        .role(WSTokens.Role.heading)
-        .foregroundStyle(WSTokens.Color.ink1)
-        .frame(width: WSTokens.Space.hit + WSTokens.Space.sm, height: WSTokens.Space.hit + WSTokens.Space.sm)
-        .glassSurface(radius: WSTokens.Radius.pill, interactive: true)
+        .role(Script.heading)
+        .foregroundStyle(Tint.onInk)
+        .frame(width: side, height: side)
+        .background(Tint.ink1, in: Circle())
         .contentShape(Circle())
     }
     .menuOrder(.fixed)
     .buttonStyle(.plain)
     .accessibilityLabel("Reader")
-    .pageGutter()
+    .pageMargins()
     .padding(.bottom, WSTokens.Space.sm)
   }
 
@@ -104,23 +97,42 @@ struct ReadScreen: View {
     opening && (study.place == nil || study.place?.verse == study.passage.verses.lowerBound)
   }
 
-  /// The sura's opening on its painting, the WikiSubmission app's own head of a sura's page: the
-  /// painting behind the bar to the screen's top, faded into the dark, with the name, the name
-  /// as it is said and the sura's facts over the last of it. The steps to the suras before and
-  /// after stand at its foot beside those, in the head's dark whatever the appearance.
+  /// The sura's heading, the leaf the page opens on, with the steps to the suras before and
+  /// after at its two lower corners.
   private var head: some View {
-    CoverHead(
-      visual: "sura-\(study.passage.chapter)", tone: ChapterTone.tone(study.passage.chapter), space: space,
-      up: $opening, name: study.suraName, subtitle: said, facts: facts
-    )
-    .overlay(alignment: .bottomTrailing) {
-      HStack(spacing: WSTokens.Space.xs) {
+    VStack(spacing: WSTokens.Space.xs) {
+      Address(String(localized: "Sura \(study.passage.chapter)"))
+      if let arabic = study.chapter?.arabic, !arabic.isEmpty {
+        SuraName(arabic: arabic, scale: 2.5)
+          .padding(.top, WSTokens.Space.md)
+      }
+      Text(study.suraName)
+        .role(Script.display)
+        .foregroundStyle(Tint.ink1)
+        .multilineTextAlignment(.center)
+        .accessibilityAddTraits(.isHeader)
+      if let said {
+        Text(said).role(Script.lead).foregroundStyle(Tint.ink2)
+      }
+      HStack(spacing: WSTokens.Space.sm) {
         stepButton(-1, glyph: "chevron.left")
+        Text(facts)
+          .role(Script.small)
+          .foregroundStyle(Tint.ink3)
+          .monospacedDigit()
+          .frame(maxWidth: .infinity)
         stepButton(1, glyph: "chevron.right")
       }
-      .padding(.bottom, WSTokens.Space.lg)
-      .environment(\.colorScheme, .dark)
+      .padding(.top, WSTokens.Space.md)
     }
+    .padding(WSTokens.Space.md + WSTokens.Space.xs)
+    .padding(.top, WSTokens.Space.xs)
+    .frame(maxWidth: .infinity)
+    .leaf(framed: true)
+    // Out of view once its foot has passed under the bar.
+    .onGeometryChange(for: Bool.self) { proxy in
+      proxy.frame(in: .scrollView).maxY > 0
+    } action: { opening = $0 }
   }
 
   /// The sura's name as it is said, where the copy has it.
@@ -128,18 +140,16 @@ struct ReadScreen: View {
     study.chapter.map(\.transliteration).flatMap { $0.isEmpty ? nil : $0 }
   }
 
-  /// The sura's facts as the WikiSubmission app lists them: its number, then its count of
-  /// verses, or the verses studied of that count.
+  /// The sura's count of verses, or the verses studied of that count.
   private var facts: String {
     let passage = study.passage
     let count = study.chapter?.verses ?? passage.verses.count
-    let verses = study.isWholeSura
+    return study.isWholeSura
       ? (count == 1 ? String(localized: "1 verse") : String(localized: "\(count) verses"))
       : String(localized: "Verses \(passage.verses.lowerBound) to \(passage.verses.upperBound) of \(count)")
-    return [String(localized: "Sura \(passage.chapter)"), verses].joined(separator: " · ")
   }
 
-  /// A step to the sura before or after, as a round of glass; there where there is no such sura,
+  /// A step to the sura before or after, as a small round; there where there is no such sura,
   /// but disabled, so the pair keeps its place.
   private func stepButton(_ step: Int, glyph: String) -> some View {
     let chapter = study.neighbor(step)
@@ -148,8 +158,7 @@ struct ReadScreen: View {
     } label: {
       Image(systemName: glyph)
     }
-    .glassAction(size: .regular)
-    .buttonBorderShape(.circle)
+    .sealAction(small: true)
     .disabled(chapter == nil)
     .accessibilityLabel(chapter.map { Text("Sura \($0.number)") } ?? Text(step < 0 ? "No sura before" : "No sura after"))
   }
@@ -164,7 +173,7 @@ struct ReadScreen: View {
         } label: {
           Label("Sura \(before.number)", systemImage: "chevron.left")
         }
-        .glassAction(size: .regular)
+        .ruledAction(small: true)
       }
       Spacer(minLength: 0)
       if let after = study.neighbor(1) {
@@ -173,7 +182,7 @@ struct ReadScreen: View {
         } label: {
           Label("Sura \(after.number)", systemImage: "chevron.right").labelStyle(TrailingGlyph())
         }
-        .glassAction(size: .regular)
+        .ruledAction(small: true)
       }
     }
   }
@@ -210,14 +219,14 @@ private struct TrailingGlyph: LabelStyle {
   }
 }
 
-/// A verse on the page: its address with the mark that bookmarks it, then its words flowed as a
+/// A verse on the page: its address in the rubric with the mark that bookmarks it, then its words flowed as a
 /// line, or as text: the Arabic first and large, as the thing studied, its English beneath in
 /// the reading size, and its footnote folded until it is asked for. Each part stands apart from
 /// the next by space.
 private struct VerseBlock: View {
   let verse: StudyVerse
   let words: [StudyWord]
-  let layout: TileLayout
+  let layout: ReadLayout
   @Environment(Study.self) private var study
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @ScaledMetric(relativeTo: .title2) private var arabicSize = VerseBlock.arabicSize
@@ -230,18 +239,15 @@ private struct VerseBlock: View {
     let bookmarked = study.isBookmarked(verse.ref)
     VStack(alignment: .leading, spacing: WSTokens.Space.md) {
       HStack(spacing: WSTokens.Space.sm) {
-        Text(verse.ref.description)
-          .role(WSTokens.Role.labelSm)
-          .foregroundStyle(WSTokens.Color.ink2)
-          .monospacedDigit()
+        Address(verse.ref.description)
           .accessibilityLabel("Verse \(verse.ref.verse)")
         Spacer(minLength: 0)
         Button {
           study.toggleBookmark(verse.ref)
         } label: {
           Image(systemName: bookmarked ? "bookmark.fill" : "bookmark")
-            .role(WSTokens.Role.subhead)
-            .foregroundStyle(bookmarked ? WSTokens.Color.ink1 : WSTokens.Color.ink3)
+            .role(Script.note)
+            .foregroundStyle(bookmarked ? Tint.rubric : Tint.ink3)
             .frame(width: WSTokens.Space.hit, height: WSTokens.Space.hitSm, alignment: .trailing)
             .contentShape(Rectangle())
         }
@@ -255,7 +261,7 @@ private struct VerseBlock: View {
       }
     }
     .frame(maxWidth: .infinity, alignment: .leading)
-    .contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: WSTokens.Radius.card, style: .continuous))
+    .contentShape(.contextMenuPreview, leafShape)
     .contextMenu {
       Button(bookmarked ? "Remove bookmark" : "Bookmark", systemImage: bookmarked ? "bookmark.slash" : "bookmark") {
         study.toggleBookmark(verse.ref)
@@ -269,14 +275,14 @@ private struct VerseBlock: View {
   @ViewBuilder private var text: some View {
     Text(verse.arabic)
       .font(.custom(WSTokens.quranFace, size: Self.arabicSize, relativeTo: .title2))
-      .foregroundStyle(WSTokens.Color.ink1)
+      .foregroundStyle(Tint.ink1)
       .multilineTextAlignment(.leading)
       .frame(maxWidth: .infinity, alignment: .leading)
       .environment(\.layoutDirection, .rightToLeft)
       .padding(.top, -arabicSize * WSTokens.quranUnusedAscent)
     Text(verse.plainEnglish)
-      .role(WSTokens.Role.verse)
-      .foregroundStyle(WSTokens.Color.ink1)
+      .role(Script.verse)
+      .foregroundStyle(Tint.ink1)
       .fixedSize(horizontal: false, vertical: true)
     if let note = verse.note {
       footnote(note)
@@ -284,8 +290,7 @@ private struct VerseBlock: View {
   }
 
   /// The footnote behind its own word: folded, the verse is its text alone; pressed, the note
-  /// falls open beneath, and pressed again it folds. The chevron takes the accent, as a section
-  /// that folds does (`docs/Rules/ios.md`).
+  /// falls open beneath, and pressed again it folds. The chevron takes the rubric.
   private func footnote(_ note: String) -> some View {
     VStack(alignment: .leading, spacing: WSTokens.Space.xs) {
       Button {
@@ -293,12 +298,12 @@ private struct VerseBlock: View {
       } label: {
         HStack(spacing: WSTokens.Space.xs) {
           Text("Footnote")
-            .role(WSTokens.Role.labelSm)
-            .foregroundStyle(WSTokens.Color.ink2)
+            .role(Script.small, weight: .semibold)
+            .foregroundStyle(Tint.ink2)
           Image(systemName: "chevron.down")
             .imageScale(.small)
             .fontWeight(.semibold)
-            .foregroundStyle(WSTokens.Color.accent)
+            .foregroundStyle(Tint.rubric)
             .rotationEffect(.degrees(noted ? 180 : 0))
         }
         .contentShape(Rectangle())
@@ -307,8 +312,8 @@ private struct VerseBlock: View {
       .accessibilityValue(noted ? Text("Shown") : Text("Folded"))
       if noted {
         Text(note)
-          .role(WSTokens.Role.subhead)
-          .foregroundStyle(WSTokens.Color.ink2)
+          .role(Script.note)
+          .foregroundStyle(Tint.ink2)
           .fixedSize(horizontal: false, vertical: true)
           .transition(.opacity)
       }

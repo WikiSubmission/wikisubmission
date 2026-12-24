@@ -4,7 +4,7 @@ import WSTokens
 
 /// The bar every study screen shares: the sura's name where the title stands, a chevron after it
 /// since it opens every sura on a tap (`docs/Rules/ios.md`, The system carries navigation), over
-/// where the passage is, and the screen's options behind one menu. Read's title stays out while
+/// where the passage is in the rubric, and the screen's options behind one menu. Read's title stays out while
 /// the sura's opening on the page says the same, and comes in with the verse the page stands on
 /// once the opening has gone, as a large title gives way to the bar's.
 private struct StudyBar<Options: View>: ViewModifier {
@@ -26,8 +26,8 @@ private struct StudyBar<Options: View>: ViewModifier {
             study.choosing = true
           } label: {
             VStack(spacing: 0) {
-              ChevronTitle(study.suraName).role(WSTokens.Role.label).foregroundStyle(WSTokens.Color.ink1)
-              Text(place).role(WSTokens.Role.caption).foregroundStyle(WSTokens.Color.ink2).monospacedDigit()
+              ChevronTitle(study.suraName).role(Script.label, weight: .semibold).foregroundStyle(Tint.ink1)
+              Text(place).role(Script.small).foregroundStyle(Tint.rubric).monospacedDigit()
                 .contentTransition(.numericText())
             }
             .lineLimit(1)
@@ -55,7 +55,7 @@ private struct StudyBar<Options: View>: ViewModifier {
 
 /// A title with its chevron after its last word, on its line (`docs/Rules/design-system.md`,
 /// Chevrons and titles): pointing down in the third ink where the title opens a choice, as a
-/// sura's name does, or forward in the second where it opens another screen.
+/// sura's name does, or forward in the rubric where it opens another screen.
 struct ChevronTitle: View {
   let name: String
   var forward = false
@@ -69,7 +69,7 @@ struct ChevronTitle: View {
     (Text(name) + Text("\u{00A0}")
       + Text(Image(systemName: forward ? "chevron.forward" : "chevron.down"))
       .font(.footnote.weight(.semibold))
-      .foregroundStyle(forward ? WSTokens.Color.ink2 : WSTokens.Color.ink3))
+      .foregroundStyle(forward ? Tint.rubric : Tint.ink3))
       .accessibilityLabel(name)
   }
 }

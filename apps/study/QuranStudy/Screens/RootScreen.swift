@@ -20,7 +20,7 @@ struct RootLetters: View {
     let size = WSTokens.Role.arabic.size * scale
     Text(root.letters)
       .font(.custom(WSTokens.quranFace, size: size, relativeTo: .title2))
-      .foregroundStyle(WSTokens.Color.ink1)
+      .foregroundStyle(Tint.ink1)
       .lineLimit(1)
       .minimumScaleFactor(0.5)
       .fixedSize(horizontal: false, vertical: true)
@@ -31,9 +31,9 @@ struct RootLetters: View {
   }
 }
 
-/// A root's page, pushed from the home: its letters large over how many words of the Quran come
-/// from it, then every one of those words by sura, in the Quran's order, each raising its sheet.
-/// The bar names the root by the meaning most of its words carry.
+/// A root's page: its letters large over how many words of the Quran come from it, then every
+/// one of those words as a ledger under its sura's name in the rubric, in the Quran's order,
+/// each raising its sheet. The bar names the root by the meaning most of its words carry.
 struct RootScreen: View {
   let root: StudyRoot
   @Environment(Study.self) private var study
@@ -54,41 +54,36 @@ struct RootScreen: View {
 
   var body: some View {
     let suras = suras
-    List {
-      Section {
-        VStack(spacing: WSTokens.Space.xs) {
+    ScrollView {
+      LazyVStack(alignment: .leading, spacing: WSTokens.Space.lg) {
+        VStack(spacing: WSTokens.Space.sm) {
           RootLetters(root: root, scale: 2.5)
+          RubricDash()
           Text(suras.isEmpty ? String(localized: "\(root.uses) words") : String(localized: "\(root.uses) words in \(suras.count) suras"))
-            .role(WSTokens.Role.subhead)
-            .foregroundStyle(WSTokens.Color.ink2)
+            .role(Script.said)
+            .foregroundStyle(Tint.ink2)
             .monospacedDigit()
             .contentTransition(.opacity)
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, WSTokens.Space.md)
         .accessibilityElement(children: .combine)
-        .emptyRow()
-      }
-      ForEach(suras) { sura in
-        Section {
-          ForEach(sura.words) { word in
-            Button {
-              study.word = word
-            } label: {
-              WordRow(word: word, place: String(localized: "\(word.key.verse)"))
-                .accessibilityLabel("Verse \(word.key.verse), \(word.gloss)")
-            }
-            .buttonStyle(.plain)
+        ForEach(suras) { sura in
+          VStack(alignment: .leading, spacing: WSTokens.Space.sm) {
+            Text(name(sura.number))
+              .role(Script.heading)
+              .foregroundStyle(Tint.ink1)
+              .accessibilityAddTraits(.isHeader)
+            WordRows(words: sura.words, place: { String(localized: "\($0.key.verse)") }) { study.word = $0 }
           }
-        } header: {
-          Text(name(sura.number))
         }
-        .panelRows()
       }
+      .frame(maxWidth: WSTokens.Screen.reading)
+      .frame(maxWidth: .infinity)
+      .pageMargins()
+      .padding(.bottom, WSTokens.Space.lg)
     }
-    .listStyle(.insetGrouped)
-    .closeUnderBar()
-    .groupedBackground()
+    .paperGround()
     .navigationTitle(root.gloss.isEmpty ? String(localized: "Root") : root.gloss)
     .navigationBarTitleDisplayMode(.inline)
     .task(id: root) { words = await study.words(of: root) }
@@ -100,7 +95,7 @@ struct RootScreen: View {
   }
 }
 
-/// Every root of the Quran's words as a list, the most used first, found by the meaning its
+/// Every root of the Quran's words as a ledger, the most used first, found by the meaning its
 /// words carry: the meaning over the count of its words, its letters at the trailing edge. A
 /// row opens the root's page.
 struct RootsScreen: View {
@@ -115,30 +110,39 @@ struct RootsScreen: View {
 
   var body: some View {
     let found = found
-    List {
-      ForEach(found) { root in
-        NavigationLink(value: root) {
-          HStack(alignment: .firstTextBaseline, spacing: WSTokens.Space.sm) {
-            VStack(alignment: .leading, spacing: 2) {
-              Text(root.gloss.isEmpty ? String(localized: "Root") : root.gloss)
-                .role(WSTokens.Role.label)
-                .foregroundStyle(WSTokens.Color.ink1)
-              Text("\(root.uses) words")
-                .role(WSTokens.Role.subhead)
-                .foregroundStyle(WSTokens.Color.ink3)
-                .monospacedDigit()
+    ScrollView {
+      LazyVStack(spacing: 0) {
+        ForEach(found) { root in
+          NavigationLink(value: root) {
+            HStack(spacing: WSTokens.Space.sm) {
+              VStack(alignment: .leading, spacing: 2) {
+                Text(root.gloss.isEmpty ? String(localized: "Root") : root.gloss)
+                  .role(Script.label)
+                  .foregroundStyle(Tint.ink1)
+                  .multilineTextAlignment(.leading)
+                Text("\(root.uses) words")
+                  .role(Script.small)
+                  .foregroundStyle(Tint.ink3)
+                  .monospacedDigit()
+              }
+              Spacer(minLength: WSTokens.Space.sm)
+              RootLetters(root: root)
+              RowChevron()
             }
-            Spacer(minLength: WSTokens.Space.sm)
-            RootLetters(root: root)
+            .padding(.vertical, WSTokens.Space.sm)
+            .contentShape(Rectangle())
+            .accessibilityElement(children: .combine)
           }
-          .accessibilityElement(children: .combine)
+          .buttonStyle(.plain)
+          Rule()
         }
       }
-      .panelRows()
+      .frame(maxWidth: WSTokens.Screen.reading)
+      .frame(maxWidth: .infinity)
+      .pageMargins()
+      .padding(.bottom, WSTokens.Space.lg)
     }
-    .listStyle(.insetGrouped)
-    .closeUnderBar()
-    .groupedBackground()
+    .paperGround()
     .overlay {
       if found.isEmpty, !study.roots.isEmpty { ContentUnavailableView.search(text: search) }
     }

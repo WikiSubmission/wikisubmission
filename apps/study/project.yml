@@ -45,11 +45,10 @@ targets:
     platform: iOS
     sources:
       - QuranStudy
-      # The WikiSubmission app's own primitives, compiled here as they are, so both apps draw one
-      # glass, one backdrop, one empty state and one wait. A change to one of these files is a
-      # change to both apps.
-      - path: ../ios/WikiSubmission/Design/Glass.swift
-        group: Shared
+      # The look is the app's own (`QuranStudy/Design`). What it takes from the WikiSubmission
+      # app is what has no look: how a press is felt, the wait, how a thing enters and turns,
+      # the window's tint, and two layouts. They are compiled here as they are, so a change to
+      # one of these files is a change to both apps.
       - path: ../ios/WikiSubmission/Design/Haptics.swift
         group: Shared
       - path: ../ios/WikiSubmission/Design/ThinkingStar.swift
@@ -60,66 +59,22 @@ targets:
         group: Shared
       - path: ../ios/WikiSubmission/Design/WindowTint.swift
         group: Shared
-      - path: ../ios/WikiSubmission/Design/Grounds.swift
-        group: Shared
-      - path: ../ios/WikiSubmission/Design/EmptyState.swift
-        group: Shared
-      - path: ../ios/WikiSubmission/Design/AccentToggle.swift
-        group: Shared
-      - path: ../ios/WikiSubmission/Design/Backdrop.swift
-        group: Shared
-      - path: ../ios/WikiSubmission/Design/Drawing.metal
-        group: Shared
-      - path: ../ios/WikiSubmission/Design/Globe.metal
-        group: Shared
-      - path: ../ios/WikiSubmission/Features/Onboarding/OnboardingBackdrop.swift
-        group: Shared
       - path: ../ios/WikiSubmission/Design/FaceTurn.swift
-        group: Shared
-      - path: ../ios/WikiSubmission/Design/Margins.swift
-        group: Shared
-      - path: ../ios/WikiSubmission/Design/RowChips.swift
-        group: Shared
-      - path: ../ios/WikiSubmission/Design/Segmented.swift
-        group: Shared
-      - path: ../ios/WikiSubmission/Design/TileLayout.swift
         group: Shared
       - path: ../ios/WikiSubmission/Design/FlowLayout.swift
         group: Shared
       - path: ../ios/WikiSubmission/Design/TypedText.swift
         group: Shared
-      # A sura's painting as a poster and at a row's size, with what they are drawn from: the
-      # tile they stand in for, the loader a tile's picture needs with the connection it asks,
-      # and a sura's tone.
-      - path: ../ios/WikiSubmission/Design/Covers.swift
-        group: Shared
-      - path: ../ios/WikiSubmission/Design/GeometryTile.swift
-        group: Shared
-      - path: ../ios/WikiSubmission/Offline/RemoteImage.swift
-        group: Shared
-      - path: ../ios/WikiSubmission/Offline/Connection.swift
-        group: Shared
-      - path: ../ios/Shared/ChapterTone.swift
-        group: Shared
-      # The home's page as the WikiSubmission app sets its own: a row that scrolls sideways
-      # and its items' widths, a section's heading with the menu of the suras' order it can
-      # carry.
       - path: ../ios/WikiSubmission/Design/Shelf.swift
         group: Shared
       - path: ../ios/WikiSubmission/Design/Wide.swift
         group: Shared
-      - path: ../ios/WikiSubmission/Design/SectionHeader.swift
-        group: Shared
-      - path: ../ios/WikiSubmission/Design/SuraOrder.swift
+      - path: ../ios/WikiSubmission/Design/Margins.swift
         group: Shared
       # The Arabic scripture face, the site's own file.
       - path: ../web/app/fonts/AmiriQuran-Regular.ttf
         buildPhase: resources
       - path: ../web/app/fonts/Amiri-OFL.txt
-        buildPhase: resources
-      # The suras' paintings, the web's own files, bundled as the folder `Covers` reads by name.
-      - path: ../../packages/ui/assets/covers
-        type: folder
         buildPhase: resources
     dependencies:
       - package: WSTokens

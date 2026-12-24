@@ -232,11 +232,10 @@ The page leads with the work itself, under a back button to where it came from.
 - A PDF kept here reads in a reader drawn with pdf.js (`pdf-pages.tsx`): a toolbar with the
   page, the pages before and after, the zoom and Full screen (the reader alone on the whole
   screen, where the browser can show one element so; an iPhone cannot and has no control), over a
-  frame the pages scroll in, whose scroll indicator is the light scheme's in both appearances,
-  the pages being white paper, each drawn
-  as it nears view. A whole page fits the frame at 100%, narrower than the frame where the screen
-  is short, and the frame's width on a phone; Left and Right turn the page while the pages fit
-  across the frame, and the zoom figure returns them to the whole page. It reads the file a byte range at a time (`rangesOf`, since the route's
+  frame the pages scroll in, as tall as a whole page or the screen's room where that is more,
+  with a scroll bar always drawn; a scroll at its ends goes on to the work's page. Each page is drawn
+  as it nears view. Left and Right turn the page while the pages fit the frame, and the zoom
+  figure returns them to the frame's width. It reads the file a byte range at a time (`rangesOf`, since the route's
   answers carry no `Content-Length`), and serves the decoders for scanned pages from its own
   package (`app/pdfjs/[file]`).
 - Scripture opens in the Quran reader.

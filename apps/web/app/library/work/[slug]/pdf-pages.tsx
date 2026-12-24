@@ -22,11 +22,18 @@ import type {
   PDFDocumentProxy,
   RenderTask,
 } from "pdfjs-dist";
-import { type RefObject, useCallback, useEffect, useRef, useState } from "react";
+import {
+  type CSSProperties,
+  type RefObject,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 
-/** The zooms a reader steps through, as a share of the width that shows a page whole. */
+/** The zooms a reader steps through, as a share of the frame's width. */
 const ZOOMS = [0.5, 0.75, 1, 1.25, 1.5, 2, 3] as const;
-/** Where the zoom starts: a whole page in the frame. */
+/** Where the zoom starts: the pages as wide as the frame. */
 const FIT = 2;
 /** A letter page's height for its width, until the first page says its own. */
 const LETTER = 11 / 8.5;
@@ -193,7 +200,7 @@ export function PdfPages({
   const frame = useRef<HTMLElement>(null);
   const [doc, setDoc] = useState<PDFDocumentProxy | null>(null);
   const [ratio, setRatio] = useState(LETTER);
-  const [box, setBox] = useState({ width: 0, height: 0 });
+  const [fit, setFit] = useState(0);
   const [zoom, setZoom] = useState<number>(FIT);
   const [current, setCurrent] = useState(start ?? 1);
   const [field, setField] = useState(String(start ?? 1));
@@ -202,10 +209,6 @@ export function PdfPages({
   const [canFill, setCanFill] = useState(false);
   const pages = doc?.numPages ?? 0;
   const numbers = Array.from({ length: pages }, (_, i) => i + 1);
-  // A whole page fits the frame: as wide as the frame, or narrower where its height would run past
-  // the frame's. A frame too short to read a whole page in (a phone on its side) keeps the width.
-  const whole = Math.floor(box.height / ratio);
-  const fit = whole >= box.width / 2 ? Math.min(box.width, whole) : box.width;
   const width = Math.round(fit * (ZOOMS[zoom] ?? 1));
   // The page the address asks for, and the last one this viewer wrote there itself, so only a page
   // asked from outside (a citation, a contents row) moves the pages.
@@ -263,11 +266,11 @@ export function PdfPages({
     };
   }, [src, size]);
 
-  // The frame's size, read again when it changes.
+  // The pages fit the frame's width at the middle zoom, again when the frame changes width.
   useEffect(() => {
     const el = frame.current;
     if (!el) return;
-    const measure = () => setBox({ width: el.clientWidth, height: el.clientHeight });
+    const measure = () => setFit(el.clientWidth);
     measure();
     const watch = new ResizeObserver(measure);
     watch.observe(el);
@@ -404,11 +407,11 @@ export function PdfPages({
           >
             <MinusGlyph />
           </GlyphButton>
-          {/* The zoom is also the way back to the whole page. */}
+          {/* The zoom is also the way back to the pages as wide as the frame. */}
           <button
             type="button"
-            aria-label="Fit page"
-            title="Fit page"
+            aria-label="Fit to width"
+            title="Fit to width"
             disabled={!doc || zoom === FIT}
             onClick={() => setZoom(FIT)}
             className={cn("rounded-pill px-xs disabled:cursor-default", focusRing)}
@@ -450,6 +453,8 @@ export function PdfPages({
             else return;
             e.preventDefault();
           }}
+          // As tall as one page at the width that fits, where the screen leaves less.
+          style={{ "--pdf-page": `${Math.round(fit * ratio)}px` } as CSSProperties}
           // The ring inside the frame's edge, where the card's clipping leaves it whole.
           className={cn(
             "pdf-pages relative bg-band focus-visible:[outline-offset:calc(-1*var(--focus-width))]",

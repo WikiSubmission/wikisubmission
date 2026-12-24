@@ -113,15 +113,26 @@
     border-bottom: var(--spacing-hairline) solid var(--color-hairline-1);
   }
   /* A PDF read on a work's page (library/work/[slug]/pdf-pages.tsx): the pages scroll inside a
-     frame as tall as the screen leaves beneath the bars and the reader's toolbar, so the toolbar
-     stays in reach as the pages go by; the scroll stays in the frame at its ends. A PDF's pages
-     are white paper in both appearances, so the frame's scroll indicator is the light scheme's
-     dark one: the dark scheme's pale one was lost on the paper. */
+     frame as tall as a whole page (`--pdf-page`), and never less than the screen leaves beneath
+     the bars and the reader's toolbar. A scroll at its ends goes on to the page, so a frame taller
+     than the screen never holds the reader. A PDF's pages are white paper in both appearances. */
   .pdf-pages {
     color-scheme: light;
-    height: calc(100dvh - var(--spacing-hit) * 3 - var(--spacing-lg) * 2);
+    height: max(calc(100dvh - var(--spacing-hit) * 3 - var(--spacing-lg) * 2), var(--pdf-page));
     overflow: auto;
-    overscroll-behavior: contain;
+  }
+  /* Its scroll bar always drawn, to show how far in the reader is and to drag: the system's own
+     hides until the pages move. */
+  .pdf-pages::-webkit-scrollbar {
+    width: var(--spacing-sm);
+    height: var(--spacing-sm);
+  }
+  .pdf-pages::-webkit-scrollbar-track {
+    background: var(--color-band);
+  }
+  .pdf-pages::-webkit-scrollbar-thumb {
+    border-radius: var(--radius-pill);
+    background: var(--color-ink-3);
   }
   /* The reader on the whole screen (its toolbar's control): the pages take all the toolbar
      leaves, and the card loses the edge and corners it has on the page. */

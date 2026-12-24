@@ -459,3 +459,9 @@ export function RecentRow({
     </VStack>
   );
 }
+
+/** The Quran page shows recent readings and chats below the chapters. */
+export function QuranRecent() {
+  const chats = useLatestChats();
+  return <RecentRow chats={chats} />;
+}

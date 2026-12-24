@@ -12,11 +12,11 @@ reads verse by verse or as prose, with every word and root open to study; see
 In Reading mode on wide web pages, the two columns share a first baseline. The taller line sets
 the space below the subtitle so highlighted Arabic stays clear of it.
 
-On Home and the Quran front page, the 114 chapters fill four rows, ordered down each column,
+The 114 chapters fill three rows on Home and four on the Quran front page, ordered down each column,
 each a list row: its painting with its number over the lower right, its name and its name as it
 is said. On a phone a column takes a tile's share, the next column's names showing at the edge.
-Pointing at a row gives it a soft fill. The chips that choose the book's row (Chapters,
-Appendices, Explore) each carry a glyph: a book, a page, a grid.
+Pointing at a row gives it a soft fill. On Home, the Chapters and Appendices chips carry
+a book and a page. The Quran page gives each shelf its own heading.
 
 The introduction and the appendices are wide, quiet cards in two rows, read down each column in
 turn, the introduction over appendix 1, then 2 over 3, as the suras' columns read
@@ -303,17 +303,33 @@ the layout as the frame's own bar) names
 Scripture and the open work, with the History and Bookmarks glyphs at its trailing end. Then, in
 order (`_explore/explore.tsx`):
 
-1. The title and language picker share a row. Continue reading opens the latest Quran reading
-   from History, or the browser's last verse when there is no visit. A finished chapter or
-   document, an unknown or paused history and a first visit show no link.
-2. As on home, Chapters and Appendices share a shelf (`apps/web/components/book-section.tsx`).
-   Chapters shows three suras per column, in Standard or Revelation order (`ws.quran.order`).
-   Appendices includes the introduction. The list button opens the selected directory with
-   the search field ready.
-3. Bookmarks, Random and History sit below the shelf. The Quran page also links to Daily
-   reading and Topics here. The apps keep their separate shelves, daily cards and Recent.
-4. Where available, Ask SubmissionAI opens the chat from a single card. Suggested questions
-   remain in the chat.
+1. A short band (`hero.tsx`): the work's name over the `flourish` backdrop (`backdrops.md`).
+2. The head (`head.tsx`), a shelf that swipes: the Daily reading's card (`daily-card.tsx`,
+   `daily-reading.md`); the day's verse (`day-verse.tsx`) with Another verse, which draws one
+   from the whole book in its place (`/api/verse`). The page is rendered on UTC's day; where the
+   reader's own calendar is on another, that day's card is read from `/api/verse?day=` once the
+   page is in and takes the rendered one's place. And Continue (`continue-tile.tsx`), the
+   latest of the Quran in the reader's history (`history.md`). Before history is known, and with
+   none, Continue shows the place the browser keeps (`ws.quran.lastVerse`, written by
+   `useVerseInView` as the reader scrolls); before anything is read, Begin and the first sura.
+3. The languages first (`LanguagesButton`: each by its two letters, the one read first, "EN ·
+   FA", raising the languages sheet), then Bookmarks and Random verse (`RandomVerseButton`: any
+   verse of the book, each as likely, chosen in the browser after the page loads), in the app's
+   order, in glass, in a row that scrolls sideways where the three outgrow a phone (`Rail`), each label
+   whole; the app's row does the same.
+4. Chapters, Appendices and Explore, each a heading over a shelf that scrolls sideways. The
+   heading's title opens the whole set in its sheet; a list glyph at its trailing end
+   (`data-find`) opens the same set as a list with its field taking the caret
+   (`lib/reader/find.ts`). After the Chapters' list glyph, at the very trailing end, a menu sets
+   the suras in Standard or Revelation order (`components/reader/sura-order.tsx`), kept in the
+   browser under `ws.quran.order`; the home page's Chapters row follows it, as the app's Quran
+   tab, Explore and the suras' sheet share theirs. Explore's subjects are the Library's topics, themes and figures
+   together, with no distinction made (`SubjectWall` in `components/book-shelves.tsx`): four dozen
+   at random on every visit, in three rows, each title at the heading's size on a phone too. Home
+   has a separate Topics section. The apps keep their smaller tiles (`landing-page.md`). Under the Chapters' shelf stands Recent (`components/recent-row.tsx`), every
+   kind of history with the latest chats, as a shelf of the app's low cards (`history.md`).
+5. Ask SubmissionAI, where the site has an AI service: the composer, New chat, then the day's
+   questions as tiles that start the chat (`suggestions.md`).
 
 ### Topics
 

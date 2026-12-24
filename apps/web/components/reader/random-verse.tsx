@@ -53,7 +53,7 @@ export function RandomVerseButton({
   return (
     // Its own width in a row of pills that scrolls, never squeezed.
     <ButtonLink
-      size="small"
+      variant="glass"
       className="shrink-0"
       href={verseHref(plainState, pick?.chapter ?? 1, pick?.verse ?? 1)}
       onClick={() => {

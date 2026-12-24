@@ -2,32 +2,45 @@ import { site } from "@ws/site";
 import {
   ArrowGlyph,
   Artwork,
+  BookGlyph,
+  BookmarkGlyph,
   ButtonLink,
   ChevronGlyph,
   cn,
+  DocumentGlyph,
   focusRing,
   Lede,
   LinkElement,
   NavLink,
+  Rail,
   Section,
   Shelf,
   Text,
   VStack,
 } from "@ws/ui";
-import { BookShelves } from "../../components/book-section";
+import { AskPrompt } from "../../components/ask-prompt";
+import { DocumentShelf } from "../../components/book-shelves";
 import { WorkCard } from "../../components/library/work-card";
 import { FeaturedShelf } from "../../components/music/featured-shelf";
+import { LanguagesButton } from "../../components/reader/languages-button";
+import { RandomVerseButton } from "../../components/reader/random-verse";
+import { ShownSuraShelf } from "../../components/reader/shown-sura-shelf";
+import { SuraOrderButton } from "../../components/reader/sura-order";
+import { ShelfChoice } from "../../components/shelf-choice";
 import { ShelfName } from "../../components/shelf-name";
 import { GLYPHS, STUDIO_GLYPHS } from "../../components/studio/shelf-glyphs";
+import { BOOKMARKS } from "../../content/bookmarks";
 import { LIBRARY_LEDE } from "../../content/library";
 import { BOOK_SHORT } from "../../content/quran";
+import { aiConfigured } from "../../lib/ai";
 import { libraryFront } from "../../lib/library/front";
 import { SHELF_SIZE, shelfLook } from "../../lib/library/labels";
 import { tracks } from "../../lib/music/catalog";
 import { getChapters, getDocuments } from "../../lib/quran";
 import { getTopicsOrNone } from "../../lib/quran/topics";
-import { indexHref, plainState, topicsHref } from "../../lib/reader/href";
+import { bookmarksHref, DOCUMENTS, indexHref, plainState, topicsHref } from "../../lib/reader/href";
 import { HomeTopics } from "./home-topics";
+import { RecentlyRead } from "./recently-read";
 import "./studio-banner.css";
 
 /** Where a section sits in the page's alternation of the band and the page. */
@@ -74,28 +87,56 @@ export async function BookSection({ treatment }: Placed) {
   const [chapters, documents] = await Promise.all([getChapters(), getDocuments()]);
   return (
     <Section padding="lg" treatment={treatment} reveal aria-labelledby="book-title">
-      <BookShelves
-        chapters={chapters}
-        documents={documents}
-        heading={
+      <VStack spacing="lg">
+        <VStack spacing="sm">
           <Text as="h2" id="book-title" font="hero" className="title-one-line scroll-mt-hit-lg">
             <NavLink
               href={indexHref(plainState)}
               font="hero"
               color="primary"
-              className="inline! rounded-control"
+              className="inline-flex items-baseline gap-xs rounded-control"
             >
               {BOOK_SHORT}
-              {"\u2060"}
-              <ChevronGlyph
-                color="secondary"
-                className="heading-chevron ms-xs inline align-baseline"
-                aria-hidden
-              />
+              <ChevronGlyph color="secondary" className="heading-chevron" aria-hidden />
             </NavLink>
           </Text>
-        }
-      />
+          <ShelfChoice
+            label={BOOK_SHORT}
+            shelves={[
+              {
+                id: "chapters",
+                label: "Chapters",
+                icon: <BookGlyph />,
+                row: <ShownSuraShelf chapters={chapters} rows={3} />,
+                control: <SuraOrderButton />,
+              },
+              {
+                id: "appendices",
+                label: DOCUMENTS.appendices,
+                icon: <DocumentGlyph />,
+                row: <DocumentShelf documents={documents} />,
+              },
+            ]}
+          />
+          <Rail className="-m-xs gap-sm p-xs" aria-label="Ways in">
+            <LanguagesButton />
+            <ButtonLink variant="glass" href={bookmarksHref(plainState)}>
+              <BookmarkGlyph aria-hidden />
+              {BOOKMARKS}
+            </ButtonLink>
+            <RandomVerseButton
+              title={DOCUMENTS.random}
+              chapters={chapters.map(({ number, verses }) => ({ number, verses }))}
+            />
+            <RecentlyRead />
+          </Rail>
+        </VStack>
+        {aiConfigured ? (
+          <VStack width="reading">
+            <AskPrompt />
+          </VStack>
+        ) : null}
+      </VStack>
     </Section>
   );
 }

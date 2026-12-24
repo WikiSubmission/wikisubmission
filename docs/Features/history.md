@@ -89,9 +89,9 @@ kept) and pauses or resumes history. A
 question whose chat cannot be opened says so in the list's status line.
 
 **The way there** on the site is History in the account menu, the Scripture bar beside
-Bookmarks, or the link under the book on home and the Quran page when there are readings.
-History opens as a sheet (`?open=history`) or a page (`/quran/history`). Continue reading
-opens the last reading directly. Recent stays in the search dock as five chips.
+Bookmarks, or the button under the book on home when there are readings.
+History opens as a sheet (`?open=history`) or a page (`/quran/history`). The Quran page
+shows Continue in the opening row and Recent under Chapters. Search shows five Recent chips.
 The apps keep History in the Quran and Search bars and eight Recent cards on Search,
 the Quran tab and Explore, including works, searches and chats. On the site a card's x forgets it, where the app's card
 offers the same when held: a badge over the card's top trailing corner, as the dock's mini player
@@ -138,7 +138,7 @@ list's first row (`RowChips`), scrolling sideways on a phone.
   `apps/web/components/history/facts.ts` holds how far a row says (`howFar`), the field's finding
   (`matches`) and the home's choice of rows (`latestReadings`), with its tests beside it;
   `apps/web/components/history/visit-row.ts` names a visit and where it opens, for History's rows
-  and Continue reading (`apps/web/components/reader/reading-links.tsx`) alike.
+  and Recent (`apps/web/components/recent-row.tsx`) alike.
 
 ## What it stores
 

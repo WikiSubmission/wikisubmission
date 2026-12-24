@@ -441,6 +441,9 @@ rows in light and dark appearances. For shared features, compare web, iOS and An
 
 ## Small things that get sent back
 
+- On Home, keep the book's actions together as glass buttons under the shelf. Continue belongs
+  on its illustrated card on the Quran page, alongside Daily reading and the verse of the day.
+
 - On the home page, the whole Studio banner opens Studio. Keep its name free of arrows and
   chevrons, with a light WikiSubmission and a semibold Studio on one line.
 

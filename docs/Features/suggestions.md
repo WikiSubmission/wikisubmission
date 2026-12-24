@@ -28,8 +28,8 @@ holds; the worker chooses which subjects are shown and words each card's note.
 - `apps/web/lib/quran/index.ts` `getSuggestions`, `apps/web/content/fallback-suggestions.ts` (the
   static set shown for any shelf the worker has not filled, `withFallback`),
   and `getChatOpenings` in `apps/web/lib/quran/index.ts` supply the questions in Scripture
-  and the chat. Home and the Quran page show only the card that opens chat. Outside the
-  reader the chat gets its questions through
+  and the chat. The Quran page shows the day's verse and questions in its own shelves.
+  Home keeps the illustrated chat button. Outside the reader the chat gets its questions through
   `/api/chat-openings` (`apps/web/lib/ai/chat-openings.ts`).
 
 ## How it works
@@ -68,7 +68,7 @@ prophet's topic, and `quran_suggestion_runs`.
 
 ## What it touches
 
-The chat and Scripture on the site, and the apps. No dashboard page reads `quran_suggestion_runs` today; the cron's log and
+The Quran page, chat and Scripture on the site, and the apps. No dashboard page reads `quran_suggestion_runs` today; the cron's log and
 the rows themselves are where a run is read. `/health/jobs` reads them through `job_health()`: a
 failed night is degraded, and 36 hours without a run that succeeded is an outage. The run writes
 the shelves alone; the day's words are the Daily reading's content (`docs/Features/daily-reading.md`).

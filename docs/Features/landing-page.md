@@ -16,7 +16,7 @@ scriptures' own words, and the app.
 | `apps/web/components/devices.tsx` | The app's renders (`apps/web/components/renders/`) on the grids `apps/web/lib/devices.ts` sets: `SuiteDevices` for the hero, `PairDevices` for the app section |
 | `apps/web/app/_landing/home-sections.tsx` | The Final Testament, SubmissionAI, Studio, Topics, Music and the Library's sections |
 | `apps/web/components/shelf-choice.tsx` | The book's chips and the row they choose |
-| `apps/web/components/book-section.tsx`, `apps/web/components/reader/reading-links.tsx` | The shelves and reading links shared with the Quran page |
+| `apps/web/app/_landing/recently-read.tsx` | The History button beneath the shelf |
 | `apps/web/app/_landing/communities-globe.tsx`, `apps/web/app/_landing/communities-near.tsx` | The Communities section: read on the server, ordered and drawn in the browser |
 | `apps/web/components/beliefs.tsx`, `apps/web/content/beliefs.ts` | What we believe and its tenets |
 | `apps/web/components/scripture-passages.tsx`, `apps/web/content/scripture.ts` | The passages |
@@ -28,11 +28,11 @@ scriptures' own words, and the app.
   and Our belief, which goes to `#beliefs-title` with a scroll offset that clears the navbar),
   and the devices beneath with the App Store and Google Play badges. The Apps page's link card draws the same
   suite (`devicesPicture` in `apps/web/lib/meta/card.tsx`).
-- **The Final Testament** opens the Quran page from its heading. Languages sits beside it.
-  Continue reading opens the last verse or unfinished reading when available. Chapters and
-  Appendices switch between three rows of painted suras and the introduction and appendices.
-  The order menu appears with Chapters. Bookmarks, Random and, when there are readings,
-  History sit below either shelf. Pausing History hides both personal links.
+- **The Final Testament** opens the Quran page from its heading. Chapters and Appendices
+  switch between three rows of painted suras and the introduction and appendices. The order
+  menu appears with Chapters. A single row of glass buttons under either shelf holds Languages,
+  Bookmarks, Random and, when History has Quran readings and is active, History.
+  The daily cards, Continue and Recent stay on the Quran page. Topics has its own section below.
 - **SubmissionAI** opens the chat from one illustrated card below the shelf when configured.
   The native apps keep Explore, suggested questions, the day's cards and Recent for now.
 - **Communities** links to the directory and online groups, with counts from the published listings.
@@ -84,8 +84,7 @@ is not.
 
 ## What it stores
 
-Nothing of its own. Continue reading uses History or the last verse kept in the browser,
-and Favorites the music's favorites. The page is drawn ahead and kept five minutes (`revalidate`),
+Nothing of its own. The History button reads the account’s history or the browser’s for a guest. The page is drawn ahead and kept five minutes (`revalidate`),
 then drawn anew, the music, the Library and the subjects drawn at random with it; a Library save
 refreshes it through the Library's tag. A failed read leaves its section out. The passages are data in
 `content/scripture.ts` and the tenets in `content/beliefs.ts`. The book's suras and appendices

@@ -82,7 +82,7 @@ function Line({
             {/* A link to one verse is for whoever builds with it, and a phone's words need the room. */}
             {v.link ? (
               <span className="max-md:hidden">
-                <CopyText text={v.link} label={`Copy the link to ${v.key}`} />
+                <CopyText text={v.link} label={`Copy the link to ${v.key}`} variant="plain" />
               </span>
             ) : null}
             <GlyphLink

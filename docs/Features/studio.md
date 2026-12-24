@@ -137,6 +137,8 @@ Proposed records only. Keep the work, immutable file versions, relationships, cr
 
 ## Decisions
 
+- 2026-12-23. The owner decided that people may alter Studio files for their own projects, on the terms each file gives. Rights and credits and the terms of service both say so.
+
 - 2026-12-23. At the owner's request: what a file's terms mean is a section of the terms of service, not of Studio, and a file's page gives its terms alone, without the rights behind them.
 
 - 2026-12-23. At the owner's request: the front leads with cards for its shelves, and its bar waits until the opening has passed.

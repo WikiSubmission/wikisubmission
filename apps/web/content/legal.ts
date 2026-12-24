@@ -46,7 +46,7 @@ export const TERMS: Document = {
       id: "studio",
       title: "Studio files",
       paragraphs: [
-        `Each file in [Studio](${site.studio}) says how you may use it: freely, with credit, or only after asking. With credit, name whom the file credits. To ask, write to ${site.contact}.`,
+        `Each file in [Studio](${site.studio}) says how you may use it: freely, with credit, or only after asking. You may alter it for your own project on those terms. With credit, name whom the file credits. To ask, write to ${site.contact}.`,
       ],
     },
     {
@@ -171,7 +171,7 @@ export const RIGHTS: Document = {
   title: "Rights and credits",
   description:
     "Who holds the rights to what WikiSubmission publishes, who translated the Quran into each language, and how the material may be shared.",
-  updated: "2026-11-05",
+  updated: "2026-12-23",
   summary:
     "WikiSubmission publishes the Quran in the translation of Dr. Rashad Khalifa, the writings and recordings of the community that grew around it, and translations of the Quran into other languages. This page says who holds what, who made it, and what you may do with it.",
   sections: [
@@ -206,6 +206,7 @@ export const RIGHTS: Document = {
       title: "Sharing the material",
       paragraphs: [
         "You may read, print, copy and share the Quran and the works we host, whole and unchanged, with their credits, and without charging for them. Quote with the reference, such as 2:62, or the work's title and author. Do not present a translation as another's, change its words, or sell what is here. Reuse in a product, a publication or a service that is sold needs the permission of whoever holds the rights to that work, which is seldom us.",
+        `The files in [Studio](${site.studio}) are the exception to keeping a work unchanged. You may alter them for your own project, on the terms each file gives.`,
       ],
     },
     {

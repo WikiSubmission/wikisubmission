@@ -35,6 +35,7 @@ struct SavedScreen: View {
       case .starred: starredRows
       }
     }
+    .closeUnderBar()
     .groupedBackground()
     .pinnedBar {
       Segmented(

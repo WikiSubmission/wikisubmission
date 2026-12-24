@@ -33,9 +33,10 @@ screen that offers the products. There is no Android app.
   Quran, the passage and its words, the person's marks and their file, what they hold.
   `RootView.swift` is the welcome, the wait for a first copy, and the tabs with the sheets over
   them.
-- `apps/study/QuranStudy/Screens`: `Welcome.swift`; `StudyBar.swift`, the bar the passage's
-  screens share, and `PassageSheet.swift`, the suras it opens and the wheels of the verses
-  practiced; `ReadScreen.swift` and `WordGrid.swift`; `WordSheet.swift`, a word's sheet, and
+- `apps/study/QuranStudy/Screens`: `Welcome.swift`; `HomeScreen.swift`, the home, and
+  `SuraRows.swift`, the suras as rows with what a field over them finds; `StudyBar.swift`, the
+  bar the passage's screens share, and `PassageSheet.swift`, the suras it opens and the wheels
+  of the verses practiced; `ReadScreen.swift` and `WordGrid.swift`; `WordSheet.swift`, a word's sheet, and
   `WordRow.swift`, a word as a row; `PracticeScreen.swift`; `FlashcardsScreen.swift` and
   `ChoicesScreen.swift`, with what the two drills share in `DrillParts.swift`;
   `SavedScreen.swift`.
@@ -45,7 +46,10 @@ screen that offers the products. There is no Android app.
   a card, the segmented track and the grid or list switch, the flowing layout, the typed line,
   the page's grounds and margins, the
   empty state, the switch's style, the tracing star, haptics, the entering motion, the window's
-  tint) and the site's Arabic face.
+  tint, the painted covers with their poster and thumbnail, and the tile, picture loader,
+  connection and sura tones those are drawn from), the site's Arabic face, and the folder of the
+  suras' paintings, `packages/ui/assets/covers`, bundled whole as the WikiSubmission app bundles
+  it, which adds about 21 MB to the app.
 - `apps/study/StudyKit`: a Swift package with no screens and no dependencies. `Keys.swift` (a
   verse's and a word's address), `Words.swift` (a word, a verse and a sura as they are studied,
   and the passage chosen),
@@ -70,12 +74,15 @@ screen that offers the products. There is no Android app.
   old app by their counts, and their subscription or purchase. The Quran is fetched behind it.
   Continue fades the words while the drawing goes through its door, then the app stands, and the
   welcome is not shown again.
-- **The tabs are three**: Read, the passage read; Practice, the passage practiced, with the
-  two drills opening inside it; and Saved, over the whole Quran. A thing is given a tab only
-  for a use that demands a place of its own, so a drill, the scores and a word are not tabs.
-  A round of glass floats at the trailing corner of Read's foot, over the tabs, where a thumb
-  rests, and holds how the passage is set: word by word or as verses. A word opens its sheet;
-  the sura's name opens the suras.
+- **The tabs are three**: Home; Practice, the passage practiced, with the two drills opening
+  inside it; and Saved, over the whole Quran. A thing is given a tab only for a use that
+  demands a place of its own, so the reader, a drill, the scores and a word are not tabs.
+- **Home** is where the app opens, and the reader opens out of it; the app does not open
+  inside a sura. Under the app's name it sets the sura being studied on its painting, the
+  WikiSubmission app's poster set wide, with the verse last stood on, kept between launches; a
+  tap goes back to that verse. Under it every sura is a row led by its painting at a row's
+  size, its number on it, and a tap opens that sura in the reader. The field in the bar finds a sura by its number or name and a verse by
+  its address ("9:12"), and is put away once what it found is opened.
 - **The suras** are one sheet over the tabs: a list of suras and nothing else, each a row as
   the WikiSubmission app sets a sura (its number, its name, and beneath it the name as it is
   said with its count of verses), scrolled to the one studied, which is checked. A tap takes a
@@ -84,7 +91,7 @@ screen that offers the products. There is no Android app.
   sura, with a chevron after the name, over where the passage stands in it,
   and a tap on it opens that sheet. The passage, the way a deck is dealt and the way Read is
   set are kept between launches.
-- **Read** opens on the sura's name, large, over its number and its count of verses, with
+- **The reader**, opened out of Home with the bar's way back, opens on the sura's name, large, over its number and its count of verses, with
   a step to the sura before and the sura after beside it; the name opens the suras. While that
   opening is in view the bar's own title stays out, and once it has gone the bar says the sura
   and the verse the page stands on, as a large title gives way to the bar's. Each verse then
@@ -96,7 +103,9 @@ screen that offers the products. There is no Android app.
   quarter again the reading size, since it is what is studied, then its English without the
   footnote marks, then its footnote folded behind the word Footnote, which falls open when
   pressed; a section's subtitle stands over the verse it opens. A long press on a verse copies
-  it or bookmarks it. The suras before and after stand again as quiet buttons at the foot.
+  it or bookmarks it. The suras before and after stand again as quiet buttons at the foot. A
+  round of glass floats at the trailing corner of the foot, over the tabs, where a thumb rests,
+  and holds how the passage is set: word by word or as verses.
 - **A word tapped** raises its sheet, at half the screen and drawn up to the whole of it: the
   word large over how it is said and what it means, its star in the sheet's bar; a card of its
   root and of its verse, which opens in Read; and, drawn up, every word of the Quran from
@@ -217,6 +226,13 @@ store calls and the screens have no tests of their own.
 
 ## Decisions
 
+- 2026-12-23: The first tab opening straight into a sura was sent back: the main tab is a home.
+  It holds the sura being studied, with the place kept in it, and every sura; the reader is
+  pushed from it. Its first tile was the geometry in the sura's tone and was sent back the same
+  day for the paintings the suras already have: the tile is the WikiSubmission app's poster and
+  the rows carry its thumbnail, both moved to `Design/Covers.swift` so the two apps draw one.
+  A result under the search field stood a grouped list's inset below it, sent back as an excess
+  gap; lists here sit close under what is over them (`closeUnderBar`).
 - 2026-12-23: Five tabs were sent back as too many, Read's controls in the bar as badly placed,
   its verses as text as plain, and a word's popover as the wrong thing for a word. The tabs
   are three: Scores became Practice, which holds the two drills and the verses practiced. Read's

@@ -42,8 +42,8 @@ struct RootView: View {
   }
 }
 
-/// The app's three tabs: the passage read, the passage practiced, with its two drills opening
-/// inside it, and what the person saved. Over them stand the sheets of suras, of the verses
+/// The app's three tabs: the home, which the reader opens out of, the passage practiced, with
+/// its two drills opening inside it, and what the person saved. Over them stand the sheets of suras, of the verses
 /// practiced and of a word, each raised from any tab.
 private struct StudyTabs: View {
   @Environment(Study.self) private var study
@@ -51,9 +51,12 @@ private struct StudyTabs: View {
   var body: some View {
     @Bindable var study = study
     TabView(selection: $study.tab) {
-      NavigationStack { ReadScreen() }
-        .tabItem { Label("Read", systemImage: "book") }
-        .tag(Study.Tab.read)
+      NavigationStack {
+        HomeScreen()
+          .navigationDestination(isPresented: $study.showsReader) { ReadScreen() }
+      }
+      .tabItem { Label("Home", systemImage: "house") }
+      .tag(Study.Tab.home)
       NavigationStack(path: $study.drill) {
         PracticeScreen()
           .navigationDestination(for: Drill.self) { drill in

@@ -502,6 +502,11 @@ same change.
   space alone.
 - Things of differing length set side by side (a verse's words) flow at their own widths, as a
   line of text does. Equal columns read as a table.
+- No excess gap. A grouped list under a search field, a pinned bar or a sheet's title sits close
+  under it (`closeUnderBar`, iOS), not the grouped style's own inset down, which reads as an
+  empty band, most of all over one row. Look at the first thing under every bar before handoff.
+- An app's first tab is a home: where the person was, and the ways in. It does not open inside
+  one piece of content (a sura).
 - Tabs are few, each for a use that demands a place of its own. Screens that belong to another
   (a drill, its scores) open inside the tab they belong to. Asked for fewer tabs, cut to the
   few; do not remove the tab bar.

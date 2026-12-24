@@ -88,10 +88,27 @@ targets:
         group: Shared
       - path: ../ios/WikiSubmission/Design/TypedText.swift
         group: Shared
+      # A sura's painting as a poster and at a row's size, with what they are drawn from: the
+      # tile they stand in for, the loader a tile's picture needs with the connection it asks,
+      # and a sura's tone.
+      - path: ../ios/WikiSubmission/Design/Covers.swift
+        group: Shared
+      - path: ../ios/WikiSubmission/Design/GeometryTile.swift
+        group: Shared
+      - path: ../ios/WikiSubmission/Offline/RemoteImage.swift
+        group: Shared
+      - path: ../ios/WikiSubmission/Offline/Connection.swift
+        group: Shared
+      - path: ../ios/Shared/ChapterTone.swift
+        group: Shared
       # The Arabic scripture face, the site's own file.
       - path: ../web/app/fonts/AmiriQuran-Regular.ttf
         buildPhase: resources
       - path: ../web/app/fonts/Amiri-OFL.txt
+        buildPhase: resources
+      # The suras' paintings, the web's own files, bundled as the folder `Covers` reads by name.
+      - path: ../../packages/ui/assets/covers
+        type: folder
         buildPhase: resources
     dependencies:
       - package: WSTokens

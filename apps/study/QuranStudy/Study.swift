@@ -16,14 +16,16 @@ final class Study {
     case ready
   }
 
-  /// The app's tabs, kept to three: the passage read, the passage practiced, and what was saved.
-  /// The drills are not tabs of their own; they open inside Practice.
+  /// The app's tabs, kept to three: the home, which the reader opens out of, the passage
+  /// practiced, and what was saved. The reader and the drills are not tabs of their own.
   enum Tab: Hashable {
-    case read, practice, saved
+    case home, practice, saved
   }
 
   private(set) var stage: Stage = .waiting
-  var tab: Tab = .read
+  var tab: Tab = .home
+  /// Whether the reader stands over the home.
+  var showsReader = false
   /// The drill open over Practice, none while Practice itself is in view.
   var drill: [Drill] = []
   /// The word whose sheet is up, from the reader's words or the starred list.
@@ -43,7 +45,18 @@ final class Study {
   private(set) var wordsByVerse: [Int: [StudyWord]] = [:]
   /// The verse at the top of Read, as it is scrolled, for the bar to say and the suras' sheet to
   /// start from.
-  var place: VerseRef?
+  var place: VerseRef? {
+    didSet {
+      // Only a verse stood on is kept: the reader leaving the screen reports none, which is
+      // not the person leaving their place.
+      guard let verse = place?.verse, verse != stood else { return }
+      stood = verse
+      defaults.set(verse, forKey: Self.stoodKey)
+    }
+  }
+  /// The verse of the passage last stood on in the reader, kept between launches, so the home
+  /// can say where the person was and take them back; none until they have read past the top.
+  private(set) var stood: Int?
   /// Whether the sheet of suras is up: one sheet over the tabs, raised by any screen's title.
   var choosing = false
   /// Whether the sheet of the verses studied is up, raised from a drill's menu.
@@ -81,6 +94,7 @@ final class Study {
   private static let deckKey = "study.deck"
   private static let welcomedKey = "study.welcomed"
   private static let layoutKey = "study.layout"
+  private static let stoodKey = "study.stood"
 
   init(site: URL, defaults: UserDefaults = .standard) {
     store = QuranStore(site: site)
@@ -89,6 +103,7 @@ final class Study {
     deck = Self.kept(Deck.Options.self, from: defaults, as: Self.deckKey) ?? Deck.Options()
     welcomed = defaults.bool(forKey: Self.welcomedKey)
     layout = defaults.string(forKey: Self.layoutKey).flatMap(TileLayout.init(rawValue:)) ?? .grid
+    stood = (defaults.object(forKey: Self.stoodKey) as? Int).flatMap { passage.verses.contains($0) ? $0 : nil }
   }
 
   /// The sura the passage is in.
@@ -185,7 +200,32 @@ final class Study {
     words = fresh
     reading += 1
     place = nil
+    stood = nil
+    defaults.removeObject(forKey: Self.stoodKey)
     keep(passage, as: Self.passageKey)
+  }
+
+  /// Where the passage stands, for a bar's second line and the home's tile: the verse last
+  /// stood on where that is followed, else the sura's number and the verses studied.
+  func standing(following: Bool) -> String {
+    if following, let verse = place?.verse ?? stood {
+      return String(localized: "Sura \(passage.chapter), verse \(verse)")
+    }
+    return isWholeSura
+      ? String(localized: "Sura \(passage.chapter)")
+      : String(localized: "Sura \(passage.chapter), verses \(passage.verses.lowerBound) to \(passage.verses.upperBound)")
+  }
+
+  /// Opens the reader where the person last stood in the passage.
+  func resume() {
+    if let stood { landing = VerseRef(chapter: passage.chapter, verse: stood) }
+    showsReader = true
+  }
+
+  /// Opens a sura whole in the reader, from its top unless it is the one already studied.
+  func read(_ chapter: StudyChapter) async {
+    if let whole = chapter.passage { await choose(whole) }
+    showsReader = true
   }
 
   // MARK: Marks
@@ -211,13 +251,14 @@ final class Study {
     chapters.first { $0.number == passage.chapter + step }
   }
 
-  /// Opens a verse in Read, from wherever it is asked for: its sura whole, landed on the verse,
-  /// with a word's sheet put away.
+  /// Opens a verse in the reader, from wherever it is asked for: its sura whole, landed on the
+  /// verse, with a word's sheet put away.
   func open(_ verse: VerseRef) async {
     if let whole = chapters.first(where: { $0.number == verse.chapter })?.passage { await choose(whole) }
     landing = verse
     word = nil
-    tab = .read
+    tab = .home
+    showsReader = true
   }
 
   /// Every word of the Quran from a word's root, in the Quran's order; none for a word with no

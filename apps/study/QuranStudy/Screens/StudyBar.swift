@@ -15,15 +15,7 @@ private struct StudyBar<Options: View>: ViewModifier {
   let follows: Bool
   @ViewBuilder var options: Options
 
-  private var place: String {
-    let passage = study.passage
-    if follows, let verse = study.place?.verse {
-      return String(localized: "Sura \(passage.chapter), verse \(verse)")
-    }
-    return study.isWholeSura
-      ? String(localized: "Sura \(passage.chapter)")
-      : String(localized: "Sura \(passage.chapter), verses \(passage.verses.lowerBound) to \(passage.verses.upperBound)")
-  }
+  private var place: String { study.standing(following: follows) }
 
   func body(content: Content) -> some View {
     content

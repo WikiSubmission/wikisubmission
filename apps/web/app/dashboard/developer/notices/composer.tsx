@@ -13,6 +13,7 @@ import {
   ButtonLink,
   Fact,
   Facts,
+  Grid,
   HStack,
   Input,
   Option,
@@ -288,8 +289,8 @@ export function NoticeComposer({ notice, done }: { notice?: NoticeRow; done: str
                 onChange={setShown}
               />
             </OptionList>
-            <HStack spacing="sm" wrap alignment="top">
-              <div className="min-w-0 flex-1">
+            <Grid cols={2} spacing="sm">
+              <div className="min-w-0">
                 <Labeled id={`${id}-starts`} label="Starts, optional">
                   <Input
                     id={`${id}-starts`}
@@ -300,7 +301,7 @@ export function NoticeComposer({ notice, done }: { notice?: NoticeRow; done: str
                   />
                 </Labeled>
               </div>
-              <div className="min-w-0 flex-1">
+              <div className="min-w-0">
                 <Labeled id={`${id}-ends`} label="Ends, optional">
                   <Input
                     id={`${id}-ends`}
@@ -311,7 +312,7 @@ export function NoticeComposer({ notice, done }: { notice?: NoticeRow; done: str
                   />
                 </Labeled>
               </div>
-            </HStack>
+            </Grid>
             <Text font="caption">
               Without a start it starts as it is shown; without an end it holds until it is hidden.
             </Text>

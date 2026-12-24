@@ -467,6 +467,8 @@ same change.
 
 **Size beside a neighbor**
 
+- A date or time field fits its column on a phone and says what a press adds while empty
+  (`Input` does both). Two dates stack on a phone rather than share its width.
 - A control beside a field is the field's height (`size="large"` beside an `Input`). A pill beside
   a row's title is the small pill, never taller than the title's line.
 - A wait in a row is the tracing star (`ThinkingStar`) where the button that asked for it stood. Not a

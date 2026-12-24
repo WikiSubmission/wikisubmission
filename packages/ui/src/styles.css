@@ -64,6 +64,30 @@
 }
 
 /*
+ * Safari on a phone gives a date or time field its own width, past a narrow column's edge, and
+ * centers what it holds. Without its own appearance it takes the width of any other field.
+ */
+@layer components {
+  .date-empty {
+    display: none;
+  }
+  @supports (-webkit-touch-callout: none) {
+    input:is([type="date"], [type="time"], [type="datetime-local"], [type="month"]) {
+      -webkit-appearance: none;
+      appearance: none;
+    }
+    input::-webkit-date-and-time-value {
+      margin: 0;
+      min-height: 1lh;
+      text-align: start;
+    }
+    .date-empty {
+      display: flex;
+    }
+  }
+}
+
+/*
  * The few rules that must beat a utility sit in the utilities layer with a selector that outranks
  * one class. Everything else below sits in the components layer, so a caller's utility class always
  * beats a primitive's own rule; unlayered, these rules would win over every Tailwind utility.

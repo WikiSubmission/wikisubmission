@@ -15,6 +15,14 @@ import type { ControlSize } from "./size.ts";
 import { SliderGlass } from "./slider-glass.tsx";
 import { SwitchGlass } from "./switch-glass.tsx";
 
+/** What an empty field of each kind says a press adds. */
+const ADDS: Record<string, string> = {
+  date: UI_COPY.pickDate,
+  time: UI_COPY.pickTime,
+  month: UI_COPY.pickMonth,
+  "datetime-local": UI_COPY.pickDateTime,
+};
+
 /* 44 tall, a capsule, a control's glass. Same height in every state. */
 const BOX =
   "search-field hover-tint flex h-hit cursor-text items-center gap-xs rounded-pill border border-hairline-1 bg-panel ps-control-x-sm pe-xs";
@@ -22,7 +30,24 @@ const FIELD_BASE =
   "h-hit w-full min-w-0 glass-rest rounded-pill border border-hairline-1 px-control-x text-body text-ink-1 caret-accent outline-none placeholder:text-ink-3 focus:border-accent disabled:opacity-disabled";
 
 export function Input({ className, ...props }: ComponentProps<"input">) {
-  return <input className={cn(FIELD_BASE, className)} {...props} />;
+  const input = <input className={cn(FIELD_BASE, className)} {...props} />;
+  const asks = ADDS[props.type ?? ""];
+  if (!asks) return input;
+  // Safari on a phone draws an empty date or time field as a blank capsule, so it says what a
+  // press adds (`date-empty`, shown there alone; other browsers print the field's own format).
+  return (
+    <span className="relative block w-full min-w-0">
+      {input}
+      {props.value === "" ? (
+        <span
+          aria-hidden
+          className="date-empty pointer-events-none absolute inset-0 items-center px-control-x text-body text-ink-3"
+        >
+          {asks}
+        </span>
+      ) : null}
+    </span>
+  );
 }
 
 /**

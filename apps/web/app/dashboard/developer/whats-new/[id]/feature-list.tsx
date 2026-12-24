@@ -68,7 +68,7 @@ export function FeatureList({
     name: (f) => f.title,
     save: (next) => orderFeatures(edition, next),
   });
-  const draggable = editable && features.length > 1;
+  const draggable = editable && features.length > 0;
   const open = (f: Feature | null) => {
     setDraft(f ? draftOf(f) : FRESH);
     setWhy(null);

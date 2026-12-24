@@ -41,7 +41,7 @@ function SeriesTable({
   const rows = section.series.length ? section.series : [section];
   const order = useOrder(rows);
   // Read only where the viewer holds no grant for this part (`EditGate`): no grip column.
-  const draggable = useEditAccess() && section.series.length > 1;
+  const draggable = useEditAccess() && section.series.length > 0;
   return (
     <VStack spacing="sm" alignment="leading">
       <Table

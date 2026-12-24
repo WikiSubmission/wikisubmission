@@ -551,7 +551,12 @@ same change.
   words, and the ways to choose or add come first.
 - A name of one word never breaks: under a picture it reaches into the gap on either side, and shrinks a
   little before it is cut.
-- An order is dragged by a grip, or its place typed; never moved a step at a time by buttons.
+- Rows are ordered by a grip, or by a place typed, and a row alone in its list keeps its grip so lists
+  beside each other line up. A section with a list of its own is moved by an arrow up and an arrow down
+  before its Add, on the sections themselves, never in a second list made to order them.
+- A section never opens on a button that deletes. What takes something away waits behind an ellipsis at
+  the end of the heading or the row (`MoreMenu`), and what a section holds is a row, not a sentence under
+  a line of buttons.
 - What chooses a sheet's view stays in sight while the content scrolls (`Sheet`'s `bar`).
 - The way back is a trail, Music and then the name (`BarTrail`), never a chevron alone.
 - What scrolls sideways beside a sidebar stops at its own column, never over the sidebar.

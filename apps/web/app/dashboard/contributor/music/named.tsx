@@ -41,7 +41,6 @@ export function Named(
     name: (one) => one.name,
     save: (ids) => reorder(kind, ids),
   });
-  const sorts = props.all.length > 1;
   return (
     <Flow
       line={{
@@ -71,8 +70,8 @@ export function Named(
                 }
                 title={one.name}
                 note={counted(one.tracks)}
-                grip={sorts ? order.grip(one) : null}
-                {...(sorts ? { place: order.target(one.id) } : {})}
+                grip={order.grip(one)}
+                place={order.target(one.id)}
                 drag={
                   order.dragging === one.id ? "held" : order.landing(one.id) ? "landing" : undefined
                 }

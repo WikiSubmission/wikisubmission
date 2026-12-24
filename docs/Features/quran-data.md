@@ -41,12 +41,14 @@ Three places, one for each kind of work:
     verse is in, and whether they hear it until they choose another, the default; one button says
     Live or Unlisted and changes it, with Delete last in its menu.
     - Its picture is given or changed where it stands, and players on the site and in both apps
-      draw it. The reciters of a language, and the languages themselves, are dragged into the order
-      every list of reciters follows.
+      draw it. The reciters of a language are dragged into the order every list of reciters follows,
+      and the languages are moved into theirs by the arrows at each one's heading.
     - Files come in on a card, dropped or chosen, whole folders too. Each is known by its name
       (`verseOfFile`): `2-255.mp3`, `002-255.mp3`, `002255.mp3` and the like. One for a verse
       already here replaces it. A name that is no verse's, a second file for the same verse and one
       past 25 MB are left out and named.
+    - Its suras are found by number or title. Remove all files is behind the ellipsis at the end of
+      their heading, and a sura's own behind the one beside its buttons.
     - A sura is a page of its verses, each with its words, played by its row and going on through
       the sura, with Add, Replace and Remove.
     - **In Studio.** Whoever may edit both can put a recitation in Studio, a file a sura
@@ -56,7 +58,8 @@ Three places, one for each kind of work:
       gone on with. A verse that is no MP3, or is of another sample rate than the rest, is named.
       What each file was joined from is kept, so a sura whose verses have changed is made again at
       the same address, by the page the change was made on (`recitations/keep-up.ts`), or by the
-      recitation's page when it is next open. Removing it from Studio deletes the copies alone.
+      recitation's page when it is next open. Once there it is a row that opens its collection, with
+      its public page and, behind an ellipsis, Remove from Studio, which deletes the copies alone.
 - **Developer, Data** is the administrative record: each dataset the site stores is a tool of
   its own, and the Quran is the first.
   - **Quran** opens on its suras, under a field that goes to a verse by its key (`2:255`, `2:0`
@@ -316,6 +319,8 @@ recitation should take you to its verse.
 
 ## Decisions
 
+- 2026-12-24: At the owner's request, the languages of the recitations are ordered on their own headings.
+  A list of the languages alone, beneath them, said the same names twice.
 - 2026-12-23: At the owner's request, a reciter's picture, the default reciter and the order of
   reciters and languages are set on the dashboard, and the site and both apps follow them. An app
   build from before this keeps its own.

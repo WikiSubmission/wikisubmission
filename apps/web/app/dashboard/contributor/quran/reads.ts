@@ -186,6 +186,7 @@ export async function recitation(id: string) {
     studio: album?.data
       ? {
           id: album.data.id,
+          title: album.data.title,
           keeper: album.data.keeper,
           mine: album.data.mine,
           keeps: album.data.keeps,

@@ -529,7 +529,10 @@ export function FlowPart({
   title: string;
   /** The page of all it holds, where the part shows only the first of them. */
   href?: string | undefined;
-  /** What adds to this part alone, at the trailing end of its heading (`SectionAdd`). */
+  /**
+   * What acts on this part alone, round glass buttons at the trailing end of its heading: its place
+   * among the others (`arrows`), its Add (`SectionAdd`), the rest (`MoreMenu`), in that order.
+   */
   add?: ReactNode;
   /** What else is done to it, over what it holds, so a part that grows never pushes it down. */
   action?: ReactNode;
@@ -537,15 +540,17 @@ export function FlowPart({
 }) {
   return (
     <VStack as="section" spacing="md" className="min-w-0" aria-label={title}>
-      <div className={cn("relative", add ? "pe-xl" : null)}>
-        {href ? (
-          <ShelfName href={href} title={title} font="heading" level="h2" />
-        ) : (
-          <Text as="h2" font="heading">
-            {title}
-          </Text>
-        )}
-        {add ? <div className="section-heading-add">{add}</div> : null}
+      <div className="flex justify-between gap-sm">
+        <div className="min-w-0">
+          {href ? (
+            <ShelfName href={href} title={title} font="heading" level="h2" />
+          ) : (
+            <Text as="h2" font="heading">
+              {title}
+            </Text>
+          )}
+        </div>
+        {add ? <div className="section-heading-add static shrink-0 gap-xs">{add}</div> : null}
       </div>
       {action ? <HStack spacing="sm">{action}</HStack> : null}
       {children}

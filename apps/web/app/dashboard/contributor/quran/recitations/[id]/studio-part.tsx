@@ -1,17 +1,34 @@
 "use client";
 
-import { Button, ButtonLink, EmptyState, HStack, Text, ThinkingStar, VStack } from "@ws/ui";
+import {
+  ArrowOutGlyph,
+  Artwork,
+  Button,
+  EmptyState,
+  GlyphLink,
+  HStack,
+  Text,
+  ThinkingStar,
+  VStack,
+} from "@ws/ui";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { plural } from "../../../../../../lib/format";
+import { count, plural } from "../../../../../../lib/format";
 import { shortName } from "../../../../../../lib/quran/recitations";
 import { albumHref, DEFAULT_TERMS, offeredTerms, rights } from "../../../../../../lib/studio";
-import { FlowPart, type FlowWord, FlowWords, useFlow } from "../../../../_frame/flow";
+import {
+  FlowPart,
+  FlowRow,
+  FlowRows,
+  type FlowWord,
+  FlowWords,
+  useFlow,
+} from "../../../../_frame/flow";
+import { MoreMenu } from "../../../../_frame/more-menu";
 import { Poll } from "../../../../_frame/poll";
-import { RemoveRecord } from "../../../../_frame/remove-record";
+import { RemoveDialog } from "../../../../_frame/remove-record";
 import { RequestEdit } from "../../../../_frame/request-edit";
 import { collectionPage } from "../../../studio/links";
-import { recitationHref } from "../../links";
 import type { RecitationRead, SuraRead } from "../../reads";
 import { keepUp, type Offer, offerToStudio, takeFromStudio } from "./studio-actions";
 
@@ -26,20 +43,24 @@ const STOPPED_AT = 3;
  * The recitation's place in Studio, for others to use in what they make. It is there only once
  * someone puts it there, whose voice it is and what allows its use said first. Each whole sura is
  * then one file, joined on the server, which follows its verses at the same address: a page left open
- * shows it happen, and one closed changes nothing.
+ * shows it happen, and one closed changes nothing. Once there, it is a row that opens its collection.
  */
 export function InStudio({
   recitation: r,
+  picture,
   may,
   asked,
 }: {
   recitation: RecitationRead;
+  /** The reciter's picture, which its collection shows. */
+  picture: string | null;
   may: boolean;
   asked: boolean;
 }) {
   const { editable, run, need, say } = useFlow();
   const router = useRouter();
   const name = shortName(r);
+  const [removing, setRemoving] = useState(false);
   const [offer, setOffer] = useState<Offer>({
     origin: "",
     credit: "",
@@ -70,67 +91,94 @@ export function InStudio({
   if (r.studio) {
     const keeps = editable && r.studio.keeps;
     const now = behind.find((s) => s.number === follows?.now)?.number;
-    const said = [
+    const note = [
       there.length === r.suras.length
-        ? `All ${r.suras.length} suras are there.`
-        : `${there.length} of ${r.suras.length} suras are there.`,
+        ? `All ${r.suras.length} suras`
+        : `${there.length} of ${r.suras.length} suras`,
       now
-        ? `Making sura ${now}${behind.length > 1 ? `, with ${behind.length - 1} to follow` : ""}.`
+        ? `making sura ${now}${behind.length > 1 ? `, ${behind.length - 1} to follow` : ""}`
         : behind.length
-          ? stopped
-            ? `${plural(behind.length, "more waits", "more wait")} to be made.`
-            : `${plural(behind.length, "sura", "suras")} will be made from the verses here now.`
-          : "Change a verse here and its sura follows, at the same address.",
-      short.length
-        ? `${plural(short.length, "is", "are")} missing verses here now and will not change until they are back.`
-        : "",
-      r.studio.mine ? "" : `Kept by ${r.studio.keeper || "no one"}.`,
+          ? `${count(behind.length)} to be made`
+          : "",
+      r.studio.mine ? "" : `kept by ${r.studio.keeper || "no one"}`,
     ];
     return (
-      <FlowPart
-        title="Studio"
-        action={
-          <HStack spacing="sm" alignment="center" wrap>
-            {waiting ? <ThinkingStar label="Making suras" /> : null}
-            {editable && failed.length ? (
-              <Button
-                onClick={() =>
-                  void keepUp(r.id, true).then((why) => {
-                    if (why) say(why, "danger");
-                    router.refresh();
-                  })
-                }
-              >
-                Try again
-              </Button>
-            ) : null}
-            <ButtonLink href={collectionPage(r.studio.id)}>Edit in Studio</ButtonLink>
-            {there.length ? (
-              <ButtonLink href={albumHref(r.studio.id)} target="_blank" rel="noreferrer">
-                Public page
-              </ButtonLink>
-            ) : null}
-            {keeps ? (
-              <RemoveRecord
-                label="Remove from Studio"
-                confirm="Remove"
-                note={`Its files in Studio are deleted and links to them stop working. ${name}'s recitation stays as it is here.`}
-                remove={() => takeFromStudio(r.id)}
-                back={recitationHref(r.id)}
-              />
-            ) : null}
-          </HStack>
-        }
-      >
+      <FlowPart title="Studio">
         <Poll live={waiting} />
         <VStack spacing="xs">
-          <FlowWords parts={[said.filter(Boolean).join(" ")]} />
+          <FlowRows>
+            <FlowRow
+              href={collectionPage(r.studio.id)}
+              picture={<Artwork src={picture} seed={r.id} />}
+              title={r.studio.title}
+              note={note.filter(Boolean).join(", ")}
+              actions={
+                <HStack spacing="xs" alignment="center">
+                  {waiting ? <ThinkingStar label="Making suras" /> : null}
+                  {editable && failed.length ? (
+                    <Button
+                      onClick={() =>
+                        void keepUp(r.id, true).then((why) => {
+                          if (why) say(why, "danger");
+                          router.refresh();
+                        })
+                      }
+                    >
+                      Try again
+                    </Button>
+                  ) : null}
+                  {there.length ? (
+                    <GlyphLink
+                      as="a"
+                      href={albumHref(r.studio.id)}
+                      target="_blank"
+                      rel="noreferrer"
+                      aria-label="Public page"
+                      title="Public page"
+                    >
+                      <ArrowOutGlyph />
+                    </GlyphLink>
+                  ) : null}
+                  {keeps ? (
+                    <MoreMenu
+                      label="More for it in Studio"
+                      items={[
+                        {
+                          title: "Remove from Studio",
+                          destructive: true,
+                          onSelect: () => setRemoving(true),
+                        },
+                      ]}
+                    />
+                  ) : null}
+                </HStack>
+              }
+            />
+          </FlowRows>
+          {short.length ? (
+            <Text font="subhead" color="secondary">
+              {`${plural(short.length, "sura is", "suras are")} missing verses here now, and will not change in Studio until they are back.`}
+            </Text>
+          ) : null}
           {failed.map((f) => (
             <Text key={f.sura} font="subhead" color="danger">
               {f.why}
             </Text>
           ))}
         </VStack>
+        {keeps ? (
+          <RemoveDialog
+            open={removing}
+            onClose={() => setRemoving(false)}
+            title="Remove from Studio"
+            note={`Its files in Studio are deleted and links to them stop working. ${name}'s recitation stays as it is here.`}
+            remove={() => takeFromStudio(r.id)}
+            onRemoved={() => {
+              setRemoving(false);
+              router.refresh();
+            }}
+          />
+        ) : null}
       </FlowPart>
     );
   }
@@ -138,11 +186,9 @@ export function InStudio({
   if (!editable) return null;
   if (!may)
     return (
-      <FlowPart
-        title="Studio"
-        action={<RequestEdit concern="studio" scope="" what="Studio" asked={asked} />}
-      >
+      <FlowPart title="Studio">
         <FlowWords parts={["Someone who edits Studio too can add this recitation to it."]} />
+        <RequestEdit concern="studio" scope="" what="Studio" asked={asked} />
       </FlowPart>
     );
 

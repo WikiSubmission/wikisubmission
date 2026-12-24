@@ -1,14 +1,16 @@
 "use client";
 
-import { Button, FieldDialog } from "@ws/ui";
+import { FieldDialog } from "@ws/ui";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { count } from "../../../../../../lib/format";
 import { useEditAccess } from "../../../../_frame/edit-access";
+import { MoreMenu } from "../../../../_frame/more-menu";
 import { removeFiles } from "./verse-storage";
 
 /**
- * Removes a recitation's files at once, a whole sura's (`chapter`) or every one, asked first: the
+ * Removes a recitation's files at once, a whole sura's (`chapter`) or every one, from the ellipsis
+ * beside what else is done there, asked first: the
  * dialog names how many files go and that they cannot be brought back. Nothing where there is no
  * file, or for someone who may only read.
  */
@@ -38,15 +40,20 @@ export function RemoveFiles({
   const label = chapter === undefined ? "Remove all files" : "Remove its files";
   return (
     <>
-      <Button
-        destructive
-        onClick={() => {
-          setWhy(null);
-          setOpen(true);
-        }}
-      >
-        {label}
-      </Button>
+      <MoreMenu
+        variant="glass"
+        label={chapter === undefined ? "More for its files" : `More for sura ${chapter}`}
+        items={[
+          {
+            title: label,
+            destructive: true,
+            onSelect: () => {
+              setWhy(null);
+              setOpen(true);
+            },
+          },
+        ]}
+      />
       <FieldDialog
         open={open}
         onClose={() => setOpen(false)}

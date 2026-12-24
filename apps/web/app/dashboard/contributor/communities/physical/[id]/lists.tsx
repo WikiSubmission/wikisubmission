@@ -137,7 +137,7 @@ export function MeetupList({
     save: (ids) => reorderMeetups(community, ids),
   });
   // Read only where the viewer holds no grant for this part (`EditGate`): no grip column.
-  const draggable = useEditAccess() && meetups.length > 1;
+  const draggable = useEditAccess() && meetups.length > 0;
   return (
     <VStack spacing="sm" alignment="leading">
       {meetups.length && !headed ? pill : null}
@@ -246,7 +246,7 @@ export function ContactList({
     save: (ids) => reorderContacts(community, ids),
   });
   // Read only where the viewer holds no grant for this part (`EditGate`): no grip column.
-  const draggable = useEditAccess() && contacts.length > 1;
+  const draggable = useEditAccess() && contacts.length > 0;
   const pill = <ContactAdd {...{ community, contacts, every }} />;
   return (
     <VStack spacing="sm" alignment="leading">

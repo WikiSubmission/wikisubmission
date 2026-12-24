@@ -175,7 +175,10 @@ a sheet. The clear button puts focus back in the field. In Members, Clear filter
 Keep a page action such as Add track in the toolbar. A local Add that belongs to one
 section is a round glass button at the trailing end of its heading, its plus in the accent (`SectionAdd`, through `Group`'s and
 `FlowPart`'s `add`), so the list never pushes it down. Its words are its name aloud and under the
-pointer. An empty section says its Add in words instead, never both. A section of several kinds, such as
+pointer. An empty section says its Add in words instead, never both. A section that has a place among
+others of its kind (a language's recitations) has an arrow up and an arrow down before its Add (`useDragOrder`'s
+`arrows`), never a second list to order them in. What is done seldom or takes something away is
+behind an ellipsis after them (`MoreMenu`). A section of several kinds, such as
 Recent, has none. Remove stands at a page's head beside its other acts (`RemoveRecord`), or
 in a sheet's foot, which is fixed. When adding a
 track, work, announcement or alert, the Next button names the following step.

@@ -204,10 +204,10 @@ function Page({ recitation: r, picture, src, studio }: Props) {
       />
       {bring.field}
       {editable ? <AddVerses ref={upload} reciter={r.id} /> : null}
-      <InStudio recitation={r} {...studio} />
+      <InStudio recitation={r} picture={picture} {...studio} />
       <FlowPart
         title="Suras"
-        action={<RemoveFiles reciter={r.id} name={r.name} held={r.held} inStudio={!!r.studio} />}
+        add={<RemoveFiles reciter={r.id} name={r.name} held={r.held} inStudio={!!r.studio} />}
       >
         <SuraFiles
           suras={r.suras.map((s) => ({

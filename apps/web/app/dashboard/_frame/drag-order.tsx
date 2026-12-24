@@ -1,6 +1,6 @@
 "use client";
 
-import { GlyphButton, GripGlyph } from "@ws/ui";
+import { ArrowGlyph, GlyphButton, GripGlyph } from "@ws/ui";
 import {
   type DragEvent,
   type PointerEvent,
@@ -21,8 +21,10 @@ import { useEditAccess } from "./edit-access";
  * arrow keys on a grip move its row one place up or down and save as a drop does; the grip keeps
  * the focus and says where the row now stands. A finger drags too: the browser's own drag never
  * starts from a touch, so the grip follows the pointer itself, the row under the finger the place
- * it will land, and lets go where the finger lifts. Every dragged order in the dashboard takes
- * it.
+ * it will land, and lets go where the finger lifts. A record too tall to drag, a section with a list
+ * of its own, takes `arrows` at the end of its heading in place of a grip. Every order set by hand in
+ * the dashboard takes it, and a grip shows on a record that is alone too, so lists beside each other
+ * line up.
  */
 export function useDragOrder<T extends { id: string }>(
   rows: T[],
@@ -59,7 +61,10 @@ export function useDragOrder<T extends { id: string }>(
   useEffect(() => {
     const grip = held.current;
     held.current = null;
-    if (grip && document.activeElement !== grip) grip.focus();
+    if (!grip) return;
+    if (document.activeElement !== grip) grip.focus();
+    // A section moved past a long one is followed to where it now stands.
+    grip.scrollIntoView({ block: "nearest" });
   }, [ordered]);
   /** Shows the new order at once and saves it, going back with the reason if the save fails. */
   const settle = (next: T[]) => {
@@ -88,7 +93,7 @@ export function useDragOrder<T extends { id: string }>(
     setSaid(null);
     settle(next);
   };
-  /** One place up or down, from the arrow keys on a grip. */
+  /** One place up or down, from the arrow keys on a grip or from `arrows`. */
   const step = (row: T, by: -1 | 1, grip: HTMLElement) => {
     const from = ordered.findIndex((r) => r.id === row.id);
     const to = from + by;
@@ -170,6 +175,42 @@ export function useDragOrder<T extends { id: string }>(
         </span>
       </>
     ) : null;
+  /** Up and down, for a section, at the end of its heading. Nothing where there is one section. */
+  const arrows = (row: T) => {
+    if (!access || ordered.length < 2) return null;
+    const at = ordered.findIndex((r) => r.id === row.id);
+    const arrow = (by: -1 | 1) => {
+      const word = by < 0 ? "up" : "down";
+      return (
+        <GlyphButton
+          variant="glass"
+          aria-label={`Move ${name(row)} ${word}`}
+          title={`Move ${word}`}
+          disabled={at + by < 0 || at + by >= ordered.length}
+          className="disabled:pointer-events-none disabled:opacity-disabled"
+          onClick={(e) => {
+            const pressed = e.currentTarget;
+            // At either end the arrow pressed has nowhere left to go, so the other takes the focus.
+            const beyond = at + by * 2;
+            const other = by < 0 ? pressed.nextElementSibling : pressed.previousElementSibling;
+            const ends = beyond < 0 || beyond >= ordered.length;
+            step(row, by, ends && other instanceof HTMLElement ? other : pressed);
+          }}
+        >
+          <ArrowGlyph aria-hidden className={by < 0 ? "-rotate-90" : "rotate-90"} />
+        </GlyphButton>
+      );
+    };
+    return (
+      <>
+        {arrow(-1)}
+        {arrow(1)}
+        <span className="sr-only" aria-live="polite">
+          {said?.id === row.id ? said.words : ""}
+        </span>
+      </>
+    );
+  };
   const target = (id: string) => ({
     "data-order-id": id,
     onDragOver: (e: DragEvent<HTMLElement>) => {
@@ -188,5 +229,5 @@ export function useDragOrder<T extends { id: string }>(
   });
   /** Whether a row is the place a drag will land. */
   const landing = (id: string) => over === id && dragging !== id;
-  return { ordered, dragging, over, why, grip, target, landing };
+  return { ordered, dragging, over, why, grip, arrows, target, landing };
 }

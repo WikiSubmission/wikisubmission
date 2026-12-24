@@ -2027,16 +2027,42 @@ isOneToOne: false
                   Relationships: [
 
                   ]
-                },"studio_albums": {
+                },"studio_album_invites": {
                   Row: {
-                    "about": string,"ai_label": boolean,"code": string,"contributors": (string)[],"created_at": string,"credit": string,"id": string,"language": string,"link": string,"open": boolean,"owner": string | null,"picture_path": string,"rights": string,"shelf": string,"sort_by": string,"source": string,"terms": string,"title": string
+                    "album": string,"member": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "about"?: string,"ai_label"?: boolean,"code"?: string,"contributors"?: (string)[],"created_at"?: string,"credit"?: string,"id"?: string,"language"?: string,"link"?: string,"open"?: boolean,"owner"?: string | null,"picture_path"?: string,"rights"?: string,"shelf": string,"sort_by"?: string,"source"?: string,"terms"?: string,"title": string
+                    "album": string,"member": string
                   }
                   Update: {
-                    "about"?: string,"ai_label"?: boolean,"code"?: string,"contributors"?: (string)[],"created_at"?: string,"credit"?: string,"id"?: string,"language"?: string,"link"?: string,"open"?: boolean,"owner"?: string | null,"picture_path"?: string,"rights"?: string,"shelf"?: string,"sort_by"?: string,"source"?: string,"terms"?: string,"title"?: string
+                    "album"?: string,"member"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "studio_album_invites_album_fkey"
+      columns: ["album"]
+isOneToOne: false
+      referencedRelation: "studio_albums"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "studio_album_invites_member_fkey"
+      columns: ["member"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"studio_albums": {
+                  Row: {
+                    "about": string,"ai_label": boolean,"code": string,"contributors": (string)[],"created_at": string,"credit": string,"id": string,"invite_only": boolean,"language": string,"link": string,"open": boolean,"owner": string | null,"picture_path": string,"rights": string,"shelf": string,"sort_by": string,"source": string,"terms": string,"title": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "about"?: string,"ai_label"?: boolean,"code"?: string,"contributors"?: (string)[],"created_at"?: string,"credit"?: string,"id"?: string,"invite_only"?: boolean,"language"?: string,"link"?: string,"open"?: boolean,"owner"?: string | null,"picture_path"?: string,"rights"?: string,"shelf": string,"sort_by"?: string,"source"?: string,"terms"?: string,"title": string
+                  }
+                  Update: {
+                    "about"?: string,"ai_label"?: boolean,"code"?: string,"contributors"?: (string)[],"created_at"?: string,"credit"?: string,"id"?: string,"invite_only"?: boolean,"language"?: string,"link"?: string,"open"?: boolean,"owner"?: string | null,"picture_path"?: string,"rights"?: string,"shelf"?: string,"sort_by"?: string,"source"?: string,"terms"?: string,"title"?: string
                   }
                   Relationships: [
                     {
@@ -3267,6 +3293,12 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"set_studio_access":
+{ Args: { "p_access": string,"p_id": string }; Returns: undefined
+                           },
+"set_studio_invite":
+{ Args: { "p_id": string,"p_invited": boolean,"p_member": string }; Returns: undefined
+                           },
 "set_whats_new_published":
 { Args: { "p_edition": string,"p_published": boolean }; Returns: undefined
                            },
@@ -3314,7 +3346,7 @@ isOneToOne: false
                            },
 "studio_collections":
 { Args: { "p_query"?: string,"p_shelf"?: string,"p_states"?: (string)[] }; Returns: {
-              "adds": boolean,"ai_label": boolean,"credit": string,"firsts": (string)[],"id": string,"keeper": string,"keeps": boolean,"mine": boolean,"newest": string,"open": boolean,"pieces": number,"rights": string,"shelf": string,"source": string,"terms": string,"title": string
+              "adds": boolean,"ai_label": boolean,"credit": string,"firsts": (string)[],"id": string,"invite_only": boolean,"invited": boolean,"keeper": string,"keeps": boolean,"mine": boolean,"newest": string,"open": boolean,"pieces": number,"rights": string,"shelf": string,"source": string,"terms": string,"title": string
             }[]
                            },
 "studio_edits":
@@ -3328,6 +3360,14 @@ isOneToOne: false
 "studio_fold":
 { Args: { "p_about"?: string,"p_query"?: string,"p_shelf"?: string,"p_states": (string)[] }; Returns: {
               "album": string,"firsts": (string)[],"newest": string,"pieces": number
+            }[]
+                           },
+"studio_invited":
+{ Args: { "p_album": string }; Returns: boolean
+                           },
+"studio_invitees":
+{ Args: { "p_id": string }; Returns: {
+              "invited": boolean,"member": string,"name": string
             }[]
                            },
 "studio_keeps":

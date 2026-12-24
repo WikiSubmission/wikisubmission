@@ -297,4 +297,55 @@ begin
   execute 'set local role anon';
   if exists (select from public.studio_albums where id = held) then raise exception 'Guest read an album of drafts'; end if;
 end $$;
+-- Who may add to a collection: its keeper, all who edit in Studio, or those its keeper invites,
+-- and a developer or above whichever it is.
+reset role;
+update public.profiles set display_name = 'Check Guest Editor' where id = '00000000-0000-4000-8000-000000000093';
+do $$
+declare
+  plain constant uuid := '00000000-0000-4000-8000-000000000091';
+  editor constant uuid := '00000000-0000-4000-8000-000000000092';
+  other_editor constant uuid := '00000000-0000-4000-8000-000000000093';
+  admin constant uuid := '00000000-0000-4000-8000-000000000094';
+  invites uuid;
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub',editor,'role','authenticated')::text,true);
+  invites := public.start_studio_album('footage', 'Check invites');
+  if not exists (select from public.studio_invitees(invites) i where i.member = other_editor and not i.invited)
+    or exists (select from public.studio_invitees(invites) i where i.member = any(array[plain, editor, admin]))
+    then raise exception 'Wrong people offered an invitation'; end if;
+  begin
+    perform public.set_studio_invite(invites, plain, true);
+    raise exception 'Invited someone with no Studio editing';
+  exception when check_violation then null; end;
+  perform public.set_studio_access(invites, 'invited');
+  perform set_config('request.jwt.claims', json_build_object('sub',other_editor,'role','authenticated')::text,true);
+  begin
+    perform public.start_studio_asset(invites, 'a.mp4', 100, 'footage', 'A');
+    raise exception 'Added without an invitation';
+  exception when insufficient_privilege then null; end;
+  begin
+    perform public.set_studio_invite(invites, other_editor, true);
+    raise exception 'Invited themself';
+  exception when insufficient_privilege then null; end;
+  if exists (select from public.studio_invitees(invites)) then raise exception 'Read another''s invitations'; end if;
+  perform set_config('request.jwt.claims', json_build_object('sub',editor,'role','authenticated')::text,true);
+  perform public.set_studio_invite(invites, other_editor, true);
+  if (select contributors from public.studio_albums where id = invites) <> array['Check Guest Editor']
+    then raise exception 'One invited is not named'; end if;
+  perform set_config('request.jwt.claims', json_build_object('sub',other_editor,'role','authenticated')::text,true);
+  if not (select c.adds and c.invited from public.studio_collections() c where c.id = invites)
+    then raise exception 'One invited cannot add'; end if;
+  perform public.start_studio_asset(invites, 'b.mp4', 100, 'footage', 'B');
+  -- Closed, the invitation is kept and opens nothing.
+  perform set_config('request.jwt.claims', json_build_object('sub',editor,'role','authenticated')::text,true);
+  perform public.set_studio_access(invites, 'closed');
+  perform set_config('request.jwt.claims', json_build_object('sub',other_editor,'role','authenticated')::text,true);
+  begin
+    perform public.start_studio_asset(invites, 'c.mp4', 100, 'footage', 'C');
+    raise exception 'Added to a closed collection';
+  exception when insufficient_privilege then null; end;
+  perform set_config('request.jwt.claims', json_build_object('sub',admin,'role','authenticated')::text,true);
+  perform public.start_studio_asset(invites, 'd.mp4', 100, 'footage', 'D');
+end $$;
 rollback;

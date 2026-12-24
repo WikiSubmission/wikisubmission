@@ -74,12 +74,13 @@ export async function opened(db: Db, rows: Asset[]): Promise<TeamFile[]> {
 }
 
 /** The live files are read as a guest reads them, whoever is signed in. */
-const guest = () => createWsClient({ ...serverSupabaseEnv(), fetch: timedFetch });
+const guest = (link?: string) =>
+  createWsClient({ ...serverSupabaseEnv(), fetch: timedFetch, ...(link && { link }) });
 type Guest = ReturnType<typeof guest>;
 
 /** All a guest may read of a file: everything but the account that uploaded it. */
 const FIELDS =
-  "id,code,filename,bytes,mime,title,medium,kind,description,credit,source,archival,origin,rights,terms,subjects,themes,moods,uses,details,state,album,place,style,width,height,still,created_at,updated_at,studio_albums(title,picture_path)";
+  "id,code,filename,bytes,mime,title,medium,kind,description,credit,source,archival,origin,rights,terms,subjects,themes,moods,uses,details,state,album,place,style,width,height,still,was_live,created_at,updated_at,studio_albums(title,picture_path)";
 
 /** What is live, the newest first. `review` is the stored word for it. */
 const live = (db: Guest) =>
@@ -101,7 +102,7 @@ const signed = new Map<string, { src: string; until: number }>();
 const MOST_KEPT = 5000;
 
 /** Live rows with an address a browser opens for each, on the public host. */
-async function shown(rows: LiveRow[]): Promise<StudioFile[]> {
+async function shown(rows: LiveRow[], link?: string): Promise<StudioFile[]> {
   const now = Date.now();
   const kept = (path: string) => {
     const held = signed.get(path);
@@ -109,7 +110,11 @@ async function shown(rows: LiveRow[]): Promise<StudioFile[]> {
   };
   const wanted = [...new Set(rows.flatMap(paths))].filter((path) => !kept(path));
   if (wanted.length) {
-    const { data, error } = await createWsClient({ ...supabaseEnv(), fetch: timedFetch })
+    const { data, error } = await createWsClient({
+      ...supabaseEnv(),
+      fetch: timedFetch,
+      ...(link && { link }),
+    })
       .storage.from(BUCKET)
       .createSignedUrls(wanted, OPENS_FOR);
     if (error) console.error("studio: the live files' addresses", error);
@@ -372,18 +377,21 @@ const keyOf = (v: string) => (isUuid(v) ? "id" : isCode(v) ? "code" : null);
 export const studioFile = cache(async (id: string): Promise<StudioFile | null> => {
   const by = keyOf(id);
   if (!by) return null;
-  const db = guest();
-  const { data, error } = await live(db).eq(by, id).maybeSingle();
+  // The database gives a guest what is live, and the unlisted file this address names.
+  const { data, error } = await guest(id)
+    .from("studio_assets")
+    .select(FIELDS)
+    .eq(by, id)
+    .maybeSingle();
   if (error) throw error;
-  return data ? ((await shown([data]))[0] ?? null) : null;
+  return data ? ((await shown([data], id))[0] ?? null) : null;
 });
 
 /** What serving a live file from its own address asks of it, or null. It signs nothing. */
 export async function studioRaw(id: string) {
-  const { data, error } = await guest()
+  const { data, error } = await guest(id)
     .from("studio_assets")
     .select("id,filename,bytes,mime,rights,terms,updated_at")
-    .eq("state", "review")
     .eq("id", id)
     .maybeSingle();
   if (error) throw error;
@@ -424,7 +432,7 @@ const ALBUM = 1000;
 export const studioAlbum = cache(async (id: string) => {
   const by = keyOf(id);
   if (!by) return null;
-  const db = guest();
+  const db = guest(id);
   const album = await db
     .from("studio_albums")
     .select(
@@ -435,7 +443,7 @@ export const studioAlbum = cache(async (id: string) => {
   if (album.error) throw album.error;
   if (!album.data) return null;
   const files = await inCollection(
-    db.from("studio_assets").select(FIELDS).eq("state", "review").eq("album", album.data.id),
+    db.from("studio_assets").select(FIELDS).eq("album", album.data.id),
     album.data.sort_by,
   ).limit(ALBUM);
   if (files.error) throw files.error;
@@ -449,7 +457,7 @@ export const studioAlbum = cache(async (id: string) => {
   };
 });
 /** Some of an album's files, each with an address a browser opens. */
-export const albumShown = (files: LiveRow[]) => shown(files);
+export const albumShown = (files: LiveRow[], link?: string) => shown(files, link);
 
 /** What goes with a file: others that share a subject, a mood or a use, those that share most first. */
 export async function studioAlike(

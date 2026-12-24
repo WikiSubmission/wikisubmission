@@ -81,6 +81,7 @@ export async function generateMetadata({ params }: Props) {
   const { data } = await workBySlug(slug);
   return pageMeta({
     kind: "page",
+    ...(data?.status === "unlisted" ? { index: false } : {}),
     title: data?.title ?? "Library work",
     description: data
       ? workDescription(data)
@@ -109,10 +110,12 @@ const PRIMARY_KINDS = ["video", "audio", "pdf"] as const;
 export default async function WorkPage({ params, searchParams }: Props) {
   const { slug } = await params;
   if (!SLUG.test(slug)) notFound();
-  const db = await authClient();
+  // Read as a guest, so what is here at all is what is listed, or unlisted and named by this address.
+  const db = await authClient(slug);
   const { data: w, error } = await workBySlug(slug);
   if (error) throw error;
-  if (!w?.id || w.status !== "published") notFound();
+  if (!w?.id) notFound();
+  const link = w.status === "unlisted" ? w.id : undefined;
   const search = await searchParams;
   const part = whole(search.part);
   const textPage =
@@ -196,7 +199,7 @@ export default async function WorkPage({ params, searchParams }: Props) {
     v.format === "article"
       ? [...credit, libraryDate(v.published_on, v.format)].filter(Boolean).join(" · ")
       : v.description || [...credit, year].filter(Boolean).join(" · ");
-  const file = (r: Resource, download = false) => fileHref(r, v.title, download);
+  const file = (r: Resource, download = false) => fileHref(r, v.title, download, link);
   const origin = metadataBase().origin;
   const linkTo = (r: Resource) => {
     const url = r.url ?? "";

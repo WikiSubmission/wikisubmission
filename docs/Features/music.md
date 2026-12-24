@@ -454,7 +454,13 @@ The dock (`dock.md`), whose accessory slot it shares with the recitation (`quran
 site's search dock; the site map, whose Music link it makes live; the sitemaps and the page kinds
 `track` and `artist` (`metadata.md`); accounts, for favorites (`accounts.md`).
 
+## Unlisted
+
+**Unlisted** (a track taken off) is off every list, search and sitemap and opens by its link, unindexed, for anyone. It holds only for what has been live once (`was_live`): a draft never published stays private. A request names what its link names in the `x-ws-link` header (`createWsClient`, `link_opens` in the database), so no list, and no shipped app, reads it.
+
 ## Decisions
+
+- 2026-12-24. At the owner's request Unlisted means one thing in every section with pages: off the lists and opened by its link. What was never live stays private.
 
 - 2026-12-23: The owner saw an artist's picture cut at its head and foot in the app. Pictures of artists are
   square, and the page set them 3:2; it now shows the whole square, 320 points a side on a wide window. The

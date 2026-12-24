@@ -10,6 +10,8 @@ interface Entry {
   name: string;
   size: number;
   lastModified?: Date;
+  /** What an unlisted file is named by (`link` in `createWsClient`). */
+  link?: string;
 }
 
 /**
@@ -28,10 +30,10 @@ export function sendZip(request: Request, title: string, entries: readonly Entry
   if (!entries.length) return refusal(404, "Not found");
   if (request.method === "HEAD") return new Response(null, { headers });
   async function* files() {
-    for (const { bucket, path, ...entry } of entries)
+    for (const { bucket, path, link, ...entry } of entries)
       yield {
         ...entry,
-        input: await keptBody(bucket, path, request.signal, `studio zip ${bucket}/${path}`),
+        input: await keptBody(bucket, path, request.signal, `studio zip ${bucket}/${path}`, link),
       };
   }
   return new Response(makeZip(files()), { headers });

@@ -79,6 +79,7 @@ function meta(id: string, file: StudioFile | null): PageMeta {
   const size = file && previewSize(file);
   return {
     kind: "page",
+    ...(file && file.state !== "review" ? { index: false } : {}),
     title: file?.title ?? "A file in Studio",
     description: (file && file.description.length >= DESCRIPTION.min
       ? file.description

@@ -74,7 +74,16 @@ interface WsClientOptions {
    * gateway's apikey, so a server can act as a role narrower than the service role.
    */
   bearer?: string;
+  /**
+   * What the address being read names (an id, a code or a slug). An unlisted item is read only
+   * by a request that names it here (`link_opens` in the database), so lists never hold it.
+   */
+  link?: string;
 }
+
+/** The header naming what a link names. A name no header can carry is left off. */
+export const linkHeaders = (link: string | undefined): Record<string, string> =>
+  link && /^[\w-]+$/u.test(link) ? { "x-ws-link": link } : {};
 
 /**
  * Builds the data clients. The web app's auth clients (lib/auth/client.ts, lib/auth/server.ts,
@@ -86,7 +95,7 @@ interface WsClientOptions {
  * app keep. Outside a browser, an auth client that refreshes tokens starts a timer that never
  * stops and keeps the client alive, so a client made per request would never be freed.
  */
-export function createWsClient({ url, key, fetch, bearer }: WsClientOptions): WsClient {
+export function createWsClient({ url, key, fetch, bearer, link }: WsClientOptions): WsClient {
   if (!url || !key) {
     throw new Error("createWsClient: url and key are required");
   }
@@ -94,7 +103,10 @@ export function createWsClient({ url, key, fetch, bearer }: WsClientOptions): Ws
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
     global: {
       ...(fetch ? { fetch } : {}),
-      ...(bearer ? { headers: { Authorization: `Bearer ${bearer}` } } : {}),
+      headers: {
+        ...(bearer ? { Authorization: `Bearer ${bearer}` } : {}),
+        ...linkHeaders(link),
+      },
     },
   });
 }

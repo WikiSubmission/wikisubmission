@@ -1,3 +1,4 @@
+import { linkHeaders } from "@ws/db";
 import { serverSupabaseEnv } from "../auth/env";
 import { errorDetail, etagMatches, fileEtag, refusal, satisfiable, storagePath } from "./files";
 
@@ -38,7 +39,13 @@ function idleBounded(body: ReadableStream<Uint8Array>, abort: () => void) {
  * A kept file's bytes alone, as any reader may have them, for a route that puts several together.
  * Held to the same waits as one served by itself. It throws where Storage does not send the file.
  */
-export async function keptBody(bucket: string, path: string, signal: AbortSignal, what: string) {
+export async function keptBody(
+  bucket: string,
+  path: string,
+  signal: AbortSignal,
+  what: string,
+  link?: string,
+) {
   const { url, key } = serverSupabaseEnv();
   const upstream = new AbortController();
   const abort = () => upstream.abort();
@@ -47,7 +54,12 @@ export async function keptBody(bucket: string, path: string, signal: AbortSignal
   try {
     signal.throwIfAborted();
     const answer = await fetch(`${url}${storagePath(bucket, path)}`, {
-      headers: { apikey: key, authorization: `Bearer ${key}`, "accept-encoding": "identity" },
+      headers: {
+        apikey: key,
+        authorization: `Bearer ${key}`,
+        "accept-encoding": "identity",
+        ...linkHeaders(link),
+      },
       signal: upstream.signal,
       cache: "no-store",
     });
@@ -79,6 +91,8 @@ export async function serveKept(
     hash: string | null;
     size: number | null;
     token?: () => Promise<string | null>;
+    /** What the address names, for an unlisted item's file (`link` in `createWsClient`). */
+    link?: string;
     headers: Headers;
   },
 ) {
@@ -115,6 +129,7 @@ export async function serveKept(
         // The bytes as stored: the public proxy gzips a recording for a client that accepts it,
         // and its length and any range are then lost on the way through.
         "accept-encoding": "identity",
+        ...linkHeaders(file.link),
         ...(ranged ? { range } : {}),
       },
       signal: upstreamAbort.signal,

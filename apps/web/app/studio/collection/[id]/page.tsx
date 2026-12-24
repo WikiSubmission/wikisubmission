@@ -46,6 +46,7 @@ function meta(id: string, album: Album | null): PageMeta {
   const title = album?.title ?? "A collection in Studio";
   return {
     kind: "page",
+    ...(album?.files.every((a) => a.state !== "review") ? { index: false } : {}),
     title,
     description: `${title}, a collection in WikiSubmission's Studio${album ? ` of ${countOf(album.files)}` : ""}, to look through in order and save for your own projects.`,
     path: albumHref(album ?? { code: id }),
@@ -90,7 +91,10 @@ export default async function StudioCollectionPage({ params, searchParams }: Pro
   const verses = recitation?.suras.flatMap((s) => s.verses) ?? [];
   const size = sizeOf(album.files.reduce((n, a) => n + a.bytes, 0));
   const style = album.styles.find((s) => s === asked) ?? album.styles[0] ?? "";
-  const files = await albumShown(album.files.filter((a) => a.style === style));
+  const files = await albumShown(
+    album.files.filter((a) => a.style === style),
+    id,
+  );
   const medium = files.every((a) => a.medium === files[0]?.medium) ? files[0]?.medium : null;
   // Said of the files as they stand: an open collection holds more than one person's.
   const by = [...new Set(album.files.map((a) => a.credit))];

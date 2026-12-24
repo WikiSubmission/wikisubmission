@@ -41,6 +41,7 @@ async function serve(request: Request, { params }: { params: Promise<{ file: str
   headers.set("accept-ranges", "bytes");
   return serveKept(request, {
     what: `studio raw ${id}`,
+    link: id,
     bucket: BUCKET,
     path: file.id,
     hash: `${file.id}-${Date.parse(file.updated_at)}`,

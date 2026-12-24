@@ -22,6 +22,7 @@ import {
   FlowName,
   FlowProse,
   FlowStanding,
+  UNLISTED_SAYS,
   useFlow,
 } from "../../_frame/flow";
 import { PublicPage } from "../../_frame/public-page";
@@ -55,7 +56,7 @@ interface FileProps {
 
 const STANDINGS = [
   { value: "review", label: "Live", says: "Anyone can use it", live: true },
-  { value: "draft", label: "Unlisted", says: "Only the team sees it" },
+  { value: "draft", label: "Unlisted", says: UNLISTED_SAYS },
   { value: "archived", label: "Put away", says: "Kept, and out of the way" },
 ] as const;
 

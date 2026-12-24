@@ -161,11 +161,9 @@ export async function artist(slug: string): Promise<Artist | null> {
  * it had before it was renamed finds it too, and its `slug` says the one it has now.
  */
 export async function track(slug: string) {
+  // The database gives a guest what is live, and the unlisted track this address names.
   const named = () =>
-    publicLibrary()
-      .from("music_tracks")
-      .select(`${TRACK}, rights, rights_note`)
-      .eq("published", true);
+    publicLibrary(slug).from("music_tracks").select(`${TRACK}, published, rights, rights_note`);
   const now = await named().eq("slug", slug).maybeSingle();
   if (now.error) throw now.error;
   const before =
@@ -178,6 +176,7 @@ export async function track(slug: string) {
   const backend = supabaseEnv().url;
   return {
     ...trackOf(backend, data),
+    listed: data.published,
     by: creditedOn(backend, data),
     words: data.lyrics,
     rights: data.rights,

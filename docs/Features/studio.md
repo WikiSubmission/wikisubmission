@@ -6,7 +6,7 @@ A place to find footage, images, audio and editable files for a project, with cr
 
 ## The public pages
 
-A live file is anyone's to see, hear and save. Drafts and what is put away stay with contributors and above. Every page reads as a guest reads (`apps/web/lib/studio/catalog.ts`), whoever is signed in. Studio stands in the navbar and the footer after Music.
+A live file is anyone's to see, hear and save. Put away files and drafts never published stay with contributors and above. Every page reads as a guest reads (`apps/web/lib/studio/catalog.ts`), whoever is signed in. Studio stands in the navbar and the footer after Music.
 
 - **The front** (`/studio`) opens on the mark, the name and a button to the terms of use, with nine works and a bare glyph for each medium scattered around them. As the name fades, the works come together into one collage. It starts to scroll up as the pieces settle, followed by seven more cut to plain shapes. The scroll alone moves them, in CSS (`studio-opening.css`). Under Reduce Motion, or in a browser without scroll timelines, the name stands first and the collage whole beneath it. The works are the newest pictures and clips, taken in turn from each medium. Community shares are never among them. With fewer than nine there is no collage.
 - **Cards** follow, compact, one for Recent and one for each shelf, a glyph and a name on the one frosted card surface (`studio-kinds.tsx`): three across on a phone and one row on a desktop. The bar with the same choices and the search takes no room and stays away until the cards have scrolled past. The cards say so themselves (`cards-past.tsx`), since the page streams in after the bar. On every other Studio page the bar stands from the start.
@@ -148,7 +148,13 @@ Proposed records only. Keep the work, immutable file versions, relationships, cr
 - [Legal policies](legal-policies.md) need an approved description of Studio terms, private processing and takedowns before launch. Use self-hosted Supabase, its access rules and existing services. Prove large transfers, preview generation and supported formats locally before promising them.
 - Before shipping, test an interrupted batch, duplicate versions, revoked grants, denied processing, a stale suggestion, an expired license and a mixed collection. Check keyboard, touch, light and dark appearances and returning to a filtered page.
 
+## Unlisted
+
+**Unlisted** (a file or a collection taken down) is off every list, search and sitemap and opens by its link, unindexed, for anyone. It holds only for what has been live once (`was_live`): a draft never published stays private. A request names what its link names in the `x-ws-link` header (`createWsClient`, `link_opens` in the database), so no list, and no shipped app, reads it. A collection's link opens its files while none is live. An unlisted recitation collection has no download by verse.
+
 ## Decisions
+
+- 2026-12-24. At the owner's request Unlisted means one thing in every section with pages: off the lists and opened by its link. What was never live stays private.
 
 - 2026-12-24. At the owner's request a collection on the front stands under its category. One row of every collection had left Graphics, which held only a collection, with no section.
 

@@ -2,7 +2,7 @@ import "server-only";
 
 import { AsyncLocalStorage } from "node:async_hooks";
 import { createServerClient } from "@supabase/ssr";
-import { atLeast, type Database, type Role } from "@ws/db";
+import { atLeast, type Database, linkHeaders, type Role } from "@ws/db";
 import { site } from "@ws/site";
 import { cookies, headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
@@ -52,14 +52,14 @@ export interface Viewer {
  * serves the app's edits runs the dashboard's actions. Nowhere else is a token read: a page or
  * an action reached with an Authorization header is still judged by its cookies alone.
  */
-export async function authClient() {
+export async function authClient(link?: string) {
   const token = appToken.getStore();
-  if (token) return tokenClient(token);
+  if (token) return tokenClient(token, link);
   const { url, key } = supabaseEnv();
   const store = await cookies();
   return createServerClient<Database>(url, key, {
     cookieOptions: COOKIES,
-    global: { fetch: sessionFetch },
+    global: { fetch: sessionFetch, headers: linkHeaders(link) },
     cookies: {
       getAll: () => store.getAll(),
       setAll: (list) => {
@@ -91,11 +91,14 @@ const appToken = new AsyncLocalStorage<string>();
 export const asAppToken = <T>(token: string, work: () => Promise<T>): Promise<T> =>
   appToken.run(token, work);
 
-const tokenClient = (token: string) => {
+const tokenClient = (token: string, link?: string) => {
   const { url, key } = supabaseEnv();
   return createServerClient<Database>(url, key, {
     cookies: { getAll: () => [], setAll: () => {} },
-    global: { headers: { Authorization: `Bearer ${token}` }, fetch: sessionFetch },
+    global: {
+      headers: { ...linkHeaders(link), Authorization: `Bearer ${token}` },
+      fetch: sessionFetch,
+    },
   });
 };
 
@@ -104,9 +107,9 @@ const tokenClient = (token: string) => {
  * sends it (`Authorization: Bearer`), with no cookies read or written. Null when the request
  * carries none; a token Auth does not accept is refused by the database's own checks.
  */
-export function bearerClient(request: Request) {
+export function bearerClient(request: Request, link?: string) {
   const token = bearerToken(request);
-  return token ? tokenClient(token) : null;
+  return token ? tokenClient(token, link) : null;
 }
 
 /**

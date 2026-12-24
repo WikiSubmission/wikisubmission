@@ -21,5 +21,5 @@ export {
 export { FlowFoot } from "./foot";
 export { FlowProgress } from "./progress";
 export { FlowPlay, FlowRow, type FlowRowProps, FlowRows } from "./rows";
-export { FlowStanding } from "./standing";
+export { FlowStanding, UNLISTED_SAYS } from "./standing";
 export { moved, placeOf } from "./words";

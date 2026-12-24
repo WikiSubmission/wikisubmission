@@ -333,7 +333,13 @@ source's `kind` is singular and names what its works are: `quran`, `recording`, 
 Search and SubmissionAI (`docs/Features/ai-library.md`), the chat's work restriction, the Quran
 reader for scripture works and topic pages, the music player, and Storage.
 
+## Unlisted
+
+**Unlisted** (a public work not listed) is off every list, search and sitemap and opens by its link, unindexed, for anyone. It holds only for what has been live once (`was_live`): a draft never published stays private. A request names what its link names in the `x-ws-link` header (`createWsClient`, `link_opens` in the database), so no list, and no shipped app, reads it. The work's own page sends its kept files with `?link=`. SubmissionAI reads listed works alone. The apps do not send the header yet, so they do not open an unlisted link.
+
 ## Decisions
+
+- 2026-12-24. At the owner's request Unlisted means one thing in every section with pages: off the lists and opened by its link. What was never live stays private.
 
 - 2026-12-18: At the owner's request, a Library card says its title and one line at its foot, on
   the site and in both apps, and nothing else: the description, the kind and an issue's articles

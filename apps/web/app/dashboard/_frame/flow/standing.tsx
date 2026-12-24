@@ -5,6 +5,9 @@ import { type ReactNode, useRef, useState } from "react";
 import { RemoveDialog } from "../remove-record";
 import { useFlow } from "./flow";
 
+/** What Unlisted says in every section whose things have a page. */
+export const UNLISTED_SAYS = "Off the lists. A link shared while it was live still opens it";
+
 export interface StandingChoice {
   value: string;
   /** "Live", "Unlisted". */

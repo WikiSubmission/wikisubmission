@@ -39,11 +39,14 @@ export function fileHref(
   file: Pick<Row<"library_resources">, "id" | "label" | "media_type" | "storage_path">,
   title: string | null | undefined,
   download = false,
+  /** An unlisted work's id, which its page's address stands for. */
+  link?: string,
 ) {
   const name = encodeURIComponent(
     fileName(title, file.label, file.media_type, file.storage_path ?? ""),
   );
-  return `/library/file/${file.id}/${name}${download ? "?download" : ""}`;
+  const query = [download ? "download" : "", link ? `link=${link}` : ""].filter(Boolean).join("&");
+  return `/library/file/${file.id}/${name}${query ? `?${query}` : ""}`;
 }
 
 /**

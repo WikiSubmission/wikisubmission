@@ -54,6 +54,7 @@ import {
   FlowText,
   type FlowWord,
   namesOf,
+  UNLISTED_SAYS,
   useFlow,
 } from "../../_frame/flow";
 import { PublicPage } from "../../_frame/public-page";
@@ -484,7 +485,7 @@ function Head({
       busy={busy}
       choices={[
         { value: "live", label: "Live", says: "Listeners hear it", live: true },
-        { value: "unlisted", label: "Unlisted", says: "Only the team hears it" },
+        { value: "unlisted", label: "Unlisted", says: UNLISTED_SAYS },
       ]}
       choose={(next) => {
         if (next === "unlisted")

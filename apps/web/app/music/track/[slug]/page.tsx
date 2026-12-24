@@ -30,9 +30,11 @@ function meta(slug: string, s: Found | null): PageMeta {
       index: false,
     };
   const by = creditLine(s.artists);
+  const listed = s.listed ? {} : { index: false as const };
   const lead = s.artists[0];
   const preview = previewHref(s);
   return {
+    ...listed,
     kind: "track",
     title: `${s.title} by ${by}`,
     description: `${s.title}, a track by ${by}, free to hear on WikiSubmission.`.slice(

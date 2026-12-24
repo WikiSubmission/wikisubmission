@@ -6,7 +6,8 @@ import { serverSupabaseEnv, supabaseEnv } from "../auth/env";
 import { timedFetch } from "../db-fetch";
 
 /** Public pages read as anon even when the reader is signed in to the dashboard. */
-export const publicLibrary = () => createWsClient({ ...serverSupabaseEnv(), fetch: timedFetch });
+export const publicLibrary = (link?: string) =>
+  createWsClient({ ...serverSupabaseEnv(), fetch: timedFetch, ...(link && { link }) });
 
 /**
  * The tag every cached read of the Library carries: the shelves the search scopes read and the
@@ -37,5 +38,5 @@ export const libraryShelvesKept = cachedLibrary(
  */
 export const workBySlug = cache(
   async (slug: string) =>
-    await publicLibrary().from("library_catalog").select("*").eq("slug", slug).maybeSingle(),
+    await publicLibrary(slug).from("library_catalog").select("*").eq("slug", slug).maybeSingle(),
 );

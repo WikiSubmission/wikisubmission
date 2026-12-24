@@ -163,7 +163,7 @@ function Page({ recitation: r, picture, src, studio }: Props) {
                   says: "Readers can choose and hear it",
                   live: true,
                 },
-                { value: "unlisted", label: "Unlisted", says: "Only the team hears it" },
+                { value: "unlisted", label: "Unlisted", says: "Readers are not offered it" },
               ]}
               choose={(next) => (next === "live" ? makeLive() : publish(false))}
               remove={{

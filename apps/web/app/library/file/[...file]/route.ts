@@ -21,8 +21,10 @@ import { serveKept } from "../../../../lib/library/kept";
 async function serve(request: Request, { params }: { params: Promise<{ file: string[] }> }) {
   const [resource = ""] = (await params).file;
   if (!isUuid(resource)) return refusal(404, "Not found");
-  const bearer = bearerClient(request);
-  const db = bearer ?? (await authClient());
+  const asked = new URL(request.url).searchParams;
+  const link = asked.get("link") ?? undefined;
+  const bearer = bearerClient(request, link);
+  const db = bearer ?? (await authClient(link));
   const { data: r, error } = await db
     .from("library_resources")
     .select("storage_path,media_type,label,file_hash,size_bytes,library_works(title,status,access)")
@@ -38,7 +40,7 @@ async function serve(request: Request, { params }: { params: Promise<{ file: str
 
   const work = r.library_works;
   const { type, inline } = fileType(r.media_type);
-  const download = new URL(request.url).searchParams.has("download");
+  const download = asked.has("download");
   const headers = new Headers({
     "content-type": type,
     "content-disposition": fileDisposition(
@@ -50,6 +52,7 @@ async function serve(request: Request, { params }: { params: Promise<{ file: str
   });
   return serveKept(request, {
     what: `library file ${resource}`,
+    ...(link && { link }),
     path: r.storage_path,
     hash: r.file_hash,
     size: r.size_bytes,

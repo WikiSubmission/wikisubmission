@@ -2,8 +2,9 @@ import StudyKit
 import SwiftUI
 import WSTokens
 
-/// What a person saved, anywhere in the Quran: the verses they bookmarked, the latest first, each
-/// opening in Read, and the words they starred, by sura. A swipe removes either.
+/// What a person saved, anywhere in the Quran, opened out of the reader: the verses they
+/// bookmarked, the latest first, each opening in the reader, and the words they starred, by sura,
+/// each raising its sheet. A swipe removes either.
 struct SavedScreen: View {
   @Environment(Study.self) private var study
   @State private var kind = Kind.bookmarks
@@ -103,26 +104,13 @@ struct SavedScreen: View {
     ForEach(suras) { sura in
       Section {
         ForEach(sura.words) { word in
-          HStack(alignment: .firstTextBaseline, spacing: WSTokens.Space.sm) {
-            Text(word.key.verse, format: .number)
-              .role(WSTokens.Role.subhead)
-              .foregroundStyle(WSTokens.Color.ink3)
-              .monospacedDigit()
-              .frame(minWidth: WSTokens.Space.lg, alignment: .leading)
-              .accessibilityLabel("Verse \(word.key.verse)")
-            VStack(alignment: .leading, spacing: 0) {
-              Text(word.gloss).foregroundStyle(WSTokens.Color.ink1)
-              if !word.transliteration.isEmpty {
-                Text(word.transliteration).role(WSTokens.Role.caption).foregroundStyle(WSTokens.Color.ink3)
-              }
-            }
-            Spacer(minLength: WSTokens.Space.sm)
-            Text(word.arabic)
-              .role(WSTokens.Role.arabic)
-              .foregroundStyle(WSTokens.Color.ink1)
-              .lineLimit(1)
+          Button {
+            study.word = word
+          } label: {
+            WordRow(word: word, place: String(localized: "\(word.key.verse)"))
+              .accessibilityLabel("Verse \(word.key.verse), \(word.gloss)")
           }
-          .accessibilityElement(children: .combine)
+          .buttonStyle(.plain)
           .swipeActions {
             Button("Remove", systemImage: "star.slash", role: .destructive) {
               study.toggleStar(word.key)

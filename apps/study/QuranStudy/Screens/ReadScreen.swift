@@ -3,11 +3,13 @@ import SwiftUI
 import UIKit
 import WSTokens
 
-/// The passage read, as a book sets it. It opens on the sura's name, large, with its count of
-/// verses and the steps to the suras before and after; the name opens every sura. Each verse then
-/// stands on the page under its own address, a hairline between one verse and the next, as text
-/// or as its words, the two chosen in the bar. A verse is bookmarked by the mark beside its
-/// address, and a long press copies it; the suras before and after stand again at the foot.
+/// The reader, the one screen the app stands on. It opens on the sura's name, large, with its
+/// count of verses and the steps to the suras before and after; the name opens every sura. Each
+/// verse then stands on the page under its own address, a hairline between one verse and the
+/// next, as its words or as text. A verse is bookmarked by the mark beside its address, and a
+/// long press copies it; the suras before and after stand again at the foot. One round of glass
+/// floats at the trailing corner of the foot: how the passage is set, and the ways out to
+/// Practice and Saved.
 struct ReadScreen: View {
   @Environment(Study.self) private var study
   /// Whether the sura's opening is in view, which stands in for the bar's title while it is.
@@ -47,18 +49,49 @@ struct ReadScreen: View {
         .pageGutter()
         .padding(.vertical, WSTokens.Space.md)
       }
+      // Room at the foot for the floating control, so the last buttons clear it.
+      .contentMargins(.bottom, WSTokens.Space.hit + WSTokens.Space.lg, for: .scrollContent)
       .scrollPosition(id: $study.place, anchor: .top)
       .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.top } action: { bar = $0 }
       .onAppear { land(proxy) }
       .onChange(of: study.landing) { land(proxy) }
-      // A verse opened from another tab is landed on once this one is the tab shown.
-      .onChange(of: study.tab) { land(proxy) }
+      // A verse opened from a screen over the reader is landed on once the reader is back.
+      .onChange(of: study.path) { land(proxy) }
     }
     // A new passage is read from its first verse.
     .id(study.passage)
     .pageBackground()
     .readBar(quiet: atOpening)
-    .toolbar { TileLayoutItem(layout: $study.layout, label: "How the passage is set", large: true) }
+    .overlay(alignment: .bottomTrailing) { controls }
+  }
+
+  /// The reader's controls, floating at the trailing corner of the foot where a thumb rests,
+  /// not in the bar: how the passage is set, then the ways out of the reader.
+  private var controls: some View {
+    @Bindable var study = study
+    return Menu {
+      Picker("How the passage is set", selection: $study.layout) {
+        Label("Word by word", systemImage: "square.grid.2x2").tag(TileLayout.grid)
+        Label("Verses", systemImage: "text.alignleft").tag(TileLayout.list)
+      }
+      Divider()
+      Button("Practice", systemImage: "rectangle.on.rectangle") { study.path = [.practice] }
+      Button("Saved", systemImage: "bookmark") { study.path = [.saved] }
+    } label: {
+      // The round drawn here, on the app's own glass: a menu takes no button's glass from a
+      // style, and stood as three bare dots over the text.
+      Image(systemName: "ellipsis")
+        .role(WSTokens.Role.heading)
+        .foregroundStyle(WSTokens.Color.ink1)
+        .frame(width: WSTokens.Space.hit + WSTokens.Space.sm, height: WSTokens.Space.hit + WSTokens.Space.sm)
+        .glassSurface(radius: WSTokens.Radius.pill, interactive: true)
+        .contentShape(Circle())
+    }
+    .menuOrder(.fixed)
+    .buttonStyle(.plain)
+    .accessibilityLabel("Reader")
+    .pageGutter()
+    .padding(.bottom, WSTokens.Space.sm)
   }
 
   /// Whether the page stands on the sura's opening. Landed on a verse far down, the opening is
@@ -185,16 +218,19 @@ private struct TrailingGlyph: LabelStyle {
   }
 }
 
-/// A verse on the page: its address with the mark that bookmarks it, then the verse's English,
-/// its Arabic, and its footnote folded until it is asked for; or its words flowed as a line.
-/// Each part stands apart from the next by space.
+/// A verse on the page: its address with the mark that bookmarks it, then its words flowed as a
+/// line, or as text: the Arabic first and large, as the thing studied, its English beneath in
+/// the reading size, and its footnote folded until it is asked for. Each part stands apart from
+/// the next by space.
 private struct VerseBlock: View {
   let verse: StudyVerse
   let words: [StudyWord]
   let layout: TileLayout
   @Environment(Study.self) private var study
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
-  @ScaledMetric(relativeTo: .title2) private var arabicSize = WSTokens.Role.arabic.size
+  @ScaledMetric(relativeTo: .title2) private var arabicSize = VerseBlock.arabicSize
+  /// The Arabic a quarter again the reading role's, since it leads the verse here.
+  private static let arabicSize = WSTokens.Role.arabic.size * 1.25
   /// Whether the footnote is open.
   @State private var noted = false
 
@@ -239,17 +275,17 @@ private struct VerseBlock: View {
   }
 
   @ViewBuilder private var text: some View {
-    Text(verse.plainEnglish)
-      .role(WSTokens.Role.verse)
-      .foregroundStyle(WSTokens.Color.ink1)
-      .fixedSize(horizontal: false, vertical: true)
     Text(verse.arabic)
-      .role(WSTokens.Role.arabic)
+      .font(.custom(WSTokens.quranFace, size: Self.arabicSize, relativeTo: .title2))
       .foregroundStyle(WSTokens.Color.ink1)
       .multilineTextAlignment(.leading)
       .frame(maxWidth: .infinity, alignment: .leading)
       .environment(\.layoutDirection, .rightToLeft)
       .padding(.top, -arabicSize * WSTokens.quranUnusedAscent)
+    Text(verse.plainEnglish)
+      .role(WSTokens.Role.verse)
+      .foregroundStyle(WSTokens.Color.ink1)
+      .fixedSize(horizontal: false, vertical: true)
     if let note = verse.note {
       footnote(note)
     }

@@ -25,7 +25,7 @@ struct RootView: View {
           .pageGutter()
           .transition(.opacity)
         case .ready:
-          StudyTabs().transition(.opacity)
+          StudyRoot().transition(.opacity)
         }
       }
     }
@@ -41,37 +41,33 @@ struct RootView: View {
   }
 }
 
-/// The passage read, the two drills over it, what the person saved, and the passage's scores, each
-/// its own tab, felt as a selection as the tab changes.
-private struct StudyTabs: View {
+/// The app's one screen, the reader, and what opens out of it: Practice with its two drills and
+/// Saved on the reader's stack, and over them the sheets of suras, of the verses studied and of
+/// a word. There are no tabs: each of these is reached from the reader and gives back to it.
+private struct StudyRoot: View {
   @Environment(Study.self) private var study
 
   var body: some View {
     @Bindable var study = study
-    TabView(selection: $study.tab) {
-      NavigationStack { ReadScreen() }
-        .tabItem { Label("Read", systemImage: "book") }
-        .tag(Study.Tab.read)
-      NavigationStack { FlashcardsScreen() }
-        .tabItem { Label("Flashcards", systemImage: "rectangle.on.rectangle") }
-        .tag(Study.Tab.flashcards)
-      NavigationStack { ChoicesScreen() }
-        .tabItem { Label("Choices", systemImage: "checklist") }
-        .tag(Study.Tab.choices)
-      NavigationStack { SavedScreen() }
-        .tabItem { Label("Saved", systemImage: "bookmark") }
-        .tag(Study.Tab.saved)
-      NavigationStack { ScoresScreen() }
-        .tabItem { Label("Scores", systemImage: "chart.bar") }
-        .tag(Study.Tab.scores)
+    NavigationStack(path: $study.path) {
+      ReadScreen()
+        .navigationDestination(for: Study.Place.self) { place in
+          switch place {
+          case .practice: PracticeScreen()
+          case .flashcards: FlashcardsScreen()
+          case .choices: ChoicesScreen()
+          case .saved: SavedScreen()
+          }
+        }
     }
-    .haptic(.selection, trigger: study.tab)
-    // One sheet of suras over the tabs, raised by any screen's title.
     .sheet(isPresented: $study.choosing) {
       PassageSheet().environment(study)
     }
     .sheet(isPresented: $study.ranging) {
       VersesSheet().environment(study)
+    }
+    .sheet(item: $study.word) { word in
+      WordSheet(word: word).environment(study)
     }
   }
 }

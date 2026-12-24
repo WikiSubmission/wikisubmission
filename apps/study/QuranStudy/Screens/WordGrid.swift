@@ -5,12 +5,11 @@ import WSTokens
 /// A verse's words, read right to left as the Arabic runs and flowed as a line of text is: each
 /// word as wide as its own Arabic and meaning need, so a line's words fall unevenly, where a grid
 /// of equal columns read as a table. The Arabic stands large over its transliteration and its
-/// meaning, since here the words are what is studied. A word tapped shows itself with its root,
-/// and can be starred there.
+/// meaning, since here the words are what is studied. A word tapped raises its sheet
+/// (`WordSheet`) and stands on the wash while it is up.
 struct WordGrid: View {
   let words: [StudyWord]
   @Environment(Study.self) private var study
-  @State private var glance: StudyWord?
   /// The Arabic's size as Dynamic Type scales it, for the room above its letters.
   @ScaledMetric(relativeTo: .title2) private var arabicSize = WordGrid.arabicSize
 
@@ -25,16 +24,11 @@ struct WordGrid: View {
     FlowLayout(spacing: WSTokens.Space.lg, lineSpacing: WSTokens.Space.lg) {
       ForEach(words) { word in
         Button {
-          glance = word
+          study.word = word
         } label: {
           NoWider(than: Self.widest) { cell(word) }
         }
         .buttonStyle(.plain)
-        .popover(isPresented: Binding(get: { glance == word }, set: { if !$0 { glance = nil } })) {
-          WordGlance(word: word)
-            .environment(study)
-            .presentationCompactAdaptation(.popover)
-        }
       }
     }
     .environment(\.layoutDirection, .rightToLeft)
@@ -68,7 +62,7 @@ struct WordGrid: View {
     }
     // The word glanced at stands on the wash.
     .background {
-      if glance == word {
+      if study.word == word {
         RoundedRectangle(cornerRadius: WSTokens.Radius.control, style: .continuous)
           .fill(WSTokens.Color.accentWash)
           .padding(-WSTokens.Space.xs)
@@ -94,38 +88,5 @@ private struct NoWider: Layout {
 
   func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
     subviews.first?.place(at: bounds.origin, proposal: ProposedViewSize(bounds.size))
-  }
-}
-
-/// A word on a tap: itself larger, its transliteration, its meaning and its root, and the star.
-private struct WordGlance: View {
-  let word: StudyWord
-  @Environment(Study.self) private var study
-
-  var body: some View {
-    let starred = study.isStarred(word.key)
-    VStack(spacing: WSTokens.Space.xs) {
-      Text(word.arabic)
-        .role(WSTokens.Role.arabic)
-        .foregroundStyle(WSTokens.Color.ink1)
-      if !word.transliteration.isEmpty {
-        Text(word.transliteration).role(WSTokens.Role.subhead).foregroundStyle(WSTokens.Color.ink3)
-      }
-      Text(word.gloss)
-        .role(WSTokens.Role.label)
-        .foregroundStyle(WSTokens.Color.ink1)
-        .multilineTextAlignment(.center)
-        .fixedSize(horizontal: false, vertical: true)
-      if let root = word.root, !root.isEmpty {
-        Text("Root \(root)").role(WSTokens.Role.caption).foregroundStyle(WSTokens.Color.ink2)
-      }
-      Button(starred ? "Starred" : "Star", systemImage: starred ? "star.fill" : "star") {
-        study.toggleStar(word.key)
-      }
-      .glassAction(size: .small)
-      .padding(.top, WSTokens.Space.xs)
-    }
-    .padding(WSTokens.Space.md)
-    .environment(\.layoutDirection, .leftToRight)
   }
 }

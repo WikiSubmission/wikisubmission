@@ -18,8 +18,7 @@ extension Study {
   }
 }
 
-/// How a deck is dealt, which of the sura's verses it is dealt from, and dealing it again, in a
-/// drill's menu.
+/// How a deck is dealt, and dealing it again, in a drill's menu.
 struct DeckOptions: View {
   @Environment(Study.self) private var study
   let restart: () -> Void
@@ -28,7 +27,6 @@ struct DeckOptions: View {
     @Bindable var study = study
     Toggle("Shuffle", systemImage: "shuffle", isOn: $study.deck.shuffled)
     Toggle("Starred only", systemImage: "star", isOn: $study.deck.starredOnly)
-    Button("Verses", systemImage: "list.number") { study.ranging = true }
     Divider()
     Button("Start over", systemImage: "arrow.counterclockwise", action: restart)
   }

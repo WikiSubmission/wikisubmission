@@ -16,13 +16,16 @@ final class Study {
     case ready
   }
 
-  /// The app's tabs.
-  enum Tab: Hashable {
-    case read, flashcards, choices, saved, scores
+  /// A screen opened out of the reader, which is the one screen the app stands on.
+  enum Place: Hashable {
+    case practice, flashcards, choices, saved
   }
 
   private(set) var stage: Stage = .waiting
-  var tab: Tab = .read
+  /// The screens open over the reader, the last one in view; none, and the reader is.
+  var path: [Place] = []
+  /// The word whose sheet is up, from the reader's words or the starred list.
+  var word: StudyWord?
   private(set) var chapters: [StudyChapter] = []
   private(set) var passage: Passage
   /// The passage's verses and its words, in the Quran's order.
@@ -83,7 +86,7 @@ final class Study {
     passage = Self.kept(Passage.self, from: defaults, as: Self.passageKey) ?? Passage(chapter: 1, verses: 1...7)
     deck = Self.kept(Deck.Options.self, from: defaults, as: Self.deckKey) ?? Deck.Options()
     welcomed = defaults.bool(forKey: Self.welcomedKey)
-    layout = defaults.string(forKey: Self.layoutKey).flatMap(TileLayout.init(rawValue:)) ?? .list
+    layout = defaults.string(forKey: Self.layoutKey).flatMap(TileLayout.init(rawValue:)) ?? .grid
   }
 
   /// The sura the passage is in.
@@ -206,11 +209,26 @@ final class Study {
     chapters.first { $0.number == passage.chapter + step }
   }
 
-  /// Opens a verse in Read: its sura whole, landed on the verse.
+  /// Opens a verse in the reader, from wherever it is asked for: its sura whole, landed on the
+  /// verse, with whatever stood over the reader put away.
   func open(_ verse: VerseRef) async {
     if let whole = chapters.first(where: { $0.number == verse.chapter })?.passage { await choose(whole) }
     landing = verse
-    tab = .read
+    word = nil
+    path = []
+  }
+
+  /// Every word of the Quran from a word's root, in the Quran's order; none for a word with no
+  /// root.
+  func family(of word: StudyWord) async -> [StudyWord] {
+    guard let root = word.root, !root.trimmingCharacters(in: .whitespaces).isEmpty else { return [] }
+    return (try? await store.words(root: root)) ?? []
+  }
+
+  /// The verse at an address, from the passage where it is in it, else from the copy.
+  func verse(at ref: VerseRef) async -> StudyVerse? {
+    if let held = verses.first(where: { $0.ref == ref }) { return held }
+    return try? await store.verses(at: [ref]).first
   }
 
   func isBookmarked(_ verse: VerseRef) -> Bool { progress.bookmarks[verse] != nil }

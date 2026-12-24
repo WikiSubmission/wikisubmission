@@ -64,6 +64,7 @@ export { Help, Hint } from "./help.tsx";
 export {
   AddGlyph,
   AlertGlyph,
+  ArchiveGlyph,
   ArrowGlyph,
   ArrowOutGlyph,
   BackwardGlyph,

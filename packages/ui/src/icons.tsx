@@ -1,5 +1,6 @@
 import {
   AdjustmentsHorizontalIcon as AdjustmentsHorizontalIconDrawn,
+  ArchiveBoxIcon as ArchiveBoxIconDrawn,
   ArrowDownTrayIcon as ArrowDownTrayIconDrawn,
   ArrowPathIcon as ArrowPathIconDrawn,
   ArrowPathRoundedSquareIcon as ArrowPathRoundedSquareIconDrawn,
@@ -203,6 +204,7 @@ const TableCellsIcon = sprite("table-cells", TableCellsIconDrawn);
 const TrashIcon = sprite("trash", TrashIconDrawn);
 const UserIcon = sprite("user", UserIconDrawn);
 const UsersIcon = sprite("users", UsersIconDrawn);
+const ArchiveBoxIcon = sprite("archive-box", ArchiveBoxIconDrawn);
 const VideoCameraIcon = sprite("video-camera", VideoCameraIconDrawn);
 const XMarkIcon = sprite("x-mark", XMarkIconDrawn);
 const BookmarkFilledIcon = sprite("bookmark-filled", BookmarkFilledIconDrawn);
@@ -248,6 +250,18 @@ export function SearchGlyph({ color, className, ...props }: GlyphProps) {
 export function HistoryGlyph({ color, className, ...props }: GlyphProps) {
   return (
     <ClockIcon className={colorClass(color, className)} width={SIZE} height={SIZE} {...props} />
+  );
+}
+
+/** A box: what is kept from the archives. */
+export function ArchiveGlyph({ color, className, ...props }: GlyphProps) {
+  return (
+    <ArchiveBoxIcon
+      className={colorClass(color, className)}
+      width={SIZE}
+      height={SIZE}
+      {...props}
+    />
   );
 }
 

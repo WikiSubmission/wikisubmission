@@ -30,10 +30,13 @@ export type CardSpec =
   | { kind: "community"; id: string }
   /** A vicinity, by its id: its name over its own picture, else its first place's. */
   | { kind: "vicinity"; id: string }
-  /** One of Studio's shelves or its newest; one of its files; a collection of them. */
+  /**
+   * One of Studio's shelves or its newest; one of its files; a collection of them. `at` marks what
+   * the last two show now (`cardMark`), since a still often comes after the link was first posted.
+   */
   | { kind: "studio-shelf"; shelf: Shelf | "recent" }
-  | { kind: "studio-file"; id: string }
-  | { kind: "studio-collection"; id: string };
+  | { kind: "studio-file"; id: string; at?: string }
+  | { kind: "studio-collection"; id: string; at?: string };
 
 /**
  * Changed when the card's design changes. Scrapers keep a card for good, so a new design needs
@@ -62,6 +65,7 @@ export const CARD_SIZE = { width: 1200, height: 630 } as const;
 export const CARD_TYPE = "image/jpeg";
 
 const MAX_VERSE = 286;
+const CARD_MARK = /^[0-9a-f]{8}$/;
 /** A track's or an artist's address, as the database holds it. */
 const MAX_APPENDIX = 99;
 
@@ -89,6 +93,8 @@ export function cardPath(spec: CardSpec): string {
     spec.kind === "studio-collection"
   )
     q.set("s", spec.id);
+  if ((spec.kind === "studio-file" || spec.kind === "studio-collection") && spec.at)
+    q.set("at", spec.at);
   if (spec.kind === "studio-shelf") q.set("s", spec.shelf);
   if (spec.kind === "page") q.set("p", spec.p);
   q.set("rev", CARD_VERSION);
@@ -144,9 +150,13 @@ export function parseCard(q: URLSearchParams): CardSpec | null {
     case "studio-file":
     case "studio-collection": {
       const s = q.get("s");
-      return s && isUuid(s)
-        ? { kind: q.get("k") as "studio-file" | "studio-collection", id: s }
-        : null;
+      const at = q.get("at");
+      if (!s || !isUuid(s) || (at !== null && !CARD_MARK.test(at))) return null;
+      return {
+        kind: q.get("k") as "studio-file" | "studio-collection",
+        id: s,
+        ...(at ? { at } : {}),
+      };
     }
     case "page": {
       const p = q.get("p");

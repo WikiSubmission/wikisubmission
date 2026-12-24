@@ -1,5 +1,4 @@
 import { createHash } from "node:crypto";
-import { satisfiable } from "../library/files.ts";
 import { trackHref } from "./index.ts";
 
 /*
@@ -55,11 +54,3 @@ export const previewHref = (t: Previewed): string | null =>
   t.duration > 0 && t.duration <= PREVIEW_LONGEST
     ? `${trackHref(t.slug)}/preview.mp4?v=${previewKey(t)}`
     : null;
-
-/** The bytes a range names in a file, first and last, or null for one that falls outside it. */
-export function byteRange(range: string, size: number): { start: number; end: number } | null {
-  if (!satisfiable(range, size)) return null;
-  const [, from = "", to = ""] = /^bytes=(\d*)-(\d*)$/.exec(range) ?? [];
-  if (from === "") return { start: Math.max(0, size - Number(to)), end: size - 1 };
-  return { start: Number(from), end: to === "" ? size - 1 : Math.min(Number(to), size - 1) };
-}

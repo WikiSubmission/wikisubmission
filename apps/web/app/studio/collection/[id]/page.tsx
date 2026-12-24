@@ -27,6 +27,7 @@ import {
   termMarks,
 } from "../../../../lib/studio";
 import { albumShown, studioAlbum, studioRecitation } from "../../../../lib/studio/catalog";
+import { cardMark } from "../../../../lib/studio/preview";
 import { StudioFiles } from "../../studio-files";
 import { CollectionActions } from "./collection-actions";
 
@@ -48,7 +49,13 @@ function meta(id: string, album: Album | null): PageMeta {
     title,
     description: `${title}, a collection in WikiSubmission's Studio${album ? ` of ${countOf(album.files)}` : ""}, to look through in order and save for your own projects.`,
     path: albumHref(id),
-    image: album ? { kind: "studio-collection", id } : { kind: "page", p: "studio" },
+    image: album
+      ? {
+          kind: "studio-collection",
+          id,
+          at: cardMark(album.files, album.title, album.credit, album.picture),
+        }
+      : { kind: "page", p: "studio" },
     ...(album
       ? {
           breadcrumbs: [

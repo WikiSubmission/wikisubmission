@@ -58,6 +58,7 @@ import {
   studioFile,
   studioRecitation,
 } from "../../../../lib/studio/catalog";
+import { cardMark, previewHref, previewSize } from "../../../../lib/studio/preview";
 import { DownloadMenu } from "../../studio-downloads";
 import { StudioRoll } from "../../studio-roll";
 import { StudioSection } from "../../studio-section";
@@ -74,6 +75,8 @@ const ALIKE = 8;
 function meta(id: string, file: StudioFile | null): PageMeta {
   const said = `${file?.title ?? "A file"} in WikiSubmission's Studio, to see and save for your own projects.`;
   const shelf = file && isShelf(file.medium) ? file.medium : null;
+  const plays = file && previewHref(file);
+  const size = file && previewSize(file);
   return {
     kind: "page",
     title: file?.title ?? "A file in Studio",
@@ -82,7 +85,14 @@ function meta(id: string, file: StudioFile | null): PageMeta {
       : said
     ).slice(0, DESCRIPTION.max),
     path: fileHref(id),
-    image: file ? { kind: "studio-file", id } : { kind: "page", p: "studio" },
+    image: file
+      ? {
+          kind: "studio-file",
+          id,
+          at: cardMark([file], file.collection?.picture ?? null),
+        }
+      : { kind: "page", p: "studio" },
+    ...(plays && size ? { video: { url: absolute(plays), ...size } } : {}),
     ...(file
       ? {
           breadcrumbs: [

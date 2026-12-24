@@ -193,3 +193,11 @@ export async function errorDetail(body: ReadableStream<Uint8Array> | null, abort
   }
   return new TextDecoder().decode(bytes);
 }
+
+/** The bytes a range names in a file, first and last, or null for one that falls outside it. */
+export function byteRange(range: string, size: number): { start: number; end: number } | null {
+  if (!satisfiable(range, size)) return null;
+  const [, from = "", to = ""] = /^bytes=(\d*)-(\d*)$/.exec(range) ?? [];
+  if (from === "") return { start: Math.max(0, size - Number(to)), end: size - 1 };
+  return { start: Number(from), end: to === "" ? size - 1 : Math.min(Number(to), size - 1) };
+}

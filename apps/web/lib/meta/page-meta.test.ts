@@ -43,6 +43,7 @@ describe("card addresses", () => {
       { kind: "studio-shelf", shelf: "recent" },
       { kind: "studio-file", id: "01a2a605-bf2c-7830-9e41-9f277641c78a" },
       { kind: "studio-collection", id: "01a2a605-bdb9-7dca-b6a9-2729f215b875" },
+      { kind: "studio-file", id: "01a2a605-bf2c-7830-9e41-9f277641c78a", at: "0a1b2c3d" },
     ];
     for (const spec of specs) assert.deepEqual(read(cardPath(spec)), spec, cardPath(spec));
   });
@@ -86,6 +87,7 @@ describe("card addresses", () => {
       "/og?k=vicinity&s=toronto",
       "/og?k=studio-shelf&s=nope",
       "/og?k=studio-file&s=nope",
+      "/og?k=studio-file&s=01a2a605-bf2c-7830-9e41-9f277641c78a&at=nope",
       "/og?k=studio-collection",
       "/og?k=artist&s=../etc",
     ])

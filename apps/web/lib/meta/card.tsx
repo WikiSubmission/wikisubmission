@@ -205,7 +205,8 @@ const artworks = new Map<string, Promise<Buffer>>();
  * is asked for again next time.
  */
 function artwork({ picture, seed, kept: name, heard, upright }: Artwork): Promise<Buffer> {
-  const key = (picture && name) || (picture ?? seed);
+  // What stands in for a picture is kept apart, so it is let go of once there is one.
+  const key = picture ? name || picture : `none:${seed}:${heard}`;
   const kept = artworks.get(key);
   if (kept) return kept;
   const side = TILE.height * 2;

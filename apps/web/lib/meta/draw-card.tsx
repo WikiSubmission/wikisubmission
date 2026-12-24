@@ -59,7 +59,8 @@ const PICTURE_MOST = 25_000_000;
 const studioArtwork = (file: StudioFile, cover: string | null = null): Artwork => ({
   picture: file.poster ?? (isImage(file) && file.bytes <= PICTURE_MOST ? file.src : cover),
   seed: file.id,
-  kept: isImage(file) || file.poster ? file.id : (cover ?? file.id),
+  // A still can be replaced at its address, so when the file last changed names it too.
+  kept: isImage(file) || file.poster ? `${file.id}:${file.updated_at}` : (cover ?? file.id),
   heard: isAudio(file),
   upright: true,
 });

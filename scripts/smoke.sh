@@ -238,8 +238,9 @@ expect 200 "/og?k=studio-shelf&s=graphic&rev=$rev"
 expect 404 "/og?k=studio-shelf&s=nope"
 expect 404 "/og?k=text&title=anything"
 expect 404 "/og?k=verse&c=1&v=8"
-# A preview is made only for a track that is live.
+# A preview is made only for a track or a clip that is live.
 expect 404 /music/track/nothing-by-this-name/preview.mp4
+expect 404 /studio/file/nope/preview.mp4
 # A card has one address: an older design version or a stray parameter is sent to it.
 expect 301 "/og?k=verse&c=2&v=255&rev=$((rev - 1))"
 expect 301 "/og?k=default&rev=$rev&x=1"

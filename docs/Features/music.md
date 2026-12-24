@@ -213,7 +213,7 @@ Music through its first artist; an artist is a MusicGroup with their picture and
 Each has its own card (`/og?k=track&s=<slug>`, `/og?k=artist&s=<slug>`). A track also has
 a preview, a small MP4 of its card with the recording playing, sent as `og:video`, since link previews
 do not play `og:audio`. It is at `/music/track/<slug>/preview.mp4`, made with ffmpeg when a messenger asks
-for it (`lib/music/preview-file.ts`), a few seconds for a song, and never stored: a copy stays in the
+for it (`lib/music/preview-file.ts`, kept and sent by `lib/previews.ts`), a few seconds for a song, and never stored: a copy stays in the
 server's temporary folder while it is among the last 24 asked for. The track is read on every request, so
 one taken down or deleted stops at once, and no cache may answer for it. Its address changes with
 whatever it shows or plays, since a messenger keeps the video it first fetched from one. It is under 10 MB

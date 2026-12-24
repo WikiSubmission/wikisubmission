@@ -134,7 +134,9 @@ document, track, artist, apps, page, topic, work, community and vicinity.
   their own works (`artworkWall`), posters where most stand upright and squares otherwise. A category
   with too few takes all of Studio's; a collection with too few takes its first file's card. A file
   (`studio-file`) takes the painted card's layout with its picture, or the tile that stands for it on
-  the site: a clip's card shows no frame of it.
+  the site. A clip's is its still, and a clip also sends a small MP4 of itself (`og:video`, `studio.md`).
+  A file's and a collection's card address carries a mark of what it shows (`at`, `cardMark`), so a still
+  that comes after the link was first posted is a new card.
 - A community's photograph fills its card, its words in white over a shade at the foot; one
   without a photograph takes the Communities' tone.
 - The site's own card is a wall of twelve of the book's paintings leaning off the trailing edge

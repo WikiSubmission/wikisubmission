@@ -1,5 +1,8 @@
+import { after } from "next/server";
 import { CARD_TYPE, cardPath, parseCard } from "../../lib/meta/card-spec";
 import { drawCard } from "../../lib/meta/draw-card";
+import { studioFile } from "../../lib/studio/catalog";
+import { previewFile } from "../../lib/studio/preview-file";
 
 /**
  * The default card draws only the site's own words, and its design has a version in the address,
@@ -30,6 +33,18 @@ export async function GET(request: Request) {
     return new Response(null, {
       status: 301,
       headers: { location: canonical, "cache-control": KEEP.content },
+    });
+  // A messenger asks for the card before anyone presses play, and a clip takes some seconds to make.
+  if (spec.kind === "studio-file")
+    after(async () => {
+      try {
+        const file = await studioFile(spec.id);
+        if (file) await previewFile(file);
+      } catch (error) {
+        console.error(
+          `preview studio ${spec.id}: ${error instanceof Error ? error.message : error}`,
+        );
+      }
     });
   return new Response(new Uint8Array(jpeg), {
     headers: {

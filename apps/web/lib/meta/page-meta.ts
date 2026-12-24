@@ -88,6 +88,8 @@ export interface PageMeta {
   lang?: string;
   /** The preview picture; the site's default card when absent. */
   image?: CardSpec;
+  /** What a messenger plays in the picture's place: a small MP4 and its size (a clip of Studio's). */
+  video?: { url: string; width: number; height: number };
   /** What the picture shows, for a reader who cannot see it. Defaults to the title. */
   imageAlt?: string;
   breadcrumbs?: Trail;
@@ -207,6 +209,9 @@ export function pageMeta(page: PageMeta): Metadata {
       images: [image],
       ...(article && page.published ? { publishedTime: page.published } : {}),
       ...(article && page.modified ? { modifiedTime: page.modified } : {}),
+      ...(page.video
+        ? { videos: [{ ...page.video, secureUrl: page.video.url, type: "video/mp4" }] }
+        : {}),
       ...track,
     },
     twitter: {

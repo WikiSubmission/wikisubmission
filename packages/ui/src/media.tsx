@@ -1,6 +1,6 @@
 "use client";
 
-import type { CSSProperties, ReactNode, Ref } from "react";
+import type { CSSProperties, MouseEvent, ReactNode, Ref } from "react";
 import { cn, focusRing } from "./cn.ts";
 import { UI_COPY } from "./copy.ts";
 import { SelectionMark, Slider } from "./fields.tsx";
@@ -233,7 +233,12 @@ export interface MediaTileProps {
   href?: string;
   /** The track in the player: its title in the accent. */
   live?: boolean;
-  /** While several are being chosen: whether this one is, marked on its artwork's corner. */
+  /**
+   * It can be chosen with others, by the mark on its artwork's top trailing corner: there under the
+   * pointer, and on every tile once `chosen` says whether this one is. From then on the whole tile
+   * chooses, and goes nowhere, until none is.
+   */
+  onChoose?: (() => void) | undefined;
   chosen?: boolean | undefined;
   /**
    * One control over the artwork's top trailing corner, a glass GlyphButton: there under the pointer
@@ -255,23 +260,15 @@ export function MediaTile({
   onClick,
   href,
   live = false,
+  onChoose,
   chosen,
   action,
   className,
 }: MediaTileProps) {
+  const choosing = onChoose && chosen !== undefined;
   const inner = (
     <>
-      {chosen === undefined ? (
-        artwork
-      ) : (
-        <span className="relative block">
-          {artwork}
-          {/* On a plate of the page's own, so the empty ring is seen over any picture. */}
-          <span className="absolute end-sm top-sm rounded-pill bg-page">
-            <SelectionMark chosen={chosen} />
-          </span>
-        </span>
-      )}
+      {artwork}
       <span className="flex min-w-0 flex-col">
         <span className={cn("text-label truncate", live ? "text-accent" : "text-ink-1")}>
           {title}
@@ -282,14 +279,51 @@ export function MediaTile({
   );
   const cls = cn("swell flex w-full flex-col gap-sm rounded-card text-start", focusRing, className);
   const tile = href ? (
-    <LinkElement href={href} className={cls}>
+    <LinkElement
+      href={href}
+      className={cls}
+      // The same link throughout, so its picture is not drawn again as the choosing starts.
+      {...(choosing
+        ? {
+            role: "checkbox",
+            "aria-checked": chosen,
+            onClick: (e: MouseEvent) => {
+              e.preventDefault();
+              onChoose();
+            },
+          }
+        : {})}
+    >
       {inner}
     </LinkElement>
   ) : (
-    <button type="button" aria-pressed={chosen} onClick={onClick} className={cls}>
+    <button type="button" onClick={onClick} className={cls}>
       {inner}
     </button>
   );
+  if (onChoose)
+    return (
+      <div className="group relative">
+        {tile}
+        <button
+          type="button"
+          aria-label={UI_COPY.chooseOne(typeof title === "string" ? title : "")}
+          aria-hidden={choosing}
+          tabIndex={choosing ? -1 : undefined}
+          onClick={onChoose}
+          className={cn(
+            "absolute end-0 top-0 flex size-hit items-center justify-center rounded-pill",
+            !choosing && "hover-reveal",
+            focusRing,
+          )}
+        >
+          {/* On a plate of the page's own, so the empty ring is seen over any picture. */}
+          <span className="rounded-pill bg-page">
+            <SelectionMark chosen={!!chosen} />
+          </span>
+        </button>
+      </div>
+    );
   return action ? (
     <div className="group relative">
       {tile}

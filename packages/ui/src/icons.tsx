@@ -73,6 +73,7 @@ import {
   TrashIcon as TrashIconDrawn,
   UserIcon as UserIconDrawn,
   UsersIcon as UsersIconDrawn,
+  VideoCameraIcon as VideoCameraIconDrawn,
   XMarkIcon as XMarkIconDrawn,
 } from "@heroicons/react/24/outline";
 import {
@@ -202,6 +203,7 @@ const TableCellsIcon = sprite("table-cells", TableCellsIconDrawn);
 const TrashIcon = sprite("trash", TrashIconDrawn);
 const UserIcon = sprite("user", UserIconDrawn);
 const UsersIcon = sprite("users", UsersIconDrawn);
+const VideoCameraIcon = sprite("video-camera", VideoCameraIconDrawn);
 const XMarkIcon = sprite("x-mark", XMarkIconDrawn);
 const BookmarkFilledIcon = sprite("bookmark-filled", BookmarkFilledIconDrawn);
 const CheckFilledIcon = sprite("check-filled", CheckFilledIconDrawn);
@@ -780,6 +782,18 @@ export function LanguageGlyph({ color, className, ...props }: GlyphProps) {
 export function MusicGlyph({ color, className, ...props }: GlyphProps) {
   return (
     <MusicalNoteIcon
+      className={colorClass(color, className)}
+      width={SIZE}
+      height={SIZE}
+      {...props}
+    />
+  );
+}
+
+/** A film camera: footage. */
+export function VideoGlyph({ color, className, ...props }: GlyphProps) {
+  return (
+    <VideoCameraIcon
       className={colorClass(color, className)}
       width={SIZE}
       height={SIZE}

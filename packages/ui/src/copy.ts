@@ -11,6 +11,7 @@ export const UI_COPY = {
   edit: "Edit",
   add: "Add",
   lower: "Lower",
+  chooseOne: (what: string) => `Choose ${what}`,
   clear: "Clear",
   remove: "Remove",
   refresh: "Refresh",

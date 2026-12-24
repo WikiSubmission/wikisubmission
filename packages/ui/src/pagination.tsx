@@ -16,6 +16,7 @@ export function Pagination({
   label = UI_COPY.resultsPages,
   page,
   pages,
+  says = UI_COPY.page(page, pages),
   previous,
   next,
 }: {
@@ -25,6 +26,8 @@ export function Pagination({
   page: number;
   /** How many pages there are, when the list knows its length. */
   pages?: number | undefined;
+  /** Between the steps, where they are not pages of a list: "5 of 114". */
+  says?: string;
   previous?: string | null | undefined;
   next?: string | null | undefined;
 }) {
@@ -47,7 +50,7 @@ export function Pagination({
     <HStack as="nav" aria-label={label} spacing="sm" className="w-full justify-between">
       {step(previous, UI_COPY.previous, true)}
       <Text as="span" font="caption" color="secondary" aria-live="polite" className="tabular-nums">
-        {UI_COPY.page(page, pages)}
+        {says}
       </Text>
       {step(next, UI_COPY.next, false)}
     </HStack>

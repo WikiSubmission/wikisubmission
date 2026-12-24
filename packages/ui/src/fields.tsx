@@ -15,9 +15,9 @@ import type { ControlSize } from "./size.ts";
 import { SliderGlass } from "./slider-glass.tsx";
 import { SwitchGlass } from "./switch-glass.tsx";
 
-/* 44 tall, a capsule, panel fill, hairline at rest, accent hairline on focus. Same height in every state. */
-const BOX = "flex h-hit items-center gap-xs rounded-pill border bg-panel ps-control-x-sm pe-xs";
-const REST = "border-hairline-1 focus-within:border-accent";
+/* 44 tall, a capsule, a control's glass. Same height in every state. */
+const BOX =
+  "search-field hover-tint flex h-hit cursor-text items-center gap-xs rounded-pill border border-hairline-1 bg-panel ps-control-x-sm pe-xs";
 const FIELD_BASE =
   "h-hit w-full min-w-0 glass-rest rounded-pill border border-hairline-1 px-control-x text-body text-ink-1 caret-accent outline-none placeholder:text-ink-3 focus:border-accent disabled:opacity-disabled";
 
@@ -190,7 +190,12 @@ export function DismissBadge({
   );
 }
 
-/** A capsule: leading search glyph (the accent while the field has focus), the field, and a 20 clear slot that is always reserved so nothing reflows. The clear control scales in as text arrives. */
+/**
+ * A capsule: leading search glyph, the field, and a 20 clear slot that is always reserved so nothing
+ * reflows. The clear control scales in as text arrives. It is a control's glass, so it swells under
+ * the pointer and gives under a press wherever it is pressed. In use it is lit a step, with the glyph and the caret
+ * in the accent, and no ring is drawn round it.
+ */
 export function SearchField({
   value,
   onChange,
@@ -200,19 +205,30 @@ export function SearchField({
   ...props
 }: SearchFieldProps) {
   const field = useRef<HTMLDivElement>(null);
+  // The glass is painted in the field's color, which its focus changes.
+  const repaint = () => field.current?.dispatchEvent(new Event("glass-measure"));
   return (
+    // biome-ignore lint/a11y/noStaticElementInteractions: the press is the field's own, met on the glass round it
     <div
       ref={field}
+      onFocus={repaint}
+      onBlur={repaint}
       className={cn(
         "group/field",
         BOX,
-        REST,
         size === "small" && "h-hit-sm w-full md:max-w-status",
         disabled && "opacity-disabled",
         className,
       )}
+      // A press on the glass beside the words is a press on the field, which keeps the caret there.
+      onPointerDown={(e) => {
+        const input = e.currentTarget.querySelector("input");
+        if (e.target === input || (e.target as Element).closest("button")) return;
+        e.preventDefault();
+        input?.focus();
+      }}
     >
-      <LiquidGlass kind="still" />
+      <LiquidGlass />
       <SearchGlyph className="shrink-0 text-ink-3 transition-colors group-focus-within/field:text-accent" />
       <input
         type="search"

@@ -42,6 +42,17 @@
       background-color: color-mix(in srgb, var(--color-card) 94%, var(--color-ink-1));
     }
   }
+  /* A search in use stays lit a step past its hover: the state itself, in place of a ring. */
+  .search-field:focus-within,
+  :root[data-liquid-glass] [data-glass-host].search-field:focus-within {
+    background-color: color-mix(in srgb, var(--color-card) 90%, var(--color-ink-1));
+  }
+  /* Where the system chooses the colors a lit fill says nothing. */
+  @media (forced-colors: active) {
+    .search-field:focus-within {
+      outline: var(--focus-width) solid Highlight;
+    }
+  }
 }
 
 @layer utilities {
@@ -52,11 +63,6 @@
   .popover[data-glass-ready] {
     /* biome-ignore lint/complexity/noImportantStyles: the engine clears the host's own with one */
     box-shadow: 0 var(--spacing-xs) var(--spacing-lg) var(--color-glass-lift) !important; /* tokens-allow: the floating card's one lift, as tokens.css draws it */
-  }
-  /* A field's focus is a live state, shown over the glass as it is without it. */
-  .group\/field[data-glass-ready]:focus-within {
-    /* biome-ignore lint/complexity/noImportantStyles: the engine clears the host's own with one */
-    border-color: var(--color-accent) !important;
   }
   /*
    * The track lets its lens past its edge while every segment fits. It sits here, over the track's

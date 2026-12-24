@@ -377,7 +377,8 @@ What plays a catalog (music) is drawn from one set, as Apple Music draws it
 - **TrackRow** is a track in a `List`: artwork, title on one line, who it is by, length. The row is one press
   (play); a control of its own stands after it, apart. The live track takes the accent's wash.
 - **MediaTile** is a track on a `Shelf`: artwork at the tile's width, its words beneath, no card. With
-  `chosen` it is picked rather than opened, its mark on the artwork's corner.
+  `chosen` it is picked rather than opened, its mark on the artwork's corner. With `onChoose` as
+  well it opens, and the mark alone picks it.
   `action` is one glass GlyphButton over the artwork's top trailing corner, under the pointer or the
   focus and always on a touch screen, pressed apart from the tile.
 - **PlayButton** is play or pause in the tinted glass: the one control that leads a player. It is
@@ -520,7 +521,8 @@ be found on a desk (the owner, 2026-12-22).
   over the mark. One caller, the religion affirmation; it stays because it is a
   missing control of this group, and the next term or consent needs it.
 - **Input**, **SearchField**: 44 tall capsules of solid glass with a hairline at
-  rest and an accent hairline on focus. A SearchField in a bar beside a segmented control is
+  rest. An Input takes an accent hairline on focus. A SearchField draws no ring: its glass swells a
+  little and brightens under the pointer and while it is typed in. A SearchField in a bar beside a segmented control is
   `small`, 32 tall as the segments are and at most the status width, its words in the subhead,
   the segments' size; on a touch screen its words are 16, as every field's are, since an iPhone
   zooms the page into a field set smaller. **TextArea** is the same field for paragraphs (a prompt),
@@ -844,7 +846,7 @@ The landmark's name comes from `UI_COPY`. Added 2026-10-08.
 
 ## Results and empty lists
 
-- **Pagination** spans the width it pages: Previous at the leading end, Next at the trailing end,
+- **Pagination** (`says` for steps through a set, "5 of 114") spans the width it pages: Previous at the leading end, Next at the trailing end,
   in bordered buttons, and the page centered between them, "Page 2 of 10" when the list knows
   its length (`pages`). A direction with no page is disabled, retaining its place. The app supplies its router link so page changes
   keep the surrounding dashboard or public page. Cursor history lives in the address, preserving

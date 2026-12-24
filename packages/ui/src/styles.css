@@ -1268,6 +1268,52 @@
     margin-inline: auto;
     width: min(var(--container-reading), 100% - 2 * var(--spacing-md));
   }
+  /*
+   * A place to drop files: a well in its card, its edge dashed. It brightens as files are dragged
+   * anywhere on the page, and takes the accent once they are over it. The mark points down into it,
+   * and dips as it waits for them to be let go.
+   */
+  .drop-well {
+    padding: var(--spacing-lg) var(--spacing-md);
+    border: calc(var(--spacing-hairline) * 2) dashed var(--color-hairline-2);
+    border-radius: calc(var(--radius-sheet) - var(--spacing-sm));
+    cursor: pointer;
+    transition:
+      background-color var(--duration-fast) var(--ease-standard),
+      border-color var(--duration-fast) var(--ease-standard);
+  }
+  .drop-well[data-busy] {
+    cursor: default;
+  }
+  @media (hover: hover) {
+    .drop-well:not([data-busy]):hover {
+      background-color: var(--color-hover);
+      border-color: var(--color-ink-3);
+    }
+  }
+  .drop-well[data-drag="near"] {
+    border-color: var(--color-accent);
+  }
+  .drop-well[data-drag="over"],
+  .drop-well[data-drag="over"]:hover {
+    border-color: var(--color-accent);
+    background-color: var(--color-accent-wash);
+  }
+  .drop-well-mark {
+    rotate: 90deg;
+    width: var(--spacing-icon-lg);
+    height: var(--spacing-icon-lg);
+    color: var(--color-ink-2);
+    transition:
+      translate var(--duration-settle) var(--ease-settle),
+      color var(--duration-fast) var(--ease-standard);
+  }
+  .drop-well[data-drag] .drop-well-mark {
+    color: var(--color-accent);
+  }
+  .drop-well[data-drag="over"] .drop-well-mark {
+    translate: 0 var(--spacing-xs);
+  }
   /* A page that is one thing (the dashboard's flow): its picture beside its name and sentence, one
      above the other on a phone, and room at the foot for the line that changes it. */
   .flow-head {

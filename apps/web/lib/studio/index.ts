@@ -106,14 +106,17 @@ export const sizeOf = (bytes: number) =>
       ? `${Math.round(bytes / 1e6)} MB`
       : `${Math.max(1, Math.round(bytes / 1e3))} KB`;
 
-/** The largest file another app may show from its place here. A larger one is for saving. */
-const LINKED_MOST = 50_000_000;
 /**
- * Whether a live file has an address of its own that other apps and sites may point to: a picture
- * or a recording, not too large to send at every view, whose terms let it be used without asking.
+ * The largest file another app may point to. Cloudflare keeps nothing over 512 MB, so past this every
+ * view would be the one server's to send.
+ */
+const LINKED_MOST = 500_000_000;
+/**
+ * Whether a live file has an address of its own that other apps and sites may point to: one of any
+ * kind the edge can keep, whose terms let it be used without asking.
  */
 export const linkable = (a: Pick<Asset, "mime" | "bytes" | "rights" | "terms">): boolean =>
-  (isImage(a) || isAudio(a)) &&
+  !!a.mime &&
   a.bytes <= LINKED_MOST &&
   a.rights !== "reference" &&
   !!a.terms &&

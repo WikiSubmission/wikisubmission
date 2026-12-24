@@ -5,7 +5,7 @@ import { BUCKET, linkable, rawHref } from "../../../../lib/studio";
 import { studioRaw } from "../../../../lib/studio/catalog";
 
 /**
- * A live picture or recording at an address that does not change, for other apps and sites to show
+ * A live file at an address that does not change, for other apps and sites to show
  * from here (`linkable` says which). It is read as a guest reads it, so a file taken down answers
  * 404, and a copy already kept by a browser or the edge is let go of within the hour (`fileCache`).
  * A file's bytes are never replaced, so its id is its validator.

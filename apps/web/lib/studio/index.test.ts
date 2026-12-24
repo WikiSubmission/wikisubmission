@@ -68,15 +68,15 @@ test("every medium but a community share offers types and details, with archival
   }
   assert.equal(media.archives, undefined);
 });
-test("a picture or a recording free to use has a link other apps may point to", () => {
+test("a file of any kind free to use has a link other apps may point to", () => {
   const file = { mime: "image/webp", bytes: 150_000, rights: "original", terms: DEFAULT_TERMS };
   assert.ok(linkable(file));
-  assert.ok(linkable({ ...file, mime: "audio/mpeg" }));
+  for (const mime of ["audio/mpeg", "video/mp4", "application/pdf", "application/zip"])
+    assert.ok(linkable({ ...file, mime }), mime);
+  assert.ok(linkable({ ...file, bytes: 500_000_000 }));
   for (const not of [
-    { mime: "video/mp4" },
-    { mime: "application/pdf" },
     { mime: null },
-    { bytes: 60_000_000 },
+    { bytes: 500_000_001 },
     { rights: "reference" },
     { terms: "" },
     { terms: ASK_FIRST },

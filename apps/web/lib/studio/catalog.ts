@@ -51,7 +51,7 @@ type Guest = ReturnType<typeof guest>;
 
 /** All a guest may read of a file: everything but the account that uploaded it. */
 const FIELDS =
-  "id,filename,bytes,mime,title,medium,kind,description,credit,source,archival,origin,rights,terms,subjects,themes,moods,uses,details,state,album,place,style,width,height,still,created_at,updated_at";
+  "id,filename,bytes,mime,title,medium,kind,description,credit,source,archival,origin,rights,terms,subjects,themes,moods,uses,details,state,album,place,style,width,height,still,created_at,updated_at,studio_albums(title,picture_path)";
 
 /** What is live, the newest first. `review` is the stored word for it. */
 const live = (db: Guest) =>
@@ -61,7 +61,9 @@ const live = (db: Guest) =>
     .eq("state", "review")
     .order("created_at", { ascending: false })
     .order("id");
-type LiveRow = Omit<Asset, "uploaded_by">;
+type LiveRow = Omit<Asset, "uploaded_by"> & {
+  studio_albums: { title: string; picture_path: string } | null;
+};
 
 /*
  * The addresses already signed for live files, given again while they have half their time left,
@@ -87,7 +89,12 @@ async function shown(rows: LiveRow[]): Promise<StudioFile[]> {
     for (const { path, signedUrl } of data ?? [])
       if (path && signedUrl) signed.set(path, { src: signedUrl, until: now + OPENS_FOR * 1000 });
   }
-  return rows.map((a) => ({ ...a, src: kept(a.id), poster: kept(stillOf(a.id)) }));
+  return rows.map(({ studio_albums: set, ...a }) => ({
+    ...a,
+    ...(set && { collection: { title: set.title, picture: albumPicture(set.picture_path) } }),
+    src: kept(a.id),
+    poster: kept(stillOf(a.id)),
+  }));
 }
 
 /** The most ids one address carries. */
@@ -118,15 +125,9 @@ const inTurn = (db: Guest, shelf: Shelf | null, about = "") =>
     .order("turn")
     .order("created_at", { ascending: false })
     .order("id");
-/** Those files but for the ones a page shows already, by themselves or in a collection. */
-const beside = (
-  files: ReturnType<typeof inTurn>,
-  albums: readonly string[],
-  ids: readonly string[] = [],
-) => {
-  const rest = albums.length ? files.not("album", "in", `(${albums.join(",")})`) : files;
-  return ids.length ? rest.not("id", "in", `(${ids.join(",")})`) : rest;
-};
+/** Those files but for the ones in a collection the page shows already. */
+const beside = (files: ReturnType<typeof inTurn>, albums: readonly string[]) =>
+  albums.length ? files.not("album", "in", `(${albums.join(",")})`) : files;
 /** The collections with more than one live file there; one with a single file is seen as that file. */
 const folds = (db: Guest, shelf: Shelf | null, about = "") =>
   db
@@ -178,12 +179,12 @@ export interface FrontShelf {
 }
 
 /**
- * Studio's front: the newest of everything, the newest collections, the shelves that hold something,
- * and each one's first files. A file is shown once: in its collection, or as recent, or on its shelf.
+ * Studio's front: the newest of everything, one of each collection in turn and then further into
+ * them, the newest collections, the shelves that hold something, and each one's first files that no
+ * collection there holds.
  */
 export async function studioFront(
   newest: number,
-  recently: number,
   collections: number,
   each: Readonly<Record<Shelf, number>>,
 ) {
@@ -197,19 +198,8 @@ export async function studioFront(
   for (const { error } of [sets, all, ...any]) if (error) throw error;
   const there = keys.filter((_, i) => any[i]?.data?.length);
   const seen = (sets.data ?? []).map((s) => s.album);
-  // With one shelf the newest are what it opens with.
-  const recent =
-    there.length > 1
-      ? (all.data ?? []).filter((f) => !seen.includes(f.album)).slice(0, recently)
-      : [];
   const read = await Promise.all(
-    there.map((shelf) =>
-      beside(
-        inTurn(db, shelf),
-        seen,
-        recent.map((f) => f.id),
-      ).limit(each[shelf]),
-    ),
+    there.map((shelf) => beside(inTurn(db, shelf), seen).limit(each[shelf])),
   );
   for (const { error } of read) if (error) throw error;
   // Read and signed once for the page: the newest stand on their shelves too.
@@ -223,7 +213,6 @@ export async function studioFront(
   const shownOf = (r: typeof all) => (r.data ?? []).flatMap((f) => files.get(f.id) ?? []);
   return {
     newest: shownOf(all),
-    recent: recent.flatMap((f) => files.get(f.id) ?? []),
     collections: await named(db, sets.data ?? [], files),
     there,
     shelves: read.flatMap((r, i): FrontShelf[] => {
@@ -427,7 +416,10 @@ export const studioAlbum = cache(async (id: string) => {
 export const albumShown = (files: LiveRow[]) => shown(files);
 
 /** What goes with a file: others that share a subject, a mood or a use, those that share most first. */
-export async function studioAlike(file: LiveRow, most: number): Promise<StudioFile[]> {
+export async function studioAlike(
+  file: Omit<LiveRow, "studio_albums">,
+  most: number,
+): Promise<StudioFile[]> {
   const db = guest();
   const keys = ["subjects", "moods", "uses"] as const;
   const read = await Promise.all(

@@ -16,7 +16,11 @@ export const media: Record<string, string> = {
   community: "Community",
 };
 /** A file as anyone may see it, with an address for what it holds: all but who uploaded it. */
-export type StudioFile = Omit<Asset, "uploaded_by"> & Seen;
+export type StudioFile = Omit<Asset, "uploaded_by"> &
+  Seen & {
+    /** The collection it is in, with a picture of its own where it has one. */
+    collection?: { title: string; picture: string | null };
+  };
 /** The same as the team sees it. */
 export type TeamFile = Asset & Seen;
 /** The addresses a browser opens: the file's, and its small still's where one is kept. */
@@ -107,6 +111,9 @@ export function typeOf(a: Pick<Asset, "mime" | "kind" | "medium">) {
   const noun = nouns[a.medium]?.[0] ?? a.medium;
   return a.kind || `${noun[0]?.toUpperCase()}${noun.slice(1)}`;
 }
+/** The same on a tile. A community share has no type of its own, so it says which collection it is in. */
+export const lineOf = (a: StudioFile) =>
+  (a.medium === "community" && a.collection?.title) || typeOf(a);
 export const isVideo = (a: Pick<Asset, "mime">) => !!a.mime?.startsWith("video/");
 /** Whether a file is shown across its page, its words beneath: a clip not measured yet is taken to be. */
 export const isWide = (a: Pick<Asset, "mime" | "width" | "height">) =>

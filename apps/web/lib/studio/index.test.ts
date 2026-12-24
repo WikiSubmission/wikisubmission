@@ -8,11 +8,13 @@ import {
   fileInfo,
   holds,
   kinds,
+  lineOf,
   linkable,
   media,
   mediumIn,
   namesInZip,
   rawHref,
+  type StudioFile,
   terms,
 } from "./index.ts";
 
@@ -97,4 +99,17 @@ test("files keep their names in a collection's ZIP, and no two share one", () =>
     "Other/a.webp",
     "__x/a.webp",
   ]);
+});
+test("a community share says which collection it is in, and any other file what it is", () => {
+  const of = (medium: string, kind = "") =>
+    ({
+      mime: "video/mp4",
+      medium,
+      kind,
+      collection: { title: "Dawn walks", picture: null },
+    }) as StudioFile;
+  assert.equal(lineOf(of("community")), "Dawn walks");
+  assert.equal(lineOf(of("footage", "Landscape")), "Landscape");
+  const { collection: _, ...alone } = of("community");
+  assert.equal(lineOf(alone), "Community share");
 });

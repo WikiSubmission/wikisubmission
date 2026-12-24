@@ -1,7 +1,7 @@
 import { focusRing, LinkElement, MusicGlyph, Shelf, Text } from "@ws/ui";
 import { DayCover } from "../../components/day-cover";
 import { StudioPicture } from "../../components/studio/studio-picture";
-import { fileHref, isAudio, isImage, isVideo, type StudioFile, typeOf } from "../../lib/studio";
+import { fileHref, isAudio, isImage, isVideo, lineOf, type StudioFile } from "../../lib/studio";
 import "./studio.css";
 
 /**
@@ -31,7 +31,7 @@ export function StudioRoll({ files, label }: { files: StudioFile[]; label: strin
               </LinkElement>
             </Text>
             <Text font="subhead" color="secondary">
-              {typeOf(file)}
+              {lineOf(file)}
             </Text>
           </DayCover>
         );

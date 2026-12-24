@@ -21,7 +21,7 @@ export type PictureShape = keyof typeof SHAPE;
  */
 export function StudioPicture({
   file,
-  cover = null,
+  cover = file.collection?.picture ?? null,
   shape = "square",
 }: {
   file: StudioFile;

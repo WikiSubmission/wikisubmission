@@ -6,7 +6,7 @@ import { JsonLd } from "../../../lib/meta/json-ld";
 import { pageMeta } from "../../../lib/meta/page-meta";
 import { RECENT, recentHref, shelfHref, shelves } from "../../../lib/studio";
 import { studioFront } from "../../../lib/studio/catalog";
-import { StudioCollections, StudioFiles } from "../studio-files";
+import { StudioCollections, StudioFiles, StudioRow } from "../studio-files";
 import { StudioSection } from "../studio-section";
 import { StudioKinds } from "./studio-kinds";
 import { openingOf, StudioOpening } from "./studio-opening";
@@ -24,9 +24,9 @@ const meta = {
 } as const;
 export const metadata = pageMeta(meta);
 
-/** The newest the opening is drawn from, how many of them are Recent, and each shelf's first: whole rows. */
+/** The newest the opening is drawn from, how many of them the row of Recent holds, and each shelf's first: whole rows. */
 const NEWEST = 60;
-const RECENTLY = 8;
+const RECENTLY = 24;
 const COLLECTIONS = 8;
 const FIRST = {
   footage: 6,
@@ -43,11 +43,12 @@ const FIRST = {
 export default async function StudioPage() {
   const {
     newest,
-    recent,
     collections,
     there,
     shelves: held,
-  } = await studioFront(NEWEST, RECENTLY, COLLECTIONS, FIRST);
+  } = await studioFront(NEWEST, COLLECTIONS, FIRST);
+  // With one shelf the newest are what it opens with.
+  const recent = there.length > 1 ? newest.slice(0, RECENTLY) : [];
   const { pieces, shapes } = openingOf(newest);
   const cards = shapes.length ? 1 : 0;
   const sets = cards + (recent.length ? 2 : 1);
@@ -77,7 +78,7 @@ export default async function StudioPage() {
             {recent.length ? (
               <Band index={cards + 1}>
                 <StudioSection id="studio-recent" title={RECENT} href={recentHref()}>
-                  <StudioFiles files={recent} shelf={null} />
+                  <StudioRow label={RECENT} files={recent} />
                 </StudioSection>
               </Band>
             ) : null}

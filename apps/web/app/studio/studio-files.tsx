@@ -1,4 +1,4 @@
-import { Grid, MediaTile } from "@ws/ui";
+import { Grid, MediaTile, Shelf as Row } from "@ws/ui";
 import { AlbumPicture } from "../../components/studio/album-picture";
 import { AiMark, LanguagePill } from "../../components/studio/studio-marks";
 import { StudioPicture } from "../../components/studio/studio-picture";
@@ -6,6 +6,7 @@ import {
   albumHref,
   countOf,
   fileHref,
+  lineOf,
   type Shelf,
   type StudioAlbum,
   type StudioFile,
@@ -17,28 +18,50 @@ import { StudioSounds } from "./studio-sounds";
 export function StudioFiles({
   files,
   shelf,
-  cover = null,
+  own = false,
 }: {
   files: StudioFile[];
   shelf: Shelf | null;
-  /** The picture of the one collection they are all of, for those with none. */
-  cover?: string | null;
+  /** Whether they are on their own collection's page, whose name they need not say. */
+  own?: boolean;
 }) {
   if (!files.length) return null;
-  if (shelf === "music" || shelf === "sound") return <StudioSounds files={files} cover={cover} />;
+  if (shelf === "music" || shelf === "sound") return <StudioSounds files={files} />;
   const wide = shelf === "footage";
   return (
     <Grid base={wide ? 1 : 2} cols={3} lg={wide ? 3 : 4} spacing="md">
       {files.map((file) => (
-        <MediaTile
-          key={file.id}
-          href={fileHref(file.id)}
-          artwork={<StudioPicture file={file} shape={wide ? "wide" : "square"} />}
-          title={file.title}
-          subtitle={typeOf(file)}
-        />
+        <FileTile key={file.id} file={file} shape={wide ? "wide" : "square"} own={own} />
       ))}
     </Grid>
+  );
+}
+
+const FileTile = ({
+  file,
+  shape,
+  own = false,
+}: {
+  file: StudioFile;
+  shape: "wide" | "square";
+  own?: boolean;
+}) => (
+  <MediaTile
+    href={fileHref(file.id)}
+    artwork={<StudioPicture file={file} shape={shape} />}
+    title={file.title}
+    subtitle={own ? typeOf(file) : lineOf(file)}
+  />
+);
+
+/** Files of every kind in one row that scrolls sideways. */
+export function StudioRow({ label, files }: { label: string; files: StudioFile[] }) {
+  return (
+    <Row label={label}>
+      {files.map((file) => (
+        <FileTile key={file.id} file={file} shape="square" />
+      ))}
+    </Row>
   );
 }
 

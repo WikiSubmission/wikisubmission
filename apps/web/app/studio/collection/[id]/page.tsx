@@ -149,7 +149,7 @@ export default async function StudioCollectionPage({ params, searchParams }: Pro
             ))}
           </ChipGroup>
         ) : null}
-        <StudioFiles files={files} shelf={isShelf(medium) ? medium : null} cover={album.picture} />
+        <StudioFiles files={files} shelf={isShelf(medium) ? medium : null} own />
       </VStack>
     </Page>
   );

@@ -16,7 +16,6 @@ export function FileWhole({ file }: { file: StudioFile }) {
   if (!file.src) return null;
   const shape = file.width && file.height ? { width: file.width, height: file.height } : {};
   return isVideo(file) ? (
-    // biome-ignore lint/a11y/useMediaCaption: footage before it is used has no captions of its own
     <video
       controls
       playsInline

@@ -357,6 +357,8 @@ begin
     (one, 'library', ''), (one, 'quran-translations', 'german');
   insert into public.library_shelves (slug, title, sort) values ('international', 'International', 'position')
     on conflict (slug) do nothing;
+  insert into public.ai_sources (id, kind, title) values ('files', 'file', 'Added files')
+    on conflict (id) do nothing;
   delete from public.quran_editions where key in ('german', 'german+french', 'german+arabic');
   insert into storage.objects (bucket_id, name, metadata)
     select 'library', 'retained/' || h || '.pdf', '{"size": 100, "mimetype": "application/pdf"}'

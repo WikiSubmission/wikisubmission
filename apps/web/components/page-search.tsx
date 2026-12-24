@@ -1,6 +1,6 @@
 "use client";
 
-import { Button, SearchGlyph } from "@ws/ui";
+import { Button, PromptSamples, SearchGlyph, Text, VStack } from "@ws/ui";
 import { openPageSearch, type PageSearch as Search } from "../lib/search/open";
 
 /**
@@ -23,5 +23,39 @@ export function PageSearch({ label, search }: { label: string; search: Search })
       <SearchGlyph aria-hidden />
       <span className="max-md:hidden">Search</span>
     </Button>
+  );
+}
+
+/**
+ * The same way in as a field at the head of a front page, where finding is the first thing to do: a
+ * capsule of glass at a field's height, its prompt typing out what is there to find. It opens the
+ * panel rather than taking words itself, so there is one search however it is reached.
+ */
+export function PageSearchField({
+  label,
+  search,
+  samples,
+}: {
+  label: string;
+  search: Search;
+  /** Words that find something. */
+  samples: readonly string[];
+}) {
+  return (
+    <VStack width="status" className="w-full">
+      <Button
+        variant="glass"
+        size="large"
+        aria-label={label}
+        aria-haspopup="dialog"
+        className="w-full justify-start gap-sm"
+        onClick={() => openPageSearch(search)}
+      >
+        <SearchGlyph color="secondary" aria-hidden />
+        <Text as="span" color="secondary" className="min-w-0 truncate">
+          <PromptSamples lead="Search" samples={samples} />
+        </Text>
+      </Button>
+    </VStack>
   );
 }

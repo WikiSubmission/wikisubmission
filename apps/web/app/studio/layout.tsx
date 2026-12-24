@@ -2,9 +2,11 @@ import type { ReactNode } from "react";
 import { shelfOrder, studioEntries } from "../../lib/studio/catalog";
 import { BarSlotProvider } from "./bar-slot";
 import { CardsPast } from "./cards-past";
-import { StudioBar, type StudioEntry } from "./studio-bar";
+import type { StudioEntry } from "./match";
+import { StudioBar } from "./studio-bar";
+import { StudioSearchProvider } from "./studio-search";
 
-/** What the bar finds. A read that fails leaves it with nothing to find, not the page. */
+/** What its search finds. A read that fails leaves it with nothing to find, not the page. */
 async function entries(): Promise<StudioEntry[]> {
   try {
     return await studioEntries();
@@ -20,8 +22,10 @@ export default async function StudioLayout({ children }: { children: ReactNode }
   return (
     <CardsPast>
       <BarSlotProvider>
-        <StudioBar entries={search} order={order} />
-        {children}
+        <StudioSearchProvider entries={search}>
+          <StudioBar entries={search} order={order} />
+          {children}
+        </StudioSearchProvider>
       </BarSlotProvider>
     </CardsPast>
   );

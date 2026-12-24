@@ -4,14 +4,11 @@ import { site } from "@ws/site";
 import { cn, HStack, Segmented, SegmentedItem, Shell, Spacer } from "@ws/ui";
 import { usePathname } from "next/navigation";
 import { BarTrail } from "../../components/bar-trail";
-import { PageSearch } from "../../components/page-search";
-import type { SearchSuggestion } from "../../lib/search/types";
 import { isShelf, RECENT, recentHref, type Shelf, shelfHref, shelves } from "../../lib/studio";
 import { BarSlot } from "./bar-slot";
 import { useCardsPast } from "./cards-past";
-import { matchStudio, type StudioEntry } from "./match";
-
-export type { StudioEntry };
+import type { StudioEntry } from "./match";
+import { StudioSearch } from "./studio-search";
 
 /**
  * Studio's bar, beneath the navbar on every Studio page, as Music's is: all of it, the newest and each
@@ -71,16 +68,7 @@ export function StudioBar({ entries, order }: { entries: StudioEntry[]; order: S
             </>
           )}
           <BarSlot />
-          <PageSearch
-            label="Search Studio"
-            search={{
-              own: {
-                placeholder: "Titles, subjects and moods",
-                suggest: (query): SearchSuggestion[] => matchStudio(entries, query),
-                empty: "Nothing in Studio matches.",
-              },
-            }}
-          />
+          <StudioSearch />
         </HStack>
       </Shell>
     </div>

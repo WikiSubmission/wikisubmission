@@ -211,8 +211,8 @@ The words are SwiftUI's wherever SwiftUI has one.
   reader's dock, a page sheet's frame) the star takes `announce={false}`.
   **PromptSamples** is a prompt that suggests what to type, in the star's time and letters: its
   lead stands ("Search") and a sample types in after it in quotes, holds and fades, then another,
-  shuffled. The closed dock's search prompt uses it with the search examples. The lead alone under
-  reduced motion.
+  shuffled. The closed dock's search prompt uses it with the search examples, and a front page's
+  search field (`PageSearchField`) with words of its own. The lead alone under reduced motion.
 - **Shelf** is one row of cards that scrolls sideways, freely: on a phone it runs to the
   screen's edges with the next card peeking in; on a desk a round glass glyph sits at each end with
   more past it. The row fades out at each end that has more past it, so a card cut

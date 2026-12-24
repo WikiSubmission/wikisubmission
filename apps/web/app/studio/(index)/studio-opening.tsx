@@ -10,6 +10,7 @@ import {
   type StudioFile,
   TERMS_HREF,
 } from "../../../lib/studio";
+import { StudioSearchField } from "../studio-search";
 import "./studio-opening.css";
 
 /** How many the collage is composed of. */
@@ -27,6 +28,16 @@ export function openingOf(newest: readonly StudioFile[]) {
   return { pieces, shapes: rest.length === SHAPES ? rest : [] };
 }
 
+/** How many the search's prompt types out, and the longest that fits it on a phone. */
+const SAMPLES = 12;
+const SAMPLE_LONGEST = 18;
+
+/** Words the search finds something by: what the newest works show, one from each. */
+export const samplesOf = (newest: readonly StudioFile[]) =>
+  [...new Set(newest.flatMap((file) => file.subjects.slice(0, 1)))]
+    .filter((s) => s.length <= SAMPLE_LONGEST)
+    .slice(0, SAMPLES);
+
 /** What stands scattered about the name: a glyph for each medium. */
 const HELD = ["music", "footage", "photo", "sound", "graphic", "template"] as const;
 
@@ -34,10 +45,12 @@ const HELD = ["music", "footage", "photo", "sound", "graphic", "template"] as co
 export function StudioOpening({
   title,
   lede,
+  samples,
   pieces,
 }: {
   title: string;
   lede: string;
+  samples: readonly string[];
   pieces: StudioFile[];
 }) {
   const name = (
@@ -53,7 +66,8 @@ export function StudioOpening({
       <Text font="heading" weight="light" color="secondary">
         {lede}
       </Text>
-      <ButtonLink href={TERMS_HREF} variant="glass" size="large" className="mt-xs">
+      <StudioSearchField samples={samples} />
+      <ButtonLink href={TERMS_HREF} variant="glass" size="large">
         Terms of use
         <ArrowGlyph />
       </ButtonLink>

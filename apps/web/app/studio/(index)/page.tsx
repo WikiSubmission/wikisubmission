@@ -9,7 +9,7 @@ import { studioFront } from "../../../lib/studio/catalog";
 import { StudioCollections, StudioFiles, StudioRow } from "../studio-files";
 import { StudioSection } from "../studio-section";
 import { StudioKinds } from "./studio-kinds";
-import { openingOf, StudioOpening } from "./studio-opening";
+import { openingOf, StudioOpening, samplesOf } from "./studio-opening";
 import { StudioTerms } from "./studio-terms";
 
 export const dynamic = "force-dynamic";
@@ -51,7 +51,12 @@ export default async function StudioPage() {
   return (
     <main id="content" className="under-bars flex-1">
       <JsonLd page={meta} />
-      <StudioOpening title="Studio" lede={STUDIO_LINE} pieces={pieces} />
+      <StudioOpening
+        title="Studio"
+        lede={STUDIO_LINE}
+        samples={samplesOf(newest)}
+        pieces={pieces}
+      />
       <div className="pt-section-md pb-section-md">
         <Shell>
           <Bands>

@@ -945,10 +945,6 @@
     .book-shelf .shelf-lg {
       --shelf-n: 1.65;
     }
-    /* Small tiles take the same share there: at the row's own density a name broke mid-word. */
-    .tile-shelf .shelf-row {
-      --shelf-n: 1.65;
-    }
     /* A row of places a little larger, toward the app's wide cards: a place's picture and its
        counts read at a glance, the next card's edge still inviting the swipe. */
     .place-shelf .shelf-lg {

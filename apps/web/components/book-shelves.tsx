@@ -26,17 +26,7 @@ import { DocumentArtwork, SuraArtwork } from "./cover-image";
 import { ShelfName } from "./shelf-name";
 
 /**
- * The book's shelves, as the home page's Final Testament and the Quran's front page both hold
- * them: every sura a card with a small square of its painting, the introduction and the appendices
- * each a card of its words beside a small painting, and the subjects, every kind together as tiles
- * on their tones, all scrolling sideways. The home page chooses one with chips; the front page sets each as a row of its own.
- */
-
-/**
- * Every sura as a small card: a square of its painting with its number on it, its name and its
- * name as it is said, four to a column and the columns scrolling sideways in order (1 to 4, then
- * 5 to 8), so the whole book is a few swipes long and a screen's height holds a column whole. The
- * posters stand at the head of a sura's own page.
+ * Three suras per column, in reading order down the column.
  */
 export function SuraShelf({
   chapters,
@@ -44,7 +34,7 @@ export function SuraShelf({
   chapters: ReadonlyArray<{ number: number; title: string; transliterated: string }>;
 }) {
   return (
-    <Shelf label="Suras" size="large" rows={4} flow="column" cards className="book-shelf">
+    <Shelf label="Suras" size="large" rows={3} flow="column" cards className="book-shelf">
       {chapters.map((c) => (
         <CardLink
           key={c.number}
@@ -159,27 +149,20 @@ export function TopicShelf({
 
 /**
  * The subjects in up to three rows that scroll as one, as the Chapters stand, each row holding six
- * at least. The tiles are wide by default and compact under the book's Explore chip, with
+ * at least. The tiles are wide, with
  * the name at the heading's size. Tones run by place in the rows (`placedTone`), so no two
  * neighbors match.
  */
 export function SubjectWall({
   subjects,
-  compact = false,
 }: {
   subjects: readonly Pick<TopicSummary, "slug" | "title">[];
-  compact?: boolean;
 }) {
   if (!subjects.length) return null;
   const rows = Math.max(1, Math.min(SUBJECT_ROWS, Math.floor(subjects.length / LEAST_A_ROW)));
   const cols = Math.ceil(subjects.length / rows);
   return (
-    <Shelf
-      label="Subjects"
-      size={compact ? "regular" : "large"}
-      rows={rows}
-      {...(compact ? { className: "tile-shelf" } : {})}
-    >
+    <Shelf label="Subjects" size="large" rows={rows}>
       {subjects.map((t, i) => (
         <CoverLink
           key={t.slug}

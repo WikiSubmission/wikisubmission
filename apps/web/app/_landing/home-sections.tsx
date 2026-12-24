@@ -2,52 +2,32 @@ import { site } from "@ws/site";
 import {
   ArrowGlyph,
   Artwork,
-  BookGlyph,
-  BookmarkGlyph,
   ButtonLink,
   ChevronGlyph,
   cn,
-  DocumentGlyph,
   focusRing,
-  GlyphLink,
-  GridGlyph,
   Lede,
   LinkElement,
   NavLink,
-  Rail,
   Section,
   Shelf,
   Text,
   VStack,
 } from "@ws/ui";
-import type { ReactNode } from "react";
-import { AskSection } from "../../components/ask-section";
-import { DocumentShelf, drawSubjects, SubjectWall } from "../../components/book-shelves";
+import { BookShelves } from "../../components/book-section";
 import { WorkCard } from "../../components/library/work-card";
 import { FeaturedShelf } from "../../components/music/featured-shelf";
-import { LanguagesButton } from "../../components/reader/languages-button";
-import { RandomVerseButton } from "../../components/reader/random-verse";
-import { ShownSuraShelf } from "../../components/reader/shown-sura-shelf";
-import { SuraOrderButton } from "../../components/reader/sura-order";
-import { QuranRecent } from "../../components/recent-row";
-import { ShelfChoice } from "../../components/shelf-choice";
 import { ShelfName } from "../../components/shelf-name";
 import { GLYPHS, STUDIO_GLYPHS } from "../../components/studio/shelf-glyphs";
-import { BOOKMARKS } from "../../content/bookmarks";
-import { withFallback } from "../../content/fallback-suggestions";
 import { LIBRARY_LEDE } from "../../content/library";
 import { BOOK_SHORT } from "../../content/quran";
-import { utcDay } from "../../lib/daily/days";
 import { libraryFront } from "../../lib/library/front";
 import { SHELF_SIZE, shelfLook } from "../../lib/library/labels";
 import { tracks } from "../../lib/music/catalog";
-import { getAppendices, getChapters, getDocuments, getSuggestions } from "../../lib/quran";
+import { getChapters, getDocuments } from "../../lib/quran";
 import { getTopicsOrNone } from "../../lib/quran/topics";
-import { bookmarksHref, DOCUMENTS, indexHref, plainState, topicsHref } from "../../lib/reader/href";
-import { QuranHead } from "../quran/_explore/head";
+import { indexHref, plainState, topicsHref } from "../../lib/reader/href";
 import { HomeTopics } from "./home-topics";
-import { RAIL } from "./pill-rail";
-import { RecentlyRead } from "./recently-read";
 import "./studio-banner.css";
 
 /** Where a section sits in the page's alternation of the band and the page. */
@@ -90,122 +70,33 @@ function Heading({
   );
 }
 
-/**
- * The Final Testament, as the app's Explore sets it: its name with a chevron, the way to the Quran's
- * front page, then chips that choose what the row holds, every sura a row with its painting, the
- * introduction and the appendices as cards of their words (`DocumentShelf`), as on the Quran front
- * page, or the subjects. Beneath the row, the languages it is read in, Bookmarks, a verse at random and
- * History; then, with `ask`, SubmissionAI folded in (`AskSection`); then the day's row
- * (`QuranHead`), shared with the Quran front page. Recent closes the section when History has entries.
- */
-export async function BookSection({ treatment, ask = false }: Placed & { ask?: boolean }) {
+export async function BookSection({ treatment }: Placed) {
+  const [chapters, documents] = await Promise.all([getChapters(), getDocuments()]);
   return (
     <Section padding="lg" treatment={treatment} reveal aria-labelledby="book-title">
-      <BookShelves ask={ask} />
+      <BookShelves
+        chapters={chapters}
+        documents={documents}
+        heading={
+          <Text as="h2" id="book-title" font="hero" className="title-one-line scroll-mt-hit-lg">
+            <NavLink
+              href={indexHref(plainState)}
+              font="hero"
+              color="primary"
+              className="inline! rounded-control"
+            >
+              {BOOK_SHORT}
+              {"\u2060"}
+              <ChevronGlyph
+                color="secondary"
+                className="heading-chevron ms-xs inline align-baseline"
+                aria-hidden
+              />
+            </NavLink>
+          </Text>
+        }
+      />
     </Section>
-  );
-}
-
-/** The book section's heading, chips, rows, ways in, day's row and Recent, inside its band. */
-async function BookShelves({ ask = false }: { ask?: boolean }) {
-  const day = utcDay();
-  const [chapters, appendices, documents, subjects, chosen] = await Promise.all([
-    getChapters(),
-    getAppendices(),
-    getDocuments(),
-    getTopicsOrNone(),
-    getSuggestions(day),
-  ]);
-  const drawn = drawSubjects(subjects);
-  const counts = chapters.map((c) => ({ number: c.number, verses: c.verses }));
-  /**
-   * A row with the ways in close beneath it, the languages, Bookmarks, a verse at random and
-   * History, one row of pills that scrolls, as the app's Explore sets it.
-   */
-  const withActions = (row: ReactNode) => (
-    <VStack spacing="sm">
-      {row}
-      <Rail className={RAIL} aria-label="Ways in">
-        <LanguagesButton />
-        <ButtonLink variant="glass" href={bookmarksHref(plainState)} className="shrink-0">
-          <BookmarkGlyph aria-hidden />
-          {BOOKMARKS}
-        </ButtonLink>
-        <RandomVerseButton title={DOCUMENTS.random} chapters={counts} />
-        <RecentlyRead />
-      </Rail>
-    </VStack>
-  );
-  return (
-    // The app's rhythm (`ExploreHome`): the chips close under the name, SubmissionAI a step under
-    // the book's row, the day's row close under SubmissionAI, and Recent a step under that.
-    <VStack spacing="lg">
-      <VStack spacing="sm">
-        <Text as="h2" id="book-title" font="hero" className="title-one-line scroll-mt-hit-lg">
-          <NavLink
-            href={indexHref(plainState)}
-            font="hero"
-            color="primary"
-            className="inline-flex items-baseline gap-xs rounded-control"
-          >
-            {BOOK_SHORT}
-            {/* At the heading's own scale, as the app's section headings draw it. */}
-            <ChevronGlyph color="secondary" className="heading-chevron" aria-hidden />
-          </NavLink>
-        </Text>
-        <ShelfChoice
-          label={BOOK_SHORT}
-          shelves={[
-            {
-              id: "chapters",
-              label: "Chapters",
-              icon: <BookGlyph />,
-              // In the order chosen at the Quran front's Chapters heading, the menu that
-              // sets it at the chips' end while the suras show, as the app's Explore has it.
-              row: withActions(<ShownSuraShelf chapters={chapters} />),
-              control: <SuraOrderButton />,
-            },
-            {
-              id: "appendices",
-              label: DOCUMENTS.appendices,
-              icon: <DocumentGlyph />,
-              row: withActions(<DocumentShelf documents={documents} />),
-            },
-            ...(drawn.length
-              ? [
-                  {
-                    // Every kind mixed in one wall, as the app's Explore sets it; every subject
-                    // as cards is the grid glyph at the chips' end, where the suras' order sits.
-                    id: "explore",
-                    label: "Explore",
-                    icon: <GridGlyph />,
-                    row: withActions(<SubjectWall subjects={drawn} compact />),
-                    control: (
-                      <GlyphLink
-                        href={topicsHref(plainState)}
-                        variant="glass"
-                        aria-label="Every subject"
-                      >
-                        <GridGlyph aria-hidden />
-                      </GlyphLink>
-                    ),
-                  },
-                ]
-              : []),
-          ]}
-        />
-      </VStack>
-      <VStack spacing="md">
-        {ask ? <AskSection /> : null}
-        <QuranHead
-          day={day}
-          suggestions={withFallback(chosen)}
-          chapters={chapters}
-          appendices={appendices}
-        />
-      </VStack>
-      <QuranRecent />
-    </VStack>
   );
 }
 

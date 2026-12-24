@@ -1,11 +1,11 @@
 # Suggestions
 
-The Quran front page's shelves, chosen daily by a worker. Update this file in the same change that
+Quran suggestions, chosen daily by a worker. Update this file in the same change that
 makes it stale.
 
 ## What it is
 
-The shelves on the Quran front page: today's verse, the themes, the figures, the questions the
+The worker chooses today's verse, the themes, the figures, the questions the
 chat offers, and the appendices to begin with. Forty-four cards, one per slot (twenty-four of them
 questions), chosen once a day by a worker and checked before they are shown. A theme's or a
 prophet's card opens its topic's page, `/topics/<slug>`, and carries the passages its topic
@@ -27,9 +27,9 @@ holds; the worker chooses which subjects are shown and words each card's note.
   `quran_suggestions`, `replace_quran_suggestions`, `quran_suggestion_runs`.
 - `apps/web/lib/quran/index.ts` `getSuggestions`, `apps/web/content/fallback-suggestions.ts` (the
   static set shown for any shelf the worker has not filled, `withFallback`),
-  `apps/web/app/quran/_explore/explore.tsx` (the rows and the Ask row). `getChatOpenings` in
-  `apps/web/lib/quran/index.ts` gives the questions to every place that offers them: the Ask row, the
-  home page, and the chat's openings in the reader's layout and, outside the reader, through
+  and `getChatOpenings` in `apps/web/lib/quran/index.ts` supply the questions in Scripture
+  and the chat. Home and the Quran page show only the card that opens chat. Outside the
+  reader the chat gets its questions through
   `/api/chat-openings` (`apps/web/lib/ai/chat-openings.ts`).
 
 ## How it works
@@ -68,7 +68,7 @@ prophet's topic, and `quran_suggestion_runs`.
 
 ## What it touches
 
-The Quran front page. No dashboard page reads `quran_suggestion_runs` today; the cron's log and
+The chat and Scripture on the site, and the apps. No dashboard page reads `quran_suggestion_runs` today; the cron's log and
 the rows themselves are where a run is read. `/health/jobs` reads them through `job_health()`: a
 failed night is degraded, and 36 hours without a run that succeeded is an outage. The run writes
 the shelves alone; the day's words are the Daily reading's content (`docs/Features/daily-reading.md`).

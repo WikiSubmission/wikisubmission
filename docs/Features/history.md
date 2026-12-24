@@ -88,17 +88,12 @@ it, forgets the last hour, today or everything (asked first, saying to an accoun
 kept) and pauses or resumes history. A
 question whose chat cannot be opened says so in the list's status line.
 
-**The way there** is an icon-only history button: in the app in the Quran tab's bar and the
-Search tab's, both opening on All, and Recent (a row of cards with its chevron to History) on
-Search, under the suras on the Quran's front and closing the book's section on Explore and the
-site's home, on the site as in the app, and on the site at the trailing end of the Scripture bar
-beside Bookmarks, as a sheet (`?open=history`) and a page of its own (`/quran/history`), with
-History in the account menu. The site's home page lists the latest four looks at the Quran under
-the book as Recently read (`docs/Features/landing-page.md`), a Library work left out; the app's
-Recent holds the latest of every kind, works, searches and the account's chats with SubmissionAI
-among them (`RecentShelf`, `RecentRow`): eight low cards in the app and on the site's pages,
-each what it is from its top on two lines at most and its kind's glyph at the foot's trailing end,
-and five chips in the site search's dock. On the site a card's x forgets it, where the app's card
+**The way there** on the site is History in the account menu, the Scripture bar beside
+Bookmarks, or the link under the book on home and the Quran page when there are readings.
+History opens as a sheet (`?open=history`) or a page (`/quran/history`). Continue reading
+opens the last reading directly. Recent stays in the search dock as five chips.
+The apps keep History in the Quran and Search bars and eight Recent cards on Search,
+the Quran tab and Explore, including works, searches and chats. On the site a card's x forgets it, where the app's card
 offers the same when held: a badge over the card's top trailing corner, as the dock's mini player
 carries its own (`DismissBadge`), shown only while the card is pointed at or the x has the
 keyboard's focus. A phone, which points at nothing, shows none: there a thing is forgotten in
@@ -143,7 +138,7 @@ list's first row (`RowChips`), scrolling sideways on a phone.
   `apps/web/components/history/facts.ts` holds how far a row says (`howFar`), the field's finding
   (`matches`) and the home's choice of rows (`latestReadings`), with its tests beside it;
   `apps/web/components/history/visit-row.ts` names a visit and where it opens, for History's rows
-  and the home's Recently read (`apps/web/app/_landing/recently-read.tsx`) alike.
+  and Continue reading (`apps/web/components/reader/reading-links.tsx`) alike.
 
 ## What it stores
 

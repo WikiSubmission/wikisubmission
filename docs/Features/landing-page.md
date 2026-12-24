@@ -16,7 +16,7 @@ scriptures' own words, and the app.
 | `apps/web/components/devices.tsx` | The app's renders (`apps/web/components/renders/`) on the grids `apps/web/lib/devices.ts` sets: `SuiteDevices` for the hero, `PairDevices` for the app section |
 | `apps/web/app/_landing/home-sections.tsx` | The Final Testament, SubmissionAI, Studio, Topics, Music and the Library's sections |
 | `apps/web/components/shelf-choice.tsx` | The book's chips and the row they choose |
-| `apps/web/app/_landing/recently-read.tsx`, `apps/web/app/_landing/pill-rail.tsx` | Recently read and the row of pills it sits in |
+| `apps/web/components/book-section.tsx`, `apps/web/components/reader/reading-links.tsx` | The shelves and reading links shared with the Quran page |
 | `apps/web/app/_landing/communities-globe.tsx`, `apps/web/app/_landing/communities-near.tsx` | The Communities section: read on the server, ordered and drawn in the browser |
 | `apps/web/components/beliefs.tsx`, `apps/web/content/beliefs.ts` | What we believe and its tenets |
 | `apps/web/components/scripture-passages.tsx`, `apps/web/content/scripture.ts` | The passages |
@@ -28,24 +28,13 @@ scriptures' own words, and the app.
   and Our belief, which goes to `#beliefs-title` with a scroll offset that clears the navbar),
   and the devices beneath with the App Store and Google Play badges. The Apps page's link card draws the same
   suite (`devicesPicture` in `apps/web/lib/meta/card.tsx`).
-- **The Final Testament**: its name with a chevron (`NavLink`), the way to the Quran's front
-  page; then the Chapters, Appendices and Explore chips (`ShelfChoice`), ending, while Chapters
-  is chosen, on the suras' order (`SuraOrderButton`, a row's `control`), choosing what the row
-  beneath holds: every sura, each a row with its number over its painting (four rows), or the introduction and the appendices as quiet cards of their title and opening words beside a small painting (`DocumentShelf`);
-  or Explore, with 48 random subjects in three rows of compact tiles.
-  The grid button opens the full directory. The rows are drawn on the server, so every link is in the
-  page, and the ones not chosen are hidden. Beneath, one row of pills that scrolls: the languages (`LanguagesButton`, "EN · FA", raising the languages sheet), first as on the Quran front and in the app; Bookmarks; Random (`RandomVerseButton`); then Recently read. The section closes, under SubmissionAI, on the Quran front's day row
-  (`QuranHead`), the same height as on the Quran front page. Last, Recent
-  (`QuranRecent`), a shelf of low cards as the app's Explore and the Quran front hold it, nothing while History is empty.
-- **Recently read**: History, the way to all of it, then the latest eight looks at the Quran,
-  each thing once, each opening where the reader left it. Rows are named as History names them
-  (`apps/web/components/history/visit-row.ts`) and chosen by `latestReadings` in
-  `apps/web/components/history/facts.ts`. A Library work is left out. Nothing while History is
-  empty or paused. History is read again as the page opens.
-- **SubmissionAI**: the way in as a card, the sparkle and Ask SubmissionAI on the meridians with
-  a chevron at its end, as the app's Explore has it (`AskPrompt`, the app's `WayCard`); a press
-  raises the chat over the home page. Beneath it, and the day's questions (`getChatOpenings`) as one looping row of chips (`Bricks`), each
-  starting a conversation. Shown only where the site has an AI service.
+- **The Final Testament** opens the Quran page from its heading. Languages sits beside it.
+  Continue reading opens the last verse or unfinished reading when available. Chapters and
+  Appendices switch between three rows of painted suras and the introduction and appendices.
+  The order menu appears with Chapters. Bookmarks, Random and, when there are readings,
+  History sit below either shelf. Pausing History hides both personal links.
+- **SubmissionAI** opens the chat from one illustrated card below the shelf when configured.
+  The native apps keep Explore, suggested questions, the day's cards and Recent for now.
 - **Communities** links to the directory and the online groups. The totals come from the published
   listings. Against the town drawing, up to three cards show a place and its country, two on phones.
   The reader's community or a nearby one leads, then another area gets a turn. Each card opens
@@ -57,7 +46,7 @@ scriptures' own words, and the app.
   in directory order fill three rows of large cards that scroll together (`SubjectWall`). Each opens its own page.
   Shuffle beside the heading draws another 48 from the full directory and returns to the start
   of the shelf (`apps/web/app/_landing/home-topics.tsx`).
-  On the web, Topics uses the larger cards from Scripture. The book's Explore chip and both native apps keep their compact cards. Both web shelves share the same read.
+  On the web, Topics uses the larger cards from Scripture. Both native apps keep their compact cards.
 - **Music**: its name with a chevron, the way to Music, as the Library's is; then up to twelve
   featured tracks, or the newest tracks if none are featured. Each has artwork (`FeaturedShelf`) that plays in the site's player. The sound waves sit behind the
   heading. Nothing published, no section.
@@ -82,9 +71,7 @@ Shelf links are in the initial HTML. Each shelf sets up its arrows and scroll tr
 as it approaches the screen.
 
 Sections use the large vertical padding except Communities, which uses medium. Headings sit close to their content and scale with the screen on phones.
-Within a section the gaps follow the app's Explore (`ExploreHome`): in the book, the chips close
-under the name and the pills close under the row, SubmissionAI a step (`lg`) under them, the day's
-row close (`md`) under SubmissionAI and Recent a step under that; in the Library, the first shelf as far under the section's line as each shelf
+The book keeps the controls close to the shelf and leaves a larger gap before SubmissionAI. In the Library, the first shelf as far under the section's line as each shelf
 stands under the one before (`lg`), a shelf's row `md` under its name.
 
 The sections' grounds alternate band and page, the band first under the opening, counted over
@@ -96,7 +83,7 @@ is not.
 
 ## What it stores
 
-Nothing of its own. Recently read reads History (the account's, or the browser's for a guest),
+Nothing of its own. Continue reading uses History or the last verse kept in the browser,
 and Favorites the music's favorites. The page is drawn ahead and kept five minutes (`revalidate`),
 then drawn anew, the music, the Library and the subjects drawn at random with it; a Library save
 refreshes it through the Library's tag. A failed read leaves its section out. The passages are data in

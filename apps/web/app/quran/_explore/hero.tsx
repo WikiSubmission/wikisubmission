@@ -1,6 +1,6 @@
 "use client";
 
-import { Section, Text } from "@ws/ui";
+import { Text } from "@ws/ui";
 import { usePathname } from "next/navigation";
 import { BOOK_SHORT } from "../../../content/quran";
 import { BASE } from "../../../lib/reader/href";
@@ -13,13 +13,11 @@ import { BASE } from "../../../lib/reader/href";
 export function QuranHero() {
   const front = usePathname() === BASE;
   return (
-    <Section padding="sm" backdrop="flourish" place="band" fade>
-      <Text as={front ? "h1" : "p"} font="hero">
-        Quran{" "}
-        <Text as="span" font="hero" color="secondary">
-          {BOOK_SHORT}
-        </Text>
+    <Text as={front ? "h1" : "p"} font="hero">
+      Quran{" "}
+      <Text as="span" font="hero" color="secondary">
+        {BOOK_SHORT}
       </Text>
-    </Section>
+    </Text>
   );
 }

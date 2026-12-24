@@ -180,7 +180,7 @@ neither app calls them. Deleted with the account.
   `/quran/daily` (the calendar and the selected day) and `/quran/daily/<yyyy-mm-dd>` (a day,
   chosen without leaving the page; today or later goes to `/quran/daily`), with `?cards` opening
   the deck. It is no destination of its own in the site map (`packages/site`): `site.daily` names
-  the path, the Quran's sitemap lists it, and the way in is the Quran front's card. The reader's
+  the path, the Quran's sitemap lists it, and the Quran page links to it under the shelf. The reader's
   route table knows the page (`daily` in `apps/web/lib/reader/href.ts`), so choosing a day, which
   renames the address, keeps the sheet where it is.
 - Web code: `apps/web/app/quran/daily/_daily` (`daily.tsx` the page, `calendar.tsx`,
@@ -188,8 +188,7 @@ neither app calls them. Deleted with the account.
   `use-today.ts` the reader's today); `apps/web/components/day-study.tsx` draws the study, with
   its verses as `apps/web/components/study-verse.tsx`; `apps/web/lib/daily` (`api.ts`,
   `index.ts`, `cards.ts`, `days.ts`) holds the reads, the parsing and the day arithmetic;
-  `apps/web/content/daily.ts` the words. The Quran front's card is
-  `apps/web/app/quran/_explore/daily-card.tsx` over `apps/web/components/day-cover.tsx`.
+  `apps/web/content/daily.ts` the words. The day's cover is `apps/web/components/day-cover.tsx`.
 - iOS: `apps/ios/WikiSubmission/Features/Daily/` (`DailyView`, `DailyCover`, `DailyCard`,
   `StudySheet`, `Deck.swift`), the route `.daily` in the Quran room. The Quran tab's head row
   leads with the day's card; Flashcards opens the deck on a full-screen cover over the rooms
@@ -241,13 +240,8 @@ neither app calls them. Deleted with the account.
   steps on, and Escape closes; while a sheet stands over the deck the keys are the sheet's.
   Nothing is kept or sent. The deck renders only after hydration, and its close always leaves
   `?cards`.
-- **The Quran front's card** is passive: the cover, Passage or Topic, the title and the passage,
-  the whole card a link to the Daily reading. Learn (the Learn sheet, raised over the front
-  itself), which leads, and Flashcards (`/quran/daily?cards`) in glass stand at its foot, each
-  only where the day has it. The day's date ("December 18") with a calendar glyph is a small
-  glass button at its top trailing corner, opening the Daily reading's calendar, on the site and
-  both apps. Nothing stands until the day is read; then the card fades in (`settle`, none under Reduce
-  Motion), and a day not written shows no card.
+- **On the web**, Daily reading opens from the link under the shelf. Learn and Flashcards
+  are on the day's page. Both apps keep the day's card and its shortcuts on the Quran tab.
 
 ## What it stores
 

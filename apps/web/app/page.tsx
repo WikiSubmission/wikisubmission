@@ -15,7 +15,6 @@ import { ScripturePassages } from "../components/scripture-passages";
 import { AppButtons } from "../components/store-badges";
 import { tenets } from "../content/beliefs";
 import { READ_BOOK } from "../content/quran";
-import { aiConfigured } from "../lib/ai";
 import { JsonLd } from "../lib/meta/json-ld";
 import { type PageMeta, pageMeta } from "../lib/meta/page-meta";
 import { indexHref, plainState } from "../lib/reader/href";
@@ -97,9 +96,7 @@ export default async function Landing() {
         </VStack>
       </Section>
 
-      {/* The book: its suras, or its introduction and appendices, chosen with chips; then
-          SubmissionAI folded in, as the app's Explore closes the book's section on it. */}
-      <BookSection treatment={turn("book")} ask={aiConfigured} />
+      <BookSection treatment={turn("book")} />
 
       <Section
         padding="md"

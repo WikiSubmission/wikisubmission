@@ -6,7 +6,7 @@ import { dayVerseOn, getChapters, getVerses } from "../../../lib/quran";
 const DAY_CARD_KEPT = 5 * 60;
 
 /**
- * Verses for the Quran front's day card (`day-verse.tsx`), in the default translation.
+ * The day's verse and individual verses in the default translation.
  *
  * `?chapter=16&verse=60`, for a reader who draws another verse in the card's place, answers the
  * verse's text and its sura's name. The words are the book's and never change, so a browser or

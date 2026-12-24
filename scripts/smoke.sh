@@ -262,8 +262,9 @@ expect 404 /quran/figures/nothing
 expect 404 "/quran/2/~/dD1mcmVuY2g"
 expect 404 "/quran/~/dD1mcmVuY2g"
 expect 404 "/quran/2/~live"
-# Nor is a made-up path that ends as a file does: the proxy sees it and no page is kept for it.
-expect 404 /quran/nothing.png
+# Nor is a made-up path that ends as a file does: the proxy sees it and no page is kept for it. In a
+# chapter's place it goes to search, as any word there does.
+expect 308 /quran/nothing.png
 expect 404 /quran/appendices/nothing.xml
 expect 404 "/quran/2/~/nothing.txt"
 expect 404 "/quran/figures/~/nothing"

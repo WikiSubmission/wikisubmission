@@ -17,6 +17,7 @@ export const dynamic = "force-dynamic";
 const meta = {
   kind: "page",
   title: "Studio",
+  shareTitle: "WikiSubmission Studio",
   description:
     "Footage, photos, graphics, music and sounds from the Submission community, to see, hear and save for your own projects.",
   path: site.studio,

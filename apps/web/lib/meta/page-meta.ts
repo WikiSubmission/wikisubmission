@@ -80,6 +80,8 @@ export interface PageMeta {
   kind: Kind;
   /** The page's own title; the root layout's template adds the site's name. */
   title: string;
+  /** The title a link preview shows, where that says more than the page's own. */
+  shareTitle?: string;
   /** One sentence, 50 to 160 characters, about this page and no other. */
   description: string;
   /** The canonical path. Settings and landing marks in the query are never part of it. */
@@ -202,7 +204,7 @@ export function pageMeta(page: PageMeta): Metadata {
     openGraph: {
       siteName: site.name,
       type: kind.og,
-      title: page.title,
+      title: page.shareTitle ?? page.title,
       description: page.description,
       url: page.path,
       locale: ogLocale(page.lang),
@@ -217,7 +219,7 @@ export function pageMeta(page: PageMeta): Metadata {
     twitter: {
       card: "summary_large_image",
       site: site.handles.x,
-      title: page.title,
+      title: page.shareTitle ?? page.title,
       description: page.description,
       images: [image],
     },

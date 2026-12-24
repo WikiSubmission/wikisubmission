@@ -45,6 +45,8 @@ optionally a language, a card spec, breadcrumbs, `index: false`, and dates. It e
 - Titles: the root layout's template adds " | WikiSubmission". A title that would run past 60
   characters with it stands alone; an appendix whose "Appendix N:" title is still too long drops
   the number.
+- A preview may be titled more fully than its tab (`shareTitle`): Studio shares as "WikiSubmission
+  Studio".
 - Descriptions: outside production, `pageMeta` throws on a description under 50 or over 160
   characters (`docs/Rules/voice.md` has the rule for writing one). Text from the book arrives
   plain and goes through `describe`, which strips the Arabic pause marks and cuts at a sentence,

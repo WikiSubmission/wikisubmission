@@ -3451,6 +3451,18 @@ function createEngine(): GlassEngine | null {
   }
   window.addEventListener('pointerup', unflash, { passive: true, capture: true })
   window.addEventListener('pointercancel', unflash, { passive: true, capture: true })
+  // A list the browser opens itself (a select's) takes the press and never says it ended, so a mouse
+  // that moves with no button down has let go of whatever it held.
+  window.addEventListener(
+    'pointermove',
+    (e) => {
+      if (e.pointerType !== 'mouse' || e.buttons !== 0) return
+      unhold(e)
+      lift(e)
+      unflash(e)
+    },
+    { passive: true, capture: true },
+  )
   const flashKey = (e: KeyboardEvent) => {
     if (e.key !== ' ' && e.key !== 'Enter') return
     const down = e.type === 'keydown'

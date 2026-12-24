@@ -57,6 +57,25 @@ begin
   insert into storage.objects(bucket_id,name,metadata) values ('studio',asset::text,'{"size":100,"mimetype":"video/mp4"}');
   perform public.finish_studio_asset(asset);
   select updated_at into strict stamp from public.studio_assets where id = asset;
+  -- A still is kept beside its file, and looking at a file does not make it newer.
+  begin
+    perform public.show_studio_asset(asset,1920,1080,true);
+    raise exception 'A still was said to be there';
+  exception when no_data_found then null; end;
+  insert into storage.objects(bucket_id,name,metadata) values ('studio',asset::text || '/still','{"size":9,"mimetype":"image/jpeg"}');
+  perform public.show_studio_asset(asset,1920,1080,true);
+  if (select (width,height,still,updated_at) from public.studio_assets where id = asset) is distinct from (1920,1080,true,stamp)
+    then raise exception 'A still changed more than itself'; end if;
+  perform set_config('request.jwt.claims', json_build_object('sub',other_editor,'role','authenticated')::text,true);
+  begin
+    perform public.show_studio_asset(asset,1,1,false);
+    raise exception 'An editor changed the still of another''s file';
+  exception when insufficient_privilege then null; end;
+  begin
+    insert into storage.objects(bucket_id,name) values ('studio',asset::text || '/other');
+    raise exception 'A file was kept under another name';
+  exception when insufficient_privilege then null; end;
+  perform set_config('request.jwt.claims', json_build_object('sub',editor,'role','authenticated')::text,true);
   perform public.save_studio_asset(asset,stamp,'Sea','footage','Live action','Surf','A','Camera',false,
     'captured','original','Own work',array['Ocean'],'{}','{}','{}','{"Movement":"Pan"}','review',clips);
   if not exists (select from public.studio_assets where id = asset and state = 'review' and subjects = array['Ocean'])
@@ -160,6 +179,23 @@ begin
   perform public.save_studio_album(held,'Check album',true,'B','','pending','Ask first');
   if (select ai_label from public.studio_collections() where id = held) is not true
     then raise exception 'A collection lost its label'; end if;
+  -- What a collection is, who took part and where to read more: its keeper's to say, and optional.
+  perform public.describe_studio_album(held,' About it ',array[' Ann ','Bo'],'https://example.org/more');
+  if not exists (select from public.studio_albums where id = held and about = 'About it'
+      and contributors = array['Ann','Bo'] and link = 'https://example.org/more')
+    then raise exception 'A collection was not described'; end if;
+  foreach other in array array['http://example.org','javascript:alert(1)','https://nowhere'] loop
+    begin
+      perform public.describe_studio_album(held,'','{}',other);
+      raise exception 'A collection took the link %', other;
+    exception when check_violation then null; end;
+  end loop;
+  perform set_config('request.jwt.claims', json_build_object('sub',other_editor,'role','authenticated')::text,true);
+  begin
+    perform public.describe_studio_album(held,'Mine','{}','');
+    raise exception 'Another described a collection';
+  exception when insufficient_privilege then null; end;
+  perform set_config('request.jwt.claims', json_build_object('sub',editor,'role','authenticated')::text,true);
   -- Said of the album, new terms reach the file that had its old ones, and its credit does not.
   perform public.save_studio_album(held,'Check album',true,'C','','pending','Free');
   if (select terms <> 'Free' or credit <> '' from public.studio_assets where id = theirs)
@@ -189,7 +225,7 @@ begin
   execute 'set local role anon';
   perform set_config('request.jwt.claims','{"role":"anon"}',true);
   if not exists (select id from public.studio_assets where id = asset) or
-    not exists (select from storage.objects where bucket_id='studio' and name=asset::text)
+    (select count(*) from storage.objects where bucket_id='studio' and name in (asset::text, asset::text || '/still')) <> 2
     then raise exception 'Guest cannot read a live file'; end if;
   if (select count(*) from public.studio_fold(array['review','draft'], null, 'check album') where pieces = 2) <> 1
     or not exists (select from public.studio_albums where id = held) then raise exception 'Guest cannot read a live album'; end if;
@@ -202,7 +238,7 @@ begin
     update public.studio_assets set state = other where id = asset;
     execute 'set local role anon';
     if exists (select id from public.studio_assets where id = asset) or
-      exists (select from storage.objects where bucket_id='studio' and name=asset::text)
+      exists (select from storage.objects where bucket_id='studio' and split_part(name,'/',1)=asset::text)
       then raise exception 'Guest read a file that is %', other; end if;
     if (select pieces from public.studio_fold(array['review','draft','archived'], null, 'check album')) <> 1
       then raise exception 'Guest counted a file that is %', other; end if;

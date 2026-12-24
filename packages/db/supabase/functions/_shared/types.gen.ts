@@ -1801,14 +1801,14 @@ isOneToOne: true
                   ]
                 },"quran_reciter_assets": {
                   Row: {
-                    "asset": string,"chapter_number": number,"made_of": string,"reciter": string,"stood": string
+                    "asset": string,"chapter_number": number,"coming": number | null,"made_of": string,"making": string | null,"reciter": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "asset": string,"chapter_number": number,"made_of"?: string,"reciter": string,"stood"?: string
+                    "asset": string,"chapter_number": number,"coming"?: number | null,"made_of"?: string,"making"?: string | null,"reciter": string
                   }
                   Update: {
-                    "asset"?: string,"chapter_number"?: number,"made_of"?: string,"reciter"?: string,"stood"?: string
+                    "asset"?: string,"chapter_number"?: number,"coming"?: number | null,"made_of"?: string,"making"?: string | null,"reciter"?: string
                   }
                   Relationships: [
                     {
@@ -1833,14 +1833,14 @@ isOneToOne: false
                   ]
                 },"quran_reciters": {
                   Row: {
-                    "created_at": string,"id": string,"in_progress": boolean,"language": string,"name": string,"position": number,"published": boolean,"short_name": string,"updated_at": string
+                    "created_at": string,"id": string,"in_progress": boolean,"is_default": boolean,"language": string,"name": string,"picture_path": string,"position": number,"published": boolean,"short_name": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"id": string,"in_progress"?: boolean,"language": string,"name": string,"position"?: number,"published"?: boolean,"short_name"?: string,"updated_at"?: string
+                    "created_at"?: string,"id": string,"in_progress"?: boolean,"is_default"?: boolean,"language": string,"name": string,"picture_path"?: string,"position"?: number,"published"?: boolean,"short_name"?: string,"updated_at"?: string
                   }
                   Update: {
-                    "created_at"?: string,"id"?: string,"in_progress"?: boolean,"language"?: string,"name"?: string,"position"?: number,"published"?: boolean,"short_name"?: string,"updated_at"?: string
+                    "created_at"?: string,"id"?: string,"in_progress"?: boolean,"is_default"?: boolean,"language"?: string,"name"?: string,"picture_path"?: string,"position"?: number,"published"?: boolean,"short_name"?: string,"updated_at"?: string
                   }
                   Relationships: [
 
@@ -2029,14 +2029,14 @@ isOneToOne: false
                   ]
                 },"studio_albums": {
                   Row: {
-                    "ai_label": boolean,"created_at": string,"credit": string,"id": string,"open": boolean,"owner": string | null,"rights": string,"shelf": string,"source": string,"terms": string,"title": string
+                    "about": string,"ai_label": boolean,"contributors": (string)[],"created_at": string,"credit": string,"id": string,"language": string,"link": string,"open": boolean,"owner": string | null,"picture_path": string,"rights": string,"shelf": string,"source": string,"terms": string,"title": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "ai_label"?: boolean,"created_at"?: string,"credit"?: string,"id"?: string,"open"?: boolean,"owner"?: string | null,"rights"?: string,"shelf": string,"source"?: string,"terms"?: string,"title": string
+                    "about"?: string,"ai_label"?: boolean,"contributors"?: (string)[],"created_at"?: string,"credit"?: string,"id"?: string,"language"?: string,"link"?: string,"open"?: boolean,"owner"?: string | null,"picture_path"?: string,"rights"?: string,"shelf": string,"source"?: string,"terms"?: string,"title": string
                   }
                   Update: {
-                    "ai_label"?: boolean,"created_at"?: string,"credit"?: string,"id"?: string,"open"?: boolean,"owner"?: string | null,"rights"?: string,"shelf"?: string,"source"?: string,"terms"?: string,"title"?: string
+                    "about"?: string,"ai_label"?: boolean,"contributors"?: (string)[],"created_at"?: string,"credit"?: string,"id"?: string,"language"?: string,"link"?: string,"open"?: boolean,"owner"?: string | null,"picture_path"?: string,"rights"?: string,"shelf"?: string,"source"?: string,"terms"?: string,"title"?: string
                   }
                   Relationships: [
                     {
@@ -2049,14 +2049,14 @@ isOneToOne: false
                   ]
                 },"studio_assets": {
                   Row: {
-                    "album": string,"archival": boolean,"bytes": number,"created_at": string,"credit": string,"description": string,"details": NonNullable<Json>,"filename": string,"id": string,"kind": string,"medium": string,"mime": string | null,"moods": (string)[],"origin": string,"place": number | null,"rights": string,"source": string,"state": string,"style": string,"subjects": (string)[],"terms": string,"themes": (string)[],"title": string,"updated_at": string,"uploaded_by": string,"uses": (string)[]
+                    "album": string,"archival": boolean,"bytes": number,"created_at": string,"credit": string,"description": string,"details": NonNullable<Json>,"filename": string,"height": number | null,"id": string,"kind": string,"medium": string,"mime": string | null,"moods": (string)[],"origin": string,"place": number | null,"rights": string,"source": string,"state": string,"still": boolean,"style": string,"subjects": (string)[],"terms": string,"themes": (string)[],"title": string,"updated_at": string,"uploaded_by": string,"uses": (string)[],"width": number | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "album": string,"archival"?: boolean,"bytes": number,"created_at"?: string,"credit"?: string,"description"?: string,"details"?: NonNullable<Json>,"filename": string,"id"?: string,"kind"?: string,"medium": string,"mime"?: string | null,"moods"?: (string)[],"origin"?: string,"place"?: number | null,"rights"?: string,"source"?: string,"state"?: string,"style"?: string,"subjects"?: (string)[],"terms"?: string,"themes"?: (string)[],"title": string,"updated_at"?: string,"uploaded_by"?: string,"uses"?: (string)[]
+                    "album": string,"archival"?: boolean,"bytes": number,"created_at"?: string,"credit"?: string,"description"?: string,"details"?: NonNullable<Json>,"filename": string,"height"?: number | null,"id"?: string,"kind"?: string,"medium": string,"mime"?: string | null,"moods"?: (string)[],"origin"?: string,"place"?: number | null,"rights"?: string,"source"?: string,"state"?: string,"still"?: boolean,"style"?: string,"subjects"?: (string)[],"terms"?: string,"themes"?: (string)[],"title": string,"updated_at"?: string,"uploaded_by"?: string,"uses"?: (string)[],"width"?: number | null
                   }
                   Update: {
-                    "album"?: string,"archival"?: boolean,"bytes"?: number,"created_at"?: string,"credit"?: string,"description"?: string,"details"?: NonNullable<Json>,"filename"?: string,"id"?: string,"kind"?: string,"medium"?: string,"mime"?: string | null,"moods"?: (string)[],"origin"?: string,"place"?: number | null,"rights"?: string,"source"?: string,"state"?: string,"style"?: string,"subjects"?: (string)[],"terms"?: string,"themes"?: (string)[],"title"?: string,"updated_at"?: string,"uploaded_by"?: string,"uses"?: (string)[]
+                    "album"?: string,"archival"?: boolean,"bytes"?: number,"created_at"?: string,"credit"?: string,"description"?: string,"details"?: NonNullable<Json>,"filename"?: string,"height"?: number | null,"id"?: string,"kind"?: string,"medium"?: string,"mime"?: string | null,"moods"?: (string)[],"origin"?: string,"place"?: number | null,"rights"?: string,"source"?: string,"state"?: string,"still"?: boolean,"style"?: string,"subjects"?: (string)[],"terms"?: string,"themes"?: (string)[],"title"?: string,"updated_at"?: string,"uploaded_by"?: string,"uses"?: (string)[],"width"?: number | null
                   }
                   Relationships: [
                     {
@@ -2513,6 +2513,9 @@ isOneToOne: false
 "delete_account":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
+"describe_studio_album":
+{ Args: { "p_about": string,"p_contributors": (string)[],"p_id": string,"p_link": string }; Returns: undefined
+                           },
 "document_plain":
 { Args: { "v": Json }; Returns: string
                            },
@@ -2758,6 +2761,9 @@ isOneToOne: false
 "offer_quran_reciter":
 { Args: { "p_ai_label": boolean,"p_credit": string,"p_origin": string,"p_reciter": string,"p_rights": string,"p_source": string,"p_terms": string,"p_title": string }; Returns: string
                            },
+"order_quran_reciters":
+{ Args: { "p_ids": (string)[] }; Returns: undefined
+                           },
 "order_whats_new_features":
 { Args: { "p_edition": string,"p_order": (string)[] }; Returns: undefined
                            },
@@ -2778,6 +2784,9 @@ isOneToOne: false
 "publish_notification_announcement":
 { Args: { "p_action_href"?: string,"p_action_label"?: string,"p_audience"?: Json,"p_body": string,"p_by_email"?: boolean,"p_by_push"?: boolean,"p_email_action_href"?: string,"p_email_action_label"?: string,"p_email_body"?: string,"p_email_subject"?: string,"p_email_title"?: string,"p_request"?: string,"p_title": string }; Returns: string
                            },
+"publish_quran_edition":
+{ Args: { "p_built_from": string,"p_description": string,"p_hash": string,"p_key": string,"p_meta": Json,"p_position": number,"p_size": number,"p_title": string }; Returns: undefined
+                           },
 "queue_writer_jobs":
 { Args: { "p_targets": (string)[],"p_writer": string }; Returns: number
                            },
@@ -2785,6 +2794,9 @@ isOneToOne: false
 { Args: { "p_chapter": number,"p_only_verse"?: number }; Returns: {
               "arabic": (string)[],"glosses": (string)[],"root_gists": (string)[],"root_words": (number)[],"roots": (string)[],"transliterated": (string)[],"verse_number": number
             }[]
+                           },
+"quran_edition_languages":
+{ Args: { "p_key": string }; Returns: (string)[]
                            },
 "quran_language_mine":
 { Args: { "p_language": string }; Returns: {
@@ -2913,6 +2925,9 @@ isOneToOne: false
                            },
 "remove_practice_place":
 { Args: Record<PropertyKey, never>; Returns: undefined
+                           },
+"remove_quran_edition":
+{ Args: { "p_key": string }; Returns: undefined
                            },
 "remove_quran_reciter":
 { Args: { "p_id": string }; Returns: undefined
@@ -3158,6 +3173,9 @@ isOneToOne: false
 "set_community_vicinity":
 { Args: { "p_community": string,"p_id"?: string,"p_title": string }; Returns: string
                            },
+"set_default_quran_reciter":
+{ Args: { "p_id": string }; Returns: undefined
+                           },
 "set_email_choice":
 { Args: { "p_key": string,"p_on": boolean,"p_token": string }; Returns: boolean
                            },
@@ -3200,6 +3218,9 @@ isOneToOne: false
 "set_preference":
 { Args: { "p_key": string,"p_value": Json }; Returns: undefined
                            },
+"set_quran_reciter_picture":
+{ Args: { "p_id": string,"p_path": string }; Returns: undefined
+                           },
 "set_religion":
 { Args: { "p_religion": string }; Returns: undefined
                            },
@@ -3237,6 +3258,9 @@ isOneToOne: false
                            },
 "share_guest_conversation":
 { Args: { "p_messages": Json,"p_scope": string,"p_work": string }; Returns: string
+                           },
+"show_studio_asset":
+{ Args: { "p_height": number,"p_id": string,"p_still": boolean,"p_width": number }; Returns: undefined
                            },
 "sign_document":
 { Args: { "p_document": string,"p_mark": string,"p_signed_on": string,"p_version": string }; Returns: string
@@ -3276,6 +3300,9 @@ isOneToOne: false
                            },
 "studio_keeps":
 { Args: { "p_album": string }; Returns: boolean
+                           },
+"studio_recitation":
+{ Args: { "p_id": string }; Returns: Json
                            },
 "studio_tags":
 { Args: Record<PropertyKey, never>; Returns: {

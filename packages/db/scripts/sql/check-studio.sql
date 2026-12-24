@@ -1,39 +1,51 @@
 begin;
 insert into auth.users (id,email,aud,role,instance_id)
   select id, id::text || '@studio.check.local','authenticated','authenticated','00000000-0000-0000-0000-000000000000'
-  from unnest(array['00000000-0000-4000-8000-000000000091','00000000-0000-4000-8000-000000000092','00000000-0000-4000-8000-000000000094']::uuid[]) id;
-update public.profiles set role = 'contributor' where id = '00000000-0000-4000-8000-000000000092';
+  from unnest(array['00000000-0000-4000-8000-000000000091','00000000-0000-4000-8000-000000000092','00000000-0000-4000-8000-000000000093','00000000-0000-4000-8000-000000000094']::uuid[]) id;
+update public.profiles set role = 'contributor' where id in ('00000000-0000-4000-8000-000000000092','00000000-0000-4000-8000-000000000093');
 update public.profiles set role = 'admin' where id = '00000000-0000-4000-8000-000000000094';
 do $$
 declare
   member constant uuid := '00000000-0000-4000-8000-000000000091';
   editor constant uuid := '00000000-0000-4000-8000-000000000092';
+  other_editor constant uuid := '00000000-0000-4000-8000-000000000093';
   admin constant uuid := '00000000-0000-4000-8000-000000000094';
   asset uuid;
   other text;
   second uuid;
   held uuid;
+  empty uuid;
+  gone uuid;
+  clips uuid;
+  theirs uuid;
   stamp timestamptz;
 begin
-  -- Who uploaded a file is an account, which no guest reads.
+  -- Who uploaded a file is an account, which no guest reads, nor who keeps a collection.
   if has_column_privilege('anon','public.studio_assets','uploaded_by','select')
+    or has_column_privilege('anon','public.studio_albums','owner','select')
     then raise exception 'Guest reads an uploader'; end if;
   execute 'set local role authenticated';
   perform set_config('request.jwt.claims', json_build_object('sub',editor,'role','authenticated')::text,true);
   begin
-    perform public.start_studio_asset('sea.mp4',100,'footage','Sea');
+    perform public.start_studio_album('footage','Check clips');
     raise exception 'Unassigned editor wrote';
   exception when insufficient_privilege then null; end;
   perform set_config('request.jwt.claims', json_build_object('sub',admin,'role','authenticated')::text,true);
   perform public.grant_contribution(editor,'studio');
+  perform public.grant_contribution(other_editor,'studio');
   perform set_config('request.jwt.claims', json_build_object('sub',editor,'role','authenticated')::text,true);
-  asset := public.start_studio_asset('sea.mp4',100,'footage','Sea');
+  clips := public.start_studio_album('footage','Check clips');
+  asset := public.start_studio_asset(clips,'sea.mp4',100,'footage','Sea');
+  begin
+    perform public.start_studio_asset(clips,'sea.png',100,'photo','Sea');
+    raise exception 'A photo went in a footage collection';
+  exception when check_violation then null; end;
   if (select terms from public.studio_assets where id = asset) <> 'Free to use with credit'
     then raise exception 'A new file has no terms'; end if;
   select updated_at into strict stamp from public.studio_assets where id = asset;
   begin
     perform public.save_studio_asset(asset,stamp,'Sea','footage','Live action','Surf','A','Camera',false,
-      'captured','original','Own work',array['Ocean'],'{}','{}','{}','{}','review');
+      'captured','original','Own work',array['Ocean'],'{}','{}','{}','{}','review',clips);
     raise exception 'Incomplete upload reached review';
   exception when check_violation then null; end;
   if to_regclass('storage.objects') is null then return; end if;
@@ -46,47 +58,123 @@ begin
   perform public.finish_studio_asset(asset);
   select updated_at into strict stamp from public.studio_assets where id = asset;
   perform public.save_studio_asset(asset,stamp,'Sea','footage','Live action','Surf','A','Camera',false,
-    'captured','original','Own work',array['Ocean'],'{}','{}','{}','{"Movement":"Pan"}','review');
+    'captured','original','Own work',array['Ocean'],'{}','{}','{}','{"Movement":"Pan"}','review',clips);
   if not exists (select from public.studio_assets where id = asset and state = 'review' and subjects = array['Ocean'])
     then raise exception 'Review not saved'; end if;
-  if not exists (select from public.studio_fold(array['review'], 'footage', 'oce', 'ocean') where id=asset) or
+  if not exists (select from public.studio_files(array['review'], 'footage', 'oce', 'ocean') where id=asset) or
      not exists (select from public.studio_tags() where category='subjects' and lower(label)='ocean')
      then raise exception 'Tag lookup failed'; end if;
   begin
     perform public.save_studio_asset(asset,stamp - interval '1 second','Old','footage','','','','',false,
-      '','pending','','{}','{}','{}','{}','{}','draft');
+      '','pending','','{}','{}','{}','{}','{}','draft',clips);
     raise exception 'Stale edit succeeded';
   exception when serialization_failure then null; end;
   -- A file is live on its name and its sentence, without tags or a description, but not without terms.
   perform public.save_studio_asset(asset,(select updated_at from public.studio_assets where id = asset),
-    'Sea','footage','Live action','','A','Camera',false,'captured','original','Own work','{}','{}','{}','{}','{}','review');
+    'Sea','footage','Live action','','A','Camera',false,'captured','original','Own work','{}','{}','{}','{}','{}','review',clips);
   begin
     perform public.save_studio_asset(asset,(select updated_at from public.studio_assets where id = asset),
-      'Sea','footage','Live action','','A','Camera',false,'captured','original','','{}','{}','{}','{}','{}','review');
+      'Sea','footage','Live action','','A','Camera',false,'captured','original','','{}','{}','{}','{}','{}','review',clips);
     raise exception 'A file without terms went live';
   exception when check_violation then null; end;
   -- A community share is held to its credit alone, and to that much.
+  held := public.start_studio_album('community', 'Check album');
   begin
     perform public.save_studio_asset(asset,(select updated_at from public.studio_assets where id = asset),
-      'Sea','community','','','','',false,'','pending','','{}','{}','{}','{}','{}','review');
+      'Sea','community','','','','',false,'','pending','','{}','{}','{}','{}','{}','review',held);
     raise exception 'Uncredited share went live';
   exception when check_violation then null; end;
   perform public.save_studio_asset(asset,(select updated_at from public.studio_assets where id = asset),
-    'Sea','community','','','A','',false,'','pending','','{}','{}','{}','{}','{}','review');
-  -- Two files of one album fold to one row, led by the lower number, and a name is one album.
-  held := public.studio_album('Check album');
-  if public.studio_album(' check ALBUM ') <> held then raise exception 'One name made two albums'; end if;
-  second := public.start_studio_asset('sea-1.mp4',100,'community','Sea one');
+    'Sea','community','','','A','',false,'','pending','','{}','{}','{}','{}','{}','review',held);
+  -- Two files of one album fold to one row, led by the lower number. A category has one of a name.
+  begin
+    perform public.start_studio_album('community', ' check ALBUM ');
+    raise exception 'One name made two albums';
+  exception when unique_violation then null; end;
+  -- Another category keeps its own of that name, and an empty one can go.
+  empty := public.start_studio_album('photo', 'Check album');
+  perform public.remove_studio_album(empty);
+  if exists (select from public.studio_albums where id = empty) then raise exception 'An empty album stayed'; end if;
+  second := public.start_studio_asset(held,'sea-1.mp4',100,'community','Sea one');
   insert into storage.objects(bucket_id,name,metadata) values ('studio',second::text,'{"size":100,"mimetype":"video/mp4"}');
   perform public.finish_studio_asset(second);
   perform public.save_studio_asset(second,(select updated_at from public.studio_assets where id = second),
     'Sea one','community','','','A','',false,'','pending','','{}','{}','{}','{}','{}','review',held,1,'Line');
   perform public.save_studio_asset(asset,(select updated_at from public.studio_assets where id = asset),
     'Sea','community','','','A','',false,'','pending','','{}','{}','{}','{}','{}','review',held,2,'Line');
-  if (select f.id <> second or f.pieces <> 2 or f.firsts <> array[second,asset]
+  begin
+    perform public.remove_studio_album(held);
+    raise exception 'An album with files was removed';
+  exception when foreign_key_violation then null; end;
+  -- A live file is not removed, nor its record while the file is kept, nor by anyone without the grant.
+  begin
+    perform public.remove_studio_asset(asset);
+    raise exception 'A live file was removed';
+  exception when object_not_in_prerequisite_state then null; end;
+  perform set_config('storage.allow_delete_query','true',true);
+  delete from storage.objects where bucket_id = 'studio' and name = asset::text;
+  if not exists (select from storage.objects where bucket_id = 'studio' and name = asset::text)
+    then raise exception 'The file of a live record was removed'; end if;
+  gone := public.start_studio_asset(held,'gone.mp4',100,'community','Gone');
+  insert into storage.objects(bucket_id,name,metadata) values ('studio',gone::text,'{"size":100,"mimetype":"video/mp4"}');
+  begin
+    perform public.remove_studio_asset(gone);
+    raise exception 'A record went before its file';
+  exception when foreign_key_violation then null; end;
+  -- A closed album is its keeper's alone. An open one takes another's file, which is theirs to
+  -- change and the keeper's too, and starts on the album's terms but not on its credit.
+  perform public.save_studio_album(held,'Check album',false,'B','','pending','Ask first');
+  if (select credit from public.studio_assets where id = second) <> 'A' or
+    (select credit from public.studio_assets where id = gone) is distinct from 'B'
+    then raise exception 'A collection''s credit reached the wrong files'; end if;
+  perform set_config('request.jwt.claims', json_build_object('sub',other_editor,'role','authenticated')::text,true);
+  begin
+    perform public.start_studio_asset(held,'wave.mp4',100,'community','Wave');
+    raise exception 'A closed album took a file';
+  exception when insufficient_privilege then null; end;
+  begin
+    perform public.save_studio_album(held,'Mine',true,'','','pending','');
+    raise exception 'Another took over an album';
+  exception when insufficient_privilege then null; end;
+  begin
+    perform public.save_studio_asset(second,(select updated_at from public.studio_assets where id = second),
+      'Mine','community','','','A','',false,'','pending','','{}','{}','{}','{}','{}','review',held);
+    raise exception 'Another changed a file';
+  exception when insufficient_privilege then null; end;
+  delete from storage.objects where bucket_id = 'studio' and name = gone::text;
+  perform set_config('request.jwt.claims', json_build_object('sub',editor,'role','authenticated')::text,true);
+  if not exists (select from storage.objects where bucket_id = 'studio' and name = gone::text)
+    then raise exception 'Another removed a file'; end if;
+  perform public.save_studio_album(held,'Check album',true,'B','','pending','Ask first');
+  perform set_config('request.jwt.claims', json_build_object('sub',other_editor,'role','authenticated')::text,true);
+  theirs := public.start_studio_asset(held,'wave.mp4',100,'community','Wave');
+  if (select terms <> 'Ask first' or credit <> '' from public.studio_assets where id = theirs)
+    then raise exception 'A file started on the wrong words'; end if;
+  if (select adds and not keeps and not mine from public.studio_collections() where id = held) is not true
+    then raise exception 'An open album is not said to be'; end if;
+  perform set_config('request.jwt.claims', json_build_object('sub',editor,'role','authenticated')::text,true);
+  -- Said of the album, new terms reach the file that had its old ones, and its credit does not.
+  perform public.save_studio_album(held,'Check album',true,'C','','pending','Free');
+  if (select terms <> 'Free' or credit <> '' from public.studio_assets where id = theirs)
+    then raise exception 'A collection does not speak for its files'; end if;
+  perform public.remove_studio_asset(theirs);
+  perform set_config('request.jwt.claims', json_build_object('sub',member,'role','authenticated')::text,true);
+  delete from storage.objects where bucket_id = 'studio' and name = gone::text;
+  begin
+    perform public.remove_studio_asset(gone);
+    raise exception 'A member removed a file';
+  exception when insufficient_privilege then null; end;
+  perform set_config('request.jwt.claims', json_build_object('sub',editor,'role','authenticated')::text,true);
+  if not exists (select from storage.objects where bucket_id = 'studio' and name = gone::text)
+    then raise exception 'A member removed the file itself'; end if;
+  delete from storage.objects where bucket_id = 'studio' and name = gone::text;
+  perform public.remove_studio_asset(gone);
+  if exists (select from public.studio_assets where id = gone) then raise exception 'A removed file stayed'; end if;
+  if (select f.firsts[1] <> second or f.pieces <> 2 or f.firsts <> array[second,asset]
       from public.studio_fold(array['review'], 'community', 'check album') f)
     then raise exception 'An album does not fold'; end if;
   perform set_config('request.jwt.claims', json_build_object('sub',member,'role','authenticated')::text,true);
+  if exists (select from public.studio_collections()) then raise exception 'Member read collections'; end if;
   if exists (select from public.studio_assets where id = asset) or
     exists (select from storage.objects where bucket_id='studio' and name=asset::text)
     then raise exception 'Member read Studio'; end if;
@@ -99,7 +187,7 @@ begin
   if (select count(*) from public.studio_fold(array['review','draft'], null, 'check album') where pieces = 2) <> 1
     or not exists (select from public.studio_albums where id = held) then raise exception 'Guest cannot read a live album'; end if;
   begin
-    perform public.studio_album('Guest album');
+    perform public.start_studio_album('photo', 'Guest album');
     raise exception 'Guest made an album';
   exception when insufficient_privilege then null; end;
   foreach other in array array['draft','archived'] loop

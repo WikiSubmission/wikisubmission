@@ -1971,28 +1971,34 @@ isOneToOne: false
                   ]
                 },"studio_albums": {
                   Row: {
-                    "created_at": string,"id": string,"title": string
+                    "created_at": string,"credit": string,"id": string,"open": boolean,"owner": string | null,"rights": string,"shelf": string,"source": string,"terms": string,"title": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"id"?: string,"title": string
+                    "created_at"?: string,"credit"?: string,"id"?: string,"open"?: boolean,"owner"?: string | null,"rights"?: string,"shelf": string,"source"?: string,"terms"?: string,"title": string
                   }
                   Update: {
-                    "created_at"?: string,"id"?: string,"title"?: string
+                    "created_at"?: string,"credit"?: string,"id"?: string,"open"?: boolean,"owner"?: string | null,"rights"?: string,"shelf"?: string,"source"?: string,"terms"?: string,"title"?: string
                   }
                   Relationships: [
-
+                    {
+      foreignKeyName: "studio_albums_owner_fkey"
+      columns: ["owner"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
                   ]
                 },"studio_assets": {
                   Row: {
-                    "album": string | null,"archival": boolean,"bytes": number,"created_at": string,"credit": string,"description": string,"details": NonNullable<Json>,"filename": string,"id": string,"kind": string,"medium": string,"mime": string | null,"moods": (string)[],"origin": string,"place": number | null,"rights": string,"source": string,"state": string,"style": string,"subjects": (string)[],"terms": string,"themes": (string)[],"title": string,"updated_at": string,"uploaded_by": string,"uses": (string)[]
+                    "album": string,"archival": boolean,"bytes": number,"created_at": string,"credit": string,"description": string,"details": NonNullable<Json>,"filename": string,"id": string,"kind": string,"medium": string,"mime": string | null,"moods": (string)[],"origin": string,"place": number | null,"rights": string,"source": string,"state": string,"style": string,"subjects": (string)[],"terms": string,"themes": (string)[],"title": string,"updated_at": string,"uploaded_by": string,"uses": (string)[]
                   }
                   ComputedFields: never
                   Insert: {
-                    "album"?: string | null,"archival"?: boolean,"bytes": number,"created_at"?: string,"credit"?: string,"description"?: string,"details"?: NonNullable<Json>,"filename": string,"id"?: string,"kind"?: string,"medium": string,"mime"?: string | null,"moods"?: (string)[],"origin"?: string,"place"?: number | null,"rights"?: string,"source"?: string,"state"?: string,"style"?: string,"subjects"?: (string)[],"terms"?: string,"themes"?: (string)[],"title": string,"updated_at"?: string,"uploaded_by"?: string,"uses"?: (string)[]
+                    "album": string,"archival"?: boolean,"bytes": number,"created_at"?: string,"credit"?: string,"description"?: string,"details"?: NonNullable<Json>,"filename": string,"id"?: string,"kind"?: string,"medium": string,"mime"?: string | null,"moods"?: (string)[],"origin"?: string,"place"?: number | null,"rights"?: string,"source"?: string,"state"?: string,"style"?: string,"subjects"?: (string)[],"terms"?: string,"themes"?: (string)[],"title": string,"updated_at"?: string,"uploaded_by"?: string,"uses"?: (string)[]
                   }
                   Update: {
-                    "album"?: string | null,"archival"?: boolean,"bytes"?: number,"created_at"?: string,"credit"?: string,"description"?: string,"details"?: NonNullable<Json>,"filename"?: string,"id"?: string,"kind"?: string,"medium"?: string,"mime"?: string | null,"moods"?: (string)[],"origin"?: string,"place"?: number | null,"rights"?: string,"source"?: string,"state"?: string,"style"?: string,"subjects"?: (string)[],"terms"?: string,"themes"?: (string)[],"title"?: string,"updated_at"?: string,"uploaded_by"?: string,"uses"?: (string)[]
+                    "album"?: string,"archival"?: boolean,"bytes"?: number,"created_at"?: string,"credit"?: string,"description"?: string,"details"?: NonNullable<Json>,"filename"?: string,"id"?: string,"kind"?: string,"medium"?: string,"mime"?: string | null,"moods"?: (string)[],"origin"?: string,"place"?: number | null,"rights"?: string,"source"?: string,"state"?: string,"style"?: string,"subjects"?: (string)[],"terms"?: string,"themes"?: (string)[],"title"?: string,"updated_at"?: string,"uploaded_by"?: string,"uses"?: (string)[]
                   }
                   Relationships: [
                     {
@@ -2842,6 +2848,12 @@ isOneToOne: false
 "remove_religion":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
+"remove_studio_album":
+{ Args: { "p_id": string }; Returns: undefined
+                           },
+"remove_studio_asset":
+{ Args: { "p_id": string }; Returns: undefined
+                           },
 "remove_whats_new_edition":
 { Args: { "p_edition": string }; Returns: undefined
                            },
@@ -2850,9 +2862,6 @@ isOneToOne: false
                            },
 "rename_ai_conversation":
 { Args: { "p_conversation": string,"p_title": string }; Returns: undefined
-                           },
-"rename_studio_album":
-{ Args: { "p_id": string,"p_title": string }; Returns: undefined
                            },
 "reorder_communities":
 { Args: { "p_ids": (string)[] }; Returns: undefined
@@ -3001,8 +3010,11 @@ isOneToOne: false
 "save_quran_text":
 { Args: { "p_column": string,"p_key": Json,"p_table": string,"p_value": string,"p_was": string }; Returns: undefined
                            },
+"save_studio_album":
+{ Args: { "p_credit": string,"p_id": string,"p_open": boolean,"p_rights": string,"p_source": string,"p_terms": string,"p_title": string }; Returns: number
+                           },
 "save_studio_asset":
-{ Args: { "p_album"?: string,"p_archival": boolean,"p_credit": string,"p_description": string,"p_details": Json,"p_id": string,"p_kind": string,"p_medium": string,"p_moods": (string)[],"p_origin": string,"p_place"?: number,"p_rights": string,"p_source": string,"p_state": string,"p_style"?: string,"p_subjects": (string)[],"p_terms": string,"p_themes": (string)[],"p_title": string,"p_updated": string,"p_uses": (string)[] }; Returns: undefined
+{ Args: { "p_album": string,"p_archival": boolean,"p_credit": string,"p_description": string,"p_details": Json,"p_id": string,"p_kind": string,"p_medium": string,"p_moods": (string)[],"p_origin": string,"p_place"?: number,"p_rights": string,"p_source": string,"p_state": string,"p_style"?: string,"p_subjects": (string)[],"p_terms": string,"p_themes": (string)[],"p_title": string,"p_updated": string,"p_uses": (string)[] }; Returns: undefined
                            },
 "save_vicinity":
 { Args: { "p_id": string,"p_patch": Json }; Returns: undefined
@@ -3160,16 +3172,35 @@ isOneToOne: false
 "start_music_track":
 { Args: { "p_artist": string,"p_from"?: string,"p_named"?: boolean,"p_said": string,"p_seconds"?: number,"p_slug": string,"p_sound"?: string,"p_sung"?: boolean,"p_title": string,"p_to"?: string,"p_voice"?: string,"p_words"?: string }; Returns: string
                            },
-"start_studio_asset":
-{ Args: { "p_bytes": number,"p_filename": string,"p_medium": string,"p_title": string }; Returns: string
+"start_studio_album":
+{ Args: { "p_shelf": string,"p_title": string }; Returns: string
                            },
-"studio_album":
-{ Args: { "p_title": string }; Returns: string
+"start_studio_asset":
+{ Args: { "p_album": string,"p_bytes": number,"p_filename": string,"p_medium": string,"p_place"?: number,"p_title": string }; Returns: string
+                           },
+"studio_admits":
+{ Args: { "p_album": string,"p_medium": string }; Returns: undefined
+                           },
+"studio_collections":
+{ Args: { "p_query"?: string,"p_shelf"?: string,"p_states"?: (string)[] }; Returns: {
+              "adds": boolean,"credit": string,"firsts": (string)[],"id": string,"keeper": string,"keeps": boolean,"mine": boolean,"newest": string,"open": boolean,"pieces": number,"rights": string,"shelf": string,"source": string,"terms": string,"title": string
+            }[]
+                           },
+"studio_edits":
+{ Args: { "p_id": string }; Returns: boolean
+                           },
+"studio_files":
+{ Args: { "p_about"?: string,"p_query"?: string,"p_shelf"?: string,"p_states": (string)[] }; Returns: {
+              "album": string,"created_at": string,"id": string,"turn": number
+            }[]
                            },
 "studio_fold":
 { Args: { "p_about"?: string,"p_query"?: string,"p_shelf"?: string,"p_states": (string)[] }; Returns: {
-              "album": string,"firsts": (string)[],"id": string,"newest": string,"pieces": number
+              "album": string,"firsts": (string)[],"newest": string,"pieces": number
             }[]
+                           },
+"studio_keeps":
+{ Args: { "p_album": string }; Returns: boolean
                            },
 "studio_tags":
 { Args: Record<PropertyKey, never>; Returns: {

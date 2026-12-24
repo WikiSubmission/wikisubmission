@@ -31,7 +31,7 @@ export async function NoticeTable({ add }: { add: ReactNode }) {
             toOf(n.audience) === "everyone"
               ? null
               : describeNoticeAudience(
-                  { ...n.audience, platforms: [], versions: {} },
+                  { ...n.audience, platforms: [], versions: {}, android_versions: {} },
                   n.chosen.map((p) => p.name),
                 ),
           starts: n.starts_at,

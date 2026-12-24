@@ -39,8 +39,9 @@ export const NOTICE_HREF = /^(\/[A-Za-z0-9/_.?=&%#:~-]*|https:\/\/[^\s"<>]+)$/;
 
 /**
  * Who sees a notice: everyone, members or guests; members at or above a role; people chosen by
- * name, who are members; the site or the app; and for the app, its versions from `min` to `max`,
- * both kept (a `max` of 4.1 takes 4.1.3). Empty is everyone everywhere.
+ * name, who are members; the site or an app; and for each app, its versions from `min` to `max`,
+ * both kept (a `max` of 4.1 takes 4.1.3). The two apps number their versions apart, so each has
+ * its own range. Empty is everyone everywhere.
  */
 export interface NoticeAudience {
   who?: AudienceWho;
@@ -48,7 +49,9 @@ export interface NoticeAudience {
   /** Account ids; a notice so addressed reaches a signed-in reader who is one of them. */
   people?: string[];
   platforms?: AudiencePlatform[];
+  /** The iPhone app's. */
   versions?: AppVersions;
+  android_versions?: AppVersions;
 }
 
 /** A notice as notices_for answers it, which both platforms read. */
@@ -127,6 +130,9 @@ export function readNoticeAudience(
   const versions = readVersions(v.versions);
   if ("problem" in versions) return versions;
   if (versions.versions) audience.versions = versions.versions;
+  const android = readVersions(v.android_versions);
+  if ("problem" in android) return android;
+  if (android.versions) audience.android_versions = android.versions;
   return { audience };
 }
 
@@ -147,7 +153,12 @@ export function describeNoticeAudience(
         : AUDIENCE_WHO[a.who ?? "everyone"],
   ];
   if (a.platforms?.length) words.push(a.platforms.map((p) => AUDIENCE_PLATFORMS[p]).join(" and "));
-  const versions = describeVersions(a.versions);
-  if (versions) words.push(versions);
+  // Where one app alone is shown to, it has been named; else each range says whose it is.
+  const one = a.platforms?.length === 1;
+  for (const versions of [
+    describeVersions(a.versions, one ? "app" : "iPhone"),
+    describeVersions(a.android_versions, one ? "app" : "Android"),
+  ])
+    if (versions) words.push(versions);
   return words.join(", ");
 }

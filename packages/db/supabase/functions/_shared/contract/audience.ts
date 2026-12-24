@@ -99,11 +99,14 @@ export function readVersions(value: unknown): { versions?: AppVersions } | { pro
 }
 
 /** Versions in a few words ("app 4.5 and earlier"), or null for every version. */
-export function describeVersions(range: AppVersions | null | undefined): string | null {
+export function describeVersions(
+  range: AppVersions | null | undefined,
+  app = "app",
+): string | null {
   const { min, max } = range ?? {};
-  if (min && max) return min === max ? `app ${min}` : `app ${min} to ${max}`;
-  if (min) return `app ${min} and later`;
-  if (max) return `app ${max} and earlier`;
+  if (min && max) return min === max ? `${app} ${min}` : `${app} ${min} to ${max}`;
+  if (min) return `${app} ${min} and later`;
+  if (max) return `${app} ${max} and earlier`;
   return null;
 }
 

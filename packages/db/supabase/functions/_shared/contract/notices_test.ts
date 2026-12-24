@@ -21,3 +21,19 @@ Deno.test("a notice's audience names its people where their names are given", ()
   assertEquals(describeNoticeAudience({ people: [id] }, ["Sarim"]), "Sarim");
   assertEquals(describeNoticeAudience({ role: "developer" }), "Developers and above");
 });
+
+Deno.test("a notice keeps a range of versions for each app, and says whose each is", () => {
+  const audience = { versions: { min: "4.0" }, android_versions: { max: "1.3" } };
+  assertEquals(readNoticeAudience(audience), { audience });
+  assertEquals(
+    describeNoticeAudience(audience),
+    "Everyone, iPhone 4.0 and later, Android 1.3 and earlier",
+  );
+  assertEquals(
+    describeNoticeAudience({ platforms: ["android"], android_versions: { max: "1.3" } }),
+    "Everyone, Android app, app 1.3 and earlier",
+  );
+  assertEquals(readNoticeAudience({ android_versions: { min: "2", max: "1" } }), {
+    problem: "The least version is above the greatest.",
+  });
+});

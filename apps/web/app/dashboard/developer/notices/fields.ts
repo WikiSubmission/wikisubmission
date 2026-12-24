@@ -44,11 +44,15 @@ export const WHERE = {
 } as const;
 export type Where = keyof typeof WHERE;
 
-/**
- * Whether versions narrow a notice shown here: the iPhone app's alone, since the Android app
- * numbers its builds apart and the site is always its latest.
- */
-export const takesVersions = (where: Where) => where === "all" || where === "ios";
+/** The apps a notice's versions narrow, each numbered apart; the site is always its latest. */
+export const APPS = { ios: "iPhone app", android: "Android app" } as const;
+export type App = keyof typeof APPS;
+
+/** Whether a notice shown here reaches an app, so that app's versions may narrow it. */
+export const takesVersions = (where: Where, app: App) => where === "all" || where === app;
+
+/** An app's versions as the composer's fields hold them, from and up to. */
+export type Range = { min: string; max: string };
 
 /** The choice an audience reads as: people where it names them, else the group it is. */
 export function toOf(a: NoticeAudience): To {
@@ -66,21 +70,27 @@ export function whereOf(a: NoticeAudience): Where {
   return a.platforms?.length === 1 ? (a.platforms[0] as Where) : "all";
 }
 
-/** An audience from its parts as the composer holds them. Versions narrow the iPhone app alone. */
+/** An audience from its parts as the composer holds them. */
 export function audienceOf(
   to: To,
   people: readonly string[],
   where: Where,
-  versions: { min: string; max: string },
+  versions: Record<App, Range>,
 ): NoticeAudience {
-  const min = versions.min.trim();
-  const max = versions.max.trim();
+  const range = (app: App) => {
+    const min = versions[app].min.trim();
+    const max = versions[app].max.trim();
+    return takesVersions(where, app) && (min || max)
+      ? { ...(min ? { min } : {}), ...(max ? { max } : {}) }
+      : null;
+  };
+  const ios = range("ios");
+  const android = range("android");
   return {
     ...(to === "people" ? { who: "members" as const, people: [...people] } : GROUPS[to].audience),
     ...(where === "all" ? {} : { platforms: [where] }),
-    ...(takesVersions(where) && (min || max)
-      ? { versions: { ...(min ? { min } : {}), ...(max ? { max } : {}) } }
-      : {}),
+    ...(ios ? { versions: ios } : {}),
+    ...(android ? { android_versions: android } : {}),
   };
 }
 

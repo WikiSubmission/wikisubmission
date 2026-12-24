@@ -44,12 +44,15 @@ import { PeopleTable } from "../../_frame/people-table";
 import { useUnsaved } from "../../_frame/unsaved";
 import { noticePeople, saveNotice } from "./actions";
 import {
+  APPS,
+  type App,
   audienceOf,
   GROUPS,
   instantOf,
   localTime,
   type NoticePerson,
   PRIORITIES,
+  type Range,
   type To,
   takesVersions,
   toOf,
@@ -60,11 +63,17 @@ import {
 import { NoticePreviews } from "./previews";
 import type { NoticeRow } from "./reads";
 
+/** A version of each app, as its fields suggest one. */
+const VERSION_EXAMPLES: Record<App, Range> = {
+  ios: { min: "4.0", max: "4.1" },
+  android: { min: "1.0", max: "1.3" },
+};
+
 /**
  * A notice written in three steps, new or rewritten under its own id, for an admin, in the sheet
  * over the list: Audience, Message, Review, each one already done open to go back to. Audience is
  * one list, Show to: a group as a whole, or Specific people, which opens the table of people as a
- * page within the sheet; then where it shows, and for the app its versions. Message is its title,
+ * page within the sheet; then where it shows, and for each app its versions. Message is its title,
  * its message in a little Markdown, its link and button, its priority (where it stands) and
  * whether readers may close it. Review says who sees it and where, whether it is shown and when it
  * holds, with every place it is seen on the site and in the apps. The foot holds Back and Next, and
@@ -82,8 +91,13 @@ export function NoticeComposer({ notice, done }: { notice?: NoticeRow; done: str
     new Map((n?.chosen ?? []).map((p) => [p.id, p])),
   );
   const [where, setWhere] = useState<Where>(n ? whereOf(n.audience) : "all");
-  const [min, setMin] = useState(n?.audience.versions?.min ?? "");
-  const [max, setMax] = useState(n?.audience.versions?.max ?? "");
+  const [versions, setVersions] = useState<Record<App, Range>>(() => ({
+    ios: { min: n?.audience.versions?.min ?? "", max: n?.audience.versions?.max ?? "" },
+    android: {
+      min: n?.audience.android_versions?.min ?? "",
+      max: n?.audience.android_versions?.max ?? "",
+    },
+  }));
   const [title, setTitle] = useState(n?.title ?? "");
   const [body, setBody] = useState(n?.body ?? "");
   const [link, setLink] = useState({ href: n?.action_href ?? "", label: n?.action_label ?? "" });
@@ -99,18 +113,20 @@ export function NoticeComposer({ notice, done }: { notice?: NoticeRow; done: str
 
   // All of it against how it opened, since a notice being rewritten has settings to lose too.
   const now = JSON.stringify([
-    [to, [...chosen.keys()], where, min, max],
+    [to, [...chosen.keys()], where, versions],
     [title, body, link, priority, dismissible, shown, starts, ends],
   ]);
   const [opened] = useState(now);
   useUnsaved(now !== opened);
 
   const people = to === "people";
-  const audience = audienceOf(to, [...chosen.keys()], where, { min, max });
+  const audience = audienceOf(to, [...chosen.keys()], where, versions);
   const action = actionOf(link.href, link.label);
-  // Versions narrow the app alone, so they are judged only while the app is shown to.
-  const versionsOk =
-    !takesVersions(where) || [min, max].every((v) => !v.trim() || APP_VERSION.test(v.trim()));
+  // An app's versions are judged only while that app is shown to.
+  const apps = (Object.keys(APPS) as App[]).filter((app) => takesVersions(where, app));
+  const versionsOk = apps.every((app) =>
+    Object.values(versions[app]).every((v) => !v.trim() || APP_VERSION.test(v.trim())),
+  );
   // Versions are judged on leaving the step, not as they are typed (`flow.go`).
   const done1 = !people || chosen.size > 0;
   const done2 = Boolean(title.trim() && body.trim());
@@ -166,39 +182,36 @@ export function NoticeComposer({ notice, done }: { notice?: NoticeRow; done: str
               <SettingRow title="Shows on" value={where} choices={WHERE} onChange={setWhere} />
             </OptionList>
           </VStack>
-          {!takesVersions(where) ? null : (
+          {apps.length ? (
             <VStack spacing="xs">
-              <HStack spacing="sm" wrap alignment="top">
-                <div className="min-w-0 flex-1">
-                  <Labeled id={`${id}-min`} label="iPhone app from, optional">
-                    <Input
-                      id={`${id}-min`}
-                      value={min}
-                      maxLength={20}
-                      placeholder="4.0"
-                      disabled={pending}
-                      onChange={(e) => setMin(e.target.value)}
-                    />
-                  </Labeled>
-                </div>
-                <div className="min-w-0 flex-1">
-                  <Labeled id={`${id}-max`} label="iPhone app up to, optional">
-                    <Input
-                      id={`${id}-max`}
-                      value={max}
-                      maxLength={20}
-                      placeholder="4.1"
-                      disabled={pending}
-                      onChange={(e) => setMax(e.target.value)}
-                    />
-                  </Labeled>
-                </div>
-              </HStack>
-              <Text font="caption">
-                Versions narrow the iPhone app alone. Up to 4.1 takes 4.1.3.
-              </Text>
+              {apps.map((app) => (
+                <HStack key={app} spacing="sm" wrap alignment="top">
+                  {(["min", "max"] as const).map((end) => {
+                    const field = `${id}-${app}-${end}`;
+                    const label = `${APPS[app]} ${end === "min" ? "from" : "up to"}, optional`;
+                    return (
+                      <div key={end} className="min-w-0 flex-1">
+                        <Labeled id={field} label={label}>
+                          <Input
+                            id={field}
+                            value={versions[app][end]}
+                            maxLength={20}
+                            placeholder={VERSION_EXAMPLES[app][end]}
+                            disabled={pending}
+                            onChange={(e) => {
+                              const value = e.target.value;
+                              setVersions((v) => ({ ...v, [app]: { ...v[app], [end]: value } }));
+                            }}
+                          />
+                        </Labeled>
+                      </div>
+                    );
+                  })}
+                </HStack>
+              ))}
+              <Text font="caption">Each app numbers its own versions. Up to 4.1 takes 4.1.3.</Text>
             </VStack>
-          )}
+          ) : null}
         </VStack>
       ) : step === "message" ? (
         <VStack spacing="lg">

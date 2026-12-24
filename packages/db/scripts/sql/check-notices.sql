@@ -24,6 +24,7 @@ declare
   web_only uuid;
   android_only uuid;
   app_range uuid;
+  android_range uuid;
   later uuid;
   ended uuid;
   named uuid;
@@ -43,6 +44,8 @@ begin
   android_only := public.save_notice('Check android', 'The Android app alone.', 'normal', '{"platforms":["android"]}');
   app_range := public.save_notice('Check versions', 'Update the app.', 'normal',
     '{"platforms":["ios"],"versions":{"min":"4.0","max":"4.1"}}', 'Update', 'https://apps.apple.com/app/id1');
+  android_range := public.save_notice('Check android versions', 'Update the app.', 'normal',
+    '{"android_versions":{"max":"1.3"}}');
   later := public.save_notice('Check later', 'Not yet.', 'low', '{}', null, null, true, now() + interval '1 day');
   ended := public.save_notice('Check ended', 'Over.', 'low');
   named := public.save_notice('Check named', 'For one member.', 'normal',
@@ -51,7 +54,7 @@ begin
   -- A new notice begins hidden; shown, it starts now, or later where it is set to.
   select count(*) into n from public.notices_for('web') where title like 'Check %';
   if n <> 0 then raise exception 'a new notice was shown before it was turned on'; end if;
-  foreach kept.id in array array[everyone, members, guests, developers, web_only, android_only, app_range, later, ended, named] loop
+  foreach kept.id in array array[everyone, members, guests, developers, web_only, android_only, app_range, android_range, later, ended, named] loop
     perform public.set_notice_published(kept.id, true);
   end loop;
   select * into kept from public.notices where id = later;
@@ -101,6 +104,19 @@ begin
   select array_agg(id) into seen from public.notices_for('ios', '4.0') where title like 'Check %';
   if seen && array[android_only] then raise exception 'the iPhone app saw an Android notice'; end if;
 
+  -- Each app is narrowed by its own range alone: Android's 1.3 takes 1.3 and 0.1, not 1.4, and
+  -- neither the site nor the iPhone app is narrowed by it.
+  for bad in select to_jsonb(v) from unnest(array['1.3', '0.1']) v loop
+    select count(*) into n from public.notices_for('android', bad #>> '{}') where id = android_range;
+    if n <> 1 then raise exception 'Android % missed a notice for 1.3 and earlier', bad; end if;
+  end loop;
+  select count(*) into n from public.notices_for('android', '1.4') where id = android_range;
+  if n <> 0 then raise exception 'Android 1.4 saw a notice for 1.3 and earlier'; end if;
+  select count(*) into n from public.notices_for('ios', '4.0') where id = android_range;
+  if n <> 1 then raise exception 'the iPhone app was narrowed by Android''s versions'; end if;
+  select count(*) into n from public.notices_for('web') where id = android_range;
+  if n <> 1 then raise exception 'the site was narrowed by Android''s versions'; end if;
+
   -- The Android app reads its own and everyone's; the iPhone app's versions do not narrow it.
   select array_agg(id) into seen from public.notices_for('android', '0.1') where title like 'Check %';
   if not seen @> array[everyone, guests, android_only] or seen && array[web_only, app_range] then
@@ -134,7 +150,7 @@ begin
   if not seen @> array[developers, members] then raise exception 'a developer missed their notice'; end if;
   if seen && array[named] then raise exception 'a notice for one member reached another'; end if;
   select count(*) into n from public.notices where title like 'Check %';
-  if n <> 10 then raise exception 'a developer did not read every notice'; end if;
+  if n <> 11 then raise exception 'a developer did not read every notice'; end if;
   refused := false;
   begin
     perform public.set_notice_published(everyone, false);
@@ -177,7 +193,7 @@ begin
     ('{"who":"nobody"}'::jsonb), ('{"role":"king"}'), ('{"who":"guests","role":"member"}'),
     ('{"platforms":["windows"]}'), ('{"platforms":"web"}'), ('{"regions":["europe"]}'),
     ('{"versions":{"min":"four"}}'), ('{"versions":{"min":"4.2","max":"4.1"}}'), ('{"versions":{"at":"4"}}'), ('[]'),
-    ('{"people":[]}'), ('{"people":["someone"]}'),
+    ('{"android_versions":{"min":"2","max":"1"}}'), ('{"people":[]}'), ('{"people":["someone"]}'),
     ('{"who":"guests","people":["00000000-0000-4000-8000-000000000071"]}')
   ) as t(a) loop
     refused := false;

@@ -37,8 +37,9 @@ The iPhone and Android apps do the same; "the app" below is either.
   What's New's five newest editions after them (`docs/Features/whats-new.md`).
 
 The audience narrows who sees a notice: everyone, members or guests; members at or above a role;
-people chosen by name (members, 200 at most, `people`); the site or the app; and for the app, a
-range of its versions (`min` to `max`, both kept; a `max` of 4.1 takes 4.1.3). A notice holds
+people chosen by name (members, 200 at most, `people`); the site or an app; and for each app, a
+range of its versions (`min` to `max`, both kept; a `max` of 4.1 takes 4.1.3). The two apps number
+their versions apart, so each has its own range. A notice holds
 while it is shown, from its start until its end, if it has one. An edit keeps its id, so a
 reader who closed or saw it keeps it closed or seen.
 
@@ -71,9 +72,9 @@ only what that reader may see: shown, started, not ended, and taken by its audie
 priority first, then newest. The audience is applied on the server (`notice_reaches`), so a new
 kind of target is a key in `notice_audience`, a clause in `notice_reaches`, an entry in the
 contract and a control in the editor, and neither app changes to honor it. The iPhone app sends
-its version as `CFBundleShortVersionString`, the Android app its version name; a range of
-versions narrows the iPhone app alone, so the composer offers it only where the iPhone app is
-among the places.
+its version as `CFBundleShortVersionString`, the Android app its version name; `versions`
+narrows the iPhone app and `android_versions` the Android app, and the composer offers each only
+where its app is among the places.
 
 Live, without a socket. The site reads the notices every visitor sees once per page on the
 server, cached under the `notices` tag for an hour, so a strip is in the first paint; a save on
@@ -88,8 +89,8 @@ admins write, show, hide and remove them (`save_notice`, `set_notice_published`,
 `remove_notice`). "+ Notice" opens the composer (`composer.tsx`) in three steps:
 
 - Audience: Show to (Everyone, Members, Guests, Contributors and above, Developers and above,
-  Admins and the board, or Specific people), Shows on (Site and app, Site, App) and, while it
-  shows in the app, App from and App up to.
+  Admins and the board, or Specific people), Shows on (Site and apps, Site, iPhone app, Android
+  app) and, for each app it shows in, that app's versions from and up to.
 - Message: its title, its message, its link and button, its priority, and Readers may close it.
 - Review: who sees it and where, Shown (on for a new one), Starts and Ends (both optional), and
   every place it is seen (`previews.tsx`). The previews are a client component, since a
@@ -103,7 +104,7 @@ unless it is set to start later.
 
 - `notices`, content: `id` (uuid7, the id every platform keys by), `title` (1 to 80), `body`
   (Markdown, up to 600), `priority` (`low`, `normal`, `high`), `audience` (jsonb: `who`, `role`,
-  `people`, `platforms`, `versions {min, max}`; empty is everyone everywhere), `action_label` and
+  `people`, `platforms`, `versions {min, max}`, `android_versions {min, max}`; empty is everyone everywhere), `action_label` and
   `action_href` (both or neither; a site path or https), `dismissible`, `published` (shown; a
   new notice begins hidden, and is shown only with its message), `starts_at`, `ends_at`,
   `created_at`, `updated_at`. Logged in `content_changes`, in `CONTENT_TABLES`, read
@@ -120,11 +121,14 @@ overview, the app's Settings and its router, and the dashboard's registry
 
 ## Decisions
 
+- 2026-12-23: A notice may be narrowed to versions of the Android app (`android_versions`,
+  migration `20261224020000_notices_android_versions.sql`), for update notices. Each app has its
+  own range, since their numbers do not follow each other's.
+
 - 2026-12-12: A card's time moved from beside its title to the foot, at the trailing end of the
   call to action's row, on the site and both apps, so the title has the line and the close glyph
   stands alone at its end.
 
 - 2026-12-12: Notices reach the Android app: `notices_for` and `notice_audience` take `android`
   (migration `20261212150000_notices_android.sql`), and the composer offers "Android app" beside
-  the site and the iPhone app. Versions stay the iPhone app's alone; the Android app is not yet
-  public, and its numbers do not follow the iPhone app's.
+  the site and the iPhone app.

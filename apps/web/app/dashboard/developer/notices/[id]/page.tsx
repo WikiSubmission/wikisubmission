@@ -12,7 +12,7 @@ import { RemoveRecord } from "../../../_frame/remove-record";
 import { SheetTitle } from "../../../_frame/sheet-frame";
 import { memberHref } from "../../../organization/members/links";
 import { removeNotice, setNoticeShown } from "../actions";
-import { GROUPS, PRIORITIES, toOf, WHERE, whereOf } from "../fields";
+import { APPS, type App, GROUPS, PRIORITIES, takesVersions, toOf, WHERE, whereOf } from "../fields";
 import { editNoticeHref, noticeHref } from "../links";
 import { NoticePreviews } from "../previews";
 import { noticeById } from "../reads";
@@ -45,7 +45,7 @@ export default async function NoticeSheet({ params }: Params) {
   const editable = atLeast(viewer.role, tool.changes ?? tool.minimum);
   const to = toOf(n.audience);
   const where = whereOf(n.audience);
-  const { min, max } = n.audience.versions ?? {};
+  const ranges = { ios: n.audience.versions, android: n.audience.android_versions };
   return (
     <>
       <SheetTitle title={n.title} caption={NOTICE_STATES[noticeState(n)]} />
@@ -83,11 +83,14 @@ export default async function NoticeSheet({ params }: Params) {
               : GROUPS[to].title}
           </Fact>
           <Fact name="Where">{WHERE[where]}</Fact>
-          {where !== "web" && (min || max) ? (
-            <Fact name="App versions">
-              {min && max ? `${min} to ${max}` : min ? `${min} and later` : `${max} and earlier`}
-            </Fact>
-          ) : null}
+          {(Object.keys(APPS) as App[]).map((app) => {
+            const { min, max } = ranges[app] ?? {};
+            return takesVersions(where, app) && (min || max) ? (
+              <Fact key={app} name={`${APPS[app]} versions`}>
+                {min && max ? `${min} to ${max}` : min ? `${min} and later` : `${max} and earlier`}
+              </Fact>
+            ) : null;
+          })}
           <Fact name="Priority">
             {PRIORITIES.find((p) => p.value === n.priority)?.label ?? n.priority}
           </Fact>

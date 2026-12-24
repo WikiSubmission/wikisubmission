@@ -370,11 +370,12 @@ export const TOOLS = [
   },
   {
     id: "studio",
-    title: "Catalog",
+    title: "Files",
     href: tabById("studio").href,
     root: true,
+    records: "page",
     description:
-      "Upload private creative work, organize files by subject and check credits and permissions.",
+      "Creative work for the team: add files, say what each is and who made it, and file them by subject.",
     tab: "studio",
     minimum: "contributor",
   },

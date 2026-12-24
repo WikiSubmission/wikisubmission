@@ -30,24 +30,29 @@ export type FlowRowProps = (
 export function FlowPlay({
   title,
   recording,
+  large = false,
   children,
 }: {
   title: string;
   recording: Recording | null;
+  /** A picture on its own, outside a row's wash: it keeps the page's edge and a card's corners. */
+  large?: boolean;
   children: ReactNode;
 }) {
   const { on, toggle } = useRecording(recording);
-  if (!recording) return <span className="m-xs shrink-0">{children}</span>;
+  const room = large ? "" : "m-xs";
+  const corner = large ? "rounded-card" : "rounded-control";
+  if (!recording) return <span className={cn("shrink-0", room)}>{children}</span>;
   return (
     <button
       type="button"
       aria-label={on ? `Pause ${title}` : `Play ${title}`}
       onClick={toggle}
       data-on={on || undefined}
-      className={cn("flow-play relative m-xs shrink-0 rounded-control", focusRing)}
+      className={cn("flow-play relative shrink-0", room, corner, focusRing)}
     >
       {children}
-      <span aria-hidden className="flow-play-glyph rounded-control">
+      <span aria-hidden className={cn("flow-play-glyph", corner)}>
         {on ? <PauseGlyph /> : <PlayGlyph />}
       </span>
     </button>

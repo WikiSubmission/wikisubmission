@@ -202,8 +202,9 @@ joins them is `_frame/flow/`, which knows nothing of music:
   as `action`. `PublicPage` is the way to the public page, on what the public sees.
 - `FlowChosen` is one of several a page holds, beneath the `CardTabs` that choose it: its name, sentence, acts
   and parts. The page reads them all, so going between them is at once, and `FlowHead` is `compact` above.
+  A record that is a picture (a Studio file) is shown whole over its name with `wide`.
 - `FlowProgress` is something being made: what is being done now, for how long, and its `Stages`.
-- `FlowPlay` is a row's picture that plays its recording.
+- `FlowPlay` is a row's picture that plays its recording. `large` is a picture on its own, outside a row, with a card's corners.
 - `useRecording` plays one recording at a time.
 
 To set another section this way:
@@ -277,7 +278,7 @@ are. One flow is for a thing that is made, heard or seen, and judged by itself.
   corrected in place. See `docs/Features/quran-data.md`.
 - Music (contributor): one page and a page for each track, sound, artist and genre, set as One
   flow (`docs/Features/music.md`).
-- Studio (contributor): a private catalog for uploads, tagging, rights and review. Music and Studio share the upload card and artwork rows. A row opens a page in Music or a sheet in Studio. See `docs/Features/studio.md`.
+- Studio (contributor): a private catalog for uploads, tagging and rights, made as Music is: a page per file, and one page for several set together. See `docs/Features/studio.md`.
 - Writers (admin, `/dashboard/admin/writers`): what SubmissionAI writes ahead on its own
   (`docs/Features/writers.md`). One tool, each writer in turn (`WRITERS` in
   `admin/writers/writers.ts`): its settings saved through `save_writer_settings` (On, Days

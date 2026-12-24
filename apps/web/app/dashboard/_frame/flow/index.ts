@@ -11,6 +11,7 @@ export {
   FlowText,
   type FlowWord,
   FlowWords,
+  type Save,
   useFlow,
 } from "./flow";
 export { FlowProgress } from "./progress";

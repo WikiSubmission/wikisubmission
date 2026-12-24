@@ -1,0 +1,35 @@
+import { notFound, redirect } from "next/navigation";
+import { pageMeta } from "../../../../../lib/meta/page-meta";
+import { requireTool } from "../../../_frame/access";
+import { MOST_TOGETHER, readable } from "../filing";
+import { filePage, setPage } from "../links";
+import { studioFiles, studioSaid } from "../reads";
+import { SetPage } from "../set";
+
+export const metadata = pageMeta({
+  kind: "page",
+  title: "Several files",
+  description:
+    "Several files in Studio set at once: what they are, who made them, how they may be used and what each is filed under.",
+  path: setPage([]),
+  index: false,
+});
+
+export default async function StudioSetPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ files?: string | string[] }>;
+}) {
+  const { files: asked } = await searchParams;
+  const ids = [...new Set(typeof asked === "string" ? asked.split(",") : [])].slice(
+    0,
+    MOST_TOGETHER,
+  );
+  await requireTool("studio", setPage(ids));
+  const [found, said] = await Promise.all([studioFiles(ids), studioSaid()]);
+  const files = found.filter(readable);
+  const [first] = files;
+  if (!first) notFound();
+  if (files.length === 1) redirect(filePage(first.id));
+  return <SetPage key={ids.join()} files={files} said={said} />;
+}

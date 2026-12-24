@@ -415,6 +415,8 @@ same change.
   keeps the closer padding, so the bar's title holds the middle.
 - What opens or closes in place does it in an `Unfold`, so nothing beneath it jumps, and every
   picture that is pressed answers the pointer.
+- A thing with several facts is a page with a sentence, never a sheet of fields, and several of them at once
+  are the same sentence said of all.
 - Buttons in one row are one height, the one that leads included: all of them `Button`, never one
   drawn by hand beside it. A way to another page among them is a `ChipLink`, not a text link.
 - Buttons that act on one section sit `xs` apart. Cards stacked in one shelf column sit `sm`
@@ -443,6 +445,8 @@ same change.
   under a `heading`, with a hairline between its fields: space alone reads as one crowded column.
 - Something long to review is skimmed before it is read: on the page with no card, at the size of text, a line
   for what each part holds and the rest behind a press. All of it at once, in a reading size, is heavy.
+- A word still to answer, in the accent, answers the pointer as the others do. A utility class for its wash
+  outranks the shared hover, so a state's color is set in the same place as its hover (`.statement-word`).
 - What is answered for the person reads as answered: full ink and a green filled check, not a gray invitation
   with a pencil. It can still be typed over (`SetupText`'s `settled`).
 - The chosen one of a set is told at a glance on the white page and on the black: white on white says

@@ -16,7 +16,7 @@ export const sectionIntro: Record<TabId, string> = {
   library: "Find works, organize shelves and review statements from the Library.",
   quran: "Check translation progress and manage recitations.",
   music: "Manage the music collection and experiment with AI.",
-  studio: "Upload and organize creative work. Everything here stays private to contributors.",
+  studio: "Footage, pictures, sound and templates to make things with. Only the team sees them.",
   writers: "Review writing assignments and recent activity.",
   notifications: "Check delivery, review announcements and find devices.",
   notices: "Review alerts on the site and in the apps.",

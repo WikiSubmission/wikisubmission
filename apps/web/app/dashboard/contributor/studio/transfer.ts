@@ -66,4 +66,5 @@ export async function transfer(
   });
   const { error } = await client.rpc("finish_studio_asset", { p_id: id });
   if (error) throw new Error("Open the draft to check the uploaded file.");
+  return id;
 }

@@ -488,7 +488,7 @@ export function FlowPart({
 /**
  * The head of a thing's page: its picture beside its name, its sentence and what can be done with
  * it, one above the other on a phone. `compact` is a small picture beside a name, where the page is
- * about what the thing holds.
+ * about what the thing holds; `wide` is a picture over it, uncropped, where the picture is the thing.
  */
 export function FlowHead({
   picture,
@@ -496,6 +496,7 @@ export function FlowHead({
   parts,
   acts,
   compact = false,
+  wide = false,
 }: {
   picture: ReactNode;
   name: ReactNode;
@@ -506,9 +507,10 @@ export function FlowHead({
    */
   acts?: ReactNode;
   compact?: boolean;
+  wide?: boolean;
 }) {
   return (
-    <header className="flow-head" data-compact={compact || undefined}>
+    <header className="flow-head" data-compact={compact || undefined} data-wide={wide || undefined}>
       <div className="flow-picture min-w-0">{picture}</div>
       <VStack spacing="md" className="min-w-0">
         {name}

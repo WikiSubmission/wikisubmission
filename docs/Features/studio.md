@@ -2,20 +2,23 @@
 
 A place to find footage, images, audio and editable files for a project, with credits and terms that travel with each download.
 
-**Status** Private intake on the web dashboard. The public catalog, AI jobs and Studio license are proposals.
+**Status** Private intake on the web dashboard. The public catalog and Studio license are proposals.
 
 ## What contributors can do now
 
 Open Dashboard > Content > Studio at /dashboard/contributor/studio. Contributors can read all the files and their notes. Request Studio editing through the dashboard. Developers and above already have access. A private draft is shared with the contributor team. Keep private agreements and personal details elsewhere.
 
-- Choose files or drop them on New assets. Each becomes a draft. Images start under Photos, audio under Sounds, video under Footage, PDFs and ZIPs under Templates. Change the medium on the sheet. Accepted extensions live in `apps/web/app/dashboard/contributor/studio/studio.ts`. The private bucket allows up to 4 GiB per file, subject to the installation's own limits.
-- The browser sends one file at a time directly to Storage in resumable chunks. A failed file leaves the others alone. Under Upload incomplete, open the draft and check whether the file arrived. The person who started it can select the same file to resume. Use the same browser to keep the transfer position.
-- Search titles, filenames, descriptions, types, credits, sources, origins and tags. Narrow by medium, archive source or status. List and Gallery keep the same page and filters. Both use Music's artwork and the same upload card. The list shares Music's rows and playback. Open an item to see its original or download it.
-- Set a type and enter subjects, themes, moods and uses separated by commas. Suggestions come from existing catalog terms. Archive details sit beside the medium's own fields. Fill in credits and reuse terms. Ready for review shows what is missing. Save applies the changes together and refuses a stale edit. Archived keeps the file and its metadata. Change it back to Draft to resume work. None of these states publishes anything.
+It is made as Music is ([One flow](dashboard.md#one-flow)): no sheet, no form and no Save. A file is a page with a sentence, and every change saves as it is made, with Undo.
 
-The web code is in `apps/web/app/dashboard/contributor/studio`. The schema and checks are in `packages/db/supabase/migrations/20261224001000_studio.sql`, `packages/db/supabase/migrations/20261224002400_studio_search.sql` and `packages/db/scripts/sql/check-studio.sql`. One studio_assets row reserves its own UUID in the private studio bucket. Only its uploader with edit access can insert that file. Completion checks Storage's byte count and takes its MIME type. Signed links last 15 minutes. Changes go to content_changes. Neither phone app exposes dashboard management.
+- **Add.** Choose files or drop them on New files. Each becomes a draft, sent one at a time in resumable chunks. Images start as photos, audio as sounds, video as footage, PDFs and ZIPs as templates. Accepted extensions live in `apps/web/app/dashboard/contributor/studio/studio.ts`. The private bucket allows up to 4 GiB per file, subject to the installation's own limits. One file opens on its page and several open together. A failed file leaves the others alone. One that stopped partway says Not finished, and its page finishes it when the same person chooses the same file in the same browser.
+- **Home.** Pictures in three groups: Drafts, Ready and Put away. Search reads titles, filenames, descriptions, types, credits, sources, origins and tags. The chips narrow by medium, or to what came from the archives. Choose picks several to edit together, a hundred at most.
+- **One file.** The picture or clip whole, or a player for sound. Its sentence says what it is, how it was made, whom to credit, where it is from, the rights and the terms. What is missing is a word in the accent. Under it are the description and what it is filed under: subjects, themes, moods, uses, its medium's own details and the archives. Mark ready opens the first question still to answer. Put away keeps the file and everything said of it. None of these publishes anything.
+- **Several files.** The same sentence and tags, said of all at once. An answer goes to the files without one, so what was already said of one file stays. Once each has an answer, a new one goes to all. A type belongs to a medium, so files of several media take theirs on their own pages.
+- **Suggest tags.** On one file or several. It first says what is sent and the most it can cost. It sends a small picture made in the browser (nothing of a sound), the name and the description. Suggestions stand on each file as chips to let go of, and nothing is kept until Keep is pressed. It suggests subjects, moods and uses alone: rights, credit, themes and identity are a person's to say. The prompt is `studio-tags` in `ai_prompts`, with its default in `packages/db/supabase/functions/_shared/contract/prompts.ts`, and the task is `packages/db/supabase/functions/ai/asset-tags.ts`.
 
-The remaining sections describe the longer term design. Bulk metadata editing, controlled term management, automatic media analysis, versions, collections, links to existing works and publication are still to come.
+The web code is in `apps/web/app/dashboard/contributor/studio`. The schema and checks are in `packages/db/supabase/migrations/20261224001000_studio.sql`, `packages/db/supabase/migrations/20261224002400_studio_search.sql` and `packages/db/scripts/sql/check-studio.sql`. One studio_assets row reserves its own UUID in the private studio bucket. Only its uploader with edit access can insert that file. Completion checks Storage's byte count and takes its MIME type. A page's private links last eight hours, so a file still plays on a page left open. Changes go to content_changes. Neither phone app exposes dashboard management.
+
+The remaining sections describe the longer term design. Smaller previews (a tile loads the original), controlled term management, media analysis beyond tags, versions, collections, links to existing works and publication are still to come.
 
 ## What it is
 
@@ -121,6 +124,8 @@ Proposed records only. Keep the work, immutable file versions, relationships, cr
 
 ## Decisions
 
-- 2026-12-23. Start with private drafts, review and archiving. Share the Music upload card and rows. Offer a grid for image collections.
+- 2026-12-23. The sheet, the list beside the gallery and the batch form are retired for Music's flow: a page per file, a sentence for its facts, and the same sentence for several files. The owner found the forms complex and off brand.
+
+- 2026-12-23. Start with private drafts, a ready state and putting away. Share Music's upload card.
 
 - 2026-12-23. Proposed separate filters for medium, subject, creative use, origin and rights. Archives keeps a visible entrance while linking to the underlying media. AI suggestions stay private until reviewed.

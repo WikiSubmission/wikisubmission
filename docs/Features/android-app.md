@@ -210,6 +210,7 @@ site's own file, `apps/web/app/fonts/AmiriQuran-Regular.ttf`, bundled as an asse
   heard for more than three seconds. A verse a voice has not recorded yet is passed over while the
   app is out of sight, up to three in a row, and in front the recitation pauses there and says so.
   A new reciter restarts the verse in that voice and shows their language beside the translation.
+  The reciters' pictures, their order and the one heard until another is chosen are the dashboard's.
   The reader washes the verse recited and keeps it under the bar, lets go once the page is moved
   by hand and takes it up when the verse comes back into sight, and follows into the next sura.
 - **Settings.** A sheet at the whole screen from the avatar, as the iOS app's `SettingsView`: a

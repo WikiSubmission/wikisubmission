@@ -275,6 +275,8 @@ whose things are made, brought in or published one at a time. Records that are m
 
 - It has its own page: the thing itself (picture, clip, player), its name, its acts, then a
   sentence saying what it is. The words of the sentence are changed where they stand.
+- A record already kept as data (a verse) is a page of the same kind: its words stand at reading
+  size and are changed where they stand, one language at a time, never a sheet of every field.
 - There is no Save. A change saves as it is made and can be undone from its toast.
 - Several things are changed with the same sentence, said of all of them. An answer goes first
   to those without one.
@@ -466,6 +468,11 @@ same change.
 - A segmented track that is a screen's own choice between views is the large one (44), in a bar
   as on the page: the 32 beside the bar's own 44 buttons reads as too thin. A pair of glyphs
   keeps the closer padding, so the bar's title holds the middle.
+- Work that takes a while has a place of its own, where it waits, fails and is tried again. It never
+  shares the row of a page's buttons, and how it ended stays on the page, not in a toast alone.
+- A picture or a clip holds its shape and shows a small still before it loads. Never an empty player,
+  a first frame that may be black, or a layout that moves when the file arrives.
+- A picture beside a name in a menu stands `sm` from it, however large the picture.
 - What opens or closes in place does it in an `Unfold`, so nothing beneath it jumps, and every
   picture that is pressed answers the pointer.
 - A thing with several facts is a page with a sentence, never a sheet of fields, and several of them at once
@@ -488,10 +495,14 @@ same change.
 - What a record is (Live) is said in its sentence, and an act on one part stands on that part. The
   way to its public page is a button named for where it goes ("Open in music"), its arrow before the
   words, in a new tab, on what the public sees.
+- A name and the sentence under it stand `xs` apart, wherever a page or a part opens with the two:
+  `FlowIntro` on the dashboard, which sets their buttons `md` below. Never a stack of its own at `md`.
 - A trail stands `md` above the list it leads to (`FlowBody`'s `trail`), and a list's own name `md` above
   what adds to it (`name`), never a section's step away.
 - A card's title and the line that explains it touch, as a row's do. A gap belongs between them and what
   is pressed.
+- On a record's page the trail is close above the name (`xs`), as the way back to what holds it. An
+  empty band there reads as a button that failed to draw.
 - A search field answers the pointer and the focus with its glass alone, a small swell and more light, with no ring drawn round it.
 - Where files come in is a well with a dashed edge (`UploadCard`), the same in every section, which lights as files are dragged over the page. Where they could go to several places the place is chosen before the well is shown, and files are never sorted by a guess.
 - A list that will grow is parted into sections by kind, the newest first, each name opening all of it. Filters narrow, and are not the only way through.
@@ -541,19 +552,28 @@ same change.
 - On a phone the trail over a record stands close under the bar; its row already brings room.
 - A section's header never drops out between two of its pages: it folds away and back.
 - A button is as wide as its label. In a column it never stretches across the page (`w-fit`).
+- A number, a key or a grip that leads a table is as wide as what it holds. The room goes to the
+  column that names the row (`nameIndex` in `packages/ui/src/table-columns.ts`).
 - Links in a row or a panel wrap as one compact run with each chevron against its name. Never
   stretch them across the row.
 
 **Say a thing once**
 
+- Nothing is listed twice on one page. What a card holds is not laid out again under it, and what
+  is new is not on its shelf as well (`beside` in `apps/web/lib/studio/catalog.ts`).
 - Two fields that could hold the same answer say which leads and which follows: each named in sight
   after something is typed, and the one that follows says where it comes from while it is empty.
 - Do not repeat what the bar, the header or the title already says: a count line under a title
   that names the place, a date beside a pill under a dated heading, a label over chips that say
   what they are, a sentence that restates the title.
+- Finished work asks for nothing. No meters that are all full, no Continue with nothing to go on to:
+  the sentence says it is complete and what it holds.
+- A button that only leads to where a thing is changed (Correct in Data), or to a page the list
+  below already opens (Read from 1:1), is left out. Change it where it stands, or let its row lead.
 - A control stands in one place. If the toolbar has it, the dock and the sheet do not.
 - An empty value shows nothing. No heading for an absent list, no chip row for a work without
-  topics.
+  topics. "None yet" is written nowhere: an empty section is its Add, in words, and a fact that
+  must have a row reads Not given beside its plus.
 - When one presentation is always the right one, set it and remove the switch.
 
 **Surfaces**
@@ -600,6 +620,11 @@ same change.
 - The first paint is the final state. A kept mode, view or filter is read before rendering,
   never corrected after it.
 - Choosing something never makes its container scroll, shift or clip.
+- A list and the record it opens are one place. The frame, the trail and the sidebar stay, and no
+  skeleton or blank stands between them: a record's route has no `loading.tsx` of its own.
+- A pointer over a filled control lays a tint over its fill (`hover-tint`). A hover that replaces the
+  fill turns the control the page's color, which reads as its opposite. Open a menu once with a
+  slow click and once with press, drag and release: the light follows the pointer in both.
 - A panel that scrolls down never scrolls sideways too: a row's swell room past its edge would
   draw a bar under the last row on Android. Text with no space in it (a scan's rule of asterisks)
   breaks at its card's edge.

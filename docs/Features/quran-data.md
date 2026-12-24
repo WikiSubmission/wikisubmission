@@ -13,11 +13,13 @@ Three places, one for each kind of work:
     it, not only its writing:
     - For a translation, one way on: the first verse it is missing something in, or else the
       verse after the one the contributor last wrote in it; how many changes they made today;
-      and how far the language has come. English is the source, so its page gives its counts
-      and, for a developer, Correct in Data; its verse pages lead to Data.
-    - Editions: the language alone and with the Arabic, as last published, each opened in a new
-      tab or downloaded, with its size and the edition code its notice page prints, or Not built
-      yet.
+      and how far the language has come. A language with nothing left to write says so in its
+      sentence, with no meters and no way on. English is the source, so its page gives its counts,
+      and a developer's list of its suras opens each in Data.
+    - Editions: the language alone and with the Arabic, each opened in a new tab or downloaded,
+      with its size and the edition code its notice page prints, or Not built yet. Build and
+      Rebuild set one from the text as it stands, and the plus makes one with a second language
+      beside it, with the Arabic or without, which can be removed again.
     - Credits: the translators its editions are signed with, the credits of its work on the
       Library's International shelf, edited in place by whoever may edit the Library.
     - Recitations: the reciters in the language, each opening its page, and the way to add one.
@@ -35,8 +37,12 @@ Three places, one for each kind of work:
   - **Recitations** is set as Music and Studio are (`dashboard.md`, One flow). Its home asks which
     language a new recitation is in, then whose it is, and lists the reciters of each language with
     what stands of them, each heard from its picture. A recitation is a page: a sentence says its
-    language, the name players show and whether readers hear it as it is recorded or once every
-    verse is in; one button says Live or Unlisted and changes it, with Delete last in its menu.
+    language, the name players show, whether readers hear it as it is recorded or once every
+    verse is in, and whether they hear it until they choose another, the default; one button says
+    Live or Unlisted and changes it, with Delete last in its menu.
+    - Its picture is given or changed where it stands, and players on the site and in both apps
+      draw it. The reciters of a language, and the languages themselves, are dragged into the order
+      every list of reciters follows.
     - Files come in on a card, dropped or chosen, whole folders too. Each is known by its name
       (`verseOfFile`): `2-255.mp3`, `002-255.mp3`, `002255.mp3` and the like. One for a verse
       already here replaces it. A name that is no verse's, a second file for the same verse and one
@@ -48,17 +54,18 @@ Three places, one for each kind of work:
       joined by the site from its verses' own MP3 frames, encoded again nowhere
       (`apps/web/lib/quran/mp3.ts`), one at a time while the page is open, and can be stopped and
       gone on with. A verse that is no MP3, or is of another sample rate than the rest, is named.
-      What each file was joined from is kept, so a sura whose verses have changed says so and is
-      made again at the same address. Removing it from Studio deletes the copies alone.
+      What each file was joined from is kept, so a sura whose verses have changed is made again at
+      the same address, by the page the change was made on (`recitations/keep-up.ts`), or by the
+      recitation's page when it is next open. Removing it from Studio deletes the copies alone.
 - **Developer, Data** is the administrative record: each dataset the site stores is a tool of
   its own, and the Quran is the first.
-  - **Quran** is the verses a sura at a time, a row each: its key, its English, and whether it
-    has a subtitle or footnote. A sura picker and steps lead to the others. A field goes to a
-    verse by its key (`2:255`, `2:0` for an opening) or finds verses by their English words.
-  - A verse's sheet holds everything stored for it, every field editable in place: the Arabic,
-    plain Arabic, the transliteration and each translation; the subtitle and footnote in every
-    language (writing one where there is none adds it); the words, a table whose rows open each
-    word's Arabic, transliteration, gloss, root and meanings; and the sura's titles.
+  - **Quran** opens on its suras, under a field that goes to a verse by its key (`2:255`, `2:0`
+    for an opening) or finds verses by their English words. A sura is a page of its verses.
+  - A verse is a page, its words written where they stand: the Arabic, plain Arabic and the
+    transliteration, then one language at a time, chosen once and kept from verse to verse
+    (`?in=`), with its verse, subtitle and footnote (writing one where there is none adds it);
+    then the words, a table whose rows open each word's Arabic, transliteration, gloss, root and
+    meanings.
 - **The reader** plays a recitation, covered under How it works.
 
 A contributor changes a translation. The source words (the Arabic, plain Arabic, transliteration,
@@ -72,9 +79,9 @@ is why correcting what is stored lives in Developer and growing it lives in Cont
 - What the dashboard knows of the data is `apps/web/lib/dashboard/quran-data.ts`: the tables and
   keys, each field's script and direction, the languages, and the shared verse reads. The one
   save is `apps/web/app/dashboard/_frame/quran-actions.ts`. A field's words, whole and editable,
-  are `DataText` (`apps/web/app/dashboard/_frame/data-text.tsx`).
+  are `FlowProse` (`apps/web/app/dashboard/_frame/flow/flow.tsx`).
 - Data: `apps/web/app/dashboard/developer/data/` at `/dashboard/developer/data`, with
-  `/<sura>` views and `/<sura>/<verse>` sheets.
+  `/<sura>` and `/<sura>/<verse>` pages.
 - Contributor: `apps/web/app/dashboard/contributor/quran/` at `/dashboard/contributor/quran`.
   A language is at `/<language>`, its export at `/<language>/export/<format>`, its verse page at
   `/<language>/<sura>/<verse>`, a recitation
@@ -93,8 +100,10 @@ is why correcting what is stored lives in Developer and growing it lives in Cont
   `packages/db/supabase/functions/quran/audio-run.ts`).
 - The PDF editions are `pnpm db quran:pdf` (`packages/db/scripts/quran-pdf.sh`, running
   `scripts/quran-pdf.mjs`) and `pnpm db quran:publish` (`packages/db/scripts/quran-publish.sh`).
-  The book's page is `packages/db/scripts/quran-book.typ`; the text is shaped for it in
-  `packages/db/scripts/quran-book.mjs`. The site serves an edition at
+  The book's page is `packages/quran/src/book/book.typ`; the text is shaped for it in
+  `packages/quran/src/book/shape.ts`, and what an edition is built from is named in
+  `packages/quran/src/book/faces.ts`. The dashboard builds one with the same three, in
+  `apps/web/app/dashboard/contributor/quran/[language]/editions/`. The site serves an edition at
   `apps/web/app/quran/book/[edition]/route.ts`, over `apps/web/lib/quran/book.ts` and
   `apps/web/lib/library/kept.ts`; a reader's choices name one through `packages/quran/src/editions.ts`
   and `apps/web/lib/reader/edition.ts`, and in the app through
@@ -192,8 +201,9 @@ is why correcting what is stored lives in Developer and growing it lives in Cont
     are chosen.
   - The reciter is chosen from the mini player, the full player or the reader's settings under
     Recitation, by short
-    name, grouped by language. It and repeat are kept in this browser. Until one is chosen it is
-    `DEFAULT_RECITER` in `apps/web/lib/quran/recitations.ts`. Files stream from
+    name and picture, grouped by language, in the dashboard's order. It and repeat are kept in
+    this browser. Until one is chosen it is the reciter the dashboard makes the default
+    (`is_default`), so a change of default reaches everyone who has not chosen. Files stream from
     `<backend>/storage/v1/object/public/quran-audio/<id>/<c>-<v>.mp3`.
 - **The PDF editions.**
   - `pnpm db quran:pdf <edition,...|all> [--prod] [--translator bengali=Name,...]` reads
@@ -219,7 +229,17 @@ is why correcting what is stored lives in Developer and growing it lives in Cont
     and each with the Arabic, twenty-four in all; these are the ones kept and offered. Two
     languages joined by a plus (`english+turkish`) stand side by side, each verse's notes
     beneath it, and with the Arabic (`english+turkish+arabic`) it runs across the page above the
-    pair. A two-language build is for reading: it leaves no SQL and no upload.
+    pair. The command's build of two is for reading: it leaves no SQL and no upload. One made on
+    the dashboard is kept and served by its key, and named on the pages of both its languages.
+  - The dashboard sets an edition in the viewer's own browser, in a worker, with the same
+    typesetter compiled to WebAssembly: no server builds one. A language alone takes about five
+    seconds and one with the Arabic up to a minute, and three of the four gigabytes of memory a
+    page may have, so one is built at a time and a computer is the place for it. It leaves the tags
+    out as it sets the page (`untagged` in the template), and its edition code is the command's for
+    the same text, so either finds the other's up to date. The file goes to the Library's bucket
+    under its hash; `publish_quran_edition` then checks it is there and that the viewer may edit the
+    Library and each language, and names it. `remove_quran_edition` takes away one of two languages,
+    never one a reader's choices can name.
   - Open faces are embedded, one a script: Libertinus Serif for Latin and Cyrillic, which the
     compiler carries, and Noto Naskh Arabic, Noto Nastaliq Urdu, Noto Serif Bengali and Noto
     Serif Tamil, unpacked in memory from the WOFF files `@fontsource` ships. Amiri Quran sets the
@@ -249,8 +269,8 @@ is why correcting what is stored lives in Developer and growing it lives in Cont
     Contributor's Credits edits, the generator reads for the title page and the notice, and
     `--translator` seeds. A machine credited as a translator is named in the notice alone, which
     says the English was its source and that no translator has reviewed it.
-  - A built edition does not follow the text on its own: when the text changes,
-    `pnpm secrets run pnpm db quran:publish` rebuilds from production, uploads, records and
+  - A built edition does not follow the text on its own: when the text changes, it is built again
+    from the language's page, or `pnpm secrets run pnpm db quran:publish` rebuilds every one from production, uploads, records and
     refreshes the site's reads, in one run. An edition's row keeps a hash of what it was built
     from: the text, the titles, the credits and everything that sets the page (the template,
     the faces, the mark and the typesetter's version). A publish rebuilds only the editions
@@ -264,12 +284,13 @@ is why correcting what is stored lives in Developer and growing it lives in Cont
 
 - `quran_reciters`: `id` (`<language>-<name>`, also the bucket folder), `name`, `short_name`
   (what the player shows, empty for the name), `language` (`arabic` or a translation's column),
-  `position`, `published`, `in_progress`. It is content: production holds the rows,
+  `position`, `published`, `in_progress`, `is_default` (the one heard until a reader chooses) and
+  `picture_path` (its picture in the public `quran-reciters` bucket). It is content: production holds the rows,
   `pnpm db sync` copies them, and the change log watches them.
 - `quran_editions`: `key` (the edition's key, a wire value the site's address and the app
   spell), `storage_path` and `file_hash` (the file in the `library` bucket, under its hash),
   `size_bytes`, and `built_from` (the hash of what it was built from). Anyone reads it; only the
-  build's SQL writes it, so it is not content and the change log does not watch it. A Storage
+  build's SQL and `publish_quran_edition` write it, so it is not content and the change log does not watch it. A Storage
   policy lets anyone read a file in the `library` bucket that a row here names, beside the
   Library's own, which asks for a visible work.
 - The `quran-audio` bucket is public, MP3 only, at most 25 MB a file. Contributors add, replace and
@@ -295,6 +316,14 @@ recitation should take you to its verse.
 
 ## Decisions
 
+- 2026-12-23: At the owner's request, a reciter's picture, the default reciter and the order of
+  reciters and languages are set on the dashboard, and the site and both apps follow them. An app
+  build from before this keeps its own.
+- 2026-12-23: Suras in Studio follow their verses, since a recitation is corrected often. They are
+  still files of their own, joined once and not on each request, so they are saved and linked to
+  as any other.
+- 2026-12-23: An edition is set from the dashboard in the editor's own browser, so no server is
+  added for it. A second language beside Urdu can run past a browser's memory; the command sets it.
 - 2026-12-21: The iOS app's reciter menus keep the catalog's order (`.menuOrder(.fixed)`), as the
   site's and Android's do. The system turns a menu over when it opens upward, so the players at the
   foot of the screen listed the languages and their voices backward. In progress is the item's
@@ -307,8 +336,7 @@ recitation should take you to its verse.
   credits, recitations and export beside its writing, since the languages are mostly finished
   and a sheet that only wrote left nowhere to manage the rest. English was left out as the
   whole every count is measured against; its row reads whole, it is asked for nowhere, and its
-  words stay a developer's in Data. Rebuilding an edition stays `pnpm db quran:publish`: the
-  site does not set a book.
+  words stay a developer's in Data.
 - 2026-12-11: A deliberate scroll while a recitation plays lets the page go for good, on the
   site and in the app (Android on `feat/android`): the next verse starting no longer moves it,
   and the way back shows while the verse is out of view. Before, the page took the verse up

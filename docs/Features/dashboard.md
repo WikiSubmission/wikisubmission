@@ -454,7 +454,7 @@ database keeps its own names (`contribution_grants`, `contribution_requests`,
   `can_keep_location`).
 - The dashboard offers only what will be allowed. Each tool or record sits in an `EditGate`
   (`_frame/edit-gate.tsx`), whose access the shared controls read (`EditableFact`, `LiveSwitch`,
-  `SegmentedFact`, `DataText`, `AddRecord`, `AddOrLink`, `RemoveRecord`, the drag grips) along
+  `SegmentedFact`, `AddRecord`, `AddOrLink`, `RemoveRecord`, the drag grips) along
   with `EditOnly` around a tool's own. Someone without the grant sees the same pages read only,
   and at the trail's end stands Request to edit (`AskToEdit`, `request_contribution`), then
   Requested. A list that asks a scope at a time (`asksInList`) offers `RequestEdit` where each

@@ -21,6 +21,7 @@ import { LiquidGlass } from "./liquid-glass.tsx";
 import { Seek } from "./seek.tsx";
 import { ThinkingStar } from "./thinking.tsx";
 import { TileField } from "./tile-field.tsx";
+import { TrackWords } from "./track-words.tsx";
 
 /*
  * Media: the pieces a player and a catalog of tracks are made of, as Apple Music sets them. A
@@ -161,7 +162,7 @@ export interface TrackRowProps {
   title: ReactNode;
   /** Beneath the title: who it is by, or when it came out. */
   subtitle?: ReactNode;
-  /** Beside the title, on its line: a Pill for a state worth a glance (New). */
+  /** Beside the title, or beneath it where the title needs the line: a Pill for a state (New). */
   badge?: ReactNode;
   /** At the trailing end: its length. */
   trailing?: ReactNode;
@@ -175,8 +176,8 @@ export interface TrackRowProps {
 }
 
 /**
- * A track in a list: its artwork, its title on one line (and a badge beside it, where it has one)
- * with who it is by beneath, and its length at the end, held a full step off the row's edge. The
+ * A track in a list: its artwork, its title on one line (and a badge by it, where it has one:
+ * `TrackWords`) with who it is by beneath, and its length at the end, held a full step off the row's edge. The
  * row is one press, which plays it; any control of its own stands after it, apart. Hover is the
  * wash and nothing else.
  */
@@ -206,15 +207,7 @@ export function TrackRow({
         className={cn("flex min-w-0 flex-1 items-center gap-sm py-xs ps-sm text-start", focusRing)}
       >
         {artwork}
-        <span className="flex min-w-0 flex-1 flex-col">
-          <span className="flex min-w-0 items-center gap-xs">
-            <span className={cn("text-label truncate", live ? "text-accent" : "text-ink-1")}>
-              {title}
-            </span>
-            {badge ? <span className="flex shrink-0">{badge}</span> : null}
-          </span>
-          {subtitle ? <span className="text-caption truncate text-ink-3">{subtitle}</span> : null}
-        </span>
+        <TrackWords title={title} subtitle={subtitle} badge={badge} live={live} />
         {trailing !== undefined ? (
           <span
             className={cn(

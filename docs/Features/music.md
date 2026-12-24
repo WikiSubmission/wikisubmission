@@ -60,7 +60,8 @@ Every surface that plays draws with the same primitives (`Artwork`, `TrackRow`, 
 artist's picture, else a note on a tile tone its id picks. That tile is only for a track with no
 picture, or one whose picture failed: while a picture loads there is the plain fill alone, and a
 featured card's shade and words come in with it. A track released in the last seven
-days carries a NEW pill (`isNew` in `lib/music/index.ts`). In a track list a "..." menu stands
+days carries a NEW pill (`isNew` in `lib/music/index.ts`); in a track list it stands beside the title, or
+leads the line beneath where the title needs the whole line. In a track list a "..." menu stands
 beside the length (`apps/web/components/music/track-menu.tsx`, `TrackMenu` in the apps): Play Next, the
 heart, its artists' pages, Download and Share, each led by its glyph. Download saves the recording under
 the track's name: in the browser, to Android's Downloads, and on iOS through the share sheet once it is

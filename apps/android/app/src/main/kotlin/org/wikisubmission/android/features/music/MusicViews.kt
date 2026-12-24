@@ -46,6 +46,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -161,7 +162,7 @@ fun Artwork(track: Track, size: Dp = WSTokens.Space.hit) {
 }
 
 /**
- * A track in a list, as Apple Music lists one: artwork, its title (NEW beside it for a week from
+ * A track in a list, as Apple Music lists one: artwork, its title (NEW by it for a week from
  * its release) with who it is by beneath, and its length; the track in the player is lit.
  * On an artist's page (`artist`) the line is the year and whoever else.
  */
@@ -179,24 +180,56 @@ fun TrackRow(track: Track, artist: Artist? = null, menuRoom: Boolean = false) {
     verticalAlignment = Alignment.CenterVertically,
   ) {
     Artwork(track)
-    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(WSTokens.Space.xs / 3)) {
-      Row(horizontalArrangement = Arrangement.spacedBy(WSTokens.Space.xs), verticalAlignment = Alignment.CenterVertically) {
-        RoleText(track.title, WSTokens.Role.label, Modifier.weight(1f, fill = false), tone = if (live) WSTokens.Color.accent else WSTokens.Color.ink1, maxLines = 1)
-        if (track.isNew()) {
-          RoleText(
-            stringResource(R.string.new_badge),
-            WSTokens.Role.caption,
-            Modifier.clip(CircleShape).background(WSTokens.Color.tinted.color).padding(horizontal = WSTokens.Space.xs),
-            tone = WSTokens.Color.accentInk,
-            weight = FontWeight.SemiBold,
-            maxLines = 1,
-          )
-        }
-      }
-      RoleText(line(track, artist), WSTokens.Role.subhead, tone = WSTokens.Color.ink3, maxLines = 1)
-    }
+    TrackWords(track, line(track, artist), live, Modifier.weight(1f))
     track.duration?.let { RoleText(clock(it), WSTokens.Role.subhead, tone = if (live) WSTokens.Color.accent else WSTokens.Color.ink3, maxLines = 1) }
     if (menuRoom) Spacer(Modifier.width(WSTokens.Space.hitSm))
+  }
+}
+
+/**
+ * The title over who it is by, NEW beside the title where both fit whole; where the title needs
+ * the whole line, NEW leads the line beneath.
+ */
+@Composable
+private fun TrackWords(track: Track, credit: String, live: Boolean, modifier: Modifier = Modifier) {
+  val new = track.isNew()
+  Layout(
+    content = {
+      RoleText(track.title, WSTokens.Role.label, tone = if (live) WSTokens.Color.accent else WSTokens.Color.ink1, maxLines = 1)
+      RoleText(credit, WSTokens.Role.subhead, tone = WSTokens.Color.ink3, maxLines = 1)
+      if (new) {
+        RoleText(
+          stringResource(R.string.new_badge),
+          WSTokens.Role.caption,
+          Modifier.clip(CircleShape).background(WSTokens.Color.tinted.color).padding(horizontal = WSTokens.Space.xs),
+          tone = WSTokens.Color.accentInk,
+          weight = FontWeight.SemiBold,
+          maxLines = 1,
+        )
+      }
+    },
+    modifier = modifier,
+  ) { measurables, constraints ->
+    val width = constraints.maxWidth
+    val gap = WSTokens.Space.xs.roundToPx()
+    val between = (WSTokens.Space.xs / 3).roundToPx()
+    val loose = constraints.copy(minWidth = 0, minHeight = 0)
+    val badge = measurables.getOrNull(2)?.measure(loose)
+    val taken = badge?.let { it.width + gap } ?: 0
+    val beside = badge != null && measurables[0].maxIntrinsicWidth(constraints.maxHeight) + taken <= width
+    val led = if (beside) 0 else taken
+    val title = measurables[0].measure(loose)
+    val line = measurables[1].measure(loose.copy(maxWidth = (width - led).coerceAtLeast(0)))
+    val head = maxOf(title.height, if (beside) badge!!.height else 0)
+    val foot = maxOf(line.height, if (beside) 0 else badge?.height ?: 0)
+    layout(width, head + between + foot) {
+      title.placeRelative(0, (head - title.height) / 2)
+      line.placeRelative(led, head + between + (foot - line.height) / 2)
+      badge?.let {
+        if (beside) it.placeRelative(title.width + gap, (head - it.height) / 2)
+        else it.placeRelative(0, head + between + (foot - it.height) / 2)
+      }
+    }
   }
 }
 

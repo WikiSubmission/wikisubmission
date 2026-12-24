@@ -58,7 +58,7 @@ struct Artwork: View {
   }
 }
 
-/// A track in a list, as Apple Music lists one: artwork, its title (NEW beside it for a week
+/// A track in a list, as Apple Music lists one: artwork, its title (NEW by it for a week
 /// from its release) with who it is by beneath, and its length held off the edge; the row is one
 /// press that plays it and the list on, and the track in the player is live.
 struct TrackRow: View {
@@ -74,23 +74,7 @@ struct TrackRow: View {
   var body: some View {
     HStack(spacing: WSTokens.Space.md) {
       Artwork(url: track.artwork, seed: track.id)
-      VStack(alignment: .leading, spacing: 2) {
-        HStack(spacing: WSTokens.Space.xs) {
-          Text(track.title)
-            .role(WSTokens.Role.label)
-            .foregroundStyle(live ? WSTokens.Color.accent : WSTokens.Color.ink1)
-            .lineLimit(1)
-          if track.isNew {
-            Text("NEW")
-              .role(WSTokens.Role.caption, weight: .semibold)
-              .foregroundStyle(WSTokens.Color.accentInk)
-              .padding(.horizontal, WSTokens.Space.xs)
-              .background(WSTokens.Color.tinted, in: Capsule())
-              .fixedSize()
-          }
-        }
-        Text(line).role(WSTokens.Role.subhead).foregroundStyle(WSTokens.Color.ink3).lineLimit(1)
-      }
+      words
       // The words fill the row up to the length. A spacer here would cost them its own width and a
       // second gap, cutting a title short while room stands empty.
       .frame(maxWidth: .infinity, alignment: .leading)
@@ -115,6 +99,55 @@ struct TrackRow: View {
     .contentShape(Rectangle())
     .accessibilityElement(children: .combine)
     .accessibilityAddTraits(live ? .isSelected : [])
+  }
+
+  /// The title over who it is by, NEW beside the title where both fit whole; where the title
+  /// needs the whole line, NEW leads the line beneath.
+  @ViewBuilder private var words: some View {
+    if track.isNew {
+      ViewThatFits(in: .horizontal) {
+        VStack(alignment: .leading, spacing: 2) {
+          HStack(spacing: WSTokens.Space.xs) {
+            title
+            badge
+          }
+          // No width of its own to ask for, so the title alone decides which of the two fits.
+          credit.frame(minWidth: 0, idealWidth: 0, maxWidth: .infinity, alignment: .leading)
+        }
+        VStack(alignment: .leading, spacing: 2) {
+          title
+          HStack(spacing: WSTokens.Space.xs) {
+            badge
+            credit
+          }
+        }
+      }
+    } else {
+      VStack(alignment: .leading, spacing: 2) {
+        title
+        credit
+      }
+    }
+  }
+
+  private var title: some View {
+    Text(track.title)
+      .role(WSTokens.Role.label)
+      .foregroundStyle(live ? WSTokens.Color.accent : WSTokens.Color.ink1)
+      .lineLimit(1)
+  }
+
+  private var badge: some View {
+    Text("NEW")
+      .role(WSTokens.Role.caption, weight: .semibold)
+      .foregroundStyle(WSTokens.Color.accentInk)
+      .padding(.horizontal, WSTokens.Space.xs)
+      .background(WSTokens.Color.tinted, in: Capsule())
+      .fixedSize()
+  }
+
+  private var credit: some View {
+    Text(line).role(WSTokens.Role.subhead).foregroundStyle(WSTokens.Color.ink3).lineLimit(1)
   }
 
   private var line: String {

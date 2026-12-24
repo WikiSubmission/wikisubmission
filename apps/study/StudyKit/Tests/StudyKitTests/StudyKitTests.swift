@@ -173,6 +173,31 @@ struct DeckTests {
     #expect(Deck.cards(from: words, options: Deck.Options(starredOnly: true)).isEmpty)
   }
 
+  @Test func theWordsKnownAreLeftOutUnlessAskedFor() {
+    let known: Set<WordKey> = [WordKey("1:1:1")!, WordKey("1:7:1")!]
+    let left = Deck.cards(from: words, known: known)
+    #expect(left.map(\.key.description) == ["1:1:2", "1:2:1", "2:2:1"])
+    let all = Deck.cards(from: words, options: Deck.Options(knownToo: true), known: known)
+    #expect(all.map(\.key.description) == ["1:1:1", "1:1:2", "1:2:1", "1:7:1", "2:2:1"])
+  }
+
+  @Test func optionsKeptBeforeAKeyWasAddedStillRead() throws {
+    let kept = Data(#"{"shuffled":true,"starredOnly":false}"#.utf8)
+    let options = try JSONDecoder().decode(Deck.Options.self, from: kept)
+    #expect(options == Deck.Options(shuffled: true))
+    let whole = try JSONDecoder().decode(Deck.Options.self, from: JSONEncoder().encode(Deck.Options(knownToo: true)))
+    #expect(whole == Deck.Options(knownToo: true))
+  }
+
+  @Test func theWordsKnownInADrillAreItsOwn() {
+    var progress = StudyProgress()
+    progress[.flashcards][WordKey("1:1:1")!] = .known
+    progress[.flashcards][WordKey("1:1:2")!] = .missed
+    progress[.choices][WordKey("1:2:1")!] = .known
+    #expect(progress.known(in: .flashcards) == [WordKey("1:1:1")!])
+    #expect(progress.known(in: .choices) == [WordKey("1:2:1")!])
+  }
+
   @Test func aShuffleKeepsEveryCardAndRepeatsForASeed() {
     let ordered = Deck.cards(from: words)
     var first = Seeded(state: 7)
@@ -371,6 +396,33 @@ struct SupporterTests {
     #expect(run.isEmpty)
     #expect(run.isDone)
     #expect(run.current == nil)
+    #expect(run.round(at: 0).isEmpty)
+    #expect(run.closedRound == nil)
+  }
+
+  @Test func aRunIsGoneThroughARoundAtATime() {
+    let size = Run.roundSize
+    var run = Run((1...size + 3).map(word))
+    #expect(run.round(at: 0) == 0..<size)
+    #expect(run.closedRound == nil)
+    for place in 0..<size {
+      #expect(run.closedRound == nil)
+      run.answer(place == 1 || place == 4 ? .missed : .known)
+    }
+    #expect(run.closedRound == 0..<size)
+    #expect(run.known(in: 0..<size) == size - 2)
+    #expect(run.missed(in: 0..<size) == [word(2), word(5)])
+    // The round after is the three cards left, and the run's last card closes it.
+    #expect(run.round(at: run.place) == size..<size + 3)
+    run.answer(.known)
+    #expect(run.closedRound == nil)
+    run.answer(.missed)
+    run.answer(.known)
+    #expect(run.isDone)
+    #expect(run.closedRound == size..<size + 3)
+    #expect(run.known(in: size..<size + 3) == 2)
+    #expect(run.missed(in: size..<size + 3) == [word(size + 2)])
+    #expect(run.answers.count == size + 3)
   }
 }
 

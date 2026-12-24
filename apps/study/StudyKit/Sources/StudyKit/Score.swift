@@ -18,6 +18,11 @@ public struct Score: Equatable, Sendable {
 }
 
 extension StudyProgress {
+  /// The words a person last answered right in a drill.
+  public func known(in drill: Drill) -> Set<WordKey> {
+    Set(self[drill].lazy.filter { $0.value == .known }.map(\.key))
+  }
+
   /// A drill's score over the words given: how many of them the person last got right and wrong.
   /// Words that are never asked are not counted.
   public func score(_ drill: Drill, over words: some Sequence<StudyWord>) -> Score {

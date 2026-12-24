@@ -11,7 +11,8 @@ import { studioRaw, studioRecitation } from "../../../../lib/studio/catalog";
  * A recitation's file can be made again at the same id, so when it last changed is in its validator.
  */
 async function serve(request: Request, { params }: { params: Promise<{ file: string[] }> }) {
-  const [id = "", name] = (await params).file;
+  const [first = "", name] = (await params).file;
+  const [id = ""] = first.split(".");
   let file: Awaited<ReturnType<typeof studioRaw>>;
   try {
     file = await studioRaw(id);

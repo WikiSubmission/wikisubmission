@@ -152,12 +152,12 @@ export const linkable = (a: Pick<Asset, "mime" | "bytes" | "rights" | "terms">):
   !!a.terms &&
   a.terms !== ASK_FIRST;
 /**
- * That address, which stays the same for as long as the file is live. It ends in the file's own
- * name because the edge keeps what it serves by the extension alone; the route reads only the code,
- * or the long id an address copied before codes carries.
+ * That address, which stays the same for as long as the file is live: the code and the extension,
+ * which the edge needs to keep what it serves. The route reads only the code, or the long id an
+ * address copied before codes carries, and sends a longer spelling on to this one.
  */
 export const rawHref = (a: Pick<Asset, "code" | "filename">) =>
-  `${site.studio}/raw/${a.code}/${encodeURIComponent(a.filename)}`;
+  `${site.studio}/raw/${a.code}${/\.[a-z0-9]{1,8}$/i.exec(a.filename)?.[0].toLowerCase() ?? ""}`;
 
 /** One verse of a recitation's sura, at an address beside the sura's own that lasts as long. */
 export const verseRawHref = (code: string, chapter: number, verse: number) =>

@@ -24,6 +24,27 @@ describe("safeNext", () => {
       assert.equal(safeNext(value), site.dashboard, String(value));
   });
 
+  test("dot segments that fold into another host fall back", () => {
+    for (const value of [
+      "/.//evil.example",
+      "/..//evil.example",
+      "/%2e//evil.example",
+      "/%2E%2e//evil.example",
+      "/a/..//evil.example",
+      "/.///evil.example",
+      "/.//evil.example/quran?t=x#v4",
+      "/.//",
+      "/.//next.invalid",
+      "/..//next.invalid/quran",
+    ])
+      assert.equal(safeNext(value), site.dashboard, value);
+  });
+
+  test("dot segments that stay on the site pass, folded", () => {
+    assert.equal(safeNext("/quran/./2"), "/quran/2");
+    assert.equal(safeNext("/library/../quran/2?t=french"), "/quran/2?t=french");
+  });
+
   test("the pages that redirect on to next are never next", () => {
     for (const value of [
       site.signIn,

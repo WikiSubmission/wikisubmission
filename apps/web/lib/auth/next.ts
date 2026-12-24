@@ -4,7 +4,10 @@ import { site } from "@ws/site";
  * Where to go after signing in, taken from the `next` query and kept on this site. A value is
  * resolved against a stand-in origin and accepted only when it stays there: "//host" and
  * "/\host" both leave (the URL parser reads a backslash as a slash), a scheme leaves, and so
- * does anything with whitespace. What comes back is the path, query and hash, never a host.
+ * does anything with whitespace. What comes back is the path, query and hash, never a host. The
+ * parser folds dot segments as it resolves, so "/.//host" comes back as "//host", which a
+ * browser reads as a host again: a path that comes back with two slashes at its head is
+ * refused, whichever host it names, the stand-in's own included.
  */
 const STAND_IN = "https://next.invalid";
 
@@ -16,17 +19,19 @@ const SENDS_ON = [site.signIn, "/auth"];
 
 export function safeNext(value: string | null | undefined, fallback: string = site.dashboard) {
   if (!value?.startsWith("/") || /[\\\s]/.test(value)) return fallback;
-  let url: URL;
   let path: string;
+  let kept: string;
   try {
-    url = new URL(value, STAND_IN);
+    const url = new URL(value, STAND_IN);
+    if (url.origin !== STAND_IN) return fallback;
     path = decodeURIComponent(url.pathname).replace(/\/+$/, "");
+    kept = `${url.pathname}${url.search}${url.hash}`;
   } catch {
     return fallback;
   }
-  if (url.origin !== STAND_IN) return fallback;
+  if (kept.startsWith("//")) return fallback;
   if (SENDS_ON.some((p) => path === p || path.startsWith(`${p}/`))) return fallback;
-  return `${url.pathname}${url.search}${url.hash}`;
+  return kept;
 }
 
 /**

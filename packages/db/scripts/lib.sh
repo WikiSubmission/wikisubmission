@@ -25,7 +25,7 @@ db_container=${LOCAL_DB_CONTAINER:-$stack_container}
 # order: a table comes after the tables its foreign keys point at.
 CONTENT_TABLES="quran_chapters quran_verses quran_footnotes quran_subtitles quran_words
 quran_documents quran_document_blocks quran_document_figures quran_overviews quran_verse_notes quran_reciters search_overviews media newsletters
-music_artists music_genres music_tracks music_track_artists music_sounds music_studio
+music_artists music_genres music_tracks music_track_artists music_sounds music_studio studio_assets
 ai_sources graphics_prompts ai_prompts ai_limits community_areas community_meetup_kinds community_vicinities communities locations community_locations community_meetups contacts
 community_contacts online_communities online_community_contacts
 library_shelves library_works library_resources library_text_parts library_topics library_topic_passages library_work_topics
@@ -37,7 +37,7 @@ notification_templates notification_announcements notices whats_new_editions wha
 BLANKED_COLUMNS="contacts.email contacts.phone"
 
 # Every check `pnpm db check` runs, in order (scripts/check.sh).
-ALL_CHECKS="privileges policies communities names audit revisions search suggestions content ai schema library practices bookmarks history legacy-accounts notifications jobs notices whats-new contributions delete-account member-activity app-activity quran-data music music-studio ai-chats pictures avatars admins prayers writers signatures"
+ALL_CHECKS="privileges policies communities names audit revisions search suggestions content ai schema library practices bookmarks history legacy-accounts notifications jobs notices whats-new contributions delete-account member-activity app-activity quran-data music music-studio studio ai-chats pictures avatars admins prayers writers signatures"
 
 # Production's content as of the last `pnpm db sync`, on this machine only (gitignored).
 SNAPSHOT=".snapshot/content.sql.gz"

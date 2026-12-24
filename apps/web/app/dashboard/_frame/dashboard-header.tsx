@@ -16,6 +16,7 @@ export const sectionIntro: Record<TabId, string> = {
   library: "Find works, organize shelves and review statements from the Library.",
   quran: "Check translation progress and manage recitations.",
   music: "Manage the music collection and experiment with AI.",
+  studio: "Upload and organize creative work. Everything here stays private to contributors.",
   writers: "Review writing assignments and recent activity.",
   notifications: "Check delivery, review announcements and find devices.",
   notices: "Review alerts on the site and in the apps.",
@@ -29,7 +30,7 @@ export const sectionPublic: Partial<Record<TabId, { label: string; href: string 
 };
 export const groupIntro: Record<DashboardGroupId, string> = {
   people: "Review account activity, communities and requests.",
-  content: "Browse the library, Quran translations and music.",
+  content: "Manage the Library, Quran, Music and Studio.",
   operations: "Check service activity, notifications and updates.",
   account: "Your profile, notifications and settings.",
 };

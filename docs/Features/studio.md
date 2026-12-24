@@ -2,11 +2,24 @@
 
 A place to find footage, images, audio and editable files for a project, with credits and terms that travel with each download.
 
-**Status** Proposed. The examples below describe a design. No Studio files, grants, license, screens or AI jobs are live.
+**Status** Private intake on the web dashboard. The public catalog, AI jobs and Studio license are proposals.
+
+## What contributors can do now
+
+Open Dashboard > Content > Studio at /dashboard/contributor/studio. Contributors can read all the files and their notes. Request Studio editing through the dashboard. Developers and above already have access. A private draft is shared with the contributor team. Keep private agreements and personal details elsewhere.
+
+- Choose files or drop them on New assets. Each becomes a draft. Images start under Photos, audio under Sounds, video under Footage, PDFs and ZIPs under Templates. Change the medium on the sheet. Accepted extensions live in `apps/web/app/dashboard/contributor/studio/studio.ts`. The private bucket allows up to 4 GiB per file, subject to the installation's own limits.
+- The browser sends one file at a time directly to Storage in resumable chunks. A failed file leaves the others alone. Under Upload incomplete, open the draft and check whether the file arrived. The person who started it can select the same file to resume. Use the same browser to keep the transfer position.
+- Search titles, filenames, descriptions, types, credits, sources, origins and tags. Narrow by medium, archive source or status. List and Gallery keep the same page and filters. Both use Music's artwork and the same upload card. The list shares Music's rows and playback. Open an item to see its original or download it.
+- Set a type and enter subjects, themes, moods and uses separated by commas. Suggestions come from existing catalog terms. Archive details sit beside the medium's own fields. Fill in credits and reuse terms. Ready for review shows what is missing. Save applies the changes together and refuses a stale edit. Archived keeps the file and its metadata. Change it back to Draft to resume work. None of these states publishes anything.
+
+The web code is in `apps/web/app/dashboard/contributor/studio`. The schema and checks are in `packages/db/supabase/migrations/20261224001000_studio.sql`, `packages/db/supabase/migrations/20261224002400_studio_search.sql` and `packages/db/scripts/sql/check-studio.sql`. One studio_assets row reserves its own UUID in the private studio bucket. Only its uploader with edit access can insert that file. Completion checks Storage's byte count and takes its MIME type. Signed links last 15 minutes. Changes go to content_changes. Neither phone app exposes dashboard management.
+
+The remaining sections describe the longer term design. Bulk metadata editing, controlled term management, automatic media analysis, versions, collections, links to existing works and publication are still to come.
 
 ## What it is
 
-The front page gives each medium the same space. A collection such as First light rolls past in large cards. Open Footage to browse the whole grid, change card size, narrow it or move to another page. Keep the query, choices, page and scroll position on return. Count works once even if each has several downloads. Show the count beside each filter choice, calculated with the other filters applied. Search across media or stay in one. Match any choice within a field and require a match in every selected field.
+The proposed front page gives each medium the same space. A collection such as First light rolls past in large cards. Open Footage to browse the whole grid, change card size, narrow it or move to another page. Keep the query, choices, page and scroll position on return. Count works once even if each has several downloads. Show the count beside each filter choice, calculated with the other filters applied. Search across media or stay in one. Match any choice within a field and require a match in every selected field.
 
 A visitor might ask for vertical footage of water with space above it for a title. Another might ask for everything about rain, from a photograph to a recording made indoors. Both should reach the same clip. Store what it shows, how it feels and how it can be used separately.
 
@@ -107,5 +120,7 @@ Proposed records only. Keep the work, immutable file versions, relationships, cr
 - Before shipping, test an interrupted batch, duplicate versions, revoked grants, denied processing, a stale suggestion, an expired license and a mixed collection. Check keyboard, touch, light and dark appearances and returning to a filtered page.
 
 ## Decisions
+
+- 2026-12-23. Start with private drafts, review and archiving. Share the Music upload card and rows. Offer a grid for image collections.
 
 - 2026-12-23. Proposed separate filters for medium, subject, creative use, origin and rights. Archives keeps a visible entrance while linking to the underlying media. AI suggestions stay private until reviewed.

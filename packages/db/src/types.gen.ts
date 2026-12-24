@@ -1969,6 +1969,20 @@ isOneToOne: false
                   Relationships: [
 
                   ]
+                },"studio_assets": {
+                  Row: {
+                    "archival": boolean,"bytes": number,"created_at": string,"credit": string,"description": string,"details": NonNullable<Json>,"filename": string,"id": string,"kind": string,"medium": string,"mime": string | null,"moods": (string)[],"origin": string,"rights": string,"source": string,"state": string,"subjects": (string)[],"terms": string,"themes": (string)[],"title": string,"updated_at": string,"uploaded_by": string,"uses": (string)[]
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "archival"?: boolean,"bytes": number,"created_at"?: string,"credit"?: string,"description"?: string,"details"?: NonNullable<Json>,"filename": string,"id"?: string,"kind"?: string,"medium": string,"mime"?: string | null,"moods"?: (string)[],"origin"?: string,"rights"?: string,"source"?: string,"state"?: string,"subjects"?: (string)[],"terms"?: string,"themes"?: (string)[],"title": string,"updated_at"?: string,"uploaded_by"?: string,"uses"?: (string)[]
+                  }
+                  Update: {
+                    "archival"?: boolean,"bytes"?: number,"created_at"?: string,"credit"?: string,"description"?: string,"details"?: NonNullable<Json>,"filename"?: string,"id"?: string,"kind"?: string,"medium"?: string,"mime"?: string | null,"moods"?: (string)[],"origin"?: string,"rights"?: string,"source"?: string,"state"?: string,"subjects"?: (string)[],"terms"?: string,"themes"?: (string)[],"title"?: string,"updated_at"?: string,"uploaded_by"?: string,"uses"?: (string)[]
+                  }
+                  Relationships: [
+
+                  ]
                 },"suggestions": {
                   Row: {
                     "answer": string,"body": string,"created_at": string,"decided_at": string | null,"decided_by": string | null,"id": string,"kind": string,"profile_id": string,"status": string,"subject": string,"title": string
@@ -2434,6 +2448,9 @@ isOneToOne: false
                            },
 "finish_notification_delivery":
 { Args: { "p_claimed_at": string,"p_delivery": string,"p_error"?: string,"p_outcome": string,"p_payload"?: Json,"p_retry_at"?: string }; Returns: boolean
+                           },
+"finish_studio_asset":
+{ Args: { "p_id": string }; Returns: undefined
                            },
 "finish_writer_job":
 { Args: { "p_cost": number,"p_detail": string,"p_id": string,"p_status": string }; Returns: boolean
@@ -2961,6 +2978,9 @@ isOneToOne: false
 "save_quran_text":
 { Args: { "p_column": string,"p_key": Json,"p_table": string,"p_value": string,"p_was": string }; Returns: undefined
                            },
+"save_studio_asset":
+{ Args: { "p_archival": boolean,"p_credit": string,"p_description": string,"p_details": Json,"p_id": string,"p_kind": string,"p_medium": string,"p_moods": (string)[],"p_origin": string,"p_rights": string,"p_source": string,"p_state": string,"p_subjects": (string)[],"p_terms": string,"p_themes": (string)[],"p_title": string,"p_updated": string,"p_uses": (string)[] }; Returns: undefined
+                           },
 "save_vicinity":
 { Args: { "p_id": string,"p_patch": Json }; Returns: undefined
                            },
@@ -3004,6 +3024,38 @@ isOneToOne: false
               "appendix_number": number,"block": number,"body": string,"document": string,"page": string,"score": number,"title": string,"total": number
             }[]
                            },
+"search_studio_assets":
+{ Args: { "p_query": string }; Returns: {
+              "archival": boolean,
+"bytes": number,
+"created_at": string,
+"credit": string,
+"description": string,
+"details": NonNullable<Json>,
+"filename": string,
+"id": string,
+"kind": string,
+"medium": string,
+"mime": string | null,
+"moods": (string)[],
+"origin": string,
+"rights": string,
+"source": string,
+"state": string,
+"subjects": (string)[],
+"terms": string,
+"themes": (string)[],
+"title": string,
+"updated_at": string,
+"uploaded_by": string,
+"uses": (string)[]
+            }[]
+                          SetofOptions: {
+        from: "*"
+        to: "studio_assets"
+        isOneToOne: false
+        isSetofReturn: true
+      } },
 "send_test_notification":
 { Args: { "p_device": string,"p_secret"?: string,"p_stream": string }; Returns: string
                            },
@@ -3116,6 +3168,14 @@ isOneToOne: false
                            },
 "start_music_track":
 { Args: { "p_artist": string,"p_from"?: string,"p_named"?: boolean,"p_said": string,"p_seconds"?: number,"p_slug": string,"p_sound"?: string,"p_sung"?: boolean,"p_title": string,"p_to"?: string,"p_voice"?: string,"p_words"?: string }; Returns: string
+                           },
+"start_studio_asset":
+{ Args: { "p_bytes": number,"p_filename": string,"p_medium": string,"p_title": string }; Returns: string
+                           },
+"studio_tags":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "category": string,"label": string
+            }[]
                            },
 "submit_suggestion":
 { Args: { "p_body": string,"p_kind": string,"p_subject": string }; Returns: string

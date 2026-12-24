@@ -17,6 +17,7 @@ export type TabGlyph =
   | "gear"
   | "language"
   | "music"
+  | "photo"
   | "table"
   | "info"
   | "edit";
@@ -104,6 +105,13 @@ export const TABS = [
     glyph: "music",
   },
   {
+    id: "studio",
+    title: "Studio",
+    href: section("contributor", "studio"),
+    minimum: "contributor",
+    glyph: "photo",
+  },
+  {
     id: "writers",
     title: "Writers",
     href: section("admin", "writers"),
@@ -176,7 +184,7 @@ export const DASHBOARD_GROUPS = [
   {
     id: "content",
     title: "Content",
-    tabs: ["library", "quran", "music", "writers"],
+    tabs: ["library", "quran", "music", "studio", "writers"],
   },
   {
     id: "operations",
@@ -358,6 +366,16 @@ export const TOOLS = [
     description:
       "What the music on WikiSubmission is filed under, in the order listeners browse it: add a genre, or open one to change it.",
     tab: "music",
+    minimum: "contributor",
+  },
+  {
+    id: "studio",
+    title: "Catalog",
+    href: tabById("studio").href,
+    root: true,
+    description:
+      "Upload private creative work, organize files by subject and check credits and permissions.",
+    tab: "studio",
     minimum: "contributor",
   },
   {

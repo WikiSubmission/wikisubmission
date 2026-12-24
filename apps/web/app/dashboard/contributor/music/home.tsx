@@ -2,24 +2,19 @@
 
 import {
   Artwork,
-  Button,
   ButtonLink,
-  Card,
   ComposeGlyph,
-  cn,
   GlyphButton,
   HStack,
   Line,
   MediaTile,
   PickAdd,
   Pill,
-  PlusGlyph,
   Segmented,
   SegmentedItem,
   SetupText,
   Shelf,
   SlidersGlyph,
-  Text,
   TrashGlyph,
   Unfold,
   VStack,
@@ -28,6 +23,7 @@ import { useRouter } from "next/navigation";
 import { useDeferredValue, useEffect, useRef, useState } from "react";
 import { tried } from "../../../../lib/dashboard/refusals";
 import { Flow, FlowBody, FlowPart, FlowWords, useFlow } from "../../_frame/flow";
+import { UploadCard } from "../../_frame/flow/upload-card";
 import { RemoveDialog } from "../../_frame/remove-record";
 import { addSound, addTrack, removeTrack, setLimit, setTrackFile, startTrack } from "./actions";
 import { soundPage, trackPage } from "./links";
@@ -187,9 +183,8 @@ function Home({ tracks, sounds, month, sets, sound }: HomeProps) {
 function AddRecording() {
   const { run, say } = useFlow();
   const router = useRouter();
-  const file = useRef<HTMLInputElement>(null);
+
   const [busy, setBusy] = useState(false);
-  const [over, setOver] = useState(false);
 
   /** A recording brought: its track is made, the file sent to its folder, then its page opened. */
   const bring = async (brought: File) => {
@@ -218,53 +213,16 @@ function AddRecording() {
   };
 
   return (
-    <Card
-      className={cn("rounded-sheet p-sheet-margin", over && "outline-2 outline-accent")}
-      onDragOver={(e) => {
-        e.preventDefault();
-        setOver(true);
+    <UploadCard
+      title="New track"
+      note="MP3, M4A or AAC, at most 50 MB. Choose one or drop it here."
+      action="Add recording"
+      busy={busy}
+      accept={accepting(RECORDINGS)}
+      bring={([first]) => {
+        if (first) void bring(first);
       }}
-      onDragLeave={(e) => {
-        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOver(false);
-      }}
-      onDrop={(e) => {
-        e.preventDefault();
-        setOver(false);
-        const brought = e.dataTransfer.files[0];
-        if (brought && !busy) void bring(brought);
-      }}
-    >
-      <HStack spacing="md" wrap>
-        <VStack className="min-w-0 flex-1">
-          <Text as="h2" font="heading">
-            New track
-          </Text>
-          <Text font="subhead" color="tertiary">
-            MP3, M4A or AAC, at most 50 MB. Choose one or drop it here.
-          </Text>
-        </VStack>
-        <Button
-          size="large"
-          variant="primary"
-          disabled={busy}
-          onClick={() => file.current?.click()}
-        >
-          <PlusGlyph aria-hidden />
-          {busy ? "Adding" : "Add recording"}
-        </Button>
-      </HStack>
-      <input
-        ref={file}
-        type="file"
-        hidden
-        accept={accepting(RECORDINGS)}
-        onChange={(e) => {
-          const brought = e.target.files?.[0];
-          e.target.value = "";
-          if (brought) void bring(brought);
-        }}
-      />
-    </Card>
+    />
   );
 }
 

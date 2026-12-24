@@ -16,6 +16,7 @@ export const CONCERNS = {
   "quran-translations": { title: "Quran translations", scopes: "languages", members: null },
   "quran-recitations": { title: "Quran recitations", scopes: null, members: null },
   music: { title: "Music", scopes: null, members: null },
+  studio: { title: "Studio", scopes: null, members: null },
   communities: { title: "Communities", scopes: "areas", members: "community" },
   "online-communities": { title: "Online communities", scopes: null, members: null },
 } as const satisfies Record<

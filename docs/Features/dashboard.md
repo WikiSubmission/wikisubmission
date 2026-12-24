@@ -18,7 +18,7 @@ Sections stand under the work they hold (`DASHBOARD_GROUPS` in the registry):
 | Group | Sections |
 | --- | --- |
 | People | Members, App activity, Communities, Requests |
-| Content | Library, Quran, Music, Writers |
+| Content | Library, Quran, Music, Studio, Writers |
 | Operations | AI, Push & Mails, Alerts, What's New, Data |
 | Your account | Profile, Notifications, Settings |
 
@@ -277,6 +277,7 @@ are. One flow is for a thing that is made, heard or seen, and judged by itself.
   corrected in place. See `docs/Features/quran-data.md`.
 - Music (contributor): one page and a page for each track, sound, artist and genre, set as One
   flow (`docs/Features/music.md`).
+- Studio (contributor): a private catalog for uploads, tagging, rights and review. Music and Studio share the upload card and artwork rows. A row opens a page in Music or a sheet in Studio. See `docs/Features/studio.md`.
 - Writers (admin, `/dashboard/admin/writers`): what SubmissionAI writes ahead on its own
   (`docs/Features/writers.md`). One tool, each writer in turn (`WRITERS` in
   `admin/writers/writers.ts`): its settings saved through `save_writer_settings` (On, Days
@@ -398,7 +399,7 @@ feature is `docs/Features/notifications.md`. Four pages:
     `local-time.tsx` and `when.ts`.
 - Routes, a folder per least role: `member/` (`profile/`, `notifications/`, `settings/`;
   `access/` redirects to the Profile's Permissions), `organization/` (`members/`, `team/`, `signatures/`,
-  `requests/`), `contributor/` (`communities/`, `library/`, `quran/`, `music/`), `admin/writers/`
+  `requests/`), `contributor/` (`communities/`, `library/`, `quran/`, `music/`, `studio/`), `admin/writers/`
   and `developer/` (`ai/`, `notifications/`, `notices/`, `whats-new/`, `data/`). A
   section's layout gates it and draws the panel; its page opens the first tool.
 - `apps/web/lib/dashboard/`: pure helpers with node tests, among them `navigation.ts`
@@ -418,7 +419,7 @@ database keeps its own names (`contribution_grants`, `contribution_requests`,
 
 - Grants. A contributor reads every contributor tool and edits only what they hold a grant for,
   a concern at a time: the Library; Library positions; Quran translations, a language at a time;
-  Quran recitations; Music; Communities, an area or one community at a time; and Online
+  Quran recitations; Music; Studio; Communities, an area or one community at a time; and Online
   communities (`CONCERNS` in `apps/web/lib/dashboard/contributions.ts`; `contribution_kinds` in
   the database). A scope is '' for the whole concern, the concern's own unit written bare (an
   area, a language), or a narrower unit as `kind:id` (`community:tucson`), and a grant covers

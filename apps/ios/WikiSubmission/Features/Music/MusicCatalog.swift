@@ -167,7 +167,22 @@ final class Music {
     }
   }
 
-  func track(_ id: String) -> Track? { tracks.value?.first { $0.id == id } }
+  /// Unlisted tracks a link has opened: on no list, and found here by the player.
+  private(set) var linked: [Track] = []
+
+  func track(_ id: String) -> Track? { tracks.value?.first { $0.id == id } ?? linked.first { $0.id == id } }
+
+  /// The unlisted track an address names, which the database gives only to a request naming it.
+  func unlisted(_ slug: String) async -> Track? {
+    guard slug.wholeMatch(of: /[a-z0-9-]+/) != nil else { return nil }
+    let rows: [Track]? = try? await Backend.reader.from("music_tracks")
+      .setHeader(name: "x-ws-link", value: slug)
+      .select(Self.columns).or("slug.eq.\(slug),former_slugs.cs.{\(slug)}").limit(1)
+      .execute().value
+    guard let track = rows?.first else { return nil }
+    linked = linked.filter { $0.id != track.id } + [track]
+    return track
+  }
   func artist(_ slug: String) -> Artist? { artists.first { $0.slug == slug } }
   func tracks(by artist: Artist) -> [Track] { (tracks.value ?? []).filter { $0.artists.contains { $0.id == artist.id } } }
   /// The artists of a list of tracks, each once, in the contributors' order.

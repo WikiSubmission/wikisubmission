@@ -75,11 +75,21 @@ struct MusicHome: View {
     guard let route = router.pendingMusic else { return }
     await music.load()
     guard let all = music.tracks.value else { return }
+    var found: (track: Track, list: [Track])?
+    if case .track(let slug) = route {
+      if let track = all.first(where: { $0.answers(to: slug) }) {
+        found = (track, all)
+      } else if let track = await music.unlisted(slug) {
+        found = (track, [track])
+      }
+    }
+    // Cleared only now: this task is keyed on it, and clearing it first would cancel the read.
+    guard !Task.isCancelled else { return }
     router.pendingMusic = nil
     query = ""
     router.musicSearching = false
-    guard case .track(let slug) = route, let track = all.first(where: { $0.answers(to: slug) }) else { return }
-    if player.current?.id != track.id { Music.play(track, in: all, on: player) }
+    guard let (track, list) = found else { return }
+    if player.current?.id != track.id { Music.play(track, in: list, on: player) }
     if player.current?.id == track.id { player.showsNowPlaying = true }
   }
 

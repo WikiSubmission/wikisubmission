@@ -1,4 +1,5 @@
 import Foundation
+import os
 import Supabase
 import SwiftUI
 import WSTokens
@@ -223,6 +224,8 @@ struct WorkResource: Decodable, Identifiable, Hashable {
   let sizeBytes: Int?
   /// The kept file's SHA-256, which a backup or a correction names it by.
   let fileHash: String?
+  /// An unlisted work's id, which the site's file route asks to be told (`LibraryAPI.unlisted`).
+  var unlistedWork: String? = nil
 
   enum CodingKeys: String, CodingKey {
     case id, kind, label, url
@@ -287,7 +290,9 @@ struct WorkResource: Decodable, Identifiable, Hashable {
     var base = title.isEmpty ? (label.isEmpty ? "file" : label) : title
     base = String(base.map { $0 < " " || "\"\\/".contains($0) ? "_" : $0 })
     let name = ext.isEmpty || base.lowercased().hasSuffix(".\(ext)") ? base : "\(base).\(ext)"
-    return AppConfig.siteURL.appending(path: "library/file/\(id)/\(name)")
+    let address = AppConfig.siteURL.appending(path: "library/file/\(id)/\(name)")
+    guard let unlistedWork else { return address }
+    return address.appending(queryItems: [URLQueryItem(name: "link", value: unlistedWork)])
   }
 
   private static let extensions = [
@@ -425,6 +430,25 @@ struct WorkOutlineEntry: Identifiable, Hashable, Sendable {
 enum LibraryAPI {
   private static var db: SupabaseClient { Backend.client }
 
+  /// The unlisted works a link has opened since launch. The database gives one only to a request
+  /// that names it (`x-ws-link`), and no pack holds it, so every read of one says so and goes to
+  /// the network.
+  private static let opened = OSAllocatedUnfairLock(initialState: Set<String>())
+  private static func unlisted(_ work: String) -> Bool { opened.withLock { $0.contains(work) } }
+
+  /// A table as one work is read from it: an unlisted work's by the public's own reader, naming it.
+  private static func source(_ table: String, work: String) -> PostgrestQueryBuilder {
+    unlisted(work) ? Backend.reader.from(table).setHeader(name: "x-ws-link", value: work) : db.from(table)
+  }
+
+  private static func read<T: Sendable>(
+    of work: String, _ pack: String = "library",
+    store: @Sendable (ContentDatabase) async throws -> T, network: @escaping @Sendable () async throws -> T
+  ) async throws -> T {
+    if unlisted(work) { return try await network() }
+    return try await read(pack, store: store, network: network)
+  }
+
   private static func read<T: Sendable>(
     _ pack: String = "library", store: @Sendable (ContentDatabase) async throws -> T, network: @escaping @Sendable () async throws -> T
   ) async throws -> T {
@@ -487,7 +511,7 @@ enum LibraryAPI {
       let youtube: String?
       let contents: AnyJSON?
     }
-    let rows: [Row] = try await db.from("library_works")
+    let rows: [Row] = try await source("library_works", work: works.count == 1 ? works[0] : "")
       .select("id, youtube:meta->>youtube_id, contents:meta->contents").in("id", values: works)
       .execute().value
     var extras = WorkExtras()
@@ -522,12 +546,12 @@ enum LibraryAPI {
     }
     let account = Backend.client.auth.currentSession != nil
     let rows = try await Kept.read([Row].self, "work-record-\(work)", account: account) {
-      try await db.from("library_works")
+      try await source("library_works", work: work)
         .select("authority, editor:meta->>editor, contents:meta->contents").eq("id", value: work).limit(1)
         .execute().data
     }
     let credits = (try? await Kept.read([Credit].self, "work-credits-\(work)", account: account) {
-      try await db.from("library_work_authors")
+      try await source("library_work_authors", work: work)
         .select("role").eq("work_id", value: work).limit(100)
         .execute().data
     }) ?? []
@@ -627,7 +651,20 @@ enum LibraryAPI {
         .eq("slug", value: slug).eq("status", value: "published").limit(1)
         .execute().value
     }
-    return rows.first
+    if let work = rows.first { return work }
+    return try await byLink(slug: slug)
+  }
+
+  /// A work taken off the lists, which its address still opens.
+  private static func byLink(slug: String) async throws -> Work? {
+    guard await Connection.isOnline else { return nil }
+    let rows: [Work] = try await Backend.reader.from("library_catalog")
+      .setHeader(name: "x-ws-link", value: slug)
+      .select(columns).eq("slug", value: slug).eq("status", value: "unlisted").limit(1)
+      .execute().value
+    guard let work = rows.first else { return nil }
+    opened.withLock { _ = $0.insert(work.id) }
+    return work
   }
 
   /// The titles of works by slug, as a bookmark names one.
@@ -647,16 +684,18 @@ enum LibraryAPI {
   }
 
   static func resources(work: String) async throws -> [WorkResource] {
-    try await read {
+    let resources: [WorkResource] = try await read(of: work) {
       try await $0.decode(WorkResource.self, table: "library_resources",
         "select id, kind, label, media_type, storage_path, url, size_bytes, file_hash from library_resources where work_id = ? order by created_at limit 100",
         [.text(work)])
     } network: {
-      try await db.from("library_resources")
+      try await source("library_resources", work: work)
         .select("id, kind, label, media_type, storage_path, url, size_bytes, file_hash")
         .eq("work_id", value: work).order("created_at").limit(100)
         .execute().value
     }
+    guard unlisted(work) else { return resources }
+    return resources.map { var file = $0; file.unlistedWork = work; return file }
   }
 
   /// A topic of the Library, with how much stands on it: the positions SubmissionAI holds and
@@ -720,12 +759,12 @@ enum LibraryAPI {
       let topic: WorkTopic?
       enum CodingKeys: String, CodingKey { case topic = "library_topics" }
     }
-    return try await read {
+    return try await read(of: work) {
       try await $0.decode(WorkTopic.self, table: "library_topics",
         "select t.slug, t.title from library_work_topics w join library_topics t on t.id = w.topic_id where w.work_id = ? limit 100",
         [.text(work)])
     } network: {
-      let rows: [Row] = try await db.from("library_work_topics")
+      let rows: [Row] = try await source("library_work_topics", work: work)
         .select("library_topics(slug, title)").eq("work_id", value: work).limit(100)
         .execute().value
       return rows.compactMap(\.topic)
@@ -768,10 +807,10 @@ enum LibraryAPI {
 
   /// Where a work of scripture is read: a chapter, the introduction (0) or an appendix.
   static func reader(work: String) async throws -> Route? {
-    let rows: [[String: AnyJSON]] = try await read {
+    let rows: [[String: AnyJSON]] = try await read(of: work) {
       try await $0.decode([String: AnyJSON].self, table: "library_works", "select domain_ref from library_works where id = ? limit 1", [.text(work)])
     } network: {
-      try await db.from("library_works").select("domain_ref").eq("id", value: work).limit(1).execute().value
+      try await source("library_works", work: work).select("domain_ref").eq("id", value: work).limit(1).execute().value
     }
     guard case .object(let ref)? = rows.first?["domain_ref"] else { return nil }
     switch ref["kind"]?.stringValue {
@@ -797,7 +836,7 @@ enum LibraryAPI {
     let page = 1000
     var rows: [Row] = []
     while true {
-      let chunk: [Row] = try await db.from("library_text_parts")
+      let chunk: [Row] = try await source("library_text_parts", work: work)
         .select("position, body, start_seconds")
         .eq("work_id", value: work).eq("location_kind", value: "time")
         .order("position").range(from: rows.count, to: rows.count + page - 1)
@@ -811,12 +850,12 @@ enum LibraryAPI {
   /// A run of a work's text in order, the parts after `after`: the first run as the work opens,
   /// then the next each time the reader nears the end of what is held.
   static func text(work: String, after: Int = -1, limit: Int = 200) async throws -> [WorkTextPart] {
-    try await read("library-text") {
+    try await read(of: work, "library-text") {
       try await $0.decode(WorkTextPart.self, table: "library_text_parts",
         "select id, position, body, location_kind, meta from library_text_parts where work_id = ? and position > ? order by position limit ?",
         [.text(work), .integer(Int64(after)), .integer(Int64(limit))])
     } network: {
-      try await db.from("library_text_parts")
+      try await source("library_text_parts", work: work)
         .select("id, position, body, location_kind, meta")
         .eq("work_id", value: work).gt("position", value: after)
         .order("position").limit(limit)
@@ -831,12 +870,12 @@ enum LibraryAPI {
     while true {
       let after = parts.last?.position ?? from - 1
       let end = until ?? Int(Int32.max)
-      let chunk: [WorkTextPart] = try await read("library-text") {
+      let chunk: [WorkTextPart] = try await read(of: work, "library-text") {
         try await $0.decode(WorkTextPart.self, table: "library_text_parts",
           "select id, position, body, location_kind, meta from library_text_parts where work_id = ? and position > ? and position < ? order by position limit 1000",
           [.text(work), .integer(Int64(after)), .integer(Int64(end))])
       } network: {
-        try await db.from("library_text_parts")
+        try await source("library_text_parts", work: work)
           .select("id, position, body, location_kind, meta")
           .eq("work_id", value: work).gt("position", value: after).lt("position", value: end)
           .order("position").limit(1000)
@@ -855,12 +894,12 @@ enum LibraryAPI {
       let body: String
       let meta: [String: AnyJSON]?
     }
-    let rows: [Row] = try await read("library-text") {
+    let rows: [Row] = try await read(of: work, "library-text") {
       try await $0.decode(Row.self, table: "library_text_parts",
         "select position, body, meta from library_text_parts where work_id = ? and instr(meta, '\"outline\"') > 0 order by position limit 2000",
         [.text(work)])
     } network: {
-      try await db.from("library_text_parts")
+      try await source("library_text_parts", work: work)
         .select("position, body, meta")
         .eq("work_id", value: work).not("meta->outline", operator: .is, value: "null")
         .order("position").limit(2000)

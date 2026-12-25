@@ -53,7 +53,6 @@ import {
   useFlow,
 } from "../../_frame/flow";
 import { PublicPage } from "../../_frame/public-page";
-import { RemoveDialog } from "../../_frame/remove-record";
 import {
   chooseTake,
   dropDraft,

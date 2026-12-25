@@ -1,5 +1,6 @@
 import {
   ArrowGlyph,
+  Backdrop,
   ButtonLink,
   cn,
   focusRing,
@@ -85,10 +86,17 @@ export function StudioOpening({
       </HStack>
     </div>
   );
-  if (!pieces.length) return name;
+  if (!pieces.length)
+    return (
+      <div className="studio-hold">
+        <Backdrop kind="canopy" />
+        {name}
+      </div>
+    );
   return (
     <div className="studio-opening">
       <div className="studio-hold">
+        <Backdrop kind="canopy" />
         {name}
         <div className="studio-stage">
           {pieces.map((file) => (

@@ -203,9 +203,9 @@ function LatticeLayer() {
  * - The drawings, lit scenes in the accent with a little warmth, one to a room (`Drawing`):
  *   `shelves` for the Library, `town` for the communities, `lantern` for
  *   giving, the `flourish` for the Quran and the chat and where a room has
- *   none of its own, and `canopy`, which no room takes today. Drawn by two shader passes on plain WebGL2, tinted satin on the light page and held
- *   still under Reduce Motion. Each fades toward the title and down into the page as the
- *   meridians do.
+ *   none of its own, `window` for Studio's shelves and collections, and `canopy` for its front.
+ *   Drawn by two shader passes on plain WebGL2, tinted satin on the light page and held still under
+ *   Reduce Motion. Each fades toward the title and down into the page as the meridians do.
  * - `dots`: a field of hairline dots from the top leading corner that fades out, the dots of the
  *   Explore figures tiles, for the head of a page one opens.
  */

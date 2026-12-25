@@ -5,6 +5,12 @@
    goes and they come together into one collage, each on its own path, by the scroll alone and with
    no script. Where a browser cannot tie the two, or under Reduce Motion, the name stands first and
    the collage beneath it, whole. */
+/* Light through leaves lies behind the name and the works, and stays in place with them as they
+   come together. */
+.studio-hold {
+  position: relative;
+  isolation: isolate;
+}
 .studio-stage {
   position: relative;
   container-type: size;
@@ -223,7 +229,6 @@
       view-timeline-inset: var(--spacing-hit) 0%;
     }
     .studio-hold {
-      position: relative;
       animation: studio-release linear both;
       animation-timeline: --studio-opening;
       animation-range: contain 0% contain 80svh;

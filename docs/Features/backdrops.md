@@ -38,7 +38,8 @@ timing and the frame loop stops when the drawing leaves the screen.
   Quran opens on the flourish, as the chat does, the Library on the shelves, Communities on the town, Music on the
   echo in the rose, Practices on the dawn in the amber, the Donate sheet on the lantern, and
   the chat and SubmissionAI's cards on the flourish. The Library and Communities sections on
-  Explore and the site's home also use shelves and town. Explore opens on the meridians
+  Explore also use shelves and town, as the Library's does on the site's home; Communities there is
+  a map of the town's houses (`docs/Features/landing-page.md`). Explore opens on the meridians
   (`GlobeBackdrop`), a turning sphere drawn
   per pixel by `Globe.metal` on iOS and the shader in `Drawing.kt` on Android 13 and later. It is seen a little from above, each meridian bright on the near side and
   faint on the far, so the spin has a direction, with the lines at 1.6 times the site's strength.

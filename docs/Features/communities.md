@@ -175,9 +175,9 @@ one spot, ordered by its newest member. Edits leave the order alone. The apps st
   "Riyadh (Saudi Arabia) and Dubai (United Arab Emirates)"
   (`areaSummary` and `AreaSentence` on the site, `RegionTitle.summary` and `regionSummary` in the
   apps, in the same words): on the communities' page of all three and on the apps' Explore.
-- On the site's home page, `homePlaces` orders all communities, one from each area in turn. The first
-  stands on its picture with its next gathering, the rest as rows (`communities-section.tsx`). It
-  comes from the same area that starts open on the apps' Explore (`homeArea`), the one holding the reader's own community, else the
+- On the site's home page, `homePlaces` orders all communities, one from each area in turn, for the
+  map there (`communities-map.tsx`), which names them by vicinity (`listedPlaces`). The first is
+  the one named on it as it opens. It comes from the same area that starts open on the apps' Explore (`homeArea`), the one holding the reader's own community, else the
   one nearest their city, which is the one that leads; only without a city, the one holding their
   country. One opened or folded by hand stays as it was left when the city changes.
 - Within a country's own area, each country has a row (`country-shelf.tsx`). On the web,

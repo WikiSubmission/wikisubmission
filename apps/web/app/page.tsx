@@ -102,8 +102,6 @@ export default async function Landing() {
         padding="md"
         aria-labelledby="communities-title"
         treatment={turn("communities")}
-        backdrop="town"
-        place="section-head"
         reveal
       >
         <CommunitiesSection />

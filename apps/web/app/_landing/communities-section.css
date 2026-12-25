@@ -2,27 +2,124 @@
 @reference "../globals.css";
 
 /*
- * One place on its picture, then the rest in columns of three beside it, all one shelf that
- * scrolls together. The picture stands as tall as a column and holds that height, so an area
- * with one place takes the room an area with fourteen does and the page beneath stays put.
+ * Communities as a town over the world: the heading, the areas in a line, the map and its names,
+ * one under the other; on a wide page the areas stand under the heading with the map beside them.
  */
-.home-places .shelf-rows {
-  grid-template-columns: none;
-  grid-auto-columns: calc((100% - (var(--shelf-n) - 1) * var(--shelf-gap)) / var(--shelf-n));
-  grid-template-rows: repeat(var(--shelf-row-count), minmax(max-content, 1fr));
+.home-world {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--spacing-md);
 }
-/* Three rows at a card's height: its picture, its inset and the hairline around it. */
-.home-places-lead {
-  grid-row: 1 / -1;
-  min-height: calc(
-    var(--shelf-row-count) *
-    (var(--spacing-hit) + 2 * var(--spacing-sm) + 2 * var(--spacing-hairline)) +
-    (var(--shelf-row-count) - 1) *
-    var(--shelf-gap)
-  );
+.home-world-areas {
+  gap: var(--spacing-md);
+}
+@variant lg {
+  .home-world {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    grid-template-rows: auto 1fr;
+    column-gap: var(--spacing-xl);
+    align-items: start;
+  }
+  .home-world-areas {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--spacing-xs);
+  }
+  .home-world-map {
+    grid-column: 2;
+    grid-row: 1 / -1;
+  }
+}
+
+.home-world-drawing {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+/* The globe's own hairlines, as the page opens on them. */
+.home-world-lines {
+  fill: none;
+  stroke: var(--color-veil-line);
+  stroke-width: var(--spacing-hairline);
+  vector-effect: non-scaling-stroke;
+  opacity: 0.35;
+}
+/* Each run of land a row of dots, a dot to a cell, as the halftone on the site's covers. */
+.home-world-land {
+  fill: none;
+  stroke: var(--color-hairline-2);
+  stroke-width: 0.5;
+  stroke-linecap: round;
+  stroke-dasharray: 0 1;
+}
+.home-world-glow-in {
+  stop-color: var(--color-accent);
+  stop-opacity: 0.3;
+}
+.home-world-glow-out {
+  stop-color: var(--color-accent);
+  stop-opacity: 0;
+}
+/* A house and its window, as the town that opens the Communities page: the accent, lit amber. */
+.home-world-light {
+  cursor: pointer;
+}
+.home-world-light > * {
+  transition: opacity var(--duration-settle) var(--ease-settle);
+}
+.home-world-house {
+  fill: var(--color-accent);
+}
+.home-world-window {
+  fill: oklch(from var(--color-tile-amber) 0.86 0.13 h);
+}
+.home-world-light:not([data-shining]) > :not(.home-world-house) {
+  opacity: 0;
+}
+.home-world-light:not([data-shining]) > .home-world-house {
+  opacity: 0.5;
+}
+/* A hairline from the name down to its house. */
+.home-world-leader {
+  stroke: var(--color-accent);
+  stroke-width: var(--spacing-hairline);
+  vector-effect: non-scaling-stroke;
+}
+/* Leaning toward the map's middle as far as it stands from it, so a name at either edge stays on
+   the page. */
+.home-world-name {
+  position: absolute;
+  inset-inline-start: var(--x);
+  top: var(--y);
+  z-index: var(--z-index-raised);
+  translate: calc(-1 * var(--x)) -100%;
+  white-space: nowrap;
+  pointer-events: none;
+}
+/* A phone's map is too low to hold a name of three lines over its houses: the name stands above
+   the map, in room kept for it, and the houses are drawn larger. */
+@variant max-md {
+  .home-world-stand {
+    position: relative;
+    height: calc(var(--spacing-hit) + var(--spacing-lg));
+  }
+  .home-world-name {
+    top: 100%;
+  }
+  .home-world-light {
+    transform-box: fill-box;
+    transform-origin: center;
+    scale: 1.5;
+  }
 }
 @variant md {
-  .home-places-lead {
-    grid-column: span 2;
+  .home-world-leader-rest {
+    display: none;
   }
+}
+.home-world-names {
+  grid-area: 1 / 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-xs) var(--spacing-md);
 }

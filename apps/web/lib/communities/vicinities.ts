@@ -13,9 +13,8 @@ export const VICINITY_ID = /^[a-z][a-z0-9]*(-[a-z0-9]+)+$/;
 export const vicinityHref = (id: string) => `/communities/${id}`;
 
 /** A place as a list shows it: a community by itself, or a vicinity with the ones it holds. */
-export type ListedPlace =
-  | { kind: "community"; community: PublicCommunity }
-  | { kind: "vicinity"; vicinity: Vicinity; members: PublicCommunity[] };
+export type ListedPlace<C = PublicCommunity, V = Vicinity> =
+  { kind: "community"; community: C } | { kind: "vicinity"; vicinity: V; members: C[] };
 
 /**
  * The communities as a list shows them, in the order given: those that name one vicinity stand
@@ -24,11 +23,11 @@ export type ListedPlace =
  * the San Francisco Bay Area), since the name says the place is for the whole of it. A vicinity
  * no row names changes nothing: that community stands by itself.
  */
-export function listedPlaces(
-  rows: readonly PublicCommunity[],
-  vicinities: readonly Vicinity[],
-): ListedPlace[] {
-  const out: ListedPlace[] = [];
+export function listedPlaces<C extends { vicinity: string | null }, V extends { id: string }>(
+  rows: readonly C[],
+  vicinities: readonly V[],
+): ListedPlace<C, V>[] {
+  const out: ListedPlace<C, V>[] = [];
   const seen = new Set<string>();
   for (const c of rows) {
     const vicinity = c.vicinity ? vicinities.find((v) => v.id === c.vicinity) : undefined;

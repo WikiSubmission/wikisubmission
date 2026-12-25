@@ -2681,6 +2681,11 @@ isOneToOne: false
 "library_document_allowed":
 { Args: { "p_document": string,"p_private": boolean,"p_work": string }; Returns: boolean
                            },
+"library_file_moved":
+{ Args: { "p_id": string }; Returns: {
+              "file": string,"slug": string
+            }[]
+                           },
 "library_slug":
 { Args: { "p_text": string }; Returns: string
                            },
@@ -3058,6 +3063,9 @@ isOneToOne: false
                            },
 "reorder_online_communities":
 { Args: { "p_ids": (string)[] }; Returns: undefined
+                           },
+"replace_library_resource":
+{ Args: { "p_data": Json,"p_resource": string,"p_revision": number,"p_work": string }; Returns: undefined
                            },
 "replace_library_text":
 { Args: { "p_parts": Json,"p_revision": number,"p_work": string }; Returns: number

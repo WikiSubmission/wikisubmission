@@ -60,7 +60,7 @@ test("the disposition names the file in UTF-8", () => {
 });
 
 test("a public file is cached for an hour and anything else is private", () => {
-  assert.equal(fileCache(true), "public, max-age=3600");
+  assert.equal(fileCache(true), "public, max-age=300");
   assert.equal(fileCache(false), "private, no-store");
 });
 

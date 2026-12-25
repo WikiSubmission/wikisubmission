@@ -181,6 +181,62 @@ begin
   exception when check_violation then null;
   end;
 end $$;
+-- A kept file's address outlives the file: a newer one takes its place under the same id, and a
+-- file removed for another leads to the one that took its place, else to its work, as far as the
+-- asker may see that work.
+do $$
+declare w uuid; first uuid; second uuid; third uuid; rev integer; moved record;
+begin
+  w := public.import_library_work('check-library-book','check-moved','{"slug":"library-moved-check","title":"Moved fixture","format":"book",
+    "import_hash":"check-moved","shelf":{"section":{"slug":"check-books","title":"Check books"}},"parts":[],"resources":[]}');
+  update public.library_works set status = 'published' where id = w;
+  perform set_config('request.jwt.claims','{"role":"authenticated","sub":"00000000-0000-4000-8000-000000000073"}',true);
+  execute 'set local role authenticated';
+  first := public.add_library_resource(w,'{"kind":"pdf","storage_path":"files/moved-1.pdf","file_hash":"one","media_type":"application/pdf","size_bytes":1}');
+  select revision into rev from public.library_works where id = w;
+  perform public.replace_library_resource(w,rev,first,'{"storage_path":"files/moved-2.pdf","file_hash":"two","media_type":"application/pdf","size_bytes":2}');
+  if (select storage_path || file_hash || size_bytes from public.library_resources where id = first) <> 'files/moved-2.pdftwo2' then
+    raise exception 'a replaced file is not the newer one at the same id'; end if;
+  begin
+    perform public.replace_library_resource(w,rev + 1,first,'{"storage_path":"files/moved.mp3","file_hash":"x","media_type":"audio/mpeg","size_bytes":2}');
+    raise exception 'a PDF was replaced by a recording';
+  exception when others then if sqlerrm not like '%a file of the same type%' then raise; end if;
+  end;
+  begin
+    perform public.replace_library_resource(w,rev,first,'{"storage_path":"files/moved-3.pdf","file_hash":"x","media_type":"application/pdf","size_bytes":2}');
+    raise exception 'a stale editor replaced a file';
+  exception when others then if sqlerrm not like '%changed since%' then raise; end if;
+  end;
+  second := public.add_library_resource(w,'{"kind":"pdf","storage_path":"files/moved-3.pdf","file_hash":"three","media_type":"application/pdf","size_bytes":3}');
+  begin
+    perform public.replace_library_resource(w,null,first,'{"storage_path":"files/moved-3.pdf","file_hash":"three","media_type":"application/pdf","size_bytes":3}');
+    raise exception 'a work kept one file twice';
+  exception when others then if sqlerrm not like '%already a source%' then raise; end if;
+  end;
+  perform public.remove_library_resource(w,null,first);
+  execute 'reset role';
+  perform set_config('request.jwt.claims','{"role":"anon"}',true);
+  execute 'set local role anon';
+  select * into moved from public.library_file_moved(first);
+  if moved.file is distinct from second or moved.slug <> 'library-moved-check' then raise exception 'a removed file does not lead to the one that took its place'; end if;
+  begin
+    perform public.replace_library_resource(w,null,second,'{}');
+    raise exception 'a visitor replaced a file';
+  exception when insufficient_privilege then null;
+  end;
+  execute 'reset role';
+  -- Several of its type, or none: the work alone.
+  insert into public.library_resources(work_id,kind,storage_path,media_type) values(w,'pdf','files/moved-4.pdf','application/pdf') returning id into third;
+  select * into moved from public.library_file_moved(first);
+  if moved.file is not null or moved.slug is null then raise exception 'a removed file led to one of several'; end if;
+  delete from public.library_resources where work_id = w;
+  select * into moved from public.library_file_moved(first);
+  if moved.file is not null or moved.slug is null then raise exception 'a removed file with none in its place does not lead to its work'; end if;
+  update public.library_works set status = 'unlisted' where id = w;
+  execute 'set local role anon';
+  if exists (select 1 from public.library_file_moved(first)) then raise exception 'a hidden work''s file told a visitor of it'; end if;
+  execute 'reset role';
+end $$;
 -- A credit line reads as the code writes it (credit-line.test.mjs asks the same cases): authors
 -- as a sentence with no role said, another role after its names, plural for more than one.
 -- A newsletter issue from after January 31, 1990 is the community's: it is added with AI off,

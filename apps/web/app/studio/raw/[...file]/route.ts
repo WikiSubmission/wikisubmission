@@ -7,7 +7,7 @@ import { studioRaw, studioRecitation } from "../../../../lib/studio/catalog";
 /**
  * A live file at an address that does not change, for other apps and sites to show
  * from here, whatever its terms. It is read as a guest reads it, so a file taken down answers
- * 404, and a copy already kept by a browser or the edge is let go of within the hour (`fileCache`).
+ * 404, and a copy already kept by a browser or the edge is let go of within five minutes (`fileCache`).
  * A recitation's file can be made again at the same id, so when it last changed is in its validator.
  */
 async function serve(request: Request, { params }: { params: Promise<{ file: string[] }> }) {

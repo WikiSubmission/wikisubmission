@@ -6,8 +6,8 @@ import { LIBRARY_MEDIA, libraryMedia, type Row } from "@ws/db";
  * what to call them.
  */
 
-/** How long a browser or the edge keeps a public file before asking again, in seconds. */
-const PUBLIC_FILE_SECONDS = 3600;
+/** How long a browser or the edge keeps a public file before asking whether it changed, in seconds. */
+const PUBLIC_FILE_SECONDS = 300;
 
 /** A file's address in Storage's object API, each segment encoded, the slashes between kept. */
 export const storagePath = (bucket: string, path: string) =>
@@ -66,10 +66,10 @@ export const fileDisposition = (name: string, inline: boolean) =>
   `${inline ? "inline" : "attachment"}; filename*=UTF-8''${encodeURIComponent(name)}`;
 
 /**
- * A public work's file is the same for everyone and its bytes never change (a resource keeps its
- * path, and the path is the file's hash), so a browser and the edge may keep it for an hour; that
- * hour is how long a work made private stays reachable from a cache. Anything else is the
- * viewer's alone.
+ * A public work's file is the same for everyone, so a browser and the edge may keep it; a newer
+ * file can take its place at its address, so they ask again after five minutes, which the hash
+ * answers with a 304 while it is the same. Those minutes are also how long a work made private
+ * stays reachable from a cache. Anything else is the viewer's alone.
  */
 export const fileCache = (isPublic: boolean) =>
   isPublic ? `public, max-age=${PUBLIC_FILE_SECONDS}` : "private, no-store";

@@ -30,6 +30,8 @@ const REFUSALS: ReadonlyArray<Refusal> = [
   ["external public links", "Linked to a public source, so it stays public."],
   ["text is required", "Add its text before using it in AI."],
   ["only an empty shelf", "Move its works and series elsewhere first."],
+  ["a file of the same type", "Choose a file of the same type, since its link names it."],
+  ["already a source", "This work already has that file."],
   ["domain reader", "Correct this text in the Quran reader."],
 ];
 

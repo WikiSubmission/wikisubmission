@@ -12,14 +12,15 @@ import { serveKept } from "../../../../lib/library/kept";
 /**
  * A kept file, shown in the browser (a PDF in its viewer, a recording in its player) unless
  * `?download` asks to save it. The address is the row's id, then the file's name (`fileHref`
- * writes it, so a tab and a viewer call the file by its title); only the id is read. The work's
+ * writes it, so a tab and a viewer call the file by its title); only the id is read, and one whose
+ * file was swapped for another leads on to it. The work's
  * policy is checked on every request, as the viewer (the browser's session, or the app's token
  * as it sends it): the row and the Storage object each answer only if the viewer may read them. The bytes stream from Storage as they arrive, a byte range at
  * a time when the browser asks for one, so a long book opens on its first page and a recording
  * seeks.
  */
 async function serve(request: Request, { params }: { params: Promise<{ file: string[] }> }) {
-  const [resource = ""] = (await params).file;
+  const [resource = "", ...name] = (await params).file;
   if (!isUuid(resource)) return refusal(404, "Not found");
   const asked = new URL(request.url).searchParams;
   const link = asked.get("link") ?? undefined;
@@ -36,7 +37,15 @@ async function serve(request: Request, { params }: { params: Promise<{ file: str
     console.error(`library file ${resource}: ${error.message}`);
     return refusal(503, "The Library is unavailable. Try again.");
   }
-  if (!r?.storage_path) return refusal(404, "Not found");
+  if (!r?.storage_path) {
+    // A file taken off its work for a newer one: its address leads to that one, else to the work.
+    const { data } = await db.rpc("library_file_moved", { p_id: resource }).maybeSingle();
+    if (!data) return refusal(404, "Not found");
+    const to = data.file
+      ? `/library/file/${data.file}/${name.map(encodeURIComponent).join("/")}`
+      : `/library/work/${data.slug}`;
+    return refusal(307, null, { location: `${to}${new URL(request.url).search}` });
+  }
 
   const work = r.library_works;
   const { type, inline } = fileType(r.media_type);

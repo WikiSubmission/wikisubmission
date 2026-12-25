@@ -1,7 +1,7 @@
 "use server";
 
 // A work's sources on the Library's dashboard: a file or a link added, a linked file hosted here
-// as the work's own copy, and a source removed.
+// as the work's own copy, a kept file replaced by a newer one, and a source removed.
 
 import { isUuid } from "@ws/db";
 import { authClient, requireViewer } from "../../../../../lib/auth/server";
@@ -106,6 +106,25 @@ export async function hostLink(work: string, revision: number, resource: string)
     },
   });
   return refusal(added.error);
+}
+
+/** A newer file in a kept source's place, at the same address, so a link to it goes on working. */
+export async function replaceSource(
+  work: string,
+  revision: number,
+  resource: string,
+  source: SourceInput,
+) {
+  await gate();
+  if (!isUuid(work) || !isUuid(resource) || !source.storage_path || sourceRefused(source))
+    return "Choose a file.";
+  const { error } = await (await authClient()).rpc("replace_library_resource", {
+    p_work: work,
+    p_revision: revision,
+    p_resource: resource,
+    p_data: source,
+  });
+  return refusal(error);
 }
 
 export async function removeSource(work: string, revision: number, resource: string) {

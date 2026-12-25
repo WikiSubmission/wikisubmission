@@ -34,7 +34,7 @@ import {
 import { hostedKind, libraryAddress, libraryLinkLabel } from "../../../../lib/library/labels";
 import { EditOnly, useEditAccess } from "../../_frame/edit-access";
 import { SectionAdd } from "../../_frame/section-add";
-import { addSource, hostLink, removeSource } from "./actions/sources";
+import { addSource, hostLink, removeSource, replaceSource } from "./actions/sources";
 import { requestHosting } from "./actions/works";
 import { Field } from "./field";
 import { extractText, FILE_TYPES, storeFile } from "./files";
@@ -54,6 +54,8 @@ function useFileSource(
   work: Row<"library_works">,
   start: (run: () => Promise<void>) => void,
   setWhy: (why: string) => void,
+  /** The kept file the chosen one takes the place of, at its address. */
+  replaces?: Row<"library_resources">,
 ) {
   const picker = useRef<HTMLInputElement>(null);
   const router = useRouter();
@@ -62,8 +64,13 @@ function useFileSource(
       setWhy("");
       const source = await storeFile(file);
       if (typeof source === "string") return setWhy(source);
-      const added = await addSource(work.id, work.revision, source);
-      if ("error" in added) return setWhy(added.error);
+      if (replaces) {
+        const refused = await replaceSource(work.id, work.revision, replaces.id, source);
+        if (refused) return setWhy(refused);
+      } else {
+        const added = await addSource(work.id, work.revision, source);
+        if ("error" in added) return setWhy(added.error);
+      }
       router.refresh();
     });
   return {
@@ -73,8 +80,8 @@ function useFileSource(
         ref={picker}
         hidden
         type="file"
-        accept={FILE_TYPES}
-        aria-label="File to add"
+        accept={replaces?.media_type ?? FILE_TYPES}
+        aria-label={replaces ? "Newer file" : "File to add"}
         onChange={(e) => {
           const file = e.target.files?.[0];
           e.target.value = "";
@@ -350,7 +357,7 @@ function sourceRow(work: Row<"library_works">, resource: Row<"library_resources"
 /**
  * One source as a fact row that opens it in a new tab wherever it is pressed: its name, what it
  * is beneath it (or why its text could not be read), and the more glyph whose menu hosts a copy,
- * reads a kept file's text into the work (asked first where that replaces text) or takes the
+ * puts a newer file in a kept one's place, reads a kept file's text into the work (asked first where that replaces text) or takes the
  * source off (asked first), which stays its own target. A refusal is a toast.
  */
 export function SourceFact({
@@ -379,6 +386,7 @@ export function SourceFact({
   const [why, setWhy] = useState<string | null>(null);
   const [removeWhy, setRemoveWhy] = useState<string | null>(null);
   const [pending, start] = useTransition();
+  const newer = useFileSource(work, start, setWhy, resource);
   const { name, detail } = sourceRow(work, resource);
   // Read from the menu, a refusal is a toast; from the question, it stays in the dialog.
   const read = (asked: boolean) =>
@@ -415,6 +423,7 @@ export function SourceFact({
         editable && editsHere ? (
           <>
             <Failure why={why} />
+            {newer.input}
             <GlyphButton
               aria-label={`More for ${name}`}
               className="ms-xs"
@@ -445,6 +454,17 @@ export function SourceFact({
                         setWhy(refused);
                         router.refresh();
                       });
+                    }}
+                  />
+                ) : null}
+                {resource.storage_path ? (
+                  <Option
+                    title="Replace the file"
+                    subtitle="Links to it open the newer one"
+                    onClick={() => {
+                      // The picker opens within the press, before the menu closes (`AttachResource`).
+                      newer.choose();
+                      setMenu(false);
                     }}
                   />
                 ) : null}

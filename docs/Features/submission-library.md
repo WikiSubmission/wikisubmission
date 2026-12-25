@@ -286,7 +286,13 @@ session, or the iOS app's token (`Authorization: Bearer`), so staff open a priva
 in the app too; a token Auth no longer takes answers 401. The bytes stream through, and a single
 byte range passes through as a 206; `HEAD` answers the same headers; a range past the end is a
 416. The validator is the file's hash, so a repeat visit is a 304. A public work's file may be
-cached for an hour; anything else is private. A missing file or one the viewer may not read is
+cached for five minutes and is then asked about again; anything else is private.
+
+A file's address outlives the file. Replace the file, in a kept source's menu on the dashboard,
+puts a newer file of the same type in its place under the same id (`replace_library_resource`).
+Where a source was removed and another added instead, the old address leads on (307) to the
+work's one kept file of that type, else to the work's page (`library_file_moved`, read from the
+log of content's changes), and says nothing of a work the viewer may not see. A missing file or one the viewer may not read is
 404; the database or Storage failing is 503 or 502 and logged. The rules are pure functions in
 `apps/web/lib/library/files.ts`, with tests, and `scripts/smoke.sh` proves the ranges on the
 built server.
@@ -339,6 +345,8 @@ reader for scripture works and topic pages, the music player, and Storage.
 
 ## Decisions
 
+- 2026-12-24: At the owner's report, a link to a PDF goes on working once the PDF is swapped: a
+  source has Replace the file, and an address whose file was removed for another leads to it.
 - 2026-12-24. At the owner's request Unlisted means one thing in every section with pages: off the lists and opened by its link. What was never live stays private.
 
 - 2026-12-18: At the owner's request, a Library card says its title and one line at its foot, on

@@ -12,7 +12,7 @@ final prompt, is `docs/Design/ARTWORK_CATALOG.md`, kept as their record.
 - **family**: `motif` (a generated object on transparent ground, laid over a tile), `cover` (a
   painted portrait poster with no words, a sura's and later a document's, in `assets/covers`;
   its standard and prompts are `docs/Design/COVERS.md`), `track` (a square cover drawn for a track,
-  kept under its own id in the `music` bucket and not in git; Track covers, below), `figure` (the line figures in
+  kept under its own id in the `music` bucket and not in git; Track covers and reciters' pictures, below), `figure` (the line figures in
   `assets/figures`), `icon`. New families are added here first.
 - **visual**: what the picture is or where it stands, lowercase and hyphenated. Sub-families
   are part of the visual: `theme-mercy`, `prophet-moses`.
@@ -112,7 +112,7 @@ There is no recurring figure.
 - Do not paint what the geometry or a backdrop can draw, and do not draw what needs a painting:
   the patterns and accent backdrops are code; a picture with a subject is generated.
 
-### Track covers
+### Track covers and reciters' pictures
 
 A track's cover is a variant of the one house look, made on the dashboard as the track is
 (`docs/Features/music.md`), so the catalog reads as one set however many people add to it.
@@ -126,6 +126,12 @@ A track's cover is a variant of the one house look, made on the dashboard as the
   the ones after, to match the hand, palette and light of, never the scene.
 - **Without a picture** a track wears its sound's line drawing (`Artwork`'s `drawing`) on the
   dashboard and the usual stand-in for listeners. A cover is never needed to go live.
+- **A reciter's picture** is made the same way (`docs/Features/quran-data.md`), from one standard
+  prompt, `artwork-reciter`: a wide land at first light, seen straight on, with one natural thing alone in
+  the middle. Only that thing, its land and its light change: rock and amber for a man's voice, water
+  and rose for a woman's. It is never the reciter, whose name the studio is not
+  given; a real reciter's photo is added by hand. It is told every reciter's scenes,
+  and stands beside the first one drawn and worn, so they read as one set.
 - Everything under What the generated set holds to applies: no words, no faces, nothing about God,
   a messenger, a prophet or an angel depicted.
 - The model and its request are in `packages/db/supabase/functions/ai/elevenlabs.ts`, the scene in

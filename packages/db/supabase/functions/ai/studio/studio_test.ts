@@ -496,6 +496,8 @@ function studioOf(jobs: MusicJob[], over: Partial<Studio> = {}) {
         drawn: ["A tent"],
         beside: { bytes: new Uint8Array(3), type: "image/png" },
       }),
+    reciter: () =>
+      Promise.resolve({ about: "This one is a woman's voice.", look: "", drawn: [], beside: null }),
     sound: () =>
       Promise.resolve({
         sound,
@@ -533,6 +535,7 @@ const job = (kind: MusicJob["kind"], more: Partial<MusicJob> = {}): MusicJob => 
   id: "job",
   track_id: "track",
   sound_id: null,
+  reciter: null,
   kind,
   note: "",
   take_id: null,
@@ -817,6 +820,30 @@ Deno.test("a cover is its scene in the house look, beside the sound's own, and k
   assertEquals([picture?.aspect, picture?.beside?.type], ["1:1", "image/png"]);
   assert([...files][0]?.match(/^tracks\/track\/[0-9a-f-]+\.jpg$/));
   assertEquals((end.made as { subject: string }).subject, "A stone well at dusk");
+});
+
+Deno.test("a reciter's picture is drawn as a cover is, and kept in the reciter's own folder", async () => {
+  const { studio, files } = studioOf([]);
+  const end = await runJob(
+    studio,
+    { ...job("reciter"), track_id: null, reciter: "english-check" },
+    {
+      claude: (body, tally) => {
+        // Nothing is typed: the standard prompt says what the picture is.
+        const asked = JSON.stringify(body.messages);
+        assert(asked.includes("House rules: artwork-reciter."));
+        assert(asked.includes("a woman's voice"));
+        return says({ scene: "A valley at first light" })(body, tally);
+      },
+      painter: (of) => {
+        assert(of.prompt.startsWith("A valley at first light\n\nHouse rules: artwork-look."));
+        return Promise.resolve({ bytes: new Uint8Array(1), type: "image/jpeg" });
+      },
+    },
+  );
+  const { path } = end.made as { path: string };
+  assert(path.match(/^english-check\/[0-9a-f-]+\.jpg$/));
+  assertEquals([[...files], end.file], [[path], { bucket: "quran-reciters", path }]);
 });
 
 Deno.test("a picture is asked for, waited on and fetched without the key; a refusal says why", async () => {

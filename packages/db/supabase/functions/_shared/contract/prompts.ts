@@ -402,6 +402,16 @@ Choose something that can be seen and that belongs to this and to nothing else: 
 
 Never depict God, an angel, a messenger or a prophet, and never a figure that could be taken for one: show the place, the thing or the moment after. People only where the scene needs them, small, from behind, never a face. No words, letters, numbers, instruments, notes, logos or religious symbols. Do not describe a style, a medium or a palette: those are given apart.`;
 
+const ARTWORK_RECITER = `The picture of one voice reciting the Quran, small beside the reciter's name in a list of voices. The pictures are seen together, so each is the same view with one thing changed.
+
+The same every time: a wide, quiet land at first light, seen straight on from eye level. The horizon is low, a third of the way up, with a still, clear sky above it. One natural thing stands alone in the middle, large, with the sun low behind it, and nothing else asks to be looked at.
+
+What changes: that one thing, and the land it stands in. Choose something that carries, rises or stays, as a voice does: a spring coming up through rock, a lone tree in leaf, a river bending toward the light, a headland over calm water, a field of grain in the wind.
+
+Whose voice it is may be said, and it shows in the land and the light alone, so the two are told apart at a glance. For a man's voice, high rock, ridges and tall timber, in amber light. For a woman's, water, blossom and long grass, in rose light. Where it is not said, open country in clear, pale light.
+
+No person, animal or building, no book or writing, no microphone, no moon and no star.`;
+
 const ARTWORK_LOOK = `Editorial illustration with a tactile, hand-made finish: painted-paper layers and matte gouache for the large forms, dry colored pencil and a few crisp ink marks for the close detail. Warm directional light meets deep colored shadows, with subtle paper grain and a full mineral palette. It fills the whole square, its subject in the middle, simple enough to read very small. Not photographic, not glossy, not cartoonish. No text, no letters, no numbers, no logos, no borders, no signature, no faces.`;
 
 export const AI_PROMPTS: readonly AiPrompt[] = [
@@ -538,6 +548,12 @@ export const AI_PROMPTS: readonly AiPrompt[] = [
     body: ARTWORK_SUBJECT,
   },
   {
+    id: "artwork-reciter",
+    title: "Artwork: a reciter's picture",
+    note: "The one picture every reciter without a photo of their own is a version of: what stays the same and what changes. Follows Artwork: the scene. Whether the voice is a woman's or a man's and the scenes already drawn come after it, then anything typed as a picture is asked for.",
+    body: ARTWORK_RECITER,
+  },
+  {
     id: "artwork-look",
     title: "Artwork: the house look",
     note: "The one look every made picture holds to. Sent to the image model word for word after the scene, so it names only what can be seen; a sound adds its own palette after it.",
@@ -568,6 +584,7 @@ export type AiPromptId =
   | "music-score"
   | "music-sound"
   | "artwork-subject"
+  | "artwork-reciter"
   | "artwork-look";
 
 /** The prompt by id, with the rows' words where a row has any, else the code's. */

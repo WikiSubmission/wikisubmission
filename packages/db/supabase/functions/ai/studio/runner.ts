@@ -53,6 +53,7 @@ import {
 /** Where takes wait to be chosen, and where what listeners are given lives. */
 const TAKES = "music-takes";
 const MUSIC = "music";
+const RECITERS = "quran-reciters";
 /** Takes at once, as ElevenLabs' Pro plan allows; one lane more keeps lines and covers moving. */
 const WIDTH = 2;
 const LANES = WIDTH + 1;
@@ -64,7 +65,9 @@ export interface MusicJob {
   /** The track it is for; a sound's job names its sound instead. */
   track_id: string | null;
   sound_id: string | null;
-  kind: "read" | "score" | "take" | "cover" | "sound" | "sample" | "hear";
+  /** The reciter it draws a picture for, which is no music at all. */
+  reciter: string | null;
+  kind: "read" | "score" | "take" | "cover" | "sound" | "sample" | "hear" | "reciter";
   note: string;
   take_id: string | null;
   /** The recording to listen to, for `hear`. */
@@ -84,8 +87,9 @@ export interface Piece {
   held: Reference | null;
 }
 
-/** What a cover is drawn from: what the track is, its sound's look, and a cover to stand beside. */
-export interface CoverFor {
+/** What a picture is drawn from: what it is for, the look of its set, and one of the set to stand beside. */
+export interface PictureFor {
+  /** For a reciter's, whose voice it is alone: the standard prompt says the rest. */
   about: string;
   look: string;
   drawn: string[];
@@ -121,7 +125,9 @@ export interface Studio {
   holds(from: string, to: string): Promise<boolean>;
   piece(track: string): Promise<Piece>;
   take(id: string): Promise<{ score: Score; song_id: string | null; seconds: number }>;
-  cover(track: string): Promise<CoverFor>;
+  cover(track: string): Promise<PictureFor>;
+  /** What a reciter's picture is drawn from. */
+  reciter(id: string): Promise<PictureFor>;
   fetch(file: File): Promise<Blob>;
   store(file: File, bytes: Uint8Array, type: string): Promise<void>;
   discard(file: File): Promise<void>;
@@ -133,6 +139,12 @@ export interface Players {
   listen?: typeof hear;
   painter?: Painter;
 }
+
+/** Whose voice a reciter's picture is told of, where an editor has said. */
+const VOICES: Record<string, string> = {
+  female: "This one is a woman's voice.",
+  male: "This one is a man's voice.",
+};
 
 /** What a picture's file is called for its type; a type listeners' pictures never have is refused. */
 const ENDINGS: Record<string, string> = {
@@ -241,11 +253,18 @@ export async function runJob(
       const given = await studio.line(track);
       return done(await readLine(prompts["music-read"], given, studio.holds, tally, claude));
     }
-    if (job.kind === "cover") {
-      const { about, look, drawn, beside } = await studio.cover(track);
+    if (job.kind === "cover" || job.kind === "reciter") {
+      const reciter = job.reciter ?? "";
+      const { about, look, drawn, beside } = await (job.kind === "cover"
+        ? studio.cover(track)
+        : studio.reciter(reciter));
       const subject = await sceneFor(
         prompts["artwork-subject"],
-        { about, note: job.note, drawn },
+        {
+          about: job.kind === "reciter" ? `${prompts["artwork-reciter"]}\n\n${about}` : about,
+          note: job.note,
+          drawn,
+        },
         tally,
         claude,
       );
@@ -258,10 +277,13 @@ export async function runJob(
       if (!ending) {
         throw new Error(`The picture came as ${picture.type}, which cannot be shown.`);
       }
-      const path = `tracks/${track}/${crypto.randomUUID()}.${ending}`;
-      const file = { bucket: MUSIC, path };
+      const name = `${crypto.randomUUID()}.${ending}`;
+      const file =
+        job.kind === "cover"
+          ? { bucket: MUSIC, path: `tracks/${track}/${name}` }
+          : { bucket: RECITERS, path: `${reciter}/${name}` };
       await studio.store(file, picture.bytes, picture.type);
-      return done({ subject, model: PICTURE_MODEL, path }, { file });
+      return done({ subject, model: PICTURE_MODEL, path: file.path }, { file });
     }
 
     const { asked, score, held } = await studio.piece(track);
@@ -652,6 +674,30 @@ export function studioIn(db: Db): Studio {
         look: p?.sound?.look ?? "",
         drawn: must("the covers", covers).map((c) => c.subject),
         beside: p?.sound ? await drawnIn(p.sound.id, track) : null,
+      };
+    },
+    async reciter(id) {
+      const [found, pictures] = await Promise.all([
+        db.from("quran_reciters").select("gender").eq("id", id).single(),
+        // Every reciter's, since they are seen together and no two should show the same scene.
+        db
+          .from("quran_reciter_pictures")
+          .select("subject, path, reciter, of:quran_reciters!inner(picture_path)")
+          .order("created_at"),
+      ]);
+      const { gender } = must("the reciter", found);
+      const drawn = must("the reciters' pictures", pictures);
+      const first = drawn.find((p) => p.reciter !== id && p.of.picture_path === p.path);
+      const beside = first ? await db.storage.from(RECITERS).download(first.path) : null;
+      if (beside?.error) throw new Error(`the first reciter's picture: ${beside.error.message}`);
+      return {
+        // Whose voice it is goes unsaid: a name would draw the person.
+        about: VOICES[gender] ?? "",
+        look: "",
+        drawn: drawn.slice(-12).map((p) => p.subject),
+        beside: beside?.data
+          ? { bytes: new Uint8Array(await beside.data.arrayBuffer()), type: beside.data.type }
+          : null,
       };
     },
     async fetch({ bucket, path }) {

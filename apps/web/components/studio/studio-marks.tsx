@@ -14,6 +14,8 @@ const TERMS: Record<Exclude<TermNature, "credit">, { words: string; Glyph: typeo
   ask: { words: "Ask before using", Glyph: MailGlyph },
 };
 
+const USES_AI = "Uses AI";
+
 /** The language a collection is in, in its two letters, as a reciter's stand beside their name. */
 export const LanguagePill = ({ language, full = false }: { language: string; full?: boolean }) =>
   language ? (
@@ -29,23 +31,26 @@ export const LanguagePill = ({ language, full = false }: { language: string; ful
     </Pill>
   ) : null;
 
-/** Made with AI: two letters beside a name, or in full under a page's title. */
+/**
+ * That AI had a part in it, never how large a part: two letters beside a name, or in full under a
+ * page's title.
+ */
 export const AiMark = ({ full = false }: { full?: boolean }) => (
   <Pill size={full ? "regular" : "small"}>
     <SparkleGlyph aria-hidden className="size-icon-sm" />
     {full ? (
-      "Made with AI"
+      USES_AI
     ) : (
       <>
         <span aria-hidden>AI</span>
-        <span className="sr-only">Made with AI</span>
+        <span className="sr-only">{USES_AI}</span>
       </>
     )}
   </Pill>
 );
 
 /**
- * What is said of a file or a collection at a glance, under its title: its language, made with AI, and its terms,
+ * What is said of a file or a collection at a glance, under its title: its language, that it uses AI, and its terms,
  * which open guidance on acting on them, or, where credit is asked for, copy it. Nothing where there is nothing to say.
  */
 export function StudioMarks({

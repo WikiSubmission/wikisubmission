@@ -2,9 +2,9 @@ import { Grid, MediaTile, Shelf as Row, VStack } from "@ws/ui";
 import { AlbumPicture } from "../../components/studio/album-picture";
 import { AiMark, LanguagePill } from "../../components/studio/studio-marks";
 import { StudioPicture } from "../../components/studio/studio-picture";
+import { StudioTally } from "../../components/studio/studio-tally";
 import {
   albumHref,
-  countOf,
   fileHref,
   lineOf,
   type Shelf,
@@ -91,7 +91,7 @@ const CollectionTile = ({ album }: { album: StudioAlbum }) => (
         album.title
       )
     }
-    subtitle={[album.credit, countOf(album.firsts, album.pieces)].filter(Boolean).join(", ")}
+    subtitle={<StudioTally files={album.firsts} count={album.pieces} by={album.credit} />}
   />
 );
 

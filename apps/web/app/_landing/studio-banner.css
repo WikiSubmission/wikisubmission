@@ -10,6 +10,14 @@
   font-size: min(var(--text-display), 7.7cqw);
   line-height: 1;
 }
+/* The name and its line clear of the icons at either side, white over the shaded middle. */
+.studio-words {
+  width: 78%;
+}
+.studio-words > .text-lede {
+  color: inherit;
+  opacity: 0.88;
+}
 .studio-panels {
   position: absolute;
   inset: 0 -10%;

@@ -207,6 +207,23 @@ const liveRows = (db: Guest) => async (ids: string[]) => {
   return shown(data);
 };
 
+/** The newest works and the shelves that hold something, for a page that leads to Studio. */
+export async function studioNewest(most: number) {
+  const db = guest();
+  const keys = await shelfOrder();
+  const [all, ...any] = await Promise.all([
+    inTurn(db, null).limit(most),
+    ...keys.map((shelf) => inTurn(db, shelf).limit(1)),
+  ]);
+  for (const { error } of [all, ...any]) if (error) throw error;
+  const ids = (all.data ?? []).map((f) => f.id);
+  const files = await byId(ids, liveRows(db));
+  return {
+    files: ids.flatMap((id) => files.get(id) ?? []),
+    shelves: keys.filter((_, i) => any[i]?.data?.length),
+  };
+}
+
 export interface FrontShelf {
   shelf: Shelf;
   collections: StudioAlbum[];

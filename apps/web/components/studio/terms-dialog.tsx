@@ -1,7 +1,18 @@
 "use client";
 
 import { site } from "@ws/site";
-import { Button, CopyGlyph, Sheet, Text, TextButton, TextLink, useToast, VStack } from "@ws/ui";
+import {
+  Button,
+  ButtonLink,
+  CopyGlyph,
+  HStack,
+  MailGlyph,
+  Sheet,
+  Text,
+  TextButton,
+  useToast,
+  VStack,
+} from "@ws/ui";
 import { type ReactNode, useState } from "react";
 import { TERMS_TYPES, termsGuidance } from "../../lib/studio";
 
@@ -33,21 +44,24 @@ export function TermsDialog({
               <Text color="secondary">{says}</Text>
             </VStack>
           ))}
-          <Text font="caption" color="secondary">
-            Questions go to <TextLink href={`mailto:${site.contact}`}>{site.contact}</TextLink>.
-          </Text>
-          <Button
-            variant="glass"
-            onClick={() =>
-              void navigator.clipboard.writeText(credit).then(
-                () => show("Credit copied"),
-                () => show("The credit could not be copied", "danger"),
-              )
-            }
-          >
-            <CopyGlyph aria-hidden />
-            Copy the credit
-          </Button>
+          <HStack spacing="sm" wrap>
+            <Button
+              variant="glass"
+              onClick={() =>
+                void navigator.clipboard.writeText(credit).then(
+                  () => show("Credit copied"),
+                  () => show("The credit could not be copied", "danger"),
+                )
+              }
+            >
+              <CopyGlyph aria-hidden />
+              Copy the credit
+            </Button>
+            <ButtonLink as="a" variant="glass" href={`mailto:${site.contact}`}>
+              <MailGlyph aria-hidden />
+              Ask a question
+            </ButtonLink>
+          </HStack>
         </VStack>
       </Sheet>
       {toast}

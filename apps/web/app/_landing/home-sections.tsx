@@ -1,4 +1,4 @@
-import { site } from "@ws/site";
+import { STUDIO_LINE, site } from "@ws/site";
 import {
   ArrowGlyph,
   Artwork,
@@ -39,6 +39,9 @@ import { tracks } from "../../lib/music/catalog";
 import { getChapters, getDocuments } from "../../lib/quran";
 import { getTopicsOrNone } from "../../lib/quran/topics";
 import { bookmarksHref, DOCUMENTS, indexHref, plainState, topicsHref } from "../../lib/reader/href";
+import { shelfHref, shelves } from "../../lib/studio";
+import { studioNewest } from "../../lib/studio/catalog";
+import { StudioRow } from "../studio/studio-files";
 import { HomeTopics } from "./home-topics";
 import { RecentlyRead } from "./recently-read";
 import "./studio-banner.css";
@@ -166,45 +169,76 @@ export async function MusicSection({ treatment }: Placed) {
   );
 }
 
-/** The pictures share one link. A clip contributes its still so hovering never plays several at once. */
-export function StudioSection({ treatment, pictures }: Placed & { pictures: string[] }) {
+/** The newest works the row beneath the banner holds. */
+const STUDIO_NEWEST = 12;
+
+/**
+ * Studio, as somewhere to go and what is there now: its name over a few of its pictures and a line
+ * that says what it is for, the newest works in a row, and a button for each kind. The pictures
+ * share one link. A clip contributes its still so hovering never plays several at once.
+ */
+export async function StudioSection({ treatment, pictures }: Placed & { pictures: string[] }) {
+  const { files, shelves: held } = await studioNewest(STUDIO_NEWEST).catch((error: unknown) => {
+    console.error("home studio:", error);
+    return { files: [], shelves: [] };
+  });
   return (
     <Section padding="lg" treatment={treatment} reveal aria-labelledby="studio-title">
-      <LinkElement
-        href={site.studio}
-        className={cn(
-          "studio-banner on-tile swell relative isolate grid place-items-center overflow-hidden rounded-card",
-          focusRing,
-        )}
-      >
-        <span className="studio-panels" aria-hidden>
-          {pictures.map((src) => (
-            <span key={src}>
-              <Artwork
-                src={src}
-                seed={src}
-                size="fill"
-                glyph={false}
-                className="size-full rounded-none"
-              />
-            </span>
-          ))}
-        </span>
-        <span aria-hidden className="studio-tools absolute inset-0">
-          {STUDIO_GLYPHS.map((medium) => {
-            const Glyph = GLYPHS[medium];
-            return <Glyph key={medium} className="absolute size-icon-lg md:size-xl" />;
-          })}
-        </span>
-        <Text
-          as="h2"
-          id="studio-title"
-          font="display"
-          className="studio-wordmark relative whitespace-nowrap"
+      <VStack spacing="lg">
+        <LinkElement
+          href={site.studio}
+          className={cn(
+            "studio-banner on-tile swell relative isolate grid place-items-center overflow-hidden rounded-card",
+            focusRing,
+          )}
         >
-          <span className="font-light">{site.name}</span> Studio
-        </Text>
-      </LinkElement>
+          <span className="studio-panels" aria-hidden>
+            {pictures.map((src) => (
+              <span key={src}>
+                <Artwork
+                  src={src}
+                  seed={src}
+                  size="fill"
+                  glyph={false}
+                  className="size-full rounded-none"
+                />
+              </span>
+            ))}
+          </span>
+          <span aria-hidden className="studio-tools absolute inset-0">
+            {STUDIO_GLYPHS.map((medium) => {
+              const Glyph = GLYPHS[medium];
+              return <Glyph key={medium} className="absolute size-icon-lg md:size-xl" />;
+            })}
+          </span>
+          <VStack spacing="sm" alignment="center" className="studio-words relative text-center">
+            <Text
+              as="h2"
+              id="studio-title"
+              font="display"
+              className="studio-wordmark whitespace-nowrap"
+            >
+              <span className="font-light">{site.name}</span> Studio
+            </Text>
+            <Lede className="text-balance">{STUDIO_LINE}</Lede>
+          </VStack>
+        </LinkElement>
+        {files.length ? <StudioRow label="New in Studio" files={files} /> : null}
+        <Rail className="-m-xs gap-sm p-xs" aria-label="Studio by kind">
+          <ButtonLink variant="primary" href={site.studio}>
+            Browse Studio
+          </ButtonLink>
+          {held.map((shelf) => {
+            const Glyph = GLYPHS[shelf];
+            return (
+              <ButtonLink key={shelf} variant="glass" href={shelfHref(shelf)}>
+                <Glyph aria-hidden />
+                {shelves[shelf]}
+              </ButtonLink>
+            );
+          })}
+        </Rail>
+      </VStack>
     </Section>
   );
 }

@@ -401,6 +401,8 @@ export function inTurns<F extends Pick<Asset, "medium">>(files: readonly F[]): F
   ).flat();
 }
 
+/** The most subjects the front's row holds. */
+const SUBJECTS_MOST = 24;
 /** Favor subjects with several works. Give each its own picture, looking past the opening first. */
 export function subjectTiles<
   F extends Pick<StudioFile, "id" | "medium" | "mime" | "subjects" | "src">,
@@ -427,7 +429,7 @@ export function subjectTiles<
     if (!cover) continue;
     tiles.push({ name, cover });
     used.add(cover.id);
-    if (tiles.length === 6) break;
+    if (tiles.length === SUBJECTS_MOST) break;
   }
   return tiles;
 }

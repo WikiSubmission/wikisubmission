@@ -1,5 +1,5 @@
 import { STUDIO_LINE, site } from "@ws/site";
-import { Band, Bands, EmptyState, Grid, MediaTile, Shell } from "@ws/ui";
+import { Band, Bands, EmptyState, MediaTile, Shelf, Shell } from "@ws/ui";
 import { StudioPicture } from "../../../components/studio/studio-picture";
 import { NOTHING_PUBLISHED } from "../../../content/errors";
 import { JsonLd } from "../../../lib/meta/json-ld";
@@ -83,8 +83,8 @@ export default async function StudioPage() {
             ) : null}
             {subjects.length ? (
               <Band index={1}>
-                <StudioSection id="studio-subjects" title="Explore by subject">
-                  <Grid base={2} cols={3} spacing="md">
+                <StudioSection id="studio-subjects" title="Explore by subject" href={recentHref()}>
+                  <Shelf label="Subjects">
                     {subjects.map(({ name, cover }) => (
                       <MediaTile
                         key={name}
@@ -93,7 +93,7 @@ export default async function StudioPage() {
                         title={name}
                       />
                     ))}
-                  </Grid>
+                  </Shelf>
                 </StudioSection>
               </Band>
             ) : null}

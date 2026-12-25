@@ -457,6 +457,16 @@ The owner has corrected each of these more than once. Check the ones that apply 
 handoff, on every platform the change touches. When a new one is corrected, add it here in the
 same change.
 
+**Facts and links in a line**
+
+- A count or a name beside a title is a glyph and a word (a picture and 24, a person and their name), never a
+  sentence. What the glyph stands for is said to a screen reader.
+- An address to write to is a button that says what it does (Ask a question), never an underlined
+  email at the end of a paragraph.
+- A row of choices that holds more than it shows scrolls sideways. A grid cut at six says that six
+  is all there is.
+- A value that scrolls sideways never moves up and down.
+
 **Chevrons and titles**
 
 - A chevron belongs to the last word of its title: `xs` after it, on the title's line, never

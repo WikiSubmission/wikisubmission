@@ -126,8 +126,8 @@ test("subjects across media share one tile and use a fresh picture when availabl
   );
 });
 
-test("a picture appears only once and the front holds at most six subjects", () => {
-  const files = Array.from({ length: 8 }, (_, i) => ({
+test("a picture appears only once and the front holds at most 24 subjects", () => {
+  const files = Array.from({ length: 30 }, (_, i) => ({
     id: String(i),
     medium: "graphic",
     mime: "image/png",
@@ -135,6 +135,6 @@ test("a picture appears only once and the front holds at most six subjects", () 
     subjects: [String(i), "Art"],
   }));
   const tiles = subjectTiles(files, []);
-  assert.equal(tiles.length, 6);
-  assert.equal(new Set(tiles.map((t) => t.cover.id)).size, 6);
+  assert.equal(tiles.length, 24);
+  assert.equal(new Set(tiles.map((t) => t.cover.id)).size, 24);
 });

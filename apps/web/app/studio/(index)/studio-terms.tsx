@@ -1,5 +1,6 @@
 import { site } from "@ws/site";
 import {
+  ButtonLink,
   Card,
   CheckGlyph,
   DocumentGlyph,
@@ -7,7 +8,6 @@ import {
   MailGlyph,
   PersonGlyph,
   Text,
-  TextLink,
   VStack,
 } from "@ws/ui";
 import { DEFAULT_TERMS, TERMS_ID, TERMS_TYPES, termsGuidance } from "../../../lib/studio";
@@ -27,9 +27,7 @@ export function StudioTerms() {
       <ArriveAt id={TERMS_ID} />
       <StudioSection id="studio-terms" title="Terms">
         <Text width="reading">
-          Each file has its own terms, shown on its page. Most are {DEFAULT_TERMS.toLowerCase()}. To
-          ask about one, write to{" "}
-          <TextLink href={`mailto:${site.contact}`}>{site.contact}</TextLink>.
+          Each file has its own terms, shown on its page. Most are {DEFAULT_TERMS.toLowerCase()}.
         </Text>
         <VStack spacing="sm">
           <Text as="h3" font="heading">
@@ -52,6 +50,10 @@ export function StudioTerms() {
             })}
           </Grid>
         </VStack>
+        <ButtonLink as="a" variant="glass" className="self-start" href={`mailto:${site.contact}`}>
+          <MailGlyph aria-hidden />
+          Ask a question
+        </ButtonLink>
       </StudioSection>
     </div>
   );

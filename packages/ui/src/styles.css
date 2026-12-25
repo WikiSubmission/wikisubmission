@@ -2411,6 +2411,10 @@
     width: 100%;
     max-width: 0;
   }
+  /* The rail inside it is what scrolls, so nothing round it does. */
+  .records-facts .records-fact > .records-scrolls > span {
+    overflow: visible;
+  }
   .records-fact .records-edit::after {
     content: "";
     position: absolute;
@@ -2514,6 +2518,8 @@
     }
     .records-facts .records-fact > td > span {
       overflow-x: auto;
+      /* Said, or a value a pixel taller than its line scrolls up and down as well. */
+      overflow-y: hidden;
     }
     /*
      * Words meet their name on the first line here too (`records-words`, above). The cells no

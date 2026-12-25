@@ -1,4 +1,5 @@
 import { site } from "@ws/site";
+import { describe } from "@ws/site/meta";
 import {
   ArrowOutGlyph,
   ButtonLink,
@@ -12,9 +13,10 @@ import {
 import { notFound, permanentRedirect } from "next/navigation";
 import { People } from "../../../../components/people";
 import { StudioMarks } from "../../../../components/studio/studio-marks";
+import { StudioTally } from "../../../../components/studio/studio-tally";
 import { plural } from "../../../../lib/format";
 import { JsonLd } from "../../../../lib/meta/json-ld";
-import { type PageMeta, pageMeta } from "../../../../lib/meta/page-meta";
+import { DESCRIPTION, type PageMeta, pageMeta } from "../../../../lib/meta/page-meta";
 import { namesOf } from "../../../../lib/names";
 import {
   albumHref,
@@ -34,7 +36,7 @@ import { CollectionActions } from "./collection-actions";
 
 export const dynamic = "force-dynamic";
 
-/** The most people a collection's first line names. */
+/** The most people a collection's credit names. */
 const NAMED = 3;
 
 type Props = {
@@ -43,13 +45,27 @@ type Props = {
 };
 type Album = NonNullable<Awaited<ReturnType<typeof studioAlbum>>>;
 
+/** What a preview says under its title: its keeper's own words, else what it holds and whose. */
+function collectionSays(album: Album) {
+  const about = describe(album.about, DESCRIPTION.max);
+  if (about.length >= DESCRIPTION.min) return about;
+  const by = [...new Set(album.files.map((a) => a.credit))].slice(0, NAMED);
+  return describe(
+    `A collection of ${countOf(album.files)} by ${namesOf(by)}, to look through and download.`,
+    DESCRIPTION.max,
+  );
+}
+
 function meta(id: string, album: Album | null): PageMeta {
   const title = album?.title ?? "A collection in Studio";
   return {
     kind: "page",
     ...(album?.files.every((a) => a.state !== "review") ? { index: false } : {}),
     title,
-    description: `${title}, a collection in WikiSubmission's Studio${album ? ` of ${countOf(album.files)}` : ""}, to look through in order and save for your own projects.`,
+    ...(album ? { shareTitle: `${title}, a collection in WikiSubmission Studio` } : {}),
+    description: album
+      ? collectionSays(album)
+      : "A collection of creative works in WikiSubmission Studio.",
     path: albumHref(album ?? { code: id }),
     image: album
       ? {
@@ -101,18 +117,17 @@ export default async function StudioCollectionPage({ params, searchParams }: Pro
   const by = [...new Set(album.files.map((a) => a.credit))];
   const terms = [...new Set(album.files.map((a) => a.terms))];
   const shared = terms.length === 1 ? { terms: terms[0] ?? "" } : null;
-  const lede = [
-    `${countOf(album.files)}, credited to ${
-      by.length > NAMED ? `${by.slice(0, NAMED).join(", ")} and others` : namesOf(by)
-    }.`,
-    // Terms of its own are read in full; the offered ones are marks beneath.
-    ...(shared && !termMarks(shared) ? [`${shared.terms.replace(/\.$/u, "")}.`] : []),
-  ].join(" ");
+  const names = by.length > NAMED ? `${by.slice(0, NAMED).join(", ")} and others` : namesOf(by);
+  // Terms of its own are read in full; the offered ones are marks beneath.
+  const own = shared && !termMarks(shared) ? `${shared.terms.replace(/\.$/u, "")}.` : "";
   return (
     <Page
       header={
         <VStack spacing="md" alignment="leading">
-          <PageHeader title={album.title} lede={lede} />
+          <PageHeader title={album.title} {...(own ? { lede: own } : {})} />
+          <Text as="div" color="secondary">
+            <StudioTally files={album.files} by={names} />
+          </Text>
           <StudioMarks
             language={album.language}
             ai={album.ai_label}

@@ -4,14 +4,14 @@ import { site } from "@ws/site";
 import { cn, HStack, Segmented, SegmentedItem, Shell, Spacer } from "@ws/ui";
 import { usePathname } from "next/navigation";
 import { BarTrail } from "../../components/bar-trail";
-import { isShelf, RECENT, recentHref, type Shelf, shelfHref, shelves } from "../../lib/studio";
+import { isShelf, recentHref, type Shelf, shelfHref, shelves } from "../../lib/studio";
 import { BarSlot } from "./bar-slot";
 import { useCardsPast } from "./cards-past";
 import type { StudioEntry } from "./match";
 import { StudioSearch } from "./studio-search";
 
 /**
- * Studio's bar, beneath the navbar on every Studio page, as Music's is: all of it, the newest and each
+ * Studio's bar, beneath the navbar on every Studio page, as Music's is: all of it and each
  * shelf that holds something as one choice, or, on a file or a collection, the way down to it. Its search ends it.
  * On the front the cards offer the same choices, so it waits until they have scrolled past, and
  * takes no room until then.
@@ -50,14 +50,13 @@ export function StudioBar({ entries, order }: { entries: StudioEntry[]; order: S
           ) : (
             <>
               <Segmented aria-label="Studio">
-                <SegmentedItem href={site.studio} selected={path === site.studio}>
+                {/* The newest of every shelf are all of it too, in another order. */}
+                <SegmentedItem
+                  href={site.studio}
+                  selected={path === site.studio || path === recentHref()}
+                >
                   All
                 </SegmentedItem>
-                {held.length > 1 ? (
-                  <SegmentedItem href={recentHref()} selected={path === recentHref()}>
-                    {RECENT}
-                  </SegmentedItem>
-                ) : null}
                 {held.map((s) => (
                   <SegmentedItem key={s} href={shelfHref(s)} selected={path === shelfHref(s)}>
                     {shelves[s]}

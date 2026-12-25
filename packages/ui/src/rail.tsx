@@ -20,7 +20,10 @@ export function Rail({ className, children, ...rest }: ComponentProps<"div">) {
     <div
       ref={ref}
       data-fade={fade || undefined}
-      className={cn("rail scroll-quiet flex min-w-0 items-center overflow-x-auto", className)}
+      className={cn(
+        "rail scroll-quiet flex min-w-0 items-center overflow-x-auto overflow-y-hidden",
+        className,
+      )}
       {...rest}
     >
       {children}

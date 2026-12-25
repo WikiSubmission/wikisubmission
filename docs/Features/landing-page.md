@@ -51,7 +51,9 @@ scriptures' own words, and the app.
   The directory keeps its full layout and the apps keep their folding areas.
 - **Studio** appears on the site alone. The banner reads WikiSubmission Studio on one line, with a light first word and a semibold second word. The same
   icons as the Studio opening surround the name. Up to five pictures fill angled panels behind it.
-  The whole banner opens [Studio](studio.md). With no pictures, the next section takes its place.
+  A line under the name says what Studio is for (`STUDIO_LINE`). The whole banner opens
+  [Studio](studio.md). Beneath it are the newest works in a row that scrolls sideways, then Browse
+  Studio and a glass button for each category that holds something. With no pictures, the next section takes its place.
 - **Topics**, as the apps' Explore holds it too, in the same place. The heading opens the directory. The first 48 subjects
   in directory order fill three rows of large cards that scroll together (`SubjectWall`). Each opens its own page.
   Shuffle beside the heading draws another 48 from the full directory and returns to the start
@@ -107,6 +109,8 @@ chats, music favorites, and the communities with their nearness
 
 ## Decisions
 
+- 2026-12-24: At the owner's request, the Studio section says what it is for and shows what is new.
+  The banner alone was a card with no message.
 - 2026-12-24: At the owner's request, Communities is a map of the world with a house for each
   community, named by vicinity. It replaced shelves of place cards, which the page already had
   enough of.

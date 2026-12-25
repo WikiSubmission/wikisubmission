@@ -402,17 +402,19 @@ Choose something that can be seen and that belongs to this and to nothing else: 
 
 Never depict God, an angel, a messenger or a prophet, and never a figure that could be taken for one: show the place, the thing or the moment after. People only where the scene needs them, small, from behind, never a face. No words, letters, numbers, instruments, notes, logos or religious symbols. Do not describe a style, a medium or a palette: those are given apart.`;
 
-const ARTWORK_RECITER = `A person reciting, seen exactly from the side as one cut-paper silhouette: {figure}, head and shoulders, facing right, the chin lifted a little and the lips parted. The silhouette is a single flat shape in the deepest shade of {color}, with no features drawn on the face.
+const ARTWORK_RECITER = `Cut-paper art: a person reciting, seen exactly from the side, head and shoulders, facing right, the chin lifted a little and the lips parted. The person is {person}, in a plain collar. The figure is built of a few flat layers of paper, its hair, its face and its clothing, and the face is one blank shape: no eye, no eyebrow, no wrinkles.
 
-From the mouth the voice opens to the right in five wide arcs of layered paper, evenly spaced, each larger and paler than the one before, the last running off the right edge.
+From the mouth the voice opens to the right as {voice}, widening until it runs off the right edge.
 
-The head is half the height of the picture and stands a little left of the middle. The shoulders run off the bottom edge. Behind is one plain ground in the palest shade of {color}, the same from edge to edge. The whole picture is {color}, from its deepest shade to its palest, and no other color.
+The head is half the height of the picture and stands a little left of the middle. The shoulders run off the bottom edge. Behind is one plain, even ground.
 
-Nothing else is in it: no land, sky, sun or moon, no book or writing, no microphone, no ring or glow behind the head, no hat, scarf or robe, and no second person.
+It is in plain gray alone, with no color anywhere. The hair and clothing are nearly black and the face is a dark gray. The voice goes from middle gray at the mouth to pale gray at its end. The ground is a light gray, clearly darker than white. The gray ground covers the whole square, edge to edge: not a sheet of paper photographed on a white table, no white margin, no torn edge.
 
-A man: a man with short hair and a plain shirt collar
-A woman: a woman with long hair falling behind her shoulder and a plain shirt collar
-Colors: teal, amber, violet, sage green, terracotta, indigo, rose, plum`;
+Nothing else is in it: no hands, no book, no words, letters or numbers, no microphone, no land or sky, no sun or moon, no ring or glow behind the head, no hat, scarf or robe, and no second person.
+
+Men: a man with short, neat hair; a man with a full, short beard and hair parted at the side; a man with thick, wavy hair to his collar; a man with a shaved head and a trimmed beard; a man with tight, curly hair; an older man with a high forehead and glasses; a man with hair swept back and a mustache
+Women: a woman with long, straight hair falling behind her shoulder; a woman with her hair in a low bun; a woman with full, curly hair; a woman with a short bob to her chin; a woman with one long braid; an older woman with her hair pinned up; a woman with wavy hair to her shoulders
+Voices: five wide arcs, each larger than the one before; seven long, flowing ribbons that part from one another; a fan of narrow, straight rays; many small round dots set in widening arcs; small leaves set in widening arcs`;
 
 const ARTWORK_LOOK = `Editorial illustration with a tactile, hand-made finish: painted-paper layers and matte gouache for the large forms, dry colored pencil and a few crisp ink marks for the close detail. Warm directional light meets deep colored shadows, with subtle paper grain and a full mineral palette. The paint runs off all four edges of the square, with no white margin, bare paper or torn edge around it, its subject in the middle, simple enough to read very small. Not photographic, not glossy, not cartoonish. No text, no letters, no numbers, no logos, no borders, no signature, no faces.`;
 
@@ -552,7 +554,7 @@ export const AI_PROMPTS: readonly AiPrompt[] = [
   {
     id: "artwork-reciter",
     title: "Artwork: a reciter's picture",
-    note: "The one picture every reciter without a photo of their own is a version of. Sent to the image model word for word, before the house look. {figure} becomes the words after A man: or A woman:, by whose voice it is, and {color} the reciter's own from the list after Colors:, given in turn, so keep those three lines. A change to it starts a new set, so draw every reciter again.",
+    note: "The one picture every reciter without a photo of their own is a version of. Sent to the image model word for word and alone, without the house look. {person} becomes one of those after Men: or Women:, by whose voice it is, and {voice} one of those after Voices:, each given in turn, so keep those three lines, with a semicolon between one and the next. It asks for gray because the colors are put in afterward, a different pair for each reciter.",
     body: ARTWORK_RECITER,
   },
   {

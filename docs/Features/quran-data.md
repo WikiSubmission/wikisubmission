@@ -45,9 +45,10 @@ Three places, one for each kind of work:
     - Its picture is drawn or brought, as a track's cover is ([Music](music.md)): a press on it opens
       the pictures drawn for it, Add picture and a plain one, with Draw a picture in the Line. Nothing
       need be typed: every reciter's is one standard picture (`artwork-reciter`, edited with the other
-      prompts), a person reciting in silhouette, filled in with a man or a woman by whose voice it is and
-      a color of their own. So whose voice it is has to be said first, and the Line says so. What is
-      typed changes that one picture. A real reciter's own photo is added. One drawn is worn at once
+      prompts), a person reciting in cut paper, filled in with a man or a woman by whose voice it is, a
+      voice made of arcs, ribbons, rays, dots or leaves, and a pair of colors no other reciter wears.
+      Drawing another gives the next of each. So whose voice it is has to be said first, and the Line
+      says so. What is typed changes that one picture. A real reciter's own photo is added. One drawn is worn at once
       where readers do not hear the recitation yet, and waits to be chosen where they do. A bin removes
       one it does not wear. A drawn one is a figure, never a likeness (`docs/Rules/artwork.md`). Players on the site and in both apps draw it. The reciters of a language are dragged into the order every list of reciters follows,
       and the languages are moved into theirs by the arrows at each one's heading.
@@ -335,6 +336,11 @@ recitation should take you to its verse.
 
 ## Decisions
 
+- 2026-12-24: At the owner's request, the drawn reciters differ more. Seven came out as nearly one: the
+  same head traced, and four in the first one's terracotta, though each had been given a color of its
+  own. A picture is now drawn beside no other, the person and the shape of the voice are given in turn
+  from the prompt's lists, and the colors are put in by the service. It also cuts away the white margin,
+  which every one had though the prompt forbade it.
 - 2026-12-24: At the owner's request, a reciter's drawn picture shows a person reciting, the same one
   for everyone but for the figure and the color. A land with one natural thing in it, chosen each time
   by Claude to be unlike the others, came out as a tree that said nothing of a reciter, and no two

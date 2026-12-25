@@ -15,6 +15,7 @@ import { notFound, permanentRedirect } from "next/navigation";
 import { People } from "../../../../components/people";
 import { StudioMarks } from "../../../../components/studio/studio-marks";
 import { StudioTally } from "../../../../components/studio/studio-tally";
+import { YouManage } from "../../../../components/you-manage";
 import { plural } from "../../../../lib/format";
 import { JsonLd } from "../../../../lib/meta/json-ld";
 import { DESCRIPTION, type PageMeta, pageMeta } from "../../../../lib/meta/page-meta";
@@ -31,7 +32,9 @@ import {
   termMarks,
 } from "../../../../lib/studio";
 import { albumShown, studioAlbum, studioRecitation } from "../../../../lib/studio/catalog";
+import { managesAlbum } from "../../../../lib/studio/manages";
 import { cardMark } from "../../../../lib/studio/preview";
+import { collectionPage } from "../../../dashboard/contributor/studio/links";
 import { StudioFiles } from "../../studio-files";
 import { CollectionActions } from "./collection-actions";
 
@@ -102,10 +105,13 @@ export default async function StudioCollectionPage({ params, searchParams }: Pro
   const asked = (await searchParams).style;
   if (id !== album.code)
     permanentRedirect(albumHref(album, typeof asked === "string" ? asked : undefined));
-  const recitation = await studioRecitation(album.id).catch((error: unknown) => {
-    console.error(`studio verses ${album.id}:`, error);
-    return null;
-  });
+  const [recitation, manages] = await Promise.all([
+    studioRecitation(album.id).catch((error: unknown) => {
+      console.error(`studio verses ${album.id}:`, error);
+      return null;
+    }),
+    managesAlbum(album.id),
+  ]);
   const verses = recitation?.suras.flatMap((s) => s.verses) ?? [];
   const size = sizeOf(album.files.reduce((n, a) => n + a.bytes, 0));
   const style = album.styles.find((s) => s === asked) ?? album.styles[0] ?? "";
@@ -151,6 +157,9 @@ export default async function StudioCollectionPage({ params, searchParams }: Pro
               <ArrowOutGlyph aria-hidden />
               {new URL(album.link).hostname.replace(/^www\./, "")}
             </ButtonLink>
+          ) : null}
+          {manages ? (
+            <YouManage what="collection" why={manages} href={collectionPage(album.id)} />
           ) : null}
         </VStack>
       }

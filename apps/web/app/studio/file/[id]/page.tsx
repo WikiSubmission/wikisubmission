@@ -22,9 +22,11 @@ import {
 import { notFound, permanentRedirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { CopyText } from "../../../../components/copy-text";
+import { PeopleNames } from "../../../../components/people";
 import { SharePage } from "../../../../components/share-page";
 import { StudioMarks } from "../../../../components/studio/studio-marks";
 import { TermsDialog } from "../../../../components/studio/terms-dialog";
+import { YouManage } from "../../../../components/you-manage";
 import { supabaseEnv } from "../../../../lib/auth/env";
 import { plural } from "../../../../lib/format";
 import { JsonLd } from "../../../../lib/meta/json-ld";
@@ -60,7 +62,9 @@ import {
   studioFile,
   studioRecitation,
 } from "../../../../lib/studio/catalog";
+import { managesFile } from "../../../../lib/studio/manages";
 import { cardMark, previewHref, previewSize } from "../../../../lib/studio/preview";
+import { filePage } from "../../../dashboard/contributor/studio/links";
 import { DownloadMenu } from "../../studio-downloads";
 import { StudioRoll } from "../../studio-roll";
 import { StudioSection } from "../../studio-section";
@@ -208,8 +212,9 @@ export default async function StudioFilePage({ params }: Props) {
   if (id !== file.code) permanentRedirect(fileHref(file));
   const album = file.album ? await studioAlbum(file.album) : null;
   const cover = album?.picture ?? null;
-  const [alike, recitation] = await Promise.all([
+  const [alike, manages, recitation] = await Promise.all([
     studioAlike(file, ALIKE),
+    managesFile(file),
     isAudio(file) ? versesOf(file, cover) : null,
   ]);
   // Its neighbors are of its own style; the same thing in another style is a press away.
@@ -318,67 +323,78 @@ export default async function StudioFilePage({ params }: Props) {
                     </HStack>
                   ) : null}
                 </VStack>
-                <Facts label="About this file">
-                  {album ? (
-                    <Fact name="Collection">
-                      <TextLink href={albumHref(album, file.style)}>{album.title}</TextLink>
+                <VStack spacing="md">
+                  <Facts label="About this file">
+                    {album ? (
+                      <Fact name="Collection">
+                        <TextLink href={albumHref(album, file.style)}>{album.title}</TextLink>
+                      </Fact>
+                    ) : null}
+                    <Fact name="Type">{typeOf(file)}</Fact>
+                    {/* AI is said only where a collection's keeper chose its label. */}
+                    {file.origin && file.origin !== "generated" ? (
+                      <Fact name="Made">{capital(origins[file.origin]?.[1] ?? file.origin)}</Fact>
+                    ) : null}
+                    <Fact name="Credit">{file.credit}</Fact>
+                    {album?.people.length ? (
+                      <Fact name="Collaborators">
+                        <HStack as="span" spacing="sm" wrap>
+                          <PeopleNames people={album.people} />
+                        </HStack>
+                      </Fact>
+                    ) : null}
+                    {file.source ? <Fact name="Source">{file.source}</Fact> : null}
+                    <Fact name="Terms">
+                      <TermsDialog
+                        terms={
+                          file.rights === "reference" ? ASK_FIRST : file.terms.trim() || ASK_FIRST
+                        }
+                        credit={creditLine(file)}
+                      />
                     </Fact>
-                  ) : null}
-                  <Fact name="Type">{typeOf(file)}</Fact>
-                  {/* AI is said only where a collection's keeper chose its label. */}
-                  {file.origin && file.origin !== "generated" ? (
-                    <Fact name="Made">{capital(origins[file.origin]?.[1] ?? file.origin)}</Fact>
-                  ) : null}
-                  <Fact name="Credit">{file.credit}</Fact>
-                  {album?.people.length ? (
-                    <Fact name="Collaborators">{namesOf(album.people.map((p) => p.name))}</Fact>
-                  ) : null}
-                  {file.source ? <Fact name="Source">{file.source}</Fact> : null}
-                  <Fact name="Terms">
-                    <TermsDialog
-                      terms={
-                        file.rights === "reference" ? ASK_FIRST : file.terms.trim() || ASK_FIRST
-                      }
-                      credit={creditLine(file)}
-                    />
-                  </Fact>
-                  {detailsOf(file).map((d) => (
-                    <Fact key={d.key} name={d.name}>
-                      {d.value}
-                    </Fact>
-                  ))}
-                  {file.themes.length ? <Fact name="Themes">{file.themes.join(", ")}</Fact> : null}
-                  {file.moods.length ? <Fact name="Mood">{file.moods.join(", ")}</Fact> : null}
-                  {file.uses.length ? <Fact name="Good for">{file.uses.join(", ")}</Fact> : null}
-                  <Fact
-                    name="ID"
-                    scrolls
-                    accessory={
-                      <AtEnd>
-                        <CopyText text={file.id} label="Copy the ID" />
-                      </AtEnd>
-                    }
-                  >
-                    <OneLine>{file.id}</OneLine>
-                  </Fact>
-                  {link ? (
+                    {detailsOf(file).map((d) => (
+                      <Fact key={d.key} name={d.name}>
+                        {d.value}
+                      </Fact>
+                    ))}
+                    {file.themes.length ? (
+                      <Fact name="Themes">{file.themes.join(", ")}</Fact>
+                    ) : null}
+                    {file.moods.length ? <Fact name="Mood">{file.moods.join(", ")}</Fact> : null}
+                    {file.uses.length ? <Fact name="Good for">{file.uses.join(", ")}</Fact> : null}
                     <Fact
-                      name="File link"
+                      name="ID"
                       scrolls
                       accessory={
                         <AtEnd>
-                          <CopyText text={link} label="Copy the file link" />
+                          <CopyText text={file.id} label="Copy the ID" />
                         </AtEnd>
                       }
                     >
-                      <OneLine>
-                        <TextLink href={rawHref(file)} target="_blank">
-                          {link.replace("https://", "")}
-                        </TextLink>
-                      </OneLine>
+                      <OneLine>{file.id}</OneLine>
                     </Fact>
+                    {link ? (
+                      <Fact
+                        name="File link"
+                        scrolls
+                        accessory={
+                          <AtEnd>
+                            <CopyText text={link} label="Copy the file link" />
+                          </AtEnd>
+                        }
+                      >
+                        <OneLine>
+                          <TextLink href={rawHref(file)} target="_blank">
+                            {link.replace("https://", "")}
+                          </TextLink>
+                        </OneLine>
+                      </Fact>
+                    ) : null}
+                  </Facts>
+                  {manages ? (
+                    <YouManage what="file" why={manages} href={filePage(file.id)} />
                   ) : null}
-                </Facts>
+                </VStack>
               </div>
             </div>
           </div>

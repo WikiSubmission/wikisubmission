@@ -38,7 +38,7 @@ In one migration:
 
 Then in the web app: add the kind to `CollaborationKind` and its pages to `actions.ts`, render
 `CollaboratorsRow` with `collaboratorsOf` where it is edited, and `People` with `peopleOf` where
-it is shown. `CollaboratorsRow` sits inside a `Flow`, as setup rows do.
+it is shown, or `PeopleNames` as a value in a table of facts. `CollaboratorsRow` sits inside a `Flow`, as setup rows do.
 
 ## What it stores
 

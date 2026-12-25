@@ -218,7 +218,8 @@ export async function StudioSection({ treatment, pictures }: Placed & { pictures
               font="display"
               className="studio-wordmark whitespace-nowrap"
             >
-              <span className="font-light">{site.name}</span> Studio
+              <span className="font-light">{site.name}</span>{" "}
+              <span className="tile-secondary">Studio</span>
             </Text>
             <Lede className="text-balance">{STUDIO_LINE}</Lede>
           </VStack>

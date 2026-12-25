@@ -17,7 +17,7 @@ scriptures' own words, and the app.
 | `apps/web/app/_landing/home-sections.tsx` | The Final Testament, SubmissionAI, Studio, Topics, Music and the Library's sections |
 | `apps/web/components/shelf-choice.tsx` | The book's chips and the row they choose |
 | `apps/web/app/_landing/recently-read.tsx` | The History button beneath the shelf |
-| `apps/web/app/_landing/communities-globe.tsx`, `apps/web/app/_landing/communities-near.tsx` | The Communities section: read on the server, ordered and drawn in the browser |
+| `apps/web/app/_landing/communities-section.tsx`, `apps/web/app/_landing/communities-near.tsx` | The Communities section: read on the server, ordered and drawn in the browser |
 | `apps/web/components/beliefs.tsx`, `apps/web/content/beliefs.ts` | What we believe and its tenets |
 | `apps/web/components/scripture-passages.tsx`, `apps/web/content/scripture.ts` | The passages |
 | `apps/web/content/quran.ts` | The book's short name (`BOOK_SHORT`) and the call to read it (`READ_BOOK`), which the not-found page shares |
@@ -35,10 +35,13 @@ scriptures' own words, and the app.
   The daily cards, Continue and Recent stay on the Quran page. Topics has its own section below.
 - **SubmissionAI** opens the chat from one illustrated card below the shelf when configured.
   The native apps keep Explore, suggested questions, the day's cards and Recent for now.
-- **Communities** links to the directory and online groups, with counts from the published listings.
-  A sideways gallery shows every community, taking one from each area in turn. The reader's
-  community or a nearby one leads. Tall cards show contact, location and gathering counts.
-  Two shorter cards share the next column. Choose an area to see its places alone.
+- **Communities** opens the directory from its heading. The line beneath counts the published
+  communities, their countries and the groups online, which link to their page. The areas are
+  chips over one shelf. The place that leads stands on its picture: the reader's own, else the
+  nearest, marked Selected or Nearby, with the gathering it holds next in words. The others
+  follow in three rows as the suras do, a small picture with the name and country, one from each
+  area in turn. Choose an area to see its places alone, its own first place leading; a country's
+  own area says the state instead. The shelf keeps its height whatever the area holds.
   The directory keeps its full layout and the apps keep their folding areas.
 - **Studio** appears on the site alone. The banner reads WikiSubmission Studio on one line, with a light first word and a semibold second word. The same
   icons as the Studio opening surround the name. Up to five pictures fill angled panels behind it.
@@ -98,6 +101,8 @@ chats, music favorites, and the communities with their nearness
 
 ## Decisions
 
+- 2026-12-24: At the owner's request, Communities was redrawn. The gallery of mixed photo tiles
+  with count pills became one place on its picture and the rest as the suras' rows.
 - 2026-12-23: At the owner's request, Studio has a section after Communities.
 - 2026-12-18: At the owner's request, a belief card is one block of text, cut to the essentials:
   a sentence or two in the lede's style, with no second paragraph in another style beneath it.

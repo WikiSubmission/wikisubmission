@@ -175,7 +175,8 @@ one spot, ordered by its newest member. Edits leave the order alone. The apps st
   "Riyadh (Saudi Arabia) and Dubai (United Arab Emirates)"
   (`areaSummary` and `AreaSentence` on the site, `RegionTitle.summary` and `regionSummary` in the
   apps, in the same words): on the communities' page of all three and on the apps' Explore.
-- On the site's home page, `homePlaces` shows all communities, one from each area in turn. The first card
+- On the site's home page, `homePlaces` orders all communities, one from each area in turn. The first
+  stands on its picture with its next gathering, the rest as rows (`communities-section.tsx`). It
   comes from the same area that starts open on the apps' Explore (`homeArea`), the one holding the reader's own community, else the
   one nearest their city, which is the one that leads; only without a city, the one holding their
   country. One opened or folded by hand stays as it was left when the city changes.
@@ -309,7 +310,7 @@ contacts of what is published, and of a contact only `id, short_name, phone, ema
 discord`. They are cached an hour under the `communities` tag, which every save in the
 Communities section expires and `pnpm db prod:revalidate` refreshes. Contacts and locations come
 in their link's position, then by id. `/communities/sitemap.xml` lists each page. The home page's
-gallery lets the reader narrow the places by area (`docs/Features/landing-page.md`).
+shelf lets the reader narrow the places by area (`docs/Features/landing-page.md`).
 
 ## Where it lives
 

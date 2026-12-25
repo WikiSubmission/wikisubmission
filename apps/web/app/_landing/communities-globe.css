@@ -1,9 +1,0 @@
-/* A tall tile occupies a whole column, so the shelf needs only as many columns as the cards fill. */
-.home-places .shelf-rows {
-  grid-template-columns: none;
-  grid-auto-columns: calc((100% - (var(--shelf-n) - 1) * var(--shelf-gap)) / var(--shelf-n));
-  grid-template-rows: repeat(2, 1fr);
-}
-.home-places .shelf-row {
-  min-height: calc(var(--spacing-xl) * 7 + var(--above) + var(--below));
-}

@@ -19,7 +19,7 @@ import { JsonLd } from "../lib/meta/json-ld";
 import { type PageMeta, pageMeta } from "../lib/meta/page-meta";
 import { indexHref, plainState } from "../lib/reader/href";
 import { studioCovers } from "../lib/studio/catalog";
-import { CommunitiesGlobe } from "./_landing/communities-globe";
+import { CommunitiesSection } from "./_landing/communities-section";
 import {
   BookSection,
   LibrarySection,
@@ -106,7 +106,7 @@ export default async function Landing() {
         place="section-head"
         reveal
       >
-        <CommunitiesGlobe />
+        <CommunitiesSection />
       </Section>
 
       {studio.length ? <StudioSection treatment={turn("studio")} pictures={studio} /> : null}

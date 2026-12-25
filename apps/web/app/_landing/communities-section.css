@@ -1,0 +1,28 @@
+/* The breakpoints come from the site's own stylesheet, so `@variant md` reads the manifest's. */
+@reference "../globals.css";
+
+/*
+ * One place on its picture, then the rest in columns of three beside it, all one shelf that
+ * scrolls together. The picture stands as tall as a column and holds that height, so an area
+ * with one place takes the room an area with fourteen does and the page beneath stays put.
+ */
+.home-places .shelf-rows {
+  grid-template-columns: none;
+  grid-auto-columns: calc((100% - (var(--shelf-n) - 1) * var(--shelf-gap)) / var(--shelf-n));
+  grid-template-rows: repeat(var(--shelf-row-count), minmax(max-content, 1fr));
+}
+/* Three rows at a card's height: its picture, its inset and the hairline around it. */
+.home-places-lead {
+  grid-row: 1 / -1;
+  min-height: calc(
+    var(--shelf-row-count) *
+    (var(--spacing-hit) + 2 * var(--spacing-sm) + 2 * var(--spacing-hairline)) +
+    (var(--shelf-row-count) - 1) *
+    var(--shelf-gap)
+  );
+}
+@variant md {
+  .home-places-lead {
+    grid-column: span 2;
+  }
+}

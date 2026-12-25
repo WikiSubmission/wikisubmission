@@ -39,12 +39,12 @@ the front page; the open page's own bar stands beneath it (`page-sheet.md`, Push
   opens the chat's own page (`openChatPage`, `site.chat`), carrying on the conversation in this
   tab; it shows only where the site has an AI service.
 - The account menu opens under the avatar or person glyph, aligned to its trailing edge.
-  Guests see Sign in and what they keep on this device. Signed in, the menu shows the
-  person's picture, their name beside a small role badge and their email below. Long names
-  and addresses wrap. Dashboard appears for people with work sections.
-  For everyone else Profile already opens their dashboard home. Personal pages come from
-  `accountTabsFor`. The current destination has a quiet fill and a check. Bookmarks, History and Favorite
-  tracks stay together, with Sign out in a separate group for signed-in readers.
+  Guests see Sign in and what they keep on this device. Signed in, the menu opens on the
+  person's own row: their picture, name and email, leading to Profile. A role above member
+  stands beside the name as a small pill. Long names and addresses wrap. Dashboard appears for
+  people with work sections, over the rest of the personal pages (`accountTabsFor`). Bookmarks,
+  History and Favorite tracks stay together, with Sign out in a separate group for signed-in
+  readers. The current page has a check, as in every menu, and a fill means the pointer alone.
 - A group cannot open on hover while Account is open. Opening search, including by keyboard,
   dismisses either menu. Left and Right move between desktop groups, Down opens a group,
   and Escape returns to the link that opened it. The wordmark fits from the small tablet
@@ -97,6 +97,10 @@ Every page. Accounts, through the account menu and the dashboard's registry
 
 ## Decisions
 
+- 2026-12-24: At the owner's request, the account menu was redrawn. The person's row did nothing
+  while Profile stood beneath it, so the row is Profile, as the system's own account row is. The
+  Member pill said what every account is, and the apps already leave it out. The current page had a
+  fill and a check, and the fill read as the pointer's. The menu is as wide as what it holds.
 - 2026-12-24: At the owner's request, the phone's menu was redrawn and the bar's glyphs became glass
   buttons. Four shortcuts over the menu's rows named the same places twice, and gray and accent
   chevrons stood side by side. The glyphs only changed fill, so they felt still beside every other

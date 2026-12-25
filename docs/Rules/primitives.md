@@ -246,7 +246,9 @@ The words are SwiftUI's wherever SwiftUI has one.
   a ring until chosen, so the list reads as more than one choice (2026-12-10). At least 44 tall;
   hover darkens a step. A button, or a link where the choice is an address. A choice that ends or
   removes something is `destructive`, its title and leading glyph in the danger ink (the account
-  menu's Sign out, 2026-10-10); a row may lead with a glyph as well as a number. A row that opens a
+  menu's Sign out, 2026-10-10); a row may lead with a number, a glyph or a person's picture. A glyph
+  is drawn at `icon-md` in the second ink, whatever size it is given, so it holds its own beside the
+  title. A row that opens a
   picker rather than choosing (the reader's settings) takes `value`, what it is set to in the
   third ink, and `opens`, a chevron in place of the check, as Settings draws one. **OptionHeading**
   names a group of rows inside the list, a caption in the third ink centered on its row (a
@@ -256,7 +258,8 @@ The words are SwiftUI's wherever SwiftUI has one.
   **OptionGroup** is one section of a menu, as the system's menus group their items (2026-10-17,
   the account menu): its rows carry no hairline between them, a hairline across the whole card
   parts it from the section before, and a `heading` names it with a leading OptionHeading and
-  labels the group.
+  labels the group. In a Menu its rows light and take focus as a rounded row held in from the card's
+  edge, with nothing set by the caller. A menu with sections puts every row in one.
 - **Table** is the one register for records wherever there are many and they change, a real
   table element (since 2026-09-27) so a screen reader hears each value under its column: columns
   declared once (`grow`, `flex`, `fit`; `primary`, `text`, `mono`, `control`; `wide` columns go on

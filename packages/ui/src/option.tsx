@@ -44,8 +44,10 @@ export function OptionHeading({
 /**
  * One section of a menu, as the system's menus group their items: its rows with no hairline
  * between them, parted from the section before by a hairline across the whole card and a breath
- * of space either side. A `heading` names the section with an OptionHeading at the rows' inset
- * and labels the group for assistive technology. A menu of one kind of choice needs none.
+ * of space either side. In a Menu a row's wash and ring are rounded and held in from the card's
+ * edge, its text still on the heading's line. A `heading` names the section with an OptionHeading
+ * at the rows' inset and labels the group for assistive technology. A menu of one kind of choice
+ * needs none.
  */
 export function OptionGroup({
   heading,
@@ -79,7 +81,10 @@ export type OptionProps<T extends ElementType = "button"> = {
   title: ReactNode;
   /** A line beneath the title, never beside it: who made it, what it holds. */
   subtitle?: ReactNode | undefined;
-  /** A number or a short key before the title, in the second ink. */
+  /**
+   * A number, a glyph or a person's picture before the title, in the second ink. A glyph is drawn
+   * at the medium icon, the title's own weight, whatever size it was given.
+   */
   leading?: ReactNode | undefined;
   /** Chosen: the check in the first ink at the trailing end. Leave unset on a row that opens rather than chooses. */
   selected?: boolean;
@@ -130,24 +135,25 @@ export function Option<T extends ElementType = "button">({
       {...(expanded !== undefined ? { "aria-expanded": expanded } : {})}
       {...(Tag !== "button" && selected ? { "aria-current": "page" } : {})}
       className={cn(
-        "option flex min-h-hit w-full items-center gap-sm px-md py-rail-margin text-start disabled:opacity-disabled",
+        "option flex min-h-hit items-center gap-sm py-rail-margin text-start disabled:opacity-disabled",
         focusRing,
         className,
       )}
       {...rest}
     >
       {leading !== undefined ? (
-        // Over a subtitle, the glyph centers on the title's line, one line of body tall.
+        // Over a subtitle, the glyph centers on the title's line, one line of body tall; a person's
+        // picture, as tall as the two lines, takes the room it needs.
         <span
           className={cn(
             "flex min-w-icon-md shrink-0 items-center",
-            subtitle ? "text-body h-lh self-start" : "self-center",
+            subtitle ? "text-body min-h-lh self-start" : "self-center",
           )}
         >
           <span
             className={cn(
-              "text-subhead flex items-center tabular-nums",
-              destructive ? "text-danger" : "text-ink-3",
+              "text-subhead flex items-center tabular-nums [&>svg]:size-icon-md",
+              destructive ? "text-danger" : "text-ink-2",
             )}
           >
             {leading}
@@ -210,7 +216,7 @@ export function OptionSwitch({
   return (
     <div
       className={cn(
-        "option flex min-h-hit w-full items-center gap-sm px-md py-rail-margin text-start",
+        "option flex min-h-hit items-center gap-sm py-rail-margin text-start",
         disabled && "pointer-events-none opacity-disabled",
         className,
       )}

@@ -66,14 +66,16 @@ export function usePick(into: readonly Collection[]) {
       >
         {at ? (
           <>
-            <Option
-              leading={<PlusGlyph aria-hidden color="accent" />}
-              title="New collection"
-              onClick={() => {
-                close();
-                start(at.shelf);
-              }}
-            />
+            <OptionGroup>
+              <Option
+                leading={<PlusGlyph aria-hidden color="accent" />}
+                title="New collection"
+                onClick={() => {
+                  close();
+                  start(at.shelf);
+                }}
+              />
+            </OptionGroup>
             {groups.map((g) => (
               <OptionGroup key={g.title} heading={g.title}>
                 {g.held.slice(0, NAMED).map((c) => (
@@ -88,12 +90,14 @@ export function usePick(into: readonly Collection[]) {
               </OptionGroup>
             ))}
             {groups.some((g) => g.held.length > NAMED) ? (
-              <Option
-                href={homeHref({ shelf: at.shelf })}
-                title={`All ${shelves[at.shelf].toLowerCase()}`}
-                opens
-                onClick={close}
-              />
+              <OptionGroup>
+                <Option
+                  href={homeHref({ shelf: at.shelf })}
+                  title={`All ${shelves[at.shelf].toLowerCase()}`}
+                  opens
+                  onClick={close}
+                />
+              </OptionGroup>
             ) : null}
           </>
         ) : null}

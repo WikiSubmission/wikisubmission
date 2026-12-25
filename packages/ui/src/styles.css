@@ -2602,6 +2602,21 @@
   .options > .option-group + *::before {
     inset-inline: 0;
   }
+  /*
+   * A row's own width and inset, here rather than among the utilities so a caller's indent wins.
+   * In a menu's sections the row is held in from the card's edge and rounded, as the system's
+   * menus light a choice; its text stays on the line the heading sets.
+   */
+  .option {
+    width: 100%;
+    padding-inline: var(--spacing-md);
+  }
+  .popover.menu .option-group .option {
+    width: calc(100% - 2 * var(--spacing-xs));
+    margin-inline: var(--spacing-xs);
+    padding-inline: calc(var(--spacing-md) - var(--spacing-xs));
+    border-radius: var(--radius-control);
+  }
   @media (hover: hover) {
     .option:hover {
       background-color: var(--color-hover);

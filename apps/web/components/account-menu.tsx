@@ -1,10 +1,10 @@
 "use client";
 
+import { atLeast } from "@ws/db";
 import { site } from "@ws/site";
 import {
   Avatar,
   BookmarkGlyph,
-  cn,
   GlyphButton,
   GridGlyph,
   HeartGlyph,
@@ -19,7 +19,6 @@ import {
   SignOutGlyph,
   Text,
   Tooltip,
-  VStack,
 } from "@ws/ui";
 import { usePathname } from "next/navigation";
 import { useId, useRef } from "react";
@@ -30,8 +29,6 @@ import { GLYPH } from "../lib/dashboard/glyphs";
 import { roleLabel } from "../lib/dashboard/roles";
 import { accountTabsFor, hasWork } from "../lib/dashboard/tools";
 import { FAVORITES_HREF } from "../lib/music";
-
-const row = "rounded-control px-sm";
 
 const kept = [
   { href: site.bookmarks, title: BOOKMARKS, glyph: BookmarkGlyph },
@@ -55,16 +52,14 @@ export function AccountMenu({
   const close = () => onOpenChange(false);
   const current = (href: string) => path === href || path.startsWith(`${href}/`);
   const pages = viewer ? accountTabsFor(viewer) : [];
-  const destination = (href: string) => {
-    const selected =
-      current(href) && (href !== site.dashboard || !pages.some((page) => current(page.href)));
-    return {
-      href,
-      selected,
-      onClick: close,
-      className: cn(viewer && row, viewer && selected && "bg-fill"),
-    };
-  };
+  // The person's own row leads to Profile, so the rows beneath it are the pages after it.
+  const profile = pages.find((page) => page.id === "profile");
+  const destination = (href: string) => ({
+    href,
+    selected:
+      current(href) && (href !== site.dashboard || !pages.some((page) => current(page.href))),
+    onClick: close,
+  });
   return (
     <>
       <Tooltip label="Account">
@@ -84,28 +79,36 @@ export function AccountMenu({
         </GlyphButton>
       </Tooltip>
       <Menu anchor={anchor} trailing open={open} onClose={close} aria-label="Account">
-        <OptionList className={viewer ? "w-figure-hero max-w-full" : undefined}>
+        <OptionList>
           {viewer ? (
             <>
-              <OptionGroup aria-label="You">
-                <HStack spacing="sm" className="px-md py-sm">
-                  <Avatar name={viewer.name} src={viewer.avatar} size="large" />
-                  <VStack spacing="xs" className="min-w-0 flex-1">
-                    <HStack spacing="xs" wrap>
-                      <Text as="span" font="label" color="primary" className="wrap-anywhere">
-                        {viewer.name}
-                      </Text>
-                      <Pill size="small">{roleLabel(viewer.role)}</Pill>
-                    </HStack>
-                    {viewer.email ? (
-                      <Text as="span" font="caption" color="secondary" className="wrap-anywhere">
-                        {viewer.email}
-                      </Text>
-                    ) : null}
-                  </VStack>
-                </HStack>
-              </OptionGroup>
-              <OptionGroup aria-label="Your account" className="px-xs">
+              {profile ? (
+                <OptionGroup>
+                  <Option
+                    {...destination(profile.href)}
+                    leading={<Avatar name={viewer.name} src={viewer.avatar} size="large" />}
+                    title={
+                      <HStack as="span" spacing="xs" wrap>
+                        <span className="sr-only">{profile.title}</span>
+                        <Text as="span" font="label" color="primary" className="wrap-anywhere">
+                          {viewer.name}
+                        </Text>
+                        {/* Every account is a member, so only a role above it is said, as in the apps. */}
+                        {atLeast(viewer.role, "contributor") ? (
+                          <Pill size="small">{roleLabel(viewer.role)}</Pill>
+                        ) : null}
+                      </HStack>
+                    }
+                    subtitle={
+                      viewer.email ? (
+                        <span className="wrap-anywhere">{viewer.email}</span>
+                      ) : undefined
+                    }
+                    opens={!current(profile.href)}
+                  />
+                </OptionGroup>
+              ) : null}
+              <OptionGroup aria-label="Your account">
                 {hasWork(viewer) ? (
                   <Option
                     {...destination(site.dashboard)}
@@ -114,6 +117,7 @@ export function AccountMenu({
                   />
                 ) : null}
                 {pages.map((page) => {
+                  if (page === profile) return null;
                   const Glyph = GLYPH[page.glyph];
                   return (
                     <Option
@@ -140,7 +144,6 @@ export function AccountMenu({
           <OptionGroup
             aria-label={viewer ? "Saved" : undefined}
             heading={viewer ? undefined : "On this device"}
-            className={viewer ? "px-xs" : undefined}
           >
             {kept.map(({ href, title, glyph: Glyph }) => (
               <Option
@@ -152,9 +155,8 @@ export function AccountMenu({
             ))}
           </OptionGroup>
           {viewer ? (
-            <OptionGroup className="px-xs">
+            <OptionGroup>
               <Option
-                className={row}
                 leading={<SignOutGlyph aria-hidden />}
                 title="Sign out"
                 destructive

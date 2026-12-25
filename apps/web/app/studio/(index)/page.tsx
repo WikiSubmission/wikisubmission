@@ -13,9 +13,11 @@ import {
   subjectTiles,
 } from "../../../lib/studio";
 import { studioFront } from "../../../lib/studio/catalog";
+import { CardsNav } from "../cards-past";
 import { StudioFirst, StudioRow } from "../studio-files";
 import { StudioSection } from "../studio-section";
 import { ArriveAt } from "./arrive-at";
+import { StudioExplore } from "./studio-explore";
 import { StudioKinds } from "./studio-kinds";
 import { openingOf, StudioOpening, samplesOf } from "./studio-opening";
 import { StudioTerms } from "./studio-terms";
@@ -48,15 +50,14 @@ const FIRST = {
   archives: 4,
 } as const;
 
-/** Studio: its name among the works, a collage of them, categories, subjects, the newest, then every shelf, a section each with its collections, and the terms. */
+/** Studio: its name among the works, a collage of them, the ways in by subject or category, the newest, then every shelf, a section each with its collections, and the terms. */
 export default async function StudioPage() {
   const { newest, there, shelves: held } = await studioFront(NEWEST, COLLECTIONS, FIRST);
   // With one shelf the newest are what it opens with.
   const recent = there.length > 1 ? newest.slice(0, RECENTLY) : [];
   const pieces = openingOf(newest);
   const subjects = subjectTiles(newest, pieces);
-  const recentIndex = subjects.length ? 2 : 1;
-  const first = recentIndex + (recent.length ? 1 : 0);
+  const first = recent.length ? 2 : 1;
   return (
     <main id="content" className="under-bars flex-1">
       <JsonLd page={meta} />
@@ -76,29 +77,39 @@ export default async function StudioPage() {
               </Band>
             )}
             {there.length ? (
-              <Band index={0} id={BROWSE_ID} className="scroll-mt-hit">
+              <Band index={0} id={BROWSE_ID} className="scroll-mt-hit-lg">
                 <ArriveAt id={BROWSE_ID} />
-                <StudioKinds shelves={there} />
-              </Band>
-            ) : null}
-            {subjects.length ? (
-              <Band index={1}>
-                <StudioSection id="studio-subjects" title="Explore by subject" href={recentHref()}>
-                  <Shelf label="Subjects">
-                    {subjects.map(({ name, cover }) => (
-                      <MediaTile
-                        key={name}
-                        href={recentHref(name)}
-                        artwork={<StudioPicture file={cover} shape="wide" />}
-                        title={name}
-                      />
-                    ))}
-                  </Shelf>
-                </StudioSection>
+                <CardsNav label="Explore Studio">
+                  <StudioExplore
+                    ways={[
+                      ...(subjects.length
+                        ? [
+                            {
+                              id: "subject",
+                              word: "subject",
+                              row: (
+                                <Shelf label="Subjects">
+                                  {subjects.map(({ name, cover }) => (
+                                    <MediaTile
+                                      key={name}
+                                      href={recentHref(name)}
+                                      artwork={<StudioPicture file={cover} shape="wide" />}
+                                      title={name}
+                                    />
+                                  ))}
+                                </Shelf>
+                              ),
+                            },
+                          ]
+                        : []),
+                      { id: "category", word: "category", row: <StudioKinds shelves={there} /> },
+                    ]}
+                  />
+                </CardsNav>
               </Band>
             ) : null}
             {recent.length ? (
-              <Band index={recentIndex}>
+              <Band index={1}>
                 <StudioSection id="studio-recent" title={RECENT} href={recentHref()}>
                   <StudioRow label={RECENT} files={recent} />
                 </StudioSection>

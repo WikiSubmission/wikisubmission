@@ -501,6 +501,11 @@ same change.
   (`OpenMark`), as the copy button beside it is, and moves with the whole link. Never a flat dot
   or a bare arrow in a column with a glass button.
 
+- A choice that finishes a heading (Explore by subject or category) is words of the heading, in its
+  own type, each on a short rule: the chosen one bright over the accent, the others dimmed over a
+  hairline. Never a menu, a capsule or a segmented track laid on the title, and never brightness
+  alone, which reads as a sentence.
+
 **Size beside a neighbor**
 
 - A card beside a taller column ends at its last row. A flex or grid row stretches it unless its

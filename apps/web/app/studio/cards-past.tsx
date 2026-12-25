@@ -7,17 +7,17 @@ const PastContext = createContext<{ past: boolean; tell: (past: boolean) => void
   tell: () => {},
 });
 
-/** Holds whether the front's cards have scrolled past, for the bar above them to know. */
+/** Holds whether the front's ways in have scrolled past, for the bar above them to know. */
 export function CardsPast({ children }: { children: ReactNode }) {
   const [past, tell] = useState(false);
   return <PastContext value={{ past, tell }}>{children}</PastContext>;
 }
 
-/** Whether the front's cards have scrolled past. False until they are on the page. */
+/** Whether the front's ways in have scrolled past. False until they are on the page. */
 export const useCardsPast = () => useContext(PastContext).past;
 
 /**
- * The front's cards, which say themselves when they have gone above the window. The bar cannot look
+ * The front's ways in, which say themselves when they have gone above the window. The bar cannot look
  * for them: the page streams in after it, and what it found first may be replaced.
  */
 export function CardsNav({

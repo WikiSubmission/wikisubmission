@@ -1,0 +1,58 @@
+/* Each way stands on a rule, which says it can be pressed. The chosen one's is drawn in the accent:
+   it leaves the one word toward the other and grows from that side there, so it reads as moving. */
+.studio-way {
+  position: relative;
+  padding-bottom: var(--spacing-xs);
+}
+.studio-way::before,
+.studio-way::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: calc(var(--spacing-xs) / 2);
+  border-radius: var(--radius-pill);
+}
+.studio-way::before {
+  background: var(--color-hairline-2);
+}
+.studio-way::after {
+  background: var(--color-accent);
+  scale: 0 1;
+  transform-origin: right;
+  transition: scale var(--duration-settle) var(--ease-settle);
+}
+.studio-way:last-child::after {
+  transform-origin: left;
+}
+.studio-way[aria-pressed="true"]::after {
+  scale: 1 1;
+}
+@media (hover: hover) {
+  .studio-way[aria-pressed="false"]:hover {
+    color: var(--color-ink-2);
+  }
+}
+
+/* The ways' rows stand in one place, so the page beneath does not move as one gives way. */
+.studio-ways {
+  display: grid;
+}
+.studio-ways > * {
+  grid-area: 1 / 1;
+  min-width: 0;
+}
+/* Only what leaves fades: a row's cards rise in of themselves (shelf-arrive). */
+.studio-ways > [data-off] {
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity var(--duration-settle) var(--ease-settle),
+    visibility var(--duration-settle);
+}
+@media (prefers-reduced-motion: reduce) {
+  .studio-way::after,
+  .studio-ways > [data-off] {
+    transition: none;
+  }
+}

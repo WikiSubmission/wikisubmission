@@ -13,7 +13,7 @@ import { StudioSearch } from "./studio-search";
 /**
  * Studio's bar, beneath the navbar on every Studio page, as Music's is: all of it and each
  * shelf that holds something as one choice, or, on a file or a collection, the way down to it. Its search ends it.
- * On the front the cards offer the same choices, so it waits until they have scrolled past, and
+ * On the front Explore offers the same choices, so it waits until that has scrolled past, and
  * takes no room until then.
  */
 export function StudioBar({ entries, order }: { entries: StudioEntry[]; order: Shelf[] }) {

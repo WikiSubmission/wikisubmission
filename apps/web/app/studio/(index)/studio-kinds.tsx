@@ -1,25 +1,29 @@
-import { CardLink, CardTitle } from "@ws/ui";
+import { MediaTile, Shelf as Row } from "@ws/ui";
 import { GLYPHS } from "../../../components/studio/shelf-glyphs";
 import { type Shelf, shelfHref, shelves } from "../../../lib/studio";
-import { CardsNav } from "../cards-past";
-import "./studio-kinds.css";
 
 /**
- * Each shelf as a compact card, a glyph and a name on the one card surface, so what is read is the
- * words: three across on a phone, and all in one row where there is room.
+ * Each category as a tile the shape of a subject's, its glyph alone on the one card surface in place
+ * of a picture, so what is read is the words.
  */
 export function StudioKinds({ shelves: held }: { shelves: Shelf[] }) {
   return (
-    <CardsNav label="Studio by kind" className="studio-kinds">
+    <Row label="Categories">
       {held.map((shelf) => {
         const Glyph = GLYPHS[shelf];
         return (
-          <CardLink key={shelf} href={shelfHref(shelf)} className="flex flex-col gap-xs p-sm">
-            <Glyph className="size-icon-lg" aria-hidden />
-            <CardTitle>{shelves[shelf]}</CardTitle>
-          </CardLink>
+          <MediaTile
+            key={shelf}
+            href={shelfHref(shelf)}
+            artwork={
+              <span className="card-surface flex aspect-video w-full items-center justify-center rounded-card">
+                <Glyph className="size-xl" aria-hidden />
+              </span>
+            }
+            title={shelves[shelf]}
+          />
         );
       })}
-    </CardsNav>
+    </Row>
   );
 }

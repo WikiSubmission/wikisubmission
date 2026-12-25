@@ -127,7 +127,7 @@ async function contentOf(spec: CardSpec): Promise<CardContent | null> {
       return {
         kicker: `${CARD_AREAS.studio} collection`,
         title: album.title,
-        line: [countOf(album.files), album.credit].filter(Boolean).join(" · "),
+        line: [album.credit, countOf(album.files)].filter(Boolean).join(" · "),
         // Too few for a wall, it is its first work, on a pile where there is more than one.
         ...(wall
           ? { wall }

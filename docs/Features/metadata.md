@@ -191,7 +191,7 @@ its own, and pages that call `pageMeta` with the new kind.
 ## Decisions
 
 - 2026-12-24: At the owner's request, previews say what they open. A collection's was its bare title,
-  a sentence that said collection twice, and a picture no different from one file's. The design version is 21.
+  a sentence that said collection twice, and a picture no different from one file's. The design version is 22.
 - 2026-12-23: The owner asked for better cards for Music. A track's cover was never on its card, and every card
   was the same words on black. Each now shows its artwork as a sura's shows its painting, so the note
   leaves the corner for the artwork. This takes back December 14 below for Music alone: a tone there is

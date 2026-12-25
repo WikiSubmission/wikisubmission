@@ -128,6 +128,7 @@ export default async function StudioCollectionPage({ params, searchParams }: Pro
           <Text as="div" color="secondary">
             <StudioTally files={album.files} by={names} />
           </Text>
+          <People people={album.people} />
           <StudioMarks
             language={album.language}
             ai={album.ai_label}
@@ -139,7 +140,6 @@ export default async function StudioCollectionPage({ params, searchParams }: Pro
               {album.about}
             </Text>
           ) : null}
-          <People people={album.people} />
           {album.link ? (
             <ButtonLink variant="glass" href={album.link} target="_blank" rel="noreferrer">
               <ArrowOutGlyph aria-hidden />

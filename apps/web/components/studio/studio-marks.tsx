@@ -55,12 +55,13 @@ export const AiMark = ({ full = false }: { full?: boolean }) => (
  */
 export function StudioMarks({
   language = "",
-  ai,
+  ai = false,
   of,
   credit,
 }: {
   language?: string;
-  ai: boolean;
+  /** Its keeper turned the label on. Never read from how a file was made. */
+  ai?: boolean;
   /** Whose terms, or null where they are not one and the same. */
   of: { terms: string; rights?: string } | null;
   /** The line to give where credit is asked for. */

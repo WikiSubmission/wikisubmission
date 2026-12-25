@@ -247,7 +247,6 @@ export default async function StudioFilePage({ params }: Props) {
                   </VStack>
                   <StudioMarks
                     language={album?.language ?? ""}
-                    ai={file.origin === "generated"}
                     of={null}
                     credit={creditLine(file)}
                   />
@@ -315,6 +314,7 @@ export default async function StudioFilePage({ params }: Props) {
                     </Fact>
                   ) : null}
                   <Fact name="Type">{typeOf(file)}</Fact>
+                  {/* AI is said only where a collection's keeper chose its label. */}
                   {file.origin && file.origin !== "generated" ? (
                     <Fact name="Made">{capital(origins[file.origin]?.[1] ?? file.origin)}</Fact>
                   ) : null}

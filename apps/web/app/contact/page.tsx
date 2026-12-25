@@ -1,11 +1,11 @@
 import { site, socials } from "@ws/site";
 import {
-  ArrowOutGlyph,
   BrandGlyph,
   Fact,
   Facts,
   HStack,
   MailGlyph,
+  OpenMark,
   Page,
   PageHeader,
   Text,
@@ -26,14 +26,6 @@ const meta: PageMeta = {
   breadcrumbs: legalTrail("Contact", site.contactPage),
 };
 export const metadata = pageMeta(meta);
-
-/** The up-right arrow at a linked row's trailing edge: the row leads to another site. */
-// In a box as wide as the copy button's target, so every trailing glyph stands in one column.
-const arrow = (
-  <span className="inline-flex size-hit-xs shrink-0 items-center justify-center">
-    <ArrowOutGlyph color="tertiary" aria-hidden />
-  </span>
-);
 
 /** A place's address as a person would type it: `github.com/WikiSubmission`, `status.wikisubmission.org`. */
 const where = (href: string) => {
@@ -56,7 +48,7 @@ function SocialFact({ place }: { place: (typeof socials)[number] }) {
       accessory={
         <HStack spacing="sm" className="ms-auto shrink-0 ps-sm">
           <BrandGlyph brand={place.id} size="sm" />
-          {arrow}
+          <OpenMark out />
         </HStack>
       }
     >
@@ -114,7 +106,11 @@ export default function Contact() {
               href={site.status}
               target="_blank"
               rel="noreferrer"
-              accessory={<span className="ms-auto shrink-0 ps-sm">{arrow}</span>}
+              accessory={
+                <span className="ms-auto shrink-0 ps-sm">
+                  <OpenMark out />
+                </span>
+              }
             >
               {where(site.status)}
             </Fact>

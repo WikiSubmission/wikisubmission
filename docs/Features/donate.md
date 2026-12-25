@@ -49,7 +49,7 @@ marks, the status and EIN, the monthly statements and the line that a donation b
 app stand as one footnote, set close. Your contribution is two buttons that open Stripe in a new tab: Contribute monthly, the
 primary, and Contribute once. Other ways to contribute are rows that open PayPal and GoFundMe, each
 ending on its mark beside the up-right arrow, and Zelle's tag with its mark and a button that
-copies it (`CopyText`, shared with Contact's email), since Zelle is paid from a bank's app; a row that leads elsewhere ends on that arrow. The status and
+copies it (`CopyText`, shared with Contact's email), since Zelle is paid from a bank's app; a row that leads elsewhere ends on that arrow, in the copy button's glass (`OpenMark`). The status and
 EIN stand in the footer, as on every page.
 
 Stripe's pages carry the amounts, the receipt and, for a monthly contribution, the subscription. Apple Pay
@@ -69,6 +69,9 @@ transparency page.
 
 ## Decisions
 
+- 2026-12-24: At the owner's request, the rows' arrows and the record cards' chevrons are the
+  liquid glass the copy button is. Contact's rows, Nonprofit's cards and a vicinity's cards share
+  the mark, so they changed with it.
 - 2026-12-18: Records are compact cards under Public records, and the footnote's three lines are
   set as one unit.
 - 2026-12-08: The app's thanks after a contribution is a section of its own, the amount and a

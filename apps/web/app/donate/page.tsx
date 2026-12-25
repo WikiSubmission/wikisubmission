@@ -6,6 +6,7 @@ import {
   Fact,
   Facts,
   HStack,
+  OpenMark,
   Page,
   PageHeader,
   Text,
@@ -52,14 +53,6 @@ const PAID_BY = [
   { brand: "mastercard", name: "Mastercard" },
   { brand: "bitcoin", name: "Bitcoin" },
 ] as const;
-
-/** The up-right arrow at a linked row's trailing edge: the row leads to another page. */
-// In a box as wide as the copy button's target, so every trailing glyph stands in one column.
-const arrow = (
-  <span className="inline-flex size-hit-xs shrink-0 items-center justify-center">
-    <ArrowOutGlyph color="tertiary" aria-hidden />
-  </span>
-);
 
 /**
  * The donate page, in the reading column: a contribution once or monthly on Stripe's own pages,
@@ -146,7 +139,7 @@ export default function Donate() {
                 accessory={
                   <HStack spacing="sm" className="ms-auto shrink-0 ps-sm">
                     <BrandGlyph brand={e.brand} size="sm" />
-                    {arrow}
+                    <OpenMark out />
                   </HStack>
                 }
               >

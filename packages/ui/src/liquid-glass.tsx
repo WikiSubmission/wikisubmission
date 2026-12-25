@@ -117,6 +117,11 @@ export interface LiquidGlassProps {
   kind?: keyof typeof KIND;
   /** A surface that is itself one press (the dock's capsule) swells as a control does. */
   swell?: boolean;
+  /**
+   * The ancestor that is pressed, by its selector, where the host is only a mark on it (`OpenMark`):
+   * the glass answers the pointer anywhere over that.
+   */
+  within?: string;
 }
 
 /** Where the host stands and what it wears, which the glass answers to. */
@@ -130,13 +135,14 @@ interface Place {
  * lift behind the host's content, swells under the pointer and gives under a press, and where it
  * floats bends the page beneath it. The host keeps its own element, its classes and its name; its
  * glass classes are the look before the engine draws and wherever it does not. It is placed inside
- * a primitive, never by a page, and never in a card, which a shelf holds by the hundred.
+ * a primitive, never by a page, and never on a card a shelf holds by the hundred.
  */
 export function LiquidGlass({
   floating = false,
   chosen = false,
   kind = "control",
   swell,
+  within,
 }: LiquidGlassProps) {
   const mark = useRef<HTMLSpanElement>(null);
   // Kept past the mark, which the glass replaces, for when the effect runs again.
@@ -173,6 +179,8 @@ export function LiquidGlass({
       tint={look.tint}
       blur={look.blur}
       swell={swell ?? look.swell}
+      // A mark is not held and dragged: the card or the row under it is.
+      {...(within ? { trigger: within, pull: false } : {})}
       optics={kind === "panel" ? PANEL_OPTICS : { ...lift, ...(colored ? {} : PALE) }}
     />
   );

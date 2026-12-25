@@ -59,7 +59,8 @@ Use the [review checklist](#screen-review) on the finished screen. The
   under a press. What floats over the page (the dock, menus, notifications) is clear and bends
   what passes beneath it. A control in the page is painted in its own color, since it lies on a
   flat one. A card in the page is never the engine's, nor is a label on a picture: each is the
-  stylesheet's glass. The reason is speed: clear glass pictures the page for every element that
+  stylesheet's glass. The mark that says a card or a row opens (`OpenMark`) is the engine's, on a
+  page's few choices alone. The reason is speed: clear glass pictures the page for every element that
   wears it, which for a shelf of cards took whole frames of a scroll. The stylesheet's glass is
   also what stands until the engine has loaded and wherever it does not draw (no WebGL 2, reduced
   transparency, forced colors), so a control always keeps its glass class. The apps have the
@@ -487,6 +488,9 @@ same change.
 - A card that opens something says so when nothing else does. On a page whose few cards are the
   choices (a vicinity's communities), set a small chevron at the bottom trailing corner, after
   any mark already there.
+- On the site, the round chevron or arrow that ends a card or a linked row is the liquid glass
+  (`OpenMark`), as the copy button beside it is, and moves with the whole link. Never a flat dot
+  or a bare arrow in a column with a glass button.
 
 **Size beside a neighbor**
 

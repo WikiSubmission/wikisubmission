@@ -276,8 +276,9 @@ gathering is counted from now:
 
 A vicinity's page (`[id]/vicinity.tsx`) shows the number of communities in the vicinity above
 their cards on the site; the apps open on the cards, the bar naming the vicinity. Each card there
-carries a chevron in its bottom trailing corner, after Selected or Nearby, drawn as a count is
-(`leads`), on the site and both apps: it says the card opens the community. On the site and both apps, Upcoming gatherings groups rows under Today, Tomorrow
+carries a chevron in its bottom trailing corner, after Selected or Nearby (`leads`), on the site
+and both apps: it says the card opens the community. The apps draw it as a count is. The site
+draws it in the liquid glass (`OpenMark`), which moves as the pointer reaches the card. On the site and both apps, Upcoming gatherings groups rows under Today, Tomorrow
 or the date. Each row shows the countdown beside the gathering name and the city, schedule
 and times on one line that can wrap. A centered chevron leads to the community. Gatherings
 without a next date appear under Later without a countdown. The page ends with Contact persons,

@@ -24,6 +24,7 @@ export {
   GlyphButton,
   type GlyphButtonProps,
   GlyphLink,
+  OpenMark,
 } from "./chip.tsx";
 export { cn, focusRing } from "./cn.ts";
 export { UI_COPY } from "./copy.ts";

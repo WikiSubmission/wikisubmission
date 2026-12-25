@@ -728,7 +728,10 @@ underline, a button. **NavLink** is the
   glyph that does something: a 32 round target with no fill (`plain`), the second ink turning to
   the first on hover, for a row of actions on an object (a verse card's play, copy, share). A chip
   or a glyph takes `variant="glass"` to float in the dock's glass in the first ink, as a page
-  sheet's corner buttons and a shelf's arrows do. A ChipLink that is `selected` is prominent glass
+  sheet's corner buttons and a shelf's arrows do. **OpenMark** is the mark at the end of a card or
+  a row that is itself one link: a chevron, or with `out` the up-right arrow for another site, in a
+  round of the same glass as large as a copy button. It is never pressed itself: it swells and
+  gives when the pointer is anywhere on the link. A ChipLink that is `selected` is prominent glass
   and says `aria-current`.
 - **Menu** is the small card of options that opens from a control (the search's order).
   Its floating glass uses the bar's tint to keep labels legible over artwork. The arrow keys move the focus through its choices and round, Home and End to the first and the last

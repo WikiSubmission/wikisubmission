@@ -4,6 +4,7 @@ import {
   ChevronGlyph,
   GEOMETRY_TONES,
   Grid,
+  OpenMark,
   Text,
   TileField,
   TileLink,
@@ -11,7 +12,6 @@ import {
 } from "@ws/ui";
 import type { Cover } from "@ws/ui/covers";
 import Link from "next/link";
-import { TileChevron } from "./communities/tile-pills";
 import { CoverImage } from "./cover-image";
 import "./group-directory.css";
 
@@ -85,7 +85,7 @@ export function GroupDirectory({
               {/* An index of documents is the page's few choices: the chevron says a card opens. */}
               {compact && !link.external ? (
                 <div className="relative flex justify-end">
-                  <TileChevron />
+                  <OpenMark className="-me-xs -mb-xs" />
                 </div>
               ) : null}
             </TileLink>

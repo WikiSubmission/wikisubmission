@@ -1,9 +1,9 @@
-import { type GeometryTone, Pill, Text, TileLink, VStack } from "@ws/ui";
+import { type GeometryTone, OpenMark, Pill, Text, TileLink, VStack } from "@ws/ui";
 import { YOUR_COMMUNITY } from "../../content/communities";
 import type { PublicCommunity } from "../../lib/communities";
 import { cityOf, stateOf } from "../../lib/communities/labels";
 import { countryName } from "../../lib/communities/time";
-import { TileChevron, TileMark, TilePills } from "./tile-pills";
+import { TileMark, TilePills } from "./tile-pills";
 
 /**
  * A community as a door, arranged as the app's tile (`CommunityCard`): at the top its city with its
@@ -63,9 +63,9 @@ export function CommunityTile({
       </VStack>
       {/* Selected or Nearby at the foot's trailing end. */}
       {foot ? (
-        <div className="flex items-end justify-end gap-xs">
+        <div className="flex items-center justify-end gap-xs">
           <TileMark near={near} yours={yours} led={leads} />
-          {leads ? <TileChevron /> : null}
+          {leads ? <OpenMark className="-me-xs -mb-xs" /> : null}
         </div>
       ) : null}
     </TileLink>

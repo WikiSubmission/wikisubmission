@@ -29,7 +29,8 @@ description is one sentence naming the address and Discord, then where we publis
 (`CopyText` in `apps/web/components/copy-text.tsx`, shared with Donate's Zelle tag); the
 Services row under Status opens the status page (`status.wikisubmission.org`) in a new tab and ends on the
 up-right arrow; each
-social row opens the place in a new tab and ends on its mark and the up-right arrow. A social added
+social row opens the place in a new tab and ends on its mark and the up-right arrow, a glass
+`OpenMark` in one column with the copy button. A social added
 to `socials` shows here and in the footer alike.
 
 ## What it stores

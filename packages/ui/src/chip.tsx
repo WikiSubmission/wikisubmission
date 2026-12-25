@@ -8,7 +8,7 @@ import type {
 } from "react";
 import { cn, focusRing } from "./cn.ts";
 import { UI_COPY } from "./copy.ts";
-import { CloseGlyph } from "./icons.tsx";
+import { ArrowOutGlyph, ChevronGlyph, CloseGlyph } from "./icons.tsx";
 import { LinkElement } from "./link.tsx";
 import { LiquidGlass } from "./liquid-glass.tsx";
 import { Rail } from "./rail.tsx";
@@ -352,5 +352,20 @@ export function GlyphButton({
       {variant === "glass" ? <LiquidGlass /> : null}
       {children}
     </button>
+  );
+}
+
+/**
+ * The mark at the end of a card or a row that is itself one link: a chevron where it opens a page
+ * here, or, `out`, the arrow for one elsewhere. A round of the floating glass as large as a copy
+ * button, so the marks down a column are one size, and it swells and gives as a control does when
+ * the pointer is anywhere on the link. Never pressed itself, and never on a shelf's many cards.
+ */
+export function OpenMark({ out = false, className }: { out?: boolean; className?: string }) {
+  return (
+    <span aria-hidden className={cn(GLYPH, GLYPH_VARIANT.glass, "size-hit-xs", className)}>
+      <LiquidGlass within="a, .records-linked" />
+      {out ? <ArrowOutGlyph /> : <ChevronGlyph />}
+    </span>
   );
 }

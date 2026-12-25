@@ -1,4 +1,4 @@
-import { CalendarGlyph, CheckSeal, ChevronGlyph, LocationGlyph, PersonGlyph, Text } from "@ws/ui";
+import { CalendarGlyph, CheckSeal, LocationGlyph, PersonGlyph, Text } from "@ws/ui";
 import { REACH_OUT, VICINITY_PLACES, YOUR_COMMUNITY } from "../../content/communities";
 
 /**
@@ -33,18 +33,6 @@ export function TileMark({
     <Text as="span" font="caption" className={`${MARK} -mb-xs ${led ? "" : "-me-xs"}`}>
       {yours ? <CheckSeal label={YOUR_COMMUNITY.title} className="count-glyph" /> : null}
       {yours ? YOUR_COMMUNITY.selected : YOUR_COMMUNITY.near}
-    </Text>
-  );
-}
-
-/**
- * The chevron in a tile's bottom trailing corner, after its mark, drawn as a count is: it says the
- * tile opens, where tiles stand as a page's few choices (a vicinity's communities).
- */
-export function TileChevron() {
-  return (
-    <Text as="span" font="caption" aria-hidden className={`${COUNT} -me-xs -mb-xs`}>
-      <ChevronGlyph className="count-glyph" />
     </Text>
   );
 }

@@ -42,14 +42,18 @@ Three places, one for each kind of work:
     man's or a woman's, the name players show and whether readers hear it as it is recorded or once every verse is in. A button each
     says whether it is live, the default and in Studio, and changes it; the first has Delete last
     in its menu. The default is changed by choosing another, so there is always one.
-    - Press the picture to build a portrait. Choose a color, face shape, skin tone and hairstyle.
-      The voice sets the hairstyles and whether a beard is offered. Tonal matches the skin to the
-      paper. The switch shows or hides the language in its own script. Use portrait applies the
-      preview, with Undo in the toast. Changing the voice or language keeps the color
-      and updates the portrait. Add picture, older pictures and Plain are still available.
-      The browser draws the square once and uploads a JPEG to the same bucket as a photo. The file
-      name records the version, profile, color and label so the same choice can be used again.
-      Studio, the reader and both apps use the finished file. See [Artwork](../Rules/artwork.md).
+    - Press the picture for its choices: Build portrait, Add picture, the pictures drawn before
+      and Plain. Build portrait opens a sheet with the picture as it will be, the words on it and
+      its parts, each chosen by its picture: color, face, skin, hair, facial hair for a man's voice,
+      and glasses. The voice sets which hair is offered, so it is asked for first. Tonal matches
+      the skin to the paper. The words start as the language in its own script and can be anything
+      up to 24 characters, or nothing; longer ones are set smaller, then on two lines. Use portrait,
+      at the sheet's foot, keeps it, with Undo in the toast. A change of voice redraws the figure,
+      and a change of language renames words that only named the language.
+      The browser draws the square once and uploads a JPEG to the same bucket as a photo. The file's
+      name records every choice and the words, so the same portrait is the same file and a kept one
+      opens as it was built. Studio, the reader and both apps use the finished file. See
+      [Artwork](../Rules/artwork.md).
       The reciters of a language are dragged into the order every list of reciters follows,
       and the languages are moved into theirs by the arrows at each one's heading.
     - Files come in on a card, dropped or chosen, whole folders too. Each is known by its name
@@ -341,8 +345,10 @@ recitation should take you to its verse.
 
 - 2026-12-25: At the owner's request, a reciter's picture is built on the dashboard from parts
   kept in the code, and no image model draws it. The side view and the voice follow Selami's
-  picture, without the book. Color, face, skin, hair and a beard are chosen apart, so the set stays
-  one set as recitations are added. The language can stand on the picture in its own script. This
+  picture, without the book. Color, face, skin, hair, facial hair and glasses are chosen apart, so
+  the set stays one set as recitations are added. The words on the picture are the editor's, the
+  language in its own script until changed. The builder is a sheet with its one action at the
+  foot: set on the page, Use portrait beside the preview was too easy to miss. This
   replaces the drawing in the three entries below. The function that queued a drawing and its kind
   of job are dropped, with the jobs of that kind; the pictures already drawn are kept.
 

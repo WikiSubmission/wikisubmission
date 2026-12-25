@@ -1,6 +1,6 @@
 "use client";
 
-import { Artwork, Button, PauseGlyph, PlayGlyph } from "@ws/ui";
+import { Artwork, Button, PauseGlyph, PickAdd, PlayGlyph } from "@ws/ui";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { count, plural } from "../../../../../../lib/format";
@@ -39,7 +39,7 @@ import { recitationSuraHref, recitationsHome } from "../../links";
 import type { RecitationRead } from "../../reads";
 import { useStudioPlace } from "../studio-place";
 import { AddVerses } from "./add-verses";
-import { changeVoice, Portraits } from "./portraits";
+import { changeVoice, PortraitSheet } from "./portraits";
 import { RemoveFiles } from "./remove-files";
 import { InStudio } from "./studio-part";
 import { SuraFiles } from "./sura-files";
@@ -86,6 +86,7 @@ function Page({
     if (open) setPicturing(false);
   }, [open, setPicturing]);
   const router = useRouter();
+  const [building, setBuilding] = useState(false);
   const upload = useRef<UploadHandle>(null);
   const place = useStudioPlace({
     id: r.id,
@@ -265,7 +266,6 @@ function Page({
       />
       {picturing ? (
         <>
-          {editable ? <Portraits key={r.picture_path} recitation={r} /> : null}
           <DrawnPictures
             a="picture"
             drawn={drawn}
@@ -276,6 +276,25 @@ function Page({
             bucket={PICTURE_BUCKET}
             wear={(path) => setRecitationPicture(r.id, path)}
             remove={removeRecitationPicture}
+            lead={
+              editable ? (
+                <PickAdd
+                  label="Build portrait"
+                  onSelect={() => {
+                    // The figure is a man or a woman by the voice, which is never guessed.
+                    if (r.gender) return setBuilding(true);
+                    say("Say whose voice it is first.");
+                    need("voice");
+                  }}
+                />
+              ) : undefined
+            }
+          />
+          <PortraitSheet
+            key={r.picture_path}
+            recitation={r}
+            open={building}
+            onClose={() => setBuilding(false)}
           />
         </>
       ) : null}

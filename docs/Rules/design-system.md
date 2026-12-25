@@ -629,6 +629,11 @@ same change.
   into its note, and it can be changed from either. A list of parts to finish shows what is done, begun
   and empty at a glance: a check, a bar, neither.
 - What chooses a sheet's view stays in sight while the content scrolls (`Sheet`'s `bar`).
+- A thing built from several choices, with a picture of the result, is built in a sheet and kept
+  by the one action at its foot (a reciter's portrait). Set on the page, the button beside the
+  preview read as one more control.
+- What a builder writes on a thing is a field with a sensible start, never a string it forces. A
+  part that varies comes in styles, with None among them, never as a switch for one of them.
 - The way back is a round glass Back and the trail beside it, Music and then the name (`BarTrail`),
   never a chevron alone.
 - What scrolls sideways beside a sidebar stops at its own column, never over the sidebar.

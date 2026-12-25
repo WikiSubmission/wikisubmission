@@ -1,7 +1,7 @@
 "use client";
 
 import { Artwork, GlyphButton, PhotoGlyph, PickAdd, PickTile, PickTiles, TrashGlyph } from "@ws/ui";
-import { type ComponentProps, useState } from "react";
+import { type ComponentProps, type ReactNode, useState } from "react";
 import { type FlowLine, type Save, useFlow } from "../../_frame/flow";
 import { RemoveDialog } from "../../_frame/remove-record";
 import { useBringPicture } from "./bring-picture";
@@ -56,6 +56,7 @@ export function DrawnPictures({
   bucket,
   wear,
   remove,
+  lead,
 }: {
   a: "cover" | "picture";
   drawn: readonly Drawn[];
@@ -68,6 +69,8 @@ export function DrawnPictures({
   bucket?: string;
   wear: (path: string) => Promise<string | null>;
   remove: (id: string) => Promise<string | null>;
+  /** Another way to make one, which stands before the way to bring one. */
+  lead?: ReactNode;
 }) {
   const { editable, run, say } = useFlow();
   // The one asked about stays while its question lowers.
@@ -86,7 +89,8 @@ export function DrawnPictures({
   return (
     <div className="enter">
       <PickTiles label={a === "cover" ? "Covers" : "Pictures"}>
-        {/* First, so a row of many never puts it out of sight. */}
+        {/* First, so a row of many never puts them out of sight. */}
+        {lead}
         <PickAdd label="Add picture" onSelect={bring.choose} />
         {/* One someone brought is not among those drawn, so it stands first while it is shown. */}
         {worn && !drawn.some((d) => d.path === worn) ? (

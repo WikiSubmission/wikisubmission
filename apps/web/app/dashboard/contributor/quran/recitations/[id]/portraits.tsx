@@ -4,29 +4,38 @@ import { TRANSLATIONS, type Translation } from "@ws/quran";
 import {
   Button,
   HStack,
+  Input,
   PickTile,
   PickTiles,
   Segmented,
   SegmentedItem,
-  Switch,
+  Sheet,
   Text,
   VStack,
 } from "@ws/ui";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { browserAuth } from "../../../../../../lib/auth/client";
 import { PICTURE_BUCKET } from "../../../../../../lib/quran/recitations";
 import { useFlow } from "../../../../_frame/flow";
 import { setRecitation, setRecitationPicture } from "../../actions";
 import type { RecitationRead } from "../../reads";
 import {
+  arabicScript,
+  type Beard,
+  beards,
   drawPortrait,
   faces,
+  firstPortrait,
+  hairs,
   inscription,
   type Portrait,
   papers,
   portraitPath,
   savedPortrait,
   skins,
+  type Voice,
+  voiced,
+  WORDS,
 } from "./portrait";
 import { taken } from "./verse-storage";
 
@@ -39,15 +48,18 @@ function Print({ portrait, large = false }: { portrait: Portrait; large?: boolea
   return <canvas aria-hidden ref={ref} className="size-full" width={side} height={side} />;
 }
 
+/**
+ * A change to whose voice it is or its language, which a built portrait follows: the figure becomes
+ * the other voice's, and words that only named the language name the new one. Words an editor
+ * wrote are left as written.
+ */
 export async function changeVoice(r: RecitationRead, key: "gender" | "language", value: string) {
-  const p = savedPortrait(r.picture_path);
+  const kept = savedPortrait(r.picture_path);
   const save = () => setRecitation(r.id, key, value);
-  if (!p || (key === "language" && !p.language)) return save();
-  if (key === "gender") {
-    p.female = value === "female";
-    if (p.female) p.beard = false;
-  } else p.language = value;
-  return keepPortrait(r.id, p, save);
+  if (!kept) return save();
+  if (key === "gender") return keepPortrait(r.id, voiced(kept, value as Voice), save);
+  if (kept.words !== inscription(r.language)) return save();
+  return keepPortrait(r.id, { ...kept, words: inscription(value) }, save);
 }
 
 async function keepPortrait(id: string, p: Portrait, before?: () => Promise<string | null>) {
@@ -69,8 +81,10 @@ async function keepPortrait(id: string, p: Portrait, before?: () => Promise<stri
   return why ?? setRecitationPicture(id, path);
 }
 
-const groups = ["Color", "Face", "Skin", "Hair"] as const;
-function choices(group: (typeof groups)[number], p: Portrait): [string, Portrait][] {
+const GROUPS = ["Color", "Face", "Skin", "Hair", "Facial hair", "Glasses"] as const;
+type Group = (typeof GROUPS)[number];
+
+function choices(group: Group, p: Portrait): [string, Portrait][] {
   switch (group) {
     case "Color":
       return (Object.keys(papers) as Portrait["paper"][]).map((paper) => [paper, { ...p, paper }]);
@@ -79,110 +93,110 @@ function choices(group: (typeof groups)[number], p: Portrait): [string, Portrait
     case "Skin":
       return (Object.keys(skins) as Portrait["skin"][]).map((skin) => [skin, { ...p, skin }]);
     case "Hair":
+      return hairs[p.voice].map((hair) => [hair, { ...p, hair }]);
+    case "Facial hair":
+      return (Object.keys(beards) as Beard[]).map((beard) => [beards[beard], { ...p, beard }]);
+    case "Glasses":
       return [
-        [p.female ? "Long" : "Short", { ...p, alternate: false }],
-        [p.female ? "Bun" : "Curls", { ...p, alternate: true }],
+        ["None", { ...p, glasses: false }],
+        ["Round", { ...p, glasses: true }],
       ];
   }
 }
 
-export function Portraits({ recitation: r }: { recitation: RecitationRead }) {
-  const { run, need } = useFlow();
-  const [group, setGroup] = useState<(typeof groups)[number]>("Color");
+/**
+ * The portrait builder: the picture as it will be, the words on it, and each part chosen by its
+ * picture. Nothing is kept until Use portrait.
+ */
+export function PortraitSheet({
+  recitation: r,
+  open,
+  onClose,
+}: {
+  recitation: RecitationRead;
+  open: boolean;
+  onClose: () => void;
+}) {
+  const { run } = useFlow();
+  const words = useId();
+  const voice: Voice = r.gender === "female" ? "female" : "male";
+  const [group, setGroup] = useState<Group>("Color");
   const [chosen, set] = useState<Portrait>(
-    () =>
-      savedPortrait(r.picture_path) ?? {
-        female: r.gender === "female",
-        alternate: false,
-        beard: false,
-        skin: "Tonal",
-        face: "Oval",
-        paper: "Clay",
-        language: r.language,
-      },
+    () => savedPortrait(r.picture_path) ?? firstPortrait(voice, r.language),
   );
-  // The voice and the language belong to the recitation, so a change to either is never left behind here.
-  const female = r.gender === "female";
-  const p: Portrait = {
-    ...chosen,
-    female,
-    beard: chosen.beard && !female,
-    language: chosen.language ? r.language : "",
-  };
   const [busy, setBusy] = useState(false);
-  if (!r.gender)
-    return (
-      <Button className="self-start" onClick={() => need("voice")}>
-        Choose a voice for the portrait
-      </Button>
-    );
-  const current = portraitPath(r.id, p);
-  const choose = async () => {
+  // The voice belongs to the recitation, so a change to it is never left behind here.
+  const p = voiced(chosen, voice);
+  const groups = GROUPS.filter((g) => g !== "Facial hair" || voice === "male");
+  const use = async () => {
     setBusy(true);
-    try {
-      await run(keepPortrait(r.id, p), "The picture is changed", () =>
-        setRecitationPicture(r.id, r.picture_path),
-      );
-    } finally {
-      setBusy(false);
-    }
+    const kept = await run(keepPortrait(r.id, p), "The picture is changed", () =>
+      setRecitationPicture(r.id, r.picture_path),
+    );
+    setBusy(false);
+    if (kept) onClose();
   };
   return (
-    <VStack spacing="md">
-      <HStack spacing="md" className="flex-wrap">
-        <div className="size-figure-section overflow-hidden rounded-card">
-          <Print portrait={p} large />
-        </div>
-        <VStack spacing="sm" className="items-start">
-          <HStack spacing="sm">
-            <Switch
-              aria-label="Show the language"
-              checked={!!p.language}
-              onChange={(on) => set({ ...p, language: on ? r.language : "" })}
-            />
-            <Text
-              lang={r.language === "arabic" ? "ar" : TRANSLATIONS[r.language as Translation]?.lang}
-            >
-              <bdi>{inscription(r.language)}</bdi>
+    <Sheet
+      open={open}
+      // A sheet mid-save stays until the picture is kept or refused.
+      onClose={() => (busy ? undefined : onClose())}
+      title="Portrait"
+      footer={
+        <Button
+          variant="primary"
+          size="large"
+          disabled={busy || portraitPath(r.id, p) === r.picture_path}
+          onClick={() => void use()}
+        >
+          Use portrait
+        </Button>
+      }
+    >
+      <VStack spacing="md">
+        <HStack spacing="md" className="items-start">
+          <div className="size-figure-section shrink-0 overflow-hidden rounded-card">
+            <Print portrait={p} large />
+          </div>
+          <VStack spacing="xs" className="min-w-0 flex-1">
+            <Text as="label" htmlFor={words} font="subhead" color="secondary">
+              Words on the picture
             </Text>
-          </HStack>
-          {!p.female ? (
-            <HStack spacing="sm">
-              <Switch
-                aria-label="Beard"
-                checked={p.beard}
-                onChange={(beard) => set({ ...p, beard })}
-              />
-              <Text>Beard</Text>
-            </HStack>
-          ) : null}
-          <Button
-            variant="primary"
-            disabled={busy || current === r.picture_path}
-            onClick={() => void choose()}
-          >
-            Use portrait
-          </Button>
-        </VStack>
-      </HStack>
-      <Segmented aria-label="Portrait details" className="self-start">
-        {groups.map((g) => (
-          <SegmentedItem as="button" key={g} selected={group === g} onClick={() => setGroup(g)}>
-            {g}
-          </SegmentedItem>
-        ))}
-      </Segmented>
-      <PickTiles key={group} label={group}>
-        {choices(group, p).map(([label, choice]) => (
-          <PickTile
-            key={label}
-            label={label}
-            selected={portraitPath(r.id, choice) === current}
-            picture={<Print portrait={choice} />}
-            onSelect={() => set(choice)}
-          />
-        ))}
-      </PickTiles>
-    </VStack>
+            <Input
+              id={words}
+              value={chosen.words}
+              maxLength={WORDS}
+              placeholder="None"
+              dir="auto"
+              // Persian and Urdu take their own face, where the system's sets them thin and slanted.
+              lang={
+                arabicScript(chosen.words)
+                  ? TRANSLATIONS[r.language as Translation]?.lang
+                  : undefined
+              }
+              onChange={(e) => set({ ...chosen, words: e.target.value })}
+            />
+          </VStack>
+        </HStack>
+        <Segmented aria-label="Parts of the portrait" className="self-start">
+          {groups.map((g) => (
+            <SegmentedItem as="button" key={g} selected={group === g} onClick={() => setGroup(g)}>
+              {g}
+            </SegmentedItem>
+          ))}
+        </Segmented>
+        <PickTiles key={group} label={group}>
+          {choices(group, p).map(([label, choice]) => (
+            <PickTile
+              key={label}
+              label={label}
+              selected={portraitPath(r.id, choice) === portraitPath(r.id, p)}
+              picture={<Print portrait={choice} />}
+              onSelect={() => set(choice)}
+            />
+          ))}
+        </PickTiles>
+      </VStack>
+    </Sheet>
   );
 }

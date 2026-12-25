@@ -233,6 +233,10 @@ ai service, the overview and the chat (`ai.md`), the navbar.
 
 ## Decisions
 
+- 2026-12-24: At the owner's request, the site's Recent is never seen as addresses. A work stood
+  under its address until its title was read, each time the panel opened. The row now waits for
+  the names it lacks, and names read once are kept, so later openings show it whole at once. They
+  are read shortly after a page has opened, ahead of the search.
 - 2026-12-19: At the owner's request, on every platform, every kind of result can be chosen in
   Search, joined after the verses in a logical order, where Select chose verses alone.
 

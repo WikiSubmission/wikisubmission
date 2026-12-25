@@ -59,6 +59,7 @@ import type { SearchSuggestion } from "../lib/search/types";
 import { useHistory } from "./history/history";
 import { useMusic } from "./music/music";
 import { NowPlayingBar } from "./music/now-playing-bar";
+import { useRecentAhead } from "./recent-row";
 import { BeforeSearch } from "./search-before";
 import { comboboxProps, ScopeMenu, SearchExamples, SearchOptions } from "./search-options";
 
@@ -97,6 +98,7 @@ export function SiteSearch() {
 function SearchDock() {
   const router = useRouter();
   const scopes = useScopes();
+  useRecentAhead();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [scope, setScope] = useState<ScopeId>(EVERYTHING);

@@ -37,6 +37,12 @@ const workPlace = (reached: string | null) => {
   return m ? `?${m[1]}=${m[2]}` : "";
 };
 
+/** A work's address as words ("the-key" as "The key"), where its title could not be read. */
+const spoken = (slug: string) => {
+  const words = slug.replaceAll("-", " ");
+  return `${words.charAt(0).toUpperCase()}${words.slice(1)}`;
+};
+
 /** The block a document's visit was left in (`block:12`), where it is not read through. */
 const blockLeft = (v: Visit) => {
   const m = v.reached && !finished(v) ? /^block:(\d{1,5})$/.exec(v.reached) : null;
@@ -103,7 +109,7 @@ export function visitRow(v: Visit, state: ReaderState, names: VisitNames): Visit
     }
     case "work":
       return {
-        title: names.work(v.ref) || v.ref,
+        title: names.work(v.ref) || spoken(v.ref),
         what: undefined,
         about: undefined,
         href: `${site.library}/work/${v.ref}${workPlace(v.reached)}`,

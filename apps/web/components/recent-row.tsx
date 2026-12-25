@@ -40,6 +40,7 @@ import { listSavedChats, removeSavedChats, type SavedChat } from "../lib/ai/chat
 import { openSavedChat } from "../lib/ai/chat-session";
 import { browserAuth } from "../lib/auth/client";
 import { useViewer } from "../lib/auth/viewer";
+import type { Visit } from "../lib/history";
 import { browserQuran } from "../lib/quran/browser";
 import { chatHref, plainState, readerStateFrom } from "../lib/reader/href";
 import { openOverlay, useAddressSearch } from "../lib/reader/overlay";
@@ -66,13 +67,29 @@ interface Named {
 }
 
 /**
+ * Every name read since the site was opened, so a row opened again is drawn whole at once, with
+ * only what is new to it to wait for.
+ */
+const known: Named = {
+  suras: new Map(),
+  appendices: new Map(),
+  verses: new Map(),
+  works: new Map(),
+};
+
+let lastChats: { account: string; chats: SavedChat[] } | null = null;
+
+/**
  * The account's latest chats with SubmissionAI, read again each time a screen holding them is
  * shown, so a chat just had leads; none for a guest, whose chats are kept nowhere to read back.
  */
 export function useLatestChats(): SavedChat[] {
   const { viewer } = useViewer();
   const account = viewer?.id ?? null;
-  const [chats, setChats] = useState<SavedChat[]>([]);
+  // Those last read stand until they are read again, so the row does not change as it is opened.
+  const [chats, setChats] = useState<SavedChat[]>(() =>
+    lastChats?.account === account ? lastChats.chats : [],
+  );
   useEffect(() => {
     if (!aiConfigured || !account) {
       setChats([]);
@@ -80,7 +97,11 @@ export function useLatestChats(): SavedChat[] {
     }
     let live = true;
     listSavedChats(0)
-      .then((list) => live && setChats(list.slice(0, SHOWN_CARDS)))
+      .then((list) => {
+        const chats = list.slice(0, SHOWN_CARDS);
+        lastChats = { account, chats };
+        if (live) setChats(chats);
+      })
       .catch(() => live && setChats([]));
     return () => {
       live = false;
@@ -88,6 +109,61 @@ export function useLatestChats(): SavedChat[] {
   }, [account]);
   return chats;
 }
+
+/** The latest of what was looked at, each once: all that Recent could show of it. */
+const latest = (visits: readonly Visit[] | null, shown: number) =>
+  latestRecents(visits ?? [], [], [], shown).flatMap((r) => ("visit" in r ? [r.visit] : []));
+
+/** Whether a visit would be said by its address alone, its name not read yet. */
+const nameless = (v: Visit) =>
+  (v.kind === "chapter" && !known.suras.has(Number(v.ref))) ||
+  (v.kind === "appendix" && !known.appendices.has(Number(v.ref))) ||
+  (v.kind === "verse" && !known.verses.has(v.ref)) ||
+  (v.kind === "work" && !known.works.has(v.ref));
+
+/** Reads the names these visits lack into `known`, and says whether it still is. */
+function useNames(visits: readonly Visit[]): boolean {
+  const lacking = visits.filter(nameless);
+  const want = (kind: string) => lacking.filter((v) => v.kind === kind).map((v) => v.ref);
+  const verseKeys = want("verse");
+  const slugs = want("work");
+  const suras = want("chapter").length > 0;
+  const documents = want("appendix").length > 0;
+  const read = useAsync(
+    lacking.length ? `recent ${JSON.stringify([verseKeys, slugs, suras, documents])}` : null,
+    async () => {
+      const quran = browserQuran();
+      const [verses, works, suraList, appendixList] = await Promise.all([
+        verseKeys.length ? quran.verseTexts(verseKeys, plainState.primary) : [],
+        slugs.length
+          ? browserAuth().from("library_catalog").select("slug, title").in("slug", slugs)
+          : Promise.resolve({ data: [] as Array<{ slug: string | null; title: string | null }> }),
+        suras ? quran.chapters(plainState.primary) : [],
+        documents ? quran.appendices() : [],
+      ]);
+      for (const v of verses) known.verses.set(v.key, v.text);
+      for (const w of works.data ?? []) known.works.set(w.slug ?? "", w.title ?? "");
+      for (const c of suraList) known.suras.set(c.number, c.title);
+      for (const a of appendixList) known.appendices.set(a.number, a.title);
+      return true;
+    },
+  );
+  return lacking.length > 0 && read.state === "loading";
+}
+
+/** Reads Recent's names once a page has settled, so the search opens with them already there. */
+export function useRecentAhead() {
+  const history = useHistory();
+  const [settled, setSettled] = useState(false);
+  useEffect(() => {
+    const wait = window.setTimeout(() => setSettled(true), AHEAD_MS);
+    return () => window.clearTimeout(wait);
+  }, []);
+  useNames(settled && history && !history.paused ? latest(history.visits, SHOWN) : []);
+}
+
+/** How long after a page opens Recent's names are read, past the page's own reads. */
+const AHEAD_MS = 1500;
 
 /**
  * One of Recent's low cards on a page, as the app's `ShelfCard`: what it is from the top, up to
@@ -198,34 +274,13 @@ export function RecentRow({
       : latestRecents(history.visits ?? [], history.searches ?? [], kept, shown)
     : [];
   const visits = recents.flatMap((r) => ("visit" in r ? [r.visit] : []));
-  const want = (kind: string) => visits.filter((v) => v.kind === kind).map((v) => v.ref);
-  const verseKeys = want("verse");
-  const slugs = want("work");
-  const suras = want("chapter").length > 0;
-  const documents = want("appendix").length > 0;
-  const named = useAsync<Named>(
-    visits.length ? `recent ${JSON.stringify([verseKeys, slugs, suras, documents])}` : null,
-    async () => {
-      const quran = browserQuran();
-      const [verses, works, suraList, appendixList] = await Promise.all([
-        verseKeys.length ? quran.verseTexts(verseKeys, plainState.primary) : [],
-        slugs.length
-          ? browserAuth().from("library_catalog").select("slug, title").in("slug", slugs)
-          : Promise.resolve({ data: [] as Array<{ slug: string | null; title: string | null }> }),
-        suras ? quran.chapters(plainState.primary) : [],
-        documents ? quran.appendices() : [],
-      ]);
-      return {
-        verses: new Map(verses.map((v) => [v.key, v.text])),
-        works: new Map((works.data ?? []).map((w) => [w.slug ?? "", w.title ?? ""])),
-        suras: new Map(suraList.map((c) => [c.number, c.title])),
-        appendices: new Map(appendixList.map((a) => [a.number, a.title])),
-      };
-    },
-  );
-  const names = named.state === "done" ? named.value : null;
+  // Asked of the latest visits whether or not the chats leave them room, so chats arriving later
+  // start no second read.
+  const naming = useNames(history && !history.paused ? latest(history.visits, shown) : []);
 
   if (!recents.length || !history) return null;
+  // A name still being read holds the row back, rather than an address turning into it as it is read.
+  if (naming && visits.some(nameless)) return null;
 
   // A link chosen in the dock goes through it, so the dock closes as it opens.
   const through = (href: string) =>
@@ -286,10 +341,10 @@ export function RecentRow({
     if ("visit" in r) {
       const v = r.visit;
       const row = visitRow(v, state, {
-        sura: (n) => names?.suras.get(n),
-        appendix: (n) => names?.appendices.get(n),
-        verse: (key) => names?.verses.get(key),
-        work: (slug) => names?.works.get(slug),
+        sura: (n) => known.suras.get(n),
+        appendix: (n) => known.appendices.get(n),
+        verse: (key) => known.verses.get(key),
+        work: (slug) => known.works.get(slug),
       });
       const meta = row.about ?? row.what;
       return {

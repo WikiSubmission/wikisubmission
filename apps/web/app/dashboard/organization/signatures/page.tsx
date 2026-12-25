@@ -1,9 +1,10 @@
-import { HStack, List, Row, Text, TextLink, VStack } from "@ws/ui";
+import { Avatar, List, Pill, Row, Text, VStack } from "@ws/ui";
 import { SignatureMark } from "../../../../components/signature-mark";
 import { SIGNATURES_ANCHOR, SIGNED_DOCUMENTS } from "../../../../content/signed-documents";
 import { longDay } from "../../../../lib/format";
 import { documentSigners } from "../../../../lib/signatures";
 import { requireTool, toolMeta } from "../../_frame/access";
+import { FlowPart } from "../../_frame/flow";
 import { RemoveAll, Sign } from "./sign";
 
 export const metadata = toolMeta("signatures");
@@ -23,50 +24,54 @@ export default async function SignaturesPage() {
     })),
   );
   return (
-    <VStack spacing="lg">
+    <VStack spacing="xl">
       {documents.map(({ document, signers }) => {
         const mine = signers.find((s) => s.id === viewer.id);
         return (
-          <VStack key={document.key} spacing="sm">
-            <VStack>
-              <Text as="h2" font="heading">
-                <TextLink font="heading" href={`${document.href}#${SIGNATURES_ANCHOR}`}>
-                  {document.title}
-                </TextLink>
-              </Text>
-              <Text font="caption">Text of {longDay(document.version)}</Text>
-            </VStack>
-            <HStack spacing="sm">
-              {mine ? (
-                <Sign
-                  document={document.key}
-                  title={document.title}
-                  signed={Boolean(mine.signedAt)}
-                />
-              ) : null}
-              {signers.some((s) => s.signedAt) ? (
+          <FlowPart
+            key={document.key}
+            title={document.title}
+            href={`${document.href}#${SIGNATURES_ANCHOR}`}
+            add={
+              signers.some((s) => s.signedAt) ? (
                 <RemoveAll document={document.key} title={document.title} />
-              ) : null}
-            </HStack>
+              ) : null
+            }
+            action={
+              <>
+                {mine ? (
+                  <Sign
+                    document={document.key}
+                    title={document.title}
+                    signed={Boolean(mine.signedAt)}
+                  />
+                ) : null}
+                <Text as="span" font="caption">
+                  Dated {longDay(document.version)}
+                </Text>
+              </>
+            }
+          >
             <List variant="panel">
               {signers.map((signer) => (
                 <Row
                   key={signer.id}
+                  leading={<Avatar name={signer.name} />}
                   title={signer.name}
                   {...(signer.signedOn ? { meta: `Signed ${longDay(signer.signedOn)}` } : {})}
                   trailing={
                     signer.mark ? (
                       <SignatureMark path={signer.mark} label={`Signature of ${signer.name}`} />
-                    ) : signer.signedAt ? (
-                      "Signed"
                     ) : (
-                      "Pending"
+                      <Pill tone={signer.signedAt ? "success" : "quiet"}>
+                        {signer.signedAt ? "Signed" : "Pending"}
+                      </Pill>
                     )
                   }
                 />
               ))}
             </List>
-          </VStack>
+          </FlowPart>
         );
       })}
     </VStack>

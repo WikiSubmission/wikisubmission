@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { type PointerEvent, useId, useRef, useState, useTransition } from "react";
 import { MARK_BOX } from "../../../../components/signature-mark";
 import { NOT_SAVED_SHORT } from "../../../../content/errors";
+import { MoreMenu } from "../../_frame/more-menu";
 import { clearSignatures, signDocument } from "./actions";
 
 type Point = readonly [x: number, y: number];
@@ -183,16 +184,20 @@ export function RemoveAll({ document, title }: { document: string; title: string
     });
   return (
     <>
-      <Button
-        destructive
-        onClick={() => {
-          setWhy(null);
-          setOpen(true);
-        }}
-        aria-label={`Remove all signatures of the ${title}`}
-      >
-        Remove all
-      </Button>
+      <MoreMenu
+        variant="glass"
+        label={`More for the ${title}`}
+        items={[
+          {
+            title: "Remove all signatures",
+            destructive: true,
+            onSelect: () => {
+              setWhy(null);
+              setOpen(true);
+            },
+          },
+        ]}
+      />
       <FieldDialog
         open={open}
         onClose={() => {

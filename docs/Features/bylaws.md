@@ -59,7 +59,7 @@ and `<DocumentSignatures document="key" />` at its foot; no migration.
   drawn in the page's ink in either appearance (`SignatureMark`), on the dashboard and at the
   foot of each signed document with its day beneath. A second signing replaces the first.
 - Any director can clear a document's signatures, every text's at once
-  (`clear_document_signatures`), from Remove all on the same page.
+  (`clear_document_signatures`), from Remove all signatures, in the menu beside the document's name.
 - A signature is for one dated text. When a document's `updated` date changes, every row reads
   Pending again; the older signatures stay in the table under their date.
 - A page shows a row a director: the name the account gives, then Pending or "Signed" and the

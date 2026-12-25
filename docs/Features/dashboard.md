@@ -37,7 +37,8 @@ Each section has a glyph no other section has.
   the pages the viewer can open. The panel keeps its page switcher. The sidebar scrolls
   vertically inside a frosted card. The active row and its menu share a glass capsule.
 - On a phone, the bar names the dashboard and the current section. The picker opens a
-  sheet with the same groups, each overview named for its group.
+  sheet with the same groups, laid out as the site's own menu is: a group's name opens its
+  overview, and its sections stand beneath it two to a line, so all of them fit a tall phone.
 - People with work sections can use Find a page in the sidebar or phone sheet. It matches
   words in group, section and page names in any order, including accessible overviews.
   Exact names come first. Enter opens the first result. The arrow keys move between
@@ -603,6 +604,10 @@ feature whose section it holds, and the navbar's account menu, which leads here.
 
 ## Decisions
 
+- 2026-12-25: At the owner's request the phone's picker was redrawn. Every group had a row for its overview
+  that repeated its name, and one long column ran past the screen.
+- 2026-12-25: At the owner's request Signatures is set as the other pages are: each text by its name, with
+  who has signed in a panel beneath, and Remove all in the menu beside it.
 - 2026-12-24: At the owner's request the Line draws the eye wherever it appears. A picture opened to be
   changed brought it in without a sign. It now rises each time, and one swell of accent light goes
   round it as it comes and as it takes up another part. The page dims only for a question: a picture's

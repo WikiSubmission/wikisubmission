@@ -21,8 +21,7 @@ export function OptionList({ className, ...rest }: ComponentProps<"div">) {
  * A heading over a run of options (a region, a role): a caption in the third ink, the hairline
  * above it parting the group from the last, the words centered on the row and nothing else on
  * it, the same in every sheet and menu whatever the text alignment around it. `leading` sets them
- * at the rows' inset instead, for the one list whose rows lead with a glyph and read as a sidebar
- * (the dashboard's picker of sections).
+ * at the rows' inset instead, as an `OptionGroup` names its section.
  */
 export function OptionHeading({
   alignment = "center",

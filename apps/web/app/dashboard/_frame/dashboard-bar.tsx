@@ -4,12 +4,11 @@ import {
   ChevronGlyph,
   HStack,
   NavLink,
-  Option,
-  OptionGroup,
-  OptionList,
   PickerButton,
   Sheet,
   Shell,
+  SidebarLink,
+  Text,
   VStack,
 } from "@ws/ui";
 import { useEffect, useState } from "react";
@@ -29,9 +28,10 @@ import { useDashboardAccess, useDashboardPath } from "./frame";
 import { RequestCount } from "./request-count";
 
 /**
- * The phone's dashboard picker opens the sections in a sheet, the Overview
- * leading for a role with work, then each group with its own overview first and its sections
- * beneath. A section's pages are chosen in the panel, at its head, as on a desk.
+ * The phone's dashboard picker opens the sections in a sheet, the Overview leading for a role with
+ * work, then each group as the site's own menu sets a place: its name, which opens its overview,
+ * over its sections two to a line, so most of the dashboard is in sight at once. A section's pages
+ * are chosen in the panel, at its head, as on a desk.
  */
 export function DashboardBar() {
   const access = useDashboardAccess();
@@ -73,50 +73,76 @@ export function DashboardBar() {
             <Sheet open anchor="top" title="Dashboard" onClose={close} scroll="child">
               <VStack spacing="md" className="min-h-0">
                 <DashboardNavigation onPick={close}>
-                  <OptionList>
+                  <VStack spacing="md">
                     {work ? (
-                      <Option
+                      <SidebarLink
                         href={OVERVIEW.href}
                         leading={<OverviewGlyph aria-hidden />}
-                        title={OVERVIEW.title}
-                        selected={front && !group}
+                        current={front && !group}
                         onClick={close}
-                      />
+                        className="min-h-hit"
+                      >
+                        {OVERVIEW.title}
+                      </SidebarLink>
                     ) : null}
                     {groups.map((g) => (
-                      <OptionGroup key={g.id} heading={g.title}>
-                        {work ? (
-                          <Option
-                            href={g.href}
-                            leading={<OverviewGlyph aria-hidden />}
-                            title={`${g.title} overview`}
-                            selected={group === g.id}
-                            onClick={close}
-                          />
-                        ) : null}
-                        {g.tabs.map((item) => {
-                          const Glyph = GLYPH[item.glyph];
-                          return (
-                            <Option
-                              key={item.id}
-                              href={toolsFor(access, item.id)[0]?.href ?? item.href}
-                              leading={<Glyph aria-hidden />}
-                              title={
-                                <>
+                      <VStack
+                        key={g.id}
+                        as="section"
+                        spacing="xs"
+                        aria-labelledby={`dashboard-${g.id}`}
+                      >
+                        <Text
+                          as="h3"
+                          id={`dashboard-${g.id}`}
+                          font="heading"
+                          color="primary"
+                          className="px-sm"
+                        >
+                          {work ? (
+                            <NavLink
+                              href={g.href}
+                              font="heading"
+                              color="primary"
+                              selected={group === g.id}
+                              onClick={close}
+                              className="inline-flex items-baseline gap-xs rounded-control"
+                            >
+                              {g.title}
+                              <ChevronGlyph
+                                color="secondary"
+                                className="heading-chevron"
+                                aria-hidden
+                              />
+                            </NavLink>
+                          ) : (
+                            g.title
+                          )}
+                        </Text>
+                        <ul className="grid grid-cols-2 gap-x-xs">
+                          {g.tabs.map((item) => {
+                            const Glyph = GLYPH[item.glyph];
+                            return (
+                              <li key={item.id} className="min-w-0">
+                                <SidebarLink
+                                  href={toolsFor(access, item.id)[0]?.href ?? item.href}
+                                  leading={<Glyph aria-hidden />}
+                                  current={item.id === tab?.id}
+                                  onClick={close}
+                                  className="min-h-hit"
+                                >
                                   {item.title}
                                   {item.id === "requests" ? (
                                     <RequestCount count={access.requestCount} />
                                   ) : null}
-                                </>
-                              }
-                              selected={item.id === tab?.id}
-                              onClick={close}
-                            />
-                          );
-                        })}
-                      </OptionGroup>
+                                </SidebarLink>
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      </VStack>
                     ))}
-                  </OptionList>
+                  </VStack>
                 </DashboardNavigation>
               </VStack>
             </Sheet>

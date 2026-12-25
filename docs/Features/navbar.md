@@ -100,6 +100,8 @@ Every page. Accounts, through the account menu and the dashboard's registry
 
 ## Decisions
 
+- 2026-12-25: At the owner's request, each section's name in the phone's menu has a chevron after it. The
+  name already opened the section, and nothing said so.
 - 2026-12-24: At the owner's request, the light on the rings of the bar's buttons no longer follows the
   pointer, which drew the eye from the page. It is the shared glass's rule, so every glass control
   on the site holds its light still. The swell under the pointer stays.

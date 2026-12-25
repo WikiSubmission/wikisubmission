@@ -435,7 +435,15 @@ export function Navbar({ areas }: { areas: Promise<PanelRow[]> }) {
                           onClick={pick}
                           className="flex min-h-hit w-full"
                         >
-                          {label}
+                          {/* The name opens the place itself; the chips under it, its pages. */}
+                          <span className="inline-flex items-baseline gap-xs">
+                            {label}
+                            <ChevronGlyph
+                              color="secondary"
+                              className="heading-chevron"
+                              aria-hidden
+                            />
+                          </span>
                         </NavLink>
                         {onePage(href, links) ? null : (
                           <ul className="col-start-2 flex flex-wrap gap-xs pb-sm">

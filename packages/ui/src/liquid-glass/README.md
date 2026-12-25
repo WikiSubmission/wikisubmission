@@ -14,7 +14,7 @@ updated:
 - In `glass-layer.tsx`, one condition marked `LOCAL`: a host with the class `choice` takes its new
   color at once rather than fading to it, so a filter's fill and its words change together.
 - In `engine.ts`, a constant and a condition marked `LOCAL`: glass melts only into glass on the same
-  ground (`GROUND`: a scrolling row, what unfolds in place, the dock, a menu, a sheet, the navbar,
+  ground (`GROUND`: a scrolling row, what unfolds in place, the dock, a menu, a sheet, each glass bar and its separate panel,
   or the page). A chip cut off at its row's edge still lay under the control beside the row and
   took half of that control's body, choices unfolding over a page's buttons tore them the same way,
   and the page's filters melted into the search open over them.

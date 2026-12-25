@@ -646,6 +646,8 @@ same change.
   the ground's token, not the components.
 - A drawing behind a list is quiet enough to read every title and field over it, in both
   appearances.
+- Check an open menu over a filled button. Its chips must never pick up the shape or color of
+  the button underneath.
 - Glass controls that sit together respond alike. If one swells under the pointer and gives under
   a press, its neighbor does too.
 - The choices a glass control raises (iOS's dialog of places or times) read in ink, as the control

@@ -590,7 +590,7 @@ export const PULL = {
  * layer over the page (the dock, a menu, a sheet, the navbar) passes over the page's own, so glass
  * that meets on screen is one body only where both stand on the same one of these.
  */
-const GROUND = '.rail, .unfold, [data-dock], .popover, .page-sheet, dialog, header'
+const GROUND = '.rail, .unfold, [data-dock], .popover, .page-sheet, .bar-glass, dialog, header'
 
 /**
  * LOCAL: how far a press may brighten dark glass, whose words are light. GLOW raises what is there

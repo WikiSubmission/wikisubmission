@@ -50,14 +50,16 @@ the front page; the open page's own bar stands beneath it (`page-sheet.md`, Push
   and Escape returns to the link that opened it. The wordmark fits from the small tablet
   breakpoint and the group links appear at desktop width. On wide screens the names
   have the same icons as the phone menu. A single glass capsule follows the pointer or keyboard
-  focus and returns to the current group, whose name stays in the accent. Each link is clickable
-  across the full height of the bar.
+  focus and returns to the current group, whose name stays in the accent. It swells over the links
+  and responds to a press like the other glass buttons. Each link is clickable across the full
+  height of the bar.
 - The root layout carries the skip link to `#content`, which the `Page` primitive's `main` owns.
 - A notice of high priority stands above the bar as a thin strip in the accent and scrolls away
   with the page while the bar keeps the top (`docs/Features/notices.md`). The menu panel and its
   scrim hang from the bar's foot (`top-full` of the sticky bar), not a fixed height from the top,
   so they meet the bar with or without a strip above it.
-- The bar and its menu are glass (`bar-glass`); `docs/Rules/design-system.md` says what else is.
+- The bar and its menu each have their own glass surface (`bar-glass`). This keeps the menu's
+  chips from blending with buttons on the page underneath.
 - On a desk, each group is a link, which goes to the group's `bar` address, its `home`, or its
   first live link, in that order. Its wide panel opens as the pointer rests on the word and
   closes as it leaves, and from the keyboard on Down Arrow with the word focused. The groups come from `barItems` in

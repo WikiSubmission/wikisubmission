@@ -131,7 +131,7 @@ function GroupLens({ current }: { current: number }) {
       aria-hidden
       className="glass-edge pointer-events-none absolute left-0 h-hit-sm rounded-pill bg-fill opacity-0 transition-[transform,width,opacity] duration-settle ease-settle motion-reduce:transition-none"
     >
-      <LiquidGlass kind="still" />
+      <LiquidGlass within="ul" />
     </li>
   );
 }
@@ -287,7 +287,7 @@ export function Navbar({ areas }: { areas: Promise<PanelRow[]> }) {
               <Mark size={24} priority />
               <span className="hidden sm:inline">{site.name}</span>
             </Text>
-            <ul className="relative hidden flex-1 items-center justify-center lg:flex">
+            <ul className="relative mx-auto hidden items-center lg:flex">
               <GroupLens current={current} />
               {barItems.map((entry, index) => {
                 const Glyph = GROUP_GLYPHS[entry.id] ?? BookGlyph;

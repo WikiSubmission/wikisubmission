@@ -369,6 +369,7 @@ What plays a catalog (music) is drawn from one set, as Apple Music draws it
   stand-in, a note on a tile tone the seed picks; the plain fill alone while the picture loads; inside a hairline rim in the `card-edge` ink so it keeps its edge on the page in both
   appearances, as the app's `artworkEdge` draws it (2026-12-10). `small` 32 in a mini player,
   `regular` 44 in a row, `fill` on a tile, `head` at the head of a page (an artist's), `stage` in a player.
+  An Unsplash photo comes at the width it is drawn, as a tile's does.
   `making` is a cover not made yet: its plain tone and a light that breathes at its middle, with no
   drawing.
   `portrait` shows a person's picture in black and white, so photographs from different places read

@@ -155,14 +155,12 @@ export async function fillDetails(input: DetailsRequest, signal: AbortSignal, ct
   if (allowed !== true) throw new AiError("auth", "Studio editing permission is required.");
   const { data: a } = await publicDb()
     .from("studio_assets")
-    .select(
-      "title,filename,description,kind,medium,mime,subjects,moods,uses,details,updated_at,state",
-    )
+    .select("title,filename,description,kind,medium,mime,subjects,moods,uses,details,updated_at")
     .eq("id", input.id)
     .setHeader("authorization", token)
     .abortSignal(signal)
     .maybeSingle();
-  if (!a?.mime || a.updated_at !== input.updated || a.state === "archived")
+  if (!a?.mime || a.updated_at !== input.updated)
     throw new AiError("input", "This file has changed. Reload the page and try again.");
   const video = a.mime.startsWith("video/");
   if (Array.isArray(input.preview) !== video || (input.preview && !studioSeen(a.mime)))

@@ -38,7 +38,7 @@ export function StudioTally({
   const [first] = files;
   const medium = files.every((f) => f.medium === first?.medium) ? first?.medium : null;
   return (
-    <span className="flex min-w-0 flex-wrap items-center gap-x-md">
+    <span className="flex min-w-0 flex-wrap items-center gap-x-sm">
       {by ? (
         <Part Glyph={PersonGlyph} shrinks>
           <span className="sr-only">By</span>

@@ -117,9 +117,9 @@ begin
       '','pending','','{}','{}','{}','{}','{}','draft',clips);
     raise exception 'Stale edit succeeded';
   exception when serialization_failure then null; end;
-  -- A file is live on its name and its sentence, without tags or a description, but not without terms.
+  -- A file is live on its name and its sentence, without tags, a description or how it was made, but not without terms.
   perform public.save_studio_asset(asset,(select updated_at from public.studio_assets where id = asset),
-    'Sea','footage','Live action','','A','Camera',false,'captured','original','Own work','{}','{}','{}','{}','{}','review',clips);
+    'Sea','footage','Live action','','A','Camera',false,'','original','Own work','{}','{}','{}','{}','{}','review',clips);
   begin
     perform public.save_studio_asset(asset,(select updated_at from public.studio_assets where id = asset),
       'Sea','footage','Live action','','A','Camera',false,'captured','original','','{}','{}','{}','{}','{}','review',clips);
@@ -281,16 +281,14 @@ begin
     perform public.start_studio_album('photo', 'Guest album');
     raise exception 'Guest made an album';
   exception when insufficient_privilege then null; end;
-  foreach other in array array['draft','archived'] loop
-    execute 'reset role';
-    update public.studio_assets set state = other where id = asset;
-    execute 'set local role anon';
-    if exists (select id from public.studio_assets where id = asset) or
-      exists (select from storage.objects where bucket_id='studio' and split_part(name,'/',1)=asset::text)
-      then raise exception 'Guest read a file that is %', other; end if;
-    if (select pieces from public.studio_fold(array['review','draft','archived'], null, 'check album')) <> 1
-      then raise exception 'Guest counted a file that is %', other; end if;
-  end loop;
+  execute 'reset role';
+  update public.studio_assets set state = 'draft' where id = asset;
+  execute 'set local role anon';
+  if exists (select id from public.studio_assets where id = asset) or
+    exists (select from storage.objects where bucket_id='studio' and split_part(name,'/',1)=asset::text)
+    then raise exception 'Guest read an unlisted file'; end if;
+  if (select pieces from public.studio_fold(array['review','draft'], null, 'check album')) <> 1
+    then raise exception 'Guest counted an unlisted file'; end if;
   -- With nothing live in it, the album is no guest's to read either.
   execute 'reset role';
   update public.studio_assets set state = 'draft' where id = second;

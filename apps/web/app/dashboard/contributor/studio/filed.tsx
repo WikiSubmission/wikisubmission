@@ -1,6 +1,18 @@
 "use client";
 
-import { Chip, HStack, PlusGlyph, Setup, SetupNames, SetupRow, Text, Unfold, VStack } from "@ws/ui";
+import {
+  Chip,
+  Disclosure,
+  HStack,
+  PlusGlyph,
+  Setup,
+  SetupNames,
+  SetupRow,
+  Text,
+  Unfold,
+  VStack,
+} from "@ws/ui";
+import type { ReactNode } from "react";
 import { NOT_SAVED_SHORT } from "../../../../content/errors";
 import { tried } from "../../../../lib/dashboard/refusals";
 import type { TeamFile } from "../../../../lib/studio";
@@ -65,19 +77,15 @@ const ASKS: Record<Fact, readonly [missing: string, differ: string]> = {
   terms: ["on what terms", "different terms"],
 };
 
-/**
- * What the files are, as one sentence, whether it is one file's or a hundred's. A word said of
- * many goes to those without an answer, so what was already said of one is kept; once each has
- * one, it goes to all.
- */
-export function useSentence(all: readonly TeamFile[], said: Said): Array<string | FlowWord> {
-  const file = useFiling(all);
-  const one = all.length === 1;
-  const held = [...new Set(all.map((a) => a.medium))];
-  const medium = held.length === 1 ? held[0] : undefined;
-  const noun = held.map((m) => nouns[m]?.[one ? 0 : 1] ?? m);
-  const mediumText = namesOf(noun);
+const choicesOf = (of: Record<string, string>) =>
+  Object.entries(of).map(([value, label]) => ({ value, label }));
 
+/**
+ * The facts of the files, each a word pressed to change it. One said of many goes to those without
+ * an answer, so what was already said of one is kept; once each has one, it goes to all.
+ */
+function useFacts(all: readonly TeamFile[], said: Said) {
+  const file = useFiling(all);
   const word = (key: Fact, shown: (value: string) => string, rest: Partial<FlowWord>): FlowWord => {
     const { value, missing, takes } = standingOf(all, key);
     const [asks, differ] = ASKS[key];
@@ -96,8 +104,6 @@ export function useSentence(all: readonly TeamFile[], said: Said): Array<string 
       ...rest,
     };
   };
-  const choices = (of: Record<string, string>) =>
-    Object.entries(of).map(([value, label]) => ({ value, label }));
   /** Names said before, and another. */
   const named = (key: "credit" | "source", prompt: string, more: string): Partial<FlowWord> => {
     const { value } = standingOf(all, key);
@@ -106,13 +112,32 @@ export function useSentence(all: readonly TeamFile[], said: Said): Array<string 
       ask: { prompt, more, value: value ?? undefined },
     };
   };
-  const lower = (v: string) => (/^[A-Z][a-z]/.test(v) ? `${v[0]?.toLowerCase()}${v.slice(1)}` : v);
+  return {
+    word,
+    credit: word("credit", (v) => v, named("credit", "Who should be credited?", "Someone else")),
+    source: word("source", (v) => v, named("source", "Where is it from?", "Somewhere else")),
+    rights: word("rights", (v) => rights[v] ?? v, { choices: choicesOf(rights) }),
+    origin: word("origin", (v) => origins[v]?.[0] ?? v, {
+      choices: Object.entries(origins).map(([value, [label]]) => ({ value, label })),
+    }),
+  };
+}
 
-  const credit = word(
-    "credit",
-    (v) => v,
-    named("credit", "Who should be credited?", "Someone else"),
-  );
+/**
+ * What the files are, as one short sentence, whether it is one file's or a hundred's: its type, its
+ * collection, whom to credit and on what terms. Where it is from and what allows its use are the
+ * collection's to say for it, so they are asked here only while they are missing, and otherwise stand
+ * among its details.
+ */
+export function useSentence(all: readonly TeamFile[], said: Said): Array<string | FlowWord> {
+  const file = useFiling(all);
+  const { word, credit, source, rights: allowed } = useFacts(all, said);
+  const one = all.length === 1;
+  const held = [...new Set(all.map((a) => a.medium))];
+  const medium = held.length === 1 ? held[0] : undefined;
+  const noun = held.map((m) => nouns[m]?.[one ? 0 : 1] ?? m);
+  const mediumText = namesOf(noun);
+  const lower = (v: string) => (/^[A-Z][a-z]/.test(v) ? `${v[0]?.toLowerCase()}${v.slice(1)}` : v);
   const saidTerms = standingOf(all, "terms");
   const termsWord = word("terms", (v) => (all.every(isShare) ? v : lower(v)).replace(/\.$/u, ""), {
     ...(saidTerms.missing || saidTerms.value
@@ -125,58 +150,46 @@ export function useSentence(all: readonly TeamFile[], said: Said): Array<string 
       value: saidTerms.value ?? undefined,
     },
   });
-  const told = [
-    ...(medium
-      ? [
-          ", ",
-          word("kind", lower, {
-            choices: (kinds[medium] ?? []).map((k) => ({ value: k, label: k })),
-            ask: { prompt: "What kind is it?", more: "Another kind" },
-          }),
-        ]
-      : []),
-    ", ",
-    word("origin", (v) => origins[v]?.[1] ?? v, {
-      choices: Object.entries(origins).map(([value, [label]]) => ({ value, label })),
-    }),
-    ", credited to ",
-    credit,
-    ", from ",
-    word("source", (v) => v, named("source", "Where is it from?", "Somewhere else")),
-    ". ",
-    word("rights", (v) => rights[v] ?? v, { choices: choices(rights) }),
-    ", ",
-    termsWord,
-    ".",
-  ];
-
   // A collection's files are of its category, and only the archives hold any medium.
   const { held: into, word: albumWord } = useAlbumWord(all, said);
   const archived = into?.shelf === "archives";
 
-  const ready = all.filter((a) => a.state === "review").length;
-  const away = all.filter((a) => a.state === "archived").length;
+  const share = all.every(isShare);
+  const kind =
+    medium && !share
+      ? word("kind", (v) => v, {
+          choices: (kinds[medium] ?? []).map((k) => ({ value: k, label: k })),
+          ask: { prompt: "What kind is it?", more: "Another kind" },
+        })
+      : null;
+  // A type says the medium too, so it stands for it: "Illustration in Chapter artwork".
+  const leads = kind && !archived && standingOf(all, "kind").value ? kind : null;
+  const live = all.filter((a) => a.state === "review").length;
   return [
-    ...(one ? ["A "] : []),
-    {
-      key: "medium",
-      text: one ? mediumText : `${mediumText[0]?.toUpperCase()}${mediumText.slice(1)}`,
-      value: medium,
-      still: !archived,
-      choices: choices(media),
-      save: (v) => file(all.map((a) => movedTo(a, v))),
-    },
+    ...(leads
+      ? [leads]
+      : [
+          ...(one ? ["A "] : []),
+          {
+            key: "medium",
+            text: one ? mediumText : `${mediumText[0]?.toUpperCase()}${mediumText.slice(1)}`,
+            value: medium,
+            still: !archived,
+            choices: choicesOf(media),
+            save: (v: string) => file(all.map((a) => movedTo(a, v))),
+          },
+        ]),
     " in ",
     albumWord,
-    // Someone who may change another's files is told whose they are.
-    ...(into && !into.mine ? [`, ${keptBy(into)}`] : []),
-    // A share says whom to credit and, where they are known, its terms.
-    ...(all.every(isShare) ? [", credited to ", credit, ". ", termsWord, "."] : told),
-    ...(one
-      ? [ready ? " Live." : away ? " Put away." : ""].filter(Boolean)
-      : ready
-        ? [` ${ready === all.length ? "All" : ready} live.`]
-        : []),
+    ...(kind && !leads ? [", ", kind] : []),
+    ", credited to ",
+    credit,
+    ...(source.missing ? [", from ", source] : []),
+    ...(share ? [". ", termsWord] : [", ", termsWord]),
+    ".",
+    ...(allowed.missing ? [" ", allowed, "."] : []),
+    // One file's standing is on its button.
+    ...(!one && live ? [` ${live === all.length ? "All" : live} live.`] : []),
   ];
 }
 
@@ -232,17 +245,106 @@ function useTagWord(all: readonly TeamFile[]) {
   });
 }
 
+interface Row {
+  word: FlowWord;
+  tag?: TagKey;
+  held: readonly string[];
+  /** Answers offered while it is asked for: its few choices, or those given to other files. */
+  offers?: ReadonlyArray<{ value: string; label: string }>;
+  clear?: (() => void) | undefined;
+}
+
+const plain = (said: readonly string[]) => said.map((v) => ({ value: v, label: v }));
+
+/** One thing said of the files: what stands, a way to say it or another, and what is offered. */
+function DetailRow({ row, all }: { row: Row; all: readonly TeamFile[] }) {
+  const { editable, open, press, ask, choose } = useFlow();
+  const file = useFiling(all);
+  const { word, tag, held, clear } = row;
+  const offers = (row.offers ?? []).filter(
+    (o) => !tag || !held.some((h) => h.toLowerCase() === o.label.toLowerCase()),
+  );
+  if (!editable)
+    return (
+      <SetupRow label={word.text}>
+        <Text>{held.join(", ")}</Text>
+      </SetupRow>
+    );
+  return (
+    <SetupRow label={word.text}>
+      <VStack spacing="sm">
+        <SetupNames label={word.text}>
+          {held.map((t) => (
+            <Chip
+              key={t}
+              className="max-w-full"
+              onClick={() => press(word)}
+              {...(tag
+                ? { onDismiss: () => void file(removing(all, tag, t), `${t} is removed`) }
+                : clear
+                  ? { onDismiss: clear }
+                  : {})}
+              dismissLabel={`Remove ${tag ? t : word.text}`}
+            >
+              <span className="block truncate">{t}</span>
+            </Chip>
+          ))}
+          {/* A detail given is changed by its own chip; there is always room for another tag. */}
+          {tag || !held.length ? (
+            <Chip
+              icon={<PlusGlyph />}
+              aria-label={`Add ${word.text.toLowerCase()}`}
+              selected={open === word.key}
+              onClick={() => press(word)}
+            >
+              Add
+            </Chip>
+          ) : null}
+        </SetupNames>
+        <Unfold spacing="sm" open={open === word.key && offers.length > 0}>
+          <HStack role="group" aria-label={`${word.text} to choose from`} spacing="xs" wrap>
+            {offers.slice(0, 12).map((o) => (
+              <Chip
+                key={o.value}
+                size="small"
+                selected={o.value === word.value}
+                onClick={() => choose(word, o.value)}
+              >
+                {o.label}
+              </Chip>
+            ))}
+            {word.choices && word.ask?.more ? (
+              <Chip size="small" onClick={() => ask(word)}>
+                {word.ask.more}
+              </Chip>
+            ) : null}
+          </HStack>
+        </Unfold>
+      </VStack>
+    </SetupRow>
+  );
+}
+
 /**
- * What the files are filed under: a row for each thing said of them all, and the rest offered by
- * name, so what is not given takes no room. It reads on from their sentence, with no heading.
+ * What else is said of the files. Their subjects are in sight, since they are what finds them; the
+ * rest folds away under one name, a row for each, so nothing optional stands asking to be filled in.
+ * `lead` is what stands over the folded rows (Fill in details, once the file says enough without it).
  */
-export function Filed({ all, said }: { all: readonly TeamFile[]; said: Said }) {
-  const { editable, open, press, choose } = useFlow();
+export function Filed({
+  all,
+  said,
+  lead,
+}: {
+  all: readonly TeamFile[];
+  said: Said;
+  lead?: ReactNode;
+}) {
+  const { editable } = useFlow();
   const file = useFiling(all);
   const tagWord = useTagWord(all);
+  const facts = useFacts(all, said);
   const medium = all.every((a) => a.medium === all[0]?.medium) ? all[0]?.medium : undefined;
   const archival = all.every((a) => a.archival);
-
   const clear = (patch: FileChange["patch"], name: string) =>
     void file(
       all.map((a) => ({ id: a.id, patch })),
@@ -256,26 +358,51 @@ export function Filed({ all, said }: { all: readonly TeamFile[]; said: Said }) {
   );
   const style = all.every((a) => a.style === first?.style) ? (first?.style ?? "") : "";
   const place = all.length === 1 ? first?.place : null;
-  const words: Array<{
-    word: FlowWord;
-    tag?: TagKey;
-    held: readonly string[];
-    /** Answers given to other files, offered while it is asked for. */
-    offers?: readonly string[];
-    clear?: () => void;
-  }> = [
-    ...tagKeys.map((key) => ({
-      word: tagWord(key),
-      tag: key,
-      held: sharedTags(all, key),
-      offers: said[key],
-    })),
+
+  const tagRow = (key: TagKey): Row => ({
+    word: tagWord(key),
+    tag: key,
+    held: sharedTags(all, key),
+    offers: plain(said[key]),
+  });
+  /** A fact the sentence leaves out while it has its answer. */
+  const factRow = (key: "source" | "rights" | "origin", name: string): Row[] => {
+    const word = facts[key];
+    if (word.missing) return [];
+    const { value, differ } = standingOf(all, key);
+    return [
+      {
+        word: { ...word, text: name },
+        held: value || differ ? [word.text] : [],
+        offers: word.choices ?? [],
+        ...(key === "origin" ? { clear: () => clear({ origin: "" }, name) } : {}),
+      },
+    ];
+  };
+  const more: Row[] = [
+    ...tagKeys.filter((key) => key !== "subjects").map(tagRow),
+    ...Object.entries({
+      ...(medium ? fields[medium] : {}),
+      ...(archival ? archiveFields : {}),
+    }).map(([key, [name, prompt]]): Row => {
+      const value = sharedDetail(all, key);
+      return {
+        held: value ? [value] : [],
+        clear: () => void file(detailing(all, key, ""), `${name} is removed`),
+        word: {
+          key: `detail-${key}`,
+          text: name,
+          ask: { prompt, value },
+          save: (v: string) => file(detailing(all, key, v)),
+        },
+      };
+    }),
     // A collection made in several styles, and where a file stands in it.
     ...(album
       ? [
           {
             held: style ? [style] : [],
-            offers: said.style,
+            offers: plain(said.style),
             clear: () => clear({ style: "" }, "Style"),
             word: {
               key: "style",
@@ -309,118 +436,62 @@ export function Filed({ all, said }: { all: readonly TeamFile[]; said: Said }) {
           },
         ]
       : []),
-    ...Object.entries({
-      ...(medium ? fields[medium] : {}),
-      ...(archival ? archiveFields : {}),
-    }).map(([key, [name, prompt]]) => {
-      const value = sharedDetail(all, key);
-      return {
-        held: value ? [value] : [],
-        clear: () => void file(detailing(all, key, ""), `${name} is removed`),
-        word: {
-          key: `detail-${key}`,
-          text: name,
-          ask: { prompt, value },
-          save: (v: string) => file(detailing(all, key, v)),
-        },
-      };
-    }),
-  ];
-  const rows = words.filter((w) => w.held.length);
-  const known = words.find((w) => w.offers && w.word.key === open);
-  const offered = known?.offers
-    ? known.offers.filter((t) => !known.held.some((h) => h.toLowerCase() === t.toLowerCase()))
-    : [];
-  if (!editable && !rows.length && !archival) return null;
+    ...(all.every(isShare)
+      ? []
+      : [
+          ...factRow("source", "From"),
+          ...factRow("rights", "Rights"),
+          ...factRow("origin", "How it was made"),
+        ]),
+  ].filter((row) => editable || row.held.length);
+  const subjects = tagRow("subjects");
   return (
     <VStack spacing="md" className="min-w-0">
-      {rows.length || archival ? (
-        <Setup label="Filed under">
-          {rows.map(({ word, tag, held, clear }) => (
-            <SetupRow key={word.key} label={word.text}>
-              {!editable ? (
-                <Text>{held.join(", ")}</Text>
-              ) : tag ? (
-                <SetupNames label={word.text}>
-                  {held.map((t) => (
-                    <Chip
-                      key={t}
-                      onClick={() => press(word)}
-                      onDismiss={() => void file(removing(all, tag, t), `${t} is removed`)}
-                      dismissLabel={`Remove ${t}`}
-                    >
-                      {t}
-                    </Chip>
-                  ))}
-                </SetupNames>
-              ) : (
-                <Chip
-                  className="max-w-full"
-                  onClick={() => press(word)}
-                  {...(clear ? { onDismiss: clear } : {})}
-                  dismissLabel={`Remove ${word.text}`}
-                >
-                  <span className="block truncate">{held[0]}</span>
-                </Chip>
-              )}
-            </SetupRow>
-          ))}
-          {archival ? (
-            <SetupRow label="Kept in">
-              {editable ? (
-                <Chip
-                  {...(kept
-                    ? {}
-                    : {
-                        onDismiss: () =>
-                          void file(all.map((a) => ({ id: a.id, patch: { archival: false } }))),
-                      })}
-                  dismissLabel="Not from the archives"
-                >
-                  The archives
-                </Chip>
-              ) : (
-                <Text>The archives</Text>
-              )}
-            </SetupRow>
-          ) : null}
+      {editable || subjects.held.length ? (
+        <Setup label="Subjects">
+          <DetailRow row={subjects} all={all} />
         </Setup>
       ) : null}
-      {editable ? (
-        <VStack spacing="sm">
-          <HStack role="group" aria-label="Add" spacing="xs" wrap>
-            {words.map(({ word, tag, held }) =>
-              // A detail given is changed on its own row; there is always room for another tag.
-              tag || !held.length ? (
-                <Chip
-                  key={word.key}
-                  icon={<PlusGlyph />}
-                  selected={open === word.key}
-                  onClick={() => press(word)}
-                >
-                  {word.text}
-                </Chip>
-              ) : null,
-            )}
-            {archival ? null : (
-              <Chip
-                icon={<PlusGlyph />}
-                onClick={() => void file(all.map((a) => ({ id: a.id, patch: { archival: true } })))}
-              >
-                From the archives
-              </Chip>
-            )}
-          </HStack>
-          <Unfold spacing="sm" open={offered.length > 0}>
-            <HStack role="group" aria-label="Used before" spacing="xs" wrap>
-              {offered.slice(0, 12).map((t) => (
-                <Chip key={t} size="small" onClick={() => known && choose(known.word, t)}>
-                  {t}
-                </Chip>
+      {editable || more.length || archival ? (
+        <Disclosure heading="h2" headingFont="heading" summary="More details">
+          <VStack spacing="md" className="pt-md">
+            {lead}
+            <Setup label="More details">
+              {more.map((row) => (
+                <DetailRow key={row.word.key} row={row} all={all} />
               ))}
-            </HStack>
-          </Unfold>
-        </VStack>
+              {editable || archival ? (
+                <SetupRow label="Archives">
+                  {!editable ? (
+                    <Text>From the archives</Text>
+                  ) : archival ? (
+                    <Chip
+                      {...(kept
+                        ? {}
+                        : {
+                            onDismiss: () =>
+                              void file(all.map((a) => ({ id: a.id, patch: { archival: false } }))),
+                          })}
+                      dismissLabel="Not from the archives"
+                    >
+                      From the archives
+                    </Chip>
+                  ) : (
+                    <Chip
+                      icon={<PlusGlyph />}
+                      aria-label="Add to the archives"
+                      onClick={() =>
+                        void file(all.map((a) => ({ id: a.id, patch: { archival: true } })))
+                      }
+                    >
+                      Add
+                    </Chip>
+                  )}
+                </SetupRow>
+              ) : null}
+            </Setup>
+          </VStack>
+        </Disclosure>
       ) : null}
     </VStack>
   );

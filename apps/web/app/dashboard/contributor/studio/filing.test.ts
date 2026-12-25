@@ -48,20 +48,32 @@ test("an answer goes to the files without one, and to all once each has one", ()
   const [a, b] = [asset("a"), asset("b", { credit: " " })];
   assert.deepEqual(standingOf([a, b], "credit"), {
     value: "WikiSubmission",
+    differ: false,
     missing: 1,
     takes: [b],
   });
   const c = asset("c", { credit: "Another" });
-  assert.deepEqual(standingOf([a, c], "credit"), { value: null, missing: 0, takes: [a, c] });
+  assert.deepEqual(standingOf([a, c], "credit"), {
+    value: null,
+    differ: true,
+    missing: 0,
+    takes: [a, c],
+  });
 });
 test("rights left to check are no answer", () => {
   assert.deepEqual(gapsOf(asset("a", { rights: "pending" })), ["rights"]);
   assert.deepEqual(gapsOf(asset("a")), []);
 });
-test("a file goes live without tags or a description", () => {
-  const bare = asset("a", { description: "", subjects: [] });
+test("a file goes live without tags, a description or how it was made", () => {
+  const bare = asset("a", { description: "", subjects: [], origin: "" });
   assert.deepEqual(gapsOf(bare), []);
   assert.equal(readiness([bare]).ready.length, 1);
+});
+test("how files were made is never asked for, and once said goes first to those without it", () => {
+  const files = [asset("a"), asset("b", { origin: "" })];
+  const { value, differ, missing, takes } = standingOf(files, "origin");
+  assert.deepEqual([value, differ, missing, takes.map((a) => a.id)], [null, true, 0, ["b"]]);
+  assert.equal(standingOf([asset("a", { origin: "" })], "origin").differ, false);
 });
 test("a community share needs its file and whom to credit, and no more", () => {
   const share = asset("a", {
@@ -93,9 +105,9 @@ test("the terms a file starts on are not said of a community share, and terms gi
   assert.equal(movedTo(share, "photo").patch.terms, "Free to use with credit");
 });
 test("files of several media are never asked for a type their sentence does not hold", () => {
-  const mixed = [asset("a", { kind: "" }), asset("b", { kind: "", medium: "sound", origin: "" })];
-  assert.equal(readiness(mixed).ask, "origin");
-  assert.equal(readiness(mixed.map((a) => ({ ...a, origin: "captured" }))).ask, null);
+  const mixed = [asset("a", { kind: "" }), asset("b", { kind: "", medium: "sound", source: "" })];
+  assert.equal(readiness(mixed).ask, "source");
+  assert.equal(readiness(mixed.map((a) => ({ ...a, source: "Camera" }))).ask, null);
   assert.deepEqual(readiness(mixed).wants, ["what the sentence asks for", "a type"]);
   assert.equal(readiness([asset("a", { kind: "" })]).ask, "kind");
   assert.equal(readiness([asset("a"), asset("b", { terms: "" })]).ready.length, 1);
@@ -130,10 +142,9 @@ test("an offer fills only what is still empty, and Undo returns only what it tou
     { id: "a", patch: { moods: [], details: { place: "Tucson" } } },
   ]);
 });
-test("a file is offered for filling while more than its name is open, and never once put away", () => {
+test("a file is offered for filling while more than its name is open, once it has arrived", () => {
   const open = asset("a", { mime: "image/jpeg", subjects: [] });
   assert.ok(fillable(open));
-  assert.ok(!fillable({ ...open, state: "archived" }));
   assert.ok(!fillable({ ...open, mime: null }));
   const said = { mime: "audio/wav", medium: "sound", subjects: ["Rain"], uses: ["Loop"] };
   assert.ok(!fillable(asset("a", { ...said, title: "rain", filename: "rain.wav" })));

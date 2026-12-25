@@ -58,7 +58,6 @@ interface FileProps {
 const STANDINGS = [
   { value: "review", label: "Live", says: "Anyone can use it", live: true },
   { value: "draft", label: "Unlisted", says: UNLISTED_SAYS },
-  { value: "archived", label: "Put away", says: "Kept, and out of the way" },
 ] as const;
 
 const DESCRIBE = "What it shows, and what someone should know before using it";
@@ -125,12 +124,7 @@ function Page({ file, said, account }: FileProps) {
       value={file.state}
       choices={file.mime ? STANDINGS : STANDINGS.filter((c) => c.value === "draft")}
       choose={(state) =>
-        state === "review"
-          ? makeLive()
-          : stand(
-              state as State,
-              state === "draft" ? `${file.title} is unlisted` : `${file.title} is put away`,
-            )
+        state === "review" ? makeLive() : stand("draft", `${file.title} is unlisted`)
       }
       remove={{
         label: "Delete file",
@@ -144,6 +138,15 @@ function Page({ file, said, account }: FileProps) {
       }}
     />
   );
+  // Offered up front only while what people find it by is empty, and otherwise among the details.
+  const bare = !file.kind || !file.description || !file.subjects.length;
+  const suggest =
+    editable && file.mime ? (
+      <VStack spacing="md" className="empty:hidden">
+        <Suggest from={from} />
+        <SuggestedDetails file={file} from={from} />
+      </VStack>
+    ) : null;
   const shown = /^(image|video)\//.test(file.mime ?? "") && file.src;
   return (
     <FlowBody>
@@ -199,12 +202,7 @@ function Page({ file, said, account }: FileProps) {
         }
         details={
           <>
-            {editable && file.mime ? (
-              <VStack spacing="md" className="empty:hidden">
-                <Suggest from={from} />
-                <SuggestedDetails file={file} from={from} />
-              </VStack>
-            ) : null}
+            {bare ? suggest : null}
             {from.of(file).description ? null : (
               <FlowProse
                 label="Description"
@@ -213,7 +211,7 @@ function Page({ file, said, account }: FileProps) {
                 save={describe}
               />
             )}
-            <Filed all={all} said={said} />
+            <Filed all={all} said={said} lead={bare ? null : suggest} />
           </>
         }
       />

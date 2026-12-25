@@ -200,7 +200,7 @@ function Page({
                   remove={{
                     label: "Delete collection",
                     note: total
-                      ? "Move or delete all files first, including any put away."
+                      ? "Move or delete all files first."
                       : `Delete ${c.title}? This cannot be undone.`,
                     remove: () => removeAlbum(c.id),
                     onRemoved: () => router.push(home),
@@ -218,6 +218,7 @@ function Page({
         <ToldOf
           id={c.id}
           told={told}
+          ai={c.ai_label}
           collaborators={collaborators}
           invitees={c.invite_only && !c.open ? invitees : null}
         />
@@ -327,18 +328,8 @@ function useWords(c: Collection, said: Said, holding: boolean): Array<string | F
       save: (v) => setAccess(c.id, v as Access),
     },
     ". ",
-    {
-      key: "ai_label",
-      text: c.ai_label ? "AI label on" : "AI label off",
-      still: !c.keeps,
-      value: c.ai_label ? "with" : "without",
-      choices: [
-        { value: "without", label: "No AI label" },
-        { value: "with", label: "AI label" },
-      ],
-      save: (v) => save({ ai_label: v === "with" })(),
-    },
-    ".",
+    // Its keeper turns it on and off beneath, where the rest that is optional is.
+    ...(c.ai_label && !c.keeps ? ["Uses AI."] : []),
     ...(credited
       ? [
           " Credited to ",

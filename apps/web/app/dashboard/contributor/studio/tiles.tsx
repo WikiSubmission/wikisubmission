@@ -58,7 +58,7 @@ export function useChosen({ files, yours }: Files) {
   const { editable } = useFlow();
   const router = useRouter();
   const [chosen, setChosen] = useState<string[]>([]);
-  // What never arrived whole is not set with others, and what is put away is brought back first.
+  // What never arrived whole is not set with others.
   const open = editable ? files.filter((a) => readable(a) && yours.includes(a.id)) : [];
   const toggle = (id: string) =>
     setChosen((was) => (was.includes(id) ? was.filter((x) => x !== id) : [...was, id]));
@@ -71,7 +71,7 @@ export function useChosen({ files, yours }: Files) {
         artwork={<StudioPicture file={file} />}
         title={file.title}
         subtitle={
-          file.state === "draft" && file.mime ? `Draft, ${lower(typeOf(file))}` : typeOf(file)
+          file.state === "draft" && file.mime ? `Unlisted, ${lower(typeOf(file))}` : typeOf(file)
         }
         onChoose={open.some((a) => a.id === file.id) ? () => toggle(file.id) : undefined}
         chosen={chosen.length ? chosen.includes(file.id) : undefined}

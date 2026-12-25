@@ -16,7 +16,7 @@ export interface Filters {
   shelf: Shelf | null;
   /** One collection alone, by its id. */
   album: string | null;
-  /** Where the files stand; without one, all but what is put away. */
+  /** Where the files stand; without one, all of them. */
   state: State | null;
   page: number;
 }

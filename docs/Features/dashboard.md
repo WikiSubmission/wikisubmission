@@ -243,8 +243,8 @@ A section's home, adding and choosing several follow Studio's where the things a
 - Files arrive in an `UploadCard`, once it is known where they go. Each becomes a draft, sent
   one at a time, and one that fails leaves the rest alone.
 - A mark on a picture chooses it. What is chosen is changed together, with the same sentence.
-- Deleting for good is offered on a draft and on what is put away, and asks first. A live thing
-  is taken down before it can go.
+- Deleting for good is offered on what is unlisted, and asks first. A live thing is taken
+  down before it can go.
 
 Keep a table and its sheet where records are many and compared, as Members and the Library's works
 are. One flow is for a thing that is made, heard or seen, and judged by itself.

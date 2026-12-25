@@ -249,10 +249,7 @@ export async function removeAlbum(id: string): Promise<Why> {
   if (!isUuid(id)) return NOT_SAVED_SHORT;
   const db = await authClient();
   const { error } = await db.rpc("remove_studio_album", { p_id: id });
-  if (error)
-    return error.code === "23503"
-      ? "Move or delete all files first, including any put away."
-      : refused(error);
+  if (error) return error.code === "23503" ? "Move or delete all files first." : refused(error);
   reread();
   return null;
 }

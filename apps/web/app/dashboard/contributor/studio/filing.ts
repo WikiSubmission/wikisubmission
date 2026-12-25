@@ -66,18 +66,22 @@ export type Told = Pick<Row<"studio_albums">, "about" | "contributors" | "link">
 /** The most files set together: a set of all 114 chapters, and an address that still holds them. */
 export const MOST_TOGETHER = 150;
 
-/** The facts a sentence holds that a file needs before it is live, a community share its credit alone. */
-export const FACTS = ["kind", "origin", "credit", "source", "rights", "terms"] as const;
-export type Fact = (typeof FACTS)[number];
+/** The facts a file needs before it is live, a community share its credit alone. */
+export const FACTS = ["kind", "credit", "source", "rights", "terms"] as const;
+/** Those, and how it was made, which is said only where someone wants to. */
+export type Fact = (typeof FACTS)[number] | "origin";
 
 type FileFacts = Pick<Asset, Fact | "medium" | "mime">;
 const empty = (a: FileFacts, key: Fact) =>
   key === "rights" ? a.rights === "pending" : !a[key].trim();
-const lacks = (a: FileFacts, key: Fact) => empty(a, key) && (key === "credit" || !isShare(a));
+const lacks = (a: FileFacts, key: Fact) =>
+  key !== "origin" && empty(a, key) && (key === "credit" || !isShare(a));
 
 export interface Standing {
   /** What every file that has an answer says, or null where they differ or none has one. */
   value: string | null;
+  /** Whether what they say is not one and the same. */
+  differ: boolean;
   /** How many have no answer and need one. */
   missing: number;
   /**
@@ -90,12 +94,13 @@ export interface Standing {
 export function standingOf(files: readonly Asset[], key: Fact): Standing {
   const without = files.filter((a) => lacks(a, key));
   const said = new Set(files.filter((a) => !empty(a, key)).map((a) => a[key]));
-  // A share may leave it unsaid, and then the rest do not speak for it.
-  const unsaid = !without.length && files.some((a) => empty(a, key));
+  // It may be left unsaid (a share's facts, how a file was made), and then the rest do not speak for it.
+  const unsaid = without.length ? [] : files.filter((a) => empty(a, key));
   return {
-    value: said.size === 1 && !unsaid ? ([...said][0] ?? null) : null,
+    value: said.size === 1 && !unsaid.length ? ([...said][0] ?? null) : null,
+    differ: said.size > 1 || (said.size === 1 && unsaid.length > 0),
     missing: without.length,
-    takes: without.length ? without : [...files],
+    takes: without.length ? without : key === "origin" && unsaid.length ? unsaid : [...files],
   };
 }
 
@@ -283,5 +288,5 @@ export const before = (files: readonly Asset[], changes: readonly FileChange[]):
     ];
   });
 
-export const readable = (a: Asset) => !!a.mime && a.state !== "archived";
+export const readable = (a: Asset) => !!a.mime;
 export const visual = (a: Asset) => studioSeen(a.mime);

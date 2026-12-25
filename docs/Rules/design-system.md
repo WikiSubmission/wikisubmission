@@ -304,12 +304,13 @@ whose things are made, brought in or published one at a time. Records that are m
 - It opens on the way to add: the most common one first, anything experimental after it and
   marked so.
 - Then what is newest, then a part for each kind, each name opening all of it.
-- One line holds the search and where things stand (All, Drafts, Live, Put away).
+- One line holds the search and where things stand (All, Unlisted, Live).
 - Each part's Add is at the end of its heading.
 
 **The public side**
 
-- What is live is open to anyone. Drafts and what is put away stay with the team.
+- A thing is live or unlisted, and nothing else. What is live is open to anyone; what is unlisted
+  is on no list, and opens only from a link shared while it was live.
 - The public sees the credit a thing gives, never the account that keeps it.
 - The works lead. Ways in are one plain set of cards, and a bar that repeats them waits until
   they have passed.
@@ -451,6 +452,12 @@ rows in light and dark appearances. For shared features, compare web, iOS and An
   order. The choices open in place. Leave out the separate dropdown and instructions.
 - Add a contributor at the end of the contributors row. Center a link in its chip. Long tags wrap
   within their column with the remove button in reach. The Keep action already marks suggestions.
+- Words cut short on a tile or a card are shown whole on hover. A chip's glyph, words and quieter
+  note stand on one line, with its remove button or without.
+- A picture that shows one of many while nobody points at it moves on to the next by itself, slowly,
+  and stops for anyone who asked for less motion.
+- A page about one thing says few facts at once. What is optional is folded under one name, never a
+  cloud of words to add.
 - A collection shows its standing in the same menu as a file. Public page is a primary button.
 
 The owner has corrected each of these more than once. Check the ones that apply before

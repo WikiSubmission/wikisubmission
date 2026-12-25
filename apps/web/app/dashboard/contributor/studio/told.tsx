@@ -5,7 +5,7 @@ import { useState } from "react";
 import type { Collaborator } from "../../../../lib/collaborators";
 import { CollaboratorsRow } from "../../_frame/collaborators";
 import { FlowProse, type FlowWord, useFlow } from "../../_frame/flow";
-import { describeAlbum, setInvite } from "./actions";
+import { describeAlbum, saveAlbum, setInvite } from "./actions";
 import type { Invitee, Told } from "./filing";
 
 /** An address as it is typed, with what is left out of one put back. */
@@ -22,17 +22,26 @@ const addressOf = (typed: string) => {
 export function ToldOf({
   id,
   told,
+  ai,
   collaborators,
   invitees,
 }: {
   id: string;
   told: Told;
+  /** Whether it carries the AI label. */
+  ai: boolean;
   collaborators: readonly Collaborator[];
   invitees: readonly Invitee[] | null;
 }) {
   const { open, press, close, run } = useFlow();
   const [inviting, setInviting] = useState(false);
   const save = (patch: Partial<Told>) => describeAlbum(id, patch);
+  const label = (on: boolean) =>
+    void run(
+      saveAlbum(id, { ai_label: on }),
+      on ? "The AI label is on" : "The AI label is off",
+      () => saveAlbum(id, { ai_label: !on }),
+    );
   const { about, contributors, link } = told;
   const address: FlowWord = {
     key: "link",
@@ -137,6 +146,19 @@ export function ToldOf({
               </Chip>
             ) : (
               offer(address)
+            )}
+          </SetupNames>
+        </SetupRow>
+        <SetupRow label="AI label">
+          <SetupNames label="AI label">
+            {ai ? (
+              <Chip onDismiss={() => label(false)} dismissLabel="Remove the AI label">
+                Uses AI
+              </Chip>
+            ) : (
+              <Chip icon={<PlusGlyph />} onClick={() => label(true)}>
+                AI label
+              </Chip>
             )}
           </SetupNames>
         </SetupRow>

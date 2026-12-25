@@ -188,12 +188,11 @@ export const saveHref = (file: StudioFile) =>
 
 /**
  * Where a file stands, as the home groups them. `review` is the stored word for live, open to
- * everyone. "Put away" keeps a file apart from the archives.
+ * everyone.
  */
 export const states = {
   draft: "Unlisted",
   review: "Live",
-  archived: "Put away",
 } as const;
 export type State = keyof typeof states;
 export const isState = (v: unknown): v is State =>

@@ -214,7 +214,8 @@ joins them is `_frame/flow/`, which knows nothing of music:
 - `FlowStanding` is where a thing stands, as one button that says it (Live in the success ink) and
   opens the other places it can be put, with Delete last. Never a button for each step of it. A thing
   that stands somewhere in more than one way (live, the default, in Studio) has one for each. Where
-  it can be seen there, `opens` adds that page to the same menu.
+  it can be seen there, `opens` adds that page to the same menu. `FlowFeatured` is the one for what leads
+  a section's front; a star alone is for the end of a row.
 - `FlowRow` takes where a thing stands as `marks`, pills at its end or under its words on a phone,
   and how far along it is as `progress`, a bar before its note. A row that leads somewhere answers
   a press anywhere on it; its grip, player and actions stay their own.

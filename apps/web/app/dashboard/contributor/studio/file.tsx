@@ -29,7 +29,7 @@ import { PublicPage } from "../../_frame/public-page";
 import { useUnsaved } from "../../_frame/unsaved";
 import { recitationHref } from "../quran/links";
 import { finishFile, removeFiles, saveFiles } from "./actions";
-import { FeatureButton } from "./feature";
+import { FeatureStanding } from "./feature";
 import { Filed, useSentence } from "./filed";
 import { type FeaturedAt, gapsOf } from "./filing";
 import { collectionPage, wayTo } from "./links";
@@ -178,7 +178,7 @@ function Page({ file, featured, said, account }: FileProps) {
             <>
               {standing}
               {file.state === "review" ? (
-                <FeatureButton id={file.id} title={file.title} featured={featured} />
+                <FeatureStanding id={file.id} title={file.title} featured={featured} />
               ) : null}
               {editable && file.src && isVideo(file) ? (
                 <Button size="large" disabled={savingStill} onClick={() => void chooseFrame()}>

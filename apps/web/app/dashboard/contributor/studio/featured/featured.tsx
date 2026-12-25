@@ -141,7 +141,7 @@ function PieceRow({
       note={file ? typeOf(file) : `Collection, ${countOf(held.firsts, held.pieces)}`}
       // It keeps its place, and is back on the front once it is live again.
       marks={live ? null : <Pill>{states.draft}</Pill>}
-      actions={<FeatureButton small id={id} title={title} featured={featured} />}
+      actions={<FeatureButton id={id} title={title} featured={featured} />}
     />
   );
 }

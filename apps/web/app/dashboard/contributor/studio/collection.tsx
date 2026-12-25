@@ -31,7 +31,7 @@ import { PublicPage } from "../../_frame/public-page";
 import { useUnsaved } from "../../_frame/unsaved";
 import { recitationHref } from "../quran/links";
 import { removeAlbum, saveAlbum, setAccess, sortAlbum, standAlbum } from "./actions";
-import { FeatureButton } from "./feature";
+import { FeatureStanding } from "./feature";
 import {
   type Access,
   type AlbumPatch,
@@ -197,7 +197,9 @@ function Page({
                   }}
                 />
               ) : null}
-              {live.length ? <FeatureButton id={c.id} title={c.title} featured={featured} /> : null}
+              {live.length ? (
+                <FeatureStanding id={c.id} title={c.title} featured={featured} />
+              ) : null}
               {live.length ? <PublicPage size="large" href={albumHref(c)} /> : null}
             </>
           }

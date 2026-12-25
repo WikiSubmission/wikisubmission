@@ -308,8 +308,8 @@ The pages are One flow's (`docs/Features/dashboard.md`), for contributors with t
   act wears one. It keeps the pill, and a card of its own, while another take is open beneath it, and on a live track that
   other wears a plain pill, Newest, not live or Not live. The picker of a sheet's views, Parts and Text or Lyrics and Music, stays under its
   heading while the content scrolls.
-- **Make live** copies the chosen take to the public bucket. A live track has Take down, Remove track and a star
-  for Featured, with Open in music beneath them; Undo puts back both. A take made after a track is live changes nothing listeners
+- **Make live** copies the chosen take to the public bucket. A live track has Take down, Remove track and Featured
+  or Not featured in a button of its own, with Open in music beneath them; Undo puts back both. A take made after a track is live changes nothing listeners
   hear until Use this take. Live or not, a take is the one shown large as soon as it is recorded.
 - **A preset's page** is an artist's: their picture and name at the head, then a card for each variant
   with what it waits for ("2 to hear"), and Add variant last. The page holds every variant, so a card

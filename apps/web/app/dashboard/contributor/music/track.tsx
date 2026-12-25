@@ -13,7 +13,6 @@ import {
   clock,
   DownloadGlyph,
   EyeGlyph,
-  GlyphButton,
   HStack,
   InPlaceText,
   Line,
@@ -23,7 +22,6 @@ import {
   Segmented,
   SegmentedItem,
   Sheet,
-  StarGlyph,
   StopGlyph,
   Text,
   ThinkingStar,
@@ -41,6 +39,7 @@ import { needsNote, RIGHTS, saveHref, trackHref } from "../../../../lib/music";
 import {
   Flow,
   FlowBody,
+  FlowFeatured,
   FlowHead,
   type FlowLine,
   FlowName,
@@ -533,25 +532,14 @@ function Head({
               {editable ? (
                 <>
                   {standing}
-                  <GlyphButton
-                    aria-label="Featured"
-                    title={track.featured ? "Featured" : "Feature"}
-                    aria-pressed={track.featured}
-                    disabled={busy}
-                    className="size-hit"
-                    onClick={() =>
-                      void act(
-                        setFeatured(track.id, !track.featured),
-                        track.featured ? "No longer featured" : "Featured",
-                      )
+                  <FlowFeatured
+                    featured={track.featured}
+                    says="It leads Music's front"
+                    busy={busy}
+                    choose={(on) =>
+                      void act(setFeatured(track.id, on), on ? "Featured" : "No longer featured")
                     }
-                  >
-                    <StarGlyph
-                      aria-hidden
-                      filled={track.featured}
-                      {...(track.featured ? { color: "accent" as const } : {})}
-                    />
-                  </GlyphButton>
+                  />
                 </>
               ) : null}
               {/* A row of its own beneath what is done to the track, as it only leads to it. */}

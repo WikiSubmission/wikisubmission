@@ -147,3 +147,32 @@ export function FlowStanding({
     </>
   );
 }
+
+/** Whether a live thing leads its section's front, said and changed as where it stands is. */
+export function FlowFeatured({
+  featured,
+  says,
+  choose,
+  busy = false,
+}: {
+  featured: boolean;
+  /** Where it leads: "It leads Studio's front". */
+  says: string;
+  choose: (featured: boolean) => void;
+  busy?: boolean;
+}) {
+  const { editable } = useFlow();
+  // To someone who may only read, most things are not featured, and it goes unsaid.
+  if (!editable && !featured) return null;
+  return (
+    <FlowStanding
+      value={featured ? "featured" : "not"}
+      busy={busy}
+      choices={[
+        { value: "featured", label: "Featured", says, live: true },
+        { value: "not", label: "Not featured", says: "Found among the others" },
+      ]}
+      choose={(next) => choose(next === "featured")}
+    />
+  );
+}

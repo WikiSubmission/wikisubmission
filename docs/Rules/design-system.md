@@ -450,6 +450,9 @@ rows in light and dark appearances. For shared features, compare web, iOS and An
 - On the home page, the whole Studio banner opens Studio. Keep its name free of arrows and
   chevrons, with WikiSubmission and Studio on one line in one font, Studio in the secondary ink.
 
+- A glyph alone never stands among buttons with words. On a page's head each act says its name; a
+  bare star or bin belongs at a row's end.
+- On a card over a picture, the name and the line beneath it stand as close as on a tile.
 - The Line at the foot of a page lights as it appears, so a press at the top of the page is seen to
   have opened something beneath it. Nothing may open there in silence.
 - In Studio, write collection settings as short sentences. Keep “Sort files” beside the editable
@@ -503,7 +506,7 @@ same change.
   (`OpenMark`), as the copy button beside it is, and moves with the whole link. Never a flat dot
   or a bare arrow in a column with a glass button.
 
-- A choice that finishes a heading (Explore by category, subject or recent) is words of the heading, in its
+- A choice that finishes a heading (Explore by recent, category or subject) is words of the heading, in its
   own type, each on a short rule: the chosen one bright over the accent, the others dimmed over a
   hairline. Never a menu, a capsule or a segmented track laid on the title, and never brightness
   alone, which reads as a sentence. Each row beneath keeps the tiles its own things have, and the

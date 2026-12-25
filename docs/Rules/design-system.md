@@ -448,7 +448,7 @@ rows in light and dark appearances. For shared features, compare web, iOS and An
   on its illustrated card on the Quran page, alongside Daily reading and the verse of the day.
 
 - On the home page, the whole Studio banner opens Studio. Keep its name free of arrows and
-  chevrons, with a light WikiSubmission and a semibold Studio on one line.
+  chevrons, with WikiSubmission and Studio on one line in one font, Studio in the secondary ink.
 
 - In Studio, write collection settings as short sentences. Keep “Sort files” beside the editable
   order. The choices open in place. Leave out the separate dropdown and instructions.

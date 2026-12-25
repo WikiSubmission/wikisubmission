@@ -1,5 +1,5 @@
 import { dateAt } from "@ws/practices";
-import { ChevronGlyph, Lede, NavLink, Text, TextLink, VStack } from "@ws/ui";
+import { ChevronGlyph, Lede, NavLink, Text, VStack } from "@ws/ui";
 import {
   communityAreas,
   communityVicinities,
@@ -87,11 +87,6 @@ export async function CommunitiesSection() {
     const members = all.filter((c) => c.vicinity === id).sort(together);
     return members.length ? [{ id, title, where: vicinityWhere(members) }] : [];
   });
-  const groups = online.length ? (
-    <TextLink href="/communities/online" font="heading" className="whitespace-nowrap font-light">
-      {counted(online.length, "group", "groups")} online
-    </TextLink>
-  ) : null;
   const heading = (
     <VStack spacing="sm" alignment="leading">
       <Text as="h2" id="communities-title" font="hero" className="scroll-mt-hit-lg">
@@ -109,10 +104,7 @@ export async function CommunitiesSection() {
         <Lede>
           {counted(all.length, "community", "communities")}
           {countries ? ` in ${counted(countries, "country", "countries")}` : ""}
-          {groups ? <>, and {groups}</> : null}
         </Lede>
-      ) : groups ? (
-        <Lede>{groups}</Lede>
       ) : null}
     </VStack>
   );
@@ -122,6 +114,7 @@ export async function CommunitiesSection() {
       areas={areas}
       vicinities={vicinities}
       areaCountries={rows}
+      online={online.length > 0}
       heading={heading}
       land={
         <>

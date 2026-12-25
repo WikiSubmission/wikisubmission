@@ -1,7 +1,7 @@
 "use client";
 
-import { NavLink, Rail, Text, VStack } from "@ws/ui";
-import { type CSSProperties, type ReactNode, useState } from "react";
+import { ArrowOutGlyph, NavLink, Rail, Text, VStack } from "@ws/ui";
+import { type CSSProperties, type ReactNode, useEffect, useState } from "react";
 import { YOUR_COMMUNITY } from "../../content/communities";
 import {
   type AreaGroup,
@@ -77,19 +77,23 @@ function leaders(from: number, members: readonly HomePlace[]) {
  * The communities as a town over the world: the areas, the map, and the chosen area's places by
  * name beneath it. The communities that share a vicinity go by its one name, there and on the
  * map, each still a house where it stands. The area opens on the reader's own; its windows light
- * and the rest wait, and one name stands over it: the one pointed at in the names or on the map,
- * else the reader's own or the nearest.
+ * and the rest wait, and one name stands over it: the one pointed at in the names or on the map.
+ * While none is, the map wanders: it opens on the reader's own or the nearest, whose name fades
+ * after a while for one elsewhere in the world, or in the area once one is chosen.
  */
 export function CommunitiesMap({
   areas,
   vicinities,
   areaCountries,
+  online,
   heading,
   land,
 }: {
   areas: HomeArea[];
   vicinities: readonly HomeVicinity[];
   areaCountries: ReadonlyArray<{ id: string; countries: readonly string[] }>;
+  /** Some groups meet online, on a page of their own. */
+  online: boolean;
   heading: ReactNode;
   /** The world beneath the houses, drawn on the server. */
   land: ReactNode;
@@ -109,6 +113,11 @@ export function CommunitiesMap({
   const [hovered, setHovered] = useState<string | null>(null);
   // The community or the vicinity under the pointer or the focus.
   const [pointed, setPointed] = useState<string | null>(null);
+  // Where the map has wandered to, counted so that a name shown again fades in again.
+  const [rest, setRest] = useState<{ id: string | null; turn: number }>({ id: null, turn: 0 });
+  // The first name fades only once the page answers, or it would go with nothing to follow it.
+  const [awake, setAwake] = useState(false);
+  useEffect(() => setAwake(true), []);
   const names = new Map(
     areas.map((g) => [
       g.area,
@@ -119,11 +128,30 @@ export function CommunitiesMap({
     ]),
   );
   const active = chosen ?? places[0]?.area ?? areas[0]?.area ?? "";
-  const under = [...names.values()]
-    .flat()
-    .find((n) => n.id === pointed || n.members.some((c) => c.id === pointed));
-  const shining = under?.members[0]?.area ?? hovered ?? active;
-  const named = under ?? names.get(shining)?.[0];
+  const all = [...names.values()].flat();
+  const under = all.find((n) => n.id === pointed || n.members.some((c) => c.id === pointed));
+  const resting = !under && !hovered;
+  const wandered = resting ? all.find((n) => n.id === rest.id) : undefined;
+  const shining = (under ?? wandered)?.members[0]?.area ?? hovered ?? active;
+  const named = under ?? wandered ?? names.get(shining)?.[0];
+  const wander = () => {
+    const areaOf = (n: Name) => n.members[0]?.area;
+    const next = all.filter(
+      (n) =>
+        n.id !== named?.id &&
+        n.members.some((c) => c.at) &&
+        (chosen ? areaOf(n) === chosen : areaOf(n) !== shining),
+    );
+    const to = next[Math.floor(Math.random() * next.length)];
+    setRest(({ turn }) => ({ id: to?.id ?? named?.id ?? null, turn: turn + 1 }));
+  };
+  const choose = (area: string) => {
+    setChosen(area);
+    setRest({ id: null, turn: 0 });
+  };
+  const visit = resting ? `rest-${rest.turn}` : "held";
+  // It stands there from the start, so it has only to leave.
+  const fades = awake && resting ? (rest.turn ? "visit" : "leave") : undefined;
   const stands = named?.members.find((c) => c.at)?.at;
   // A name stands over its whole area, so it covers none of the houses beside its own.
   const top =
@@ -148,7 +176,7 @@ export function CommunitiesMap({
             color={g.area === active ? "accent" : "secondary"}
             aria-pressed={g.area === active}
             className="inline-flex shrink-0 items-baseline gap-xs whitespace-nowrap rounded-control font-light"
-            onClick={() => setChosen(g.area)}
+            onClick={() => choose(g.area)}
             onPointerEnter={() => setHovered(g.area)}
             onPointerLeave={() => setHovered(null)}
           >
@@ -158,13 +186,29 @@ export function CommunitiesMap({
             </Text>
           </NavLink>
         ))}
+        {online ? (
+          <NavLink
+            href="/communities/online"
+            font="heading"
+            color="secondary"
+            className="inline-flex shrink-0 items-center gap-xs whitespace-nowrap rounded-control font-light"
+          >
+            Online groups
+            <ArrowOutGlyph color="tertiary" aria-hidden />
+          </NavLink>
+        ) : null}
       </Rail>
       <VStack spacing="md" className="home-world-map min-w-0">
         <div className="relative" aria-hidden>
           <div className="home-world-stand">
             {named && stands ? (
               <span
+                key={visit}
                 className="home-world-name bar-float rounded-control px-sm py-xs"
+                data-resting={fades}
+                onAnimationEnd={(e) => {
+                  if (e.target === e.currentTarget) wander();
+                }}
                 style={
                   {
                     "--x": `${(stands.x / WORLD.width) * 100}%`,
@@ -185,7 +229,11 @@ export function CommunitiesMap({
               </span>
             ) : null}
           </div>
-          <svg viewBox={`0 0 ${WORLD.width} ${WORLD.height}`} className="home-world-drawing">
+          <svg
+            viewBox={`0 0 ${WORLD.width} ${WORLD.height}`}
+            className="home-world-drawing"
+            data-resting={fades}
+          >
             <title>Communities around the world</title>
             <defs>
               <radialGradient id="home-world-glow">
@@ -195,14 +243,14 @@ export function CommunitiesMap({
             </defs>
             {land}
             {named && stands ? (
-              <>
+              <g key={visit} className="home-world-leaders" data-resting={fades}>
                 {/* On a phone the name stands above the map, so its line comes from the map's head. */}
                 <path
                   d={`M${stands.x} 0V${top}`}
                   className="home-world-leader home-world-leader-rest"
                 />
                 <path d={leaders(top, named.members)} className="home-world-leader" />
-              </>
+              </g>
             ) : null}
             {places.map((c) =>
               c.at ? (
@@ -213,7 +261,7 @@ export function CommunitiesMap({
                   data-shining={c.area === shining || undefined}
                   onPointerEnter={() => setPointed(c.id)}
                   onPointerLeave={() => setPointed(null)}
-                  onClick={() => setChosen(c.area)}
+                  onClick={() => choose(c.area)}
                 >
                   <circle cx={c.at.x} cy={c.at.y} r="4" fill="url(#home-world-glow)" />
                   <rect

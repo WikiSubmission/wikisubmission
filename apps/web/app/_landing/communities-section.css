@@ -96,6 +96,39 @@
   white-space: nowrap;
   pointer-events: none;
 }
+/* With nobody pointing, a name stands a while and fades for the next (`wander`), its line with it,
+   and the lights pass from one area to another as slowly. Asked for less motion, it stays. */
+@media (prefers-reduced-motion: no-preference) {
+  .home-world-name[data-resting],
+  .home-world-leaders[data-resting] {
+    animation: home-world-visit var(--duration-crossfade) var(--ease-standard) both;
+  }
+  .home-world-name[data-resting="leave"],
+  .home-world-leaders[data-resting="leave"] {
+    animation-name: home-world-leave;
+  }
+  .home-world-drawing[data-resting] .home-world-light > * {
+    transition-duration: var(--duration-turn);
+  }
+}
+@keyframes home-world-leave {
+  88% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes home-world-visit {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  12%,
+  88% {
+    opacity: 1;
+  }
+}
 /* A phone's map is too low to hold a name of three lines over its houses: the name stands above
    the map, in room kept for it, and the houses are drawn larger. */
 @variant max-md {

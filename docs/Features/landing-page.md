@@ -37,14 +37,17 @@ scriptures' own words, and the app.
 - **SubmissionAI** opens the chat from one illustrated card below the shelf when configured.
   The native apps keep Explore, suggested questions, the day's cards and Recent for now.
 - **Communities** opens the directory from its heading. The line beneath counts the published
-  communities, their countries and the groups online, which link to their page. The areas are a
+  communities and their countries. The areas are a
   list beside a map of the world in dots, over the hero's meridians laid flat, and each community
   is a house on it with one window, from the town that opens the Communities page. Choose an area
   and its windows light; its places stand beneath the map by name, each a link. Communities that
   share a vicinity go by its one name (Greater Los Angeles), in the names and on the map, with a
   line to each house; the vicinity opens its page, or its one community while it holds only one.
-  One name stands on the map with its cities and the gathering it holds next: the reader's own,
-  else the nearest, else the one pointed at or focused. The section opens on that place's area.
+  One name stands on the map with its cities and the gathering it holds next: the one pointed at or
+  focused. While none is, the map wanders: it opens on the reader's own or the nearest, then every
+  few seconds that name fades for one in another area, picked at random, or in the chosen area once
+  one is chosen. Asked for less motion, it stays where it opened. The list opens on the reader's
+  area and ends with Online groups, a link to their page.
   Every area's names keep the same room, so nothing beneath moves. On a phone and a tablet the
   areas are a row that scrolls, and on a phone the name stands above the map. A place past the
   map's crop (the far south, the mid Pacific) goes by its name alone.
@@ -109,6 +112,9 @@ chats, music favorites, and the communities with their nearness
 
 ## Decisions
 
+- 2026-12-24: At the owner's request, the Communities map wanders between places while nobody points
+  at it, since it looked stuck on the first, and Online groups is the last of the areas in place of a
+  count in the line above.
 - 2026-12-24: At the owner's request, the Studio section says what it is for and shows what is new.
   The banner alone was a card with no message.
 - 2026-12-24: At the owner's request, Communities is a map of the world with a house for each

@@ -64,9 +64,7 @@ export interface MusicJob {
   /** The track it is for; a sound's job names its sound instead. */
   track_id: string | null;
   sound_id: string | null;
-  /** Only present on old jobs still in the queue. */
-  reciter: string | null;
-  kind: "read" | "score" | "take" | "cover" | "sound" | "sample" | "hear" | "reciter";
+  kind: "read" | "score" | "take" | "cover" | "sound" | "sample" | "hear";
   note: string;
   take_id: string | null;
   /** The recording to listen to, for `hear`. */
@@ -231,8 +229,6 @@ export async function runJob(
       );
       return done({ ...made, styles: sound.wanted }, more);
     }
-    // A job queued before the portrait picker must never reach the image service.
-    if (job.kind === "reciter") throw new Error("Choose a picture on the recitation page.");
     const prompts = await studio.prompts();
     if (job.kind === "sound") {
       const { sound, learned } = await studio.sound(job.sound_id ?? "");

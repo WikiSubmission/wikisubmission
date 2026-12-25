@@ -535,7 +535,6 @@ const job = (kind: MusicJob["kind"], more: Partial<MusicJob> = {}): MusicJob => 
   id: "job",
   track_id: "track",
   sound_id: null,
-  reciter: null,
   kind,
   note: "",
   take_id: null,
@@ -830,19 +829,6 @@ const gray = (size = 64, margin = 4) => {
       data.fill(30 + Math.round((y / size) * 170), (y * size + x) * 3, (y * size + x) * 3 + 3);
   return { bytes: encode({ width: size, height: size, channels: 3, data }), type: "image/png" };
 };
-
-Deno.test("a queued reciter picture stops before asking for a prompt or drawing", async () => {
-  const { studio, files } = studioOf([], {
-    prompts: () => {
-      throw new Error("Unexpected prompt");
-    },
-  });
-  const end = await runJob(studio, { ...job("reciter"), track_id: null, reciter: "english-check" });
-  assertEquals(
-    [end.status, end.detail, files.size],
-    ["failed", "Choose a picture on the recitation page.", 0],
-  );
-});
 
 Deno.test("a picture loses the white around it", () => {
   const cut = trimmed(gray());

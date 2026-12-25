@@ -276,8 +276,6 @@ declare
   held record;
   refused boolean;
   call text;
-  who text;
-  job public.music_jobs;
 begin
   insert into auth.users(id, email, aud, role, raw_user_meta_data)
     select id, id::text || '@check.local', 'authenticated', 'authenticated', '{}'
@@ -295,8 +293,7 @@ begin
   foreach call in array array[
     'select public.set_default_quran_reciter(''english-check-one'')',
     format('select public.order_quran_reciters(%L)', ids),
-    'select public.set_quran_reciter_picture(''english-check-one'', '''')',
-    'select public.request_quran_reciter_picture(''english-check-one'')'] loop
+    'select public.set_quran_reciter_picture(''english-check-one'', '''')'] loop
     refused := false;
     begin execute call; exception when insufficient_privilege then refused := true; end;
     if not refused then raise exception 'a contributor without the grant ran %', call; end if;
@@ -353,25 +350,18 @@ begin
   exception when check_violation then refused := true; end;
   if not refused then raise exception 'a gender no picture knows was kept'; end if;
 
-  -- Drawn, a picture waits to be chosen where readers hear the reciter and is worn at once where not.
-  foreach who in array array['english-check-one', 'english-check-unheard'] loop
-    execute 'set local role authenticated';
-    perform public.request_quran_reciter_picture(who, ' A lamp ');
-    refused := false;
-    begin perform public.request_quran_reciter_picture(who);
-    exception when raise_exception then refused := true; end;
-    if not refused then raise exception 'two pictures of one reciter were asked for at once'; end if;
-    execute 'reset role';
-    update public.music_jobs set status = 'cancelled' where status = 'queued' and reciter is distinct from who;
-    job := public.claim_music_job(0);
-    if job.kind <> 'reciter' or job.reciter <> who or job.note <> 'A lamp' then raise exception 'the claim was %', job; end if;
-    perform public.finish_music_job(job.id, 'done', '', 0, 0, jsonb_build_object('subject', 'A lamp', 'model', 'check',
-      'path', who || '/drawn.jpg'));
-  end loop;
-  if (select string_agg(id || picture_path, ',' order by id) from public.quran_reciters
-      where id in ('english-check-one', 'english-check-unheard'))
-    <> 'english-check-one,english-check-unheardenglish-check-unheard/drawn.jpg' then
-    raise exception 'a drawn picture is not where it belongs'; end if;
+  -- No picture is drawn now. One drawn before can be removed, but for the one a reciter wears.
+  execute 'reset role';
+  insert into public.quran_reciter_pictures (reciter, subject, model, path) values
+    ('english-check-one', 'A lamp', 'check', 'english-check-one/drawn.jpg'),
+    ('english-check-unheard', 'A lamp', 'check', 'english-check-unheard/drawn.jpg');
+  update public.quran_reciters set picture_path = 'english-check-unheard/drawn.jpg' where id = 'english-check-unheard';
+  if to_regprocedure('public.request_quran_reciter_picture(text, text)') is not null then
+    raise exception 'a picture can still be asked of the studio'; end if;
+  refused := false;
+  begin insert into public.music_jobs (kind) values ('reciter');
+  exception when check_violation then refused := true; end;
+  if not refused then raise exception 'a job to draw a reciter was queued'; end if;
   execute 'set local role authenticated';
   refused := false;
   begin perform public.remove_quran_reciter_picture((select id from public.quran_reciter_pictures where path = 'english-check-unheard/drawn.jpg'));

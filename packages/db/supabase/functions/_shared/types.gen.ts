@@ -1143,23 +1143,17 @@ isOneToOne: false
                   ]
                 },"music_jobs": {
                   Row: {
-                    "audio_path": string | null,"cost_usd": number,"created_at": string,"detail": string,"finished_at": string | null,"id": string,"kind": string,"note": string,"reciter": string | null,"requested_by": string | null,"seconds": number,"sound_id": string | null,"started_at": string | null,"status": string,"take_id": string | null,"takes": number,"track_id": string | null
+                    "audio_path": string | null,"cost_usd": number,"created_at": string,"detail": string,"finished_at": string | null,"id": string,"kind": string,"note": string,"requested_by": string | null,"seconds": number,"sound_id": string | null,"started_at": string | null,"status": string,"take_id": string | null,"takes": number,"track_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "audio_path"?: string | null,"cost_usd"?: number,"created_at"?: string,"detail"?: string,"finished_at"?: string | null,"id"?: string,"kind": string,"note"?: string,"reciter"?: string | null,"requested_by"?: string | null,"seconds"?: number,"sound_id"?: string | null,"started_at"?: string | null,"status"?: string,"take_id"?: string | null,"takes"?: number,"track_id"?: string | null
+                    "audio_path"?: string | null,"cost_usd"?: number,"created_at"?: string,"detail"?: string,"finished_at"?: string | null,"id"?: string,"kind": string,"note"?: string,"requested_by"?: string | null,"seconds"?: number,"sound_id"?: string | null,"started_at"?: string | null,"status"?: string,"take_id"?: string | null,"takes"?: number,"track_id"?: string | null
                   }
                   Update: {
-                    "audio_path"?: string | null,"cost_usd"?: number,"created_at"?: string,"detail"?: string,"finished_at"?: string | null,"id"?: string,"kind"?: string,"note"?: string,"reciter"?: string | null,"requested_by"?: string | null,"seconds"?: number,"sound_id"?: string | null,"started_at"?: string | null,"status"?: string,"take_id"?: string | null,"takes"?: number,"track_id"?: string | null
+                    "audio_path"?: string | null,"cost_usd"?: number,"created_at"?: string,"detail"?: string,"finished_at"?: string | null,"id"?: string,"kind"?: string,"note"?: string,"requested_by"?: string | null,"seconds"?: number,"sound_id"?: string | null,"started_at"?: string | null,"status"?: string,"take_id"?: string | null,"takes"?: number,"track_id"?: string | null
                   }
                   Relationships: [
                     {
-      foreignKeyName: "music_jobs_reciter_fkey"
-      columns: ["reciter"]
-isOneToOne: false
-      referencedRelation: "quran_reciters"
-      referencedColumns: ["id"]
-    },{
       foreignKeyName: "music_jobs_sound_id_fkey"
       columns: ["sound_id"]
 isOneToOne: false
@@ -2479,7 +2473,6 @@ isOneToOne: false
 "id": string,
 "kind": string,
 "note": string,
-"reciter": string | null,
 "requested_by": string | null,
 "seconds": number,
 "sound_id": string | null,
@@ -3149,9 +3142,6 @@ isOneToOne: false
                            },
 "request_music_sound":
 { Args: { "p_note"?: string,"p_sound": string }; Returns: undefined
-                           },
-"request_quran_reciter_picture":
-{ Args: { "p_note"?: string,"p_reciter": string }; Returns: undefined
                            },
 "request_writer_job":
 { Args: { "p_note"?: string,"p_target": string,"p_writer": string }; Returns: string

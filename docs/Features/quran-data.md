@@ -307,9 +307,9 @@ is why correcting what is stored lives in Developer and growing it lives in Cont
   dashboard alone shows it, and the portrait follows it), `is_default` (the one heard until a reader chooses) and
   `picture_path` (its picture in the public `quran-reciters` bucket). It is content: production holds the rows,
   `pnpm db sync` copies them, and the change log watches them.
-- `quran_reciter_pictures` keeps earlier drawings. An unused one can still be removed with
-  `remove_quran_reciter_picture`. The dashboard no longer queues drawings. The worker declines
-  any left in the queue before calling an image service.
+- `quran_reciter_pictures` keeps the pictures the studio once drew. An unused one can still be
+  removed with `remove_quran_reciter_picture`. None is added now: nothing asks for a drawing, and
+  the queue has no job for one.
 - `quran_editions`: `key` (the edition's key, a wire value the site's address and the app
   spell), `storage_path` and `file_hash` (the file in the `library` bucket, under its hash),
   `size_bytes`, and `built_from` (the hash of what it was built from). Anyone reads it; only the
@@ -343,8 +343,8 @@ recitation should take you to its verse.
   kept in the code, and no image model draws it. The side view and the voice follow Selami's
   picture, without the book. Color, face, skin, hair and a beard are chosen apart, so the set stays
   one set as recitations are added. The language can stand on the picture in its own script. This
-  replaces the drawing in the three entries below. The database still has the function that queued
-  one and the job kind; nothing calls them.
+  replaces the drawing in the three entries below. The function that queued a drawing and its kind
+  of job are dropped, with the jobs of that kind; the pictures already drawn are kept.
 
 - 2026-12-24: At the owner's request, the drawn reciters differ more. Seven came out as nearly one: the
   same head traced, and four in the first one's terracotta, though each had been given a color of its

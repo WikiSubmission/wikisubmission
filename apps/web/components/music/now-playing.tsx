@@ -335,7 +335,7 @@ function useTranscript(work: string | undefined): TranscriptCue[] | null {
 }
 
 /** Where a line's top keeps clear of the fades at the stage's head and foot (`.media-scroll`). */
-const HEAD = 0.08;
+const HEAD = 0.05;
 const FOOT = 0.1;
 /** How long a hand on the transcript keeps it from following the recording. */
 const HELD_MS = 4000;
@@ -433,7 +433,7 @@ function Queue() {
   if (!music) return null;
   const next = music.queue.slice(music.at + 1);
   return (
-    <MediaScroll label="Playing next" list>
+    <MediaScroll label="Playing next">
       <VStack spacing="sm">
         <Text as="h3" font="heading">
           Playing next

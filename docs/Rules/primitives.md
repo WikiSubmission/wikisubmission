@@ -401,8 +401,8 @@ What plays a catalog (music) is drawn from one set, as Apple Music draws it
   have (a track's lyrics);
   **RepeatButton** is off, the list, or the one track.
 - **MediaScroll** is what scrolls in a player's stage, in the artwork's place: lyrics, a transcript, a
-  recitation's verses, `list` for the queue. Its head and foot fade, with no scroll bar, and the keyboard
-  scrolls it.
+  recitation's verses, the queue. Its head and foot fade, with no scroll bar, and the first line
+  stands close under the heading. The keyboard scrolls it.
 - **Slider** is a value along a track, as the scrubber's: the share in the first ink on the fill,
   a range input over it in hundredths for the press, the drag and the arrow keys, its ends the
   caller's (2026-11-12, for a photo's zoom, from VolumeSlider's track).

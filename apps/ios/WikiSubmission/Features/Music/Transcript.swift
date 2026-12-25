@@ -62,7 +62,7 @@ struct TranscriptView: View {
   /// Where a line's top stands, a third of the way down, and the fades at the head and foot
   /// (`softEnds`), which a line's top keeps clear of.
   private static let third: CGFloat = 0.3
-  private static let head = SoftEnds.words
+  private static let head = SoftEnds.head
   private static let foot = SoftEnds.foot
 
   /// The anchor that sets a line's top where it belongs. A scroll anchor matches the same point
@@ -125,7 +125,8 @@ struct TranscriptView: View {
             .accessibilityHint(hint(cue))
           }
         }
-        .padding(.vertical, WSTokens.Space.xl)
+        .padding(.top, WSTokens.Space.md)
+        .padding(.bottom, WSTokens.Space.xl)
         .animation(.easeOut(duration: WSTokens.Motion.settle), value: current)
       }
       .scrollIndicators(.hidden)
@@ -145,28 +146,28 @@ struct TranscriptView: View {
 
 /// What scrolls in the artwork's place in Now Playing, faded where it runs out from under the
 /// heading and into the scrubber, so no line is cut: lyrics, a transcript, a recitation's verses,
-/// the queue. The site's `MediaScroll` fades the same way.
+/// the queue. The site's `MediaScroll` fades the same way. It reaches up into the gap under the
+/// heading by the room its content leaves at the head, so the first line stands one gap below the
+/// heading and the words still fade as they pass beneath it.
 struct SoftEnds: ViewModifier {
-  /// The share of the height the head's fade takes: over words, which start well clear of it, and
-  /// over a list, which starts closer under the heading.
-  static let words: CGFloat = 0.08
-  static let list: CGFloat = 0.03
+  /// The share of the height each fade takes.
+  static let head: CGFloat = 0.04
   static let foot: CGFloat = 0.1
-  let head: CGFloat
 
   func body(content: Content) -> some View {
     content.mask(
       LinearGradient(
         stops: [
-          .init(color: .clear, location: 0), .init(color: .black, location: head),
+          .init(color: .clear, location: 0), .init(color: .black, location: Self.head),
           .init(color: .black, location: 1 - Self.foot), .init(color: .clear, location: 1),
         ],
         startPoint: .top, endPoint: .bottom
       )
     )
+    .padding(.top, -WSTokens.Space.md)
   }
 }
 
 extension View {
-  func softEnds(head: CGFloat = SoftEnds.words) -> some View { modifier(SoftEnds(head: head)) }
+  func softEnds() -> some View { modifier(SoftEnds()) }
 }

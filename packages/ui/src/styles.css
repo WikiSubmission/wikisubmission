@@ -2692,18 +2692,14 @@
   .media-scroll {
     position: absolute;
     inset: 0 calc(-1 * var(--spacing-xs));
-    padding: var(--spacing-xl) var(--spacing-xs);
+    padding: var(--spacing-md) var(--spacing-xs) var(--spacing-xl);
     overflow-y: auto;
     overscroll-behavior: contain;
-    --head: 8%;
+    --head: var(--spacing-md);
     mask-image: linear-gradient(transparent, black var(--head), black 90%, transparent);
     @media (prefers-reduced-motion: no-preference) {
       animation: ws-fade var(--duration-settle) var(--ease-settle) both;
     }
-  }
-  .media-scroll[data-list] {
-    --head: var(--spacing-md);
-    padding-top: var(--spacing-md);
   }
   /* A track's artwork standing in for a picture: a note on a tile tone, with an avatar's sheen. */
   .artwork {

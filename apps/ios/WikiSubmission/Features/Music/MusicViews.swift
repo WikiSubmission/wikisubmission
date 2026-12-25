@@ -368,10 +368,12 @@ struct TrackList: View {
   }
 }
 
-/// What a track held, or its row's menu, offers: to play it next, favorite it, its artist's page,
-/// and its address on the site.
+/// What a track held, or its row's menu, offers, and Now Playing's More: to play it next, favorite
+/// it, its artist's page, its download, and its address on the site.
 struct TrackMenu: View {
   let track: Track
+  /// How an artist's page is reached from outside Music's own stack: Now Playing closes first.
+  var toArtist: ((String) -> Void)?
   @Environment(Session.self) private var session
   @Environment(Router.self) private var router
   @Environment(Player.self) private var player
@@ -385,7 +387,10 @@ struct TrackMenu: View {
       Favorites.set(track.id, on: !on, signedIn: session.user != nil)
     }
     ForEach(track.artists) { artist in
-      Button("Go to \(artist.name)", systemImage: "music.mic") { router.show(.artist(artist.slug)) }
+      // One artist needs no name, which a menu breaks over two lines with a hyphen.
+      Button(track.artists.count == 1 ? "Go to artist" : "Go to \(artist.name)", systemImage: "music.mic") {
+        if let toArtist { toArtist(artist.slug) } else { router.show(.artist(artist.slug)) }
+      }
     }
     if let url = track.downloadURL { download(url) }
     ShareLink(item: track.siteURL, subject: Text("\(track.title) by \(track.credit)"))

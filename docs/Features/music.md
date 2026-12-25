@@ -77,8 +77,8 @@ screen: Share and an x in its bar, the x putting the sheet away while the music 
 artwork (`MediaStage`); the title the width of the sheet, over the artists (each to theirs); the
 scrubber, then shuffle, before, play or pause, after and repeat, the volume (not shown on iOS,
 which leaves it to the phone's buttons); and at the foot the lyrics, the heart and Playing next. In
-the apps the grabber lowers the sheet, as each system has it, with no x; Share stands at the
-head, in the menu on iOS, and shuffle and repeat stand over the queue. The player always opens on the
+the apps the grabber lowers the sheet, as each system has it, with no x; More stands at the
+head with all a track's row offers (Favorite, the artist, Download, Share), and shuffle and repeat stand over the queue. The player always opens on the
 artwork. The lyrics glyph is the system's orange (`warning`) where a track has them, the filled
 glass of a choice made while they show, and dim where it has none. Lyrics and the queue show in the
 artwork's place with their ends faded and no scroll bar (`MediaScroll`, `softEnds` in the apps), and
@@ -460,6 +460,9 @@ site's search dock; the site map, whose Music link it makes live; the sitemaps a
 
 ## Decisions
 
+- 2026-12-25: At the owner's request, More in the apps' Now Playing offers what a track's row does. iOS had
+  only the artist and Share there, Android only Share. The site has the artist, the heart and Share on the
+  player itself. The first line of lyrics, a transcript or verses stands close under the heading on all three.
 - 2026-12-24. At the owner's request Unlisted means one thing in every section with pages: off the lists and opened by its link. What was never live stays private.
 
 - 2026-12-23: The owner saw an artist's picture cut at its head and foot in the app. Pictures of artists are

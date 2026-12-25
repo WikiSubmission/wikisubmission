@@ -421,8 +421,21 @@ fun AppRoot(app: WikiSubmissionApp, links: Flow<Route>, announced: kotlinx.corou
           pending = Route.Sura(key.chapter, key.verse.coerceAtLeast(1))
         },
         onClose = { nowPlaying = false },
-        music = app.music,
-        favorites = app.favorites,
+        music =
+          remember {
+            MusicPlace(
+              app.music,
+              app.favorites,
+              app.player,
+              AppConfig.siteUrl,
+              signedIn = { app.account.user.value != null },
+              // From over any room: the player closes and the artist opens in Music.
+              onArtist = { slug ->
+                nowPlaying = false
+                toRoom(Route.Artist(slug))
+              },
+            )
+          },
       )
     }
     unrecorded?.let { item ->

@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -68,7 +69,7 @@ fun RecitedVerses(verses: List<RecitedVerse>, current: Int?, translation: Transl
   LazyColumn(
     modifier.fillMaxWidth().softEnds(),
     state = list,
-    contentPadding = PaddingValues(vertical = WSTokens.Space.xl),
+    contentPadding = PaddingValues(top = WSTokens.Space.md, bottom = WSTokens.Space.xl),
     verticalArrangement = Arrangement.spacedBy(WSTokens.Space.lg),
   ) {
     itemsIndexed(verses, key = { _, verse -> verse.number }) { index, verse ->
@@ -100,22 +101,26 @@ fun RecitedVerses(verses: List<RecitedVerse>, current: Int?, translation: Transl
 /**
  * What scrolls in the artwork's place in Now Playing (verses, lyrics, the queue), faded where it
  * runs out from under the heading and into the scrubber, so no line is cut, as the iOS app's
- * `softEnds`. The head's fade is shorter over a list (`LIST_HEAD`), which starts closer under the
- * heading than words do.
+ * `softEnds`. It reaches up into the gap under the heading by the room its content leaves at the
+ * head, so the first line stands one gap below the heading.
  */
-internal fun Modifier.softEnds(head: Float = WORDS_HEAD): Modifier =
-  graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen).drawWithContent {
+internal fun Modifier.softEnds(): Modifier =
+  layout { measurable, constraints ->
+    val rise = WSTokens.Space.md.roundToPx()
+    val height = constraints.maxHeight
+    val placeable = measurable.measure(constraints.copy(minHeight = height + rise, maxHeight = height + rise))
+    layout(placeable.width, height) { placeable.place(0, -rise) }
+  }.graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen).drawWithContent {
     drawContent()
     drawRect(
-      Brush.verticalGradient(0f to Color.Transparent, head to Color.Black, 1f - FOOT to Color.Black, 1f to Color.Transparent),
+      Brush.verticalGradient(0f to Color.Transparent, HEAD to Color.Black, 1f - FOOT to Color.Black, 1f to Color.Transparent),
       blendMode = BlendMode.DstIn,
     )
   }
 
 /** Where a verse's top stands, a third of the way down, and the fades at the head and foot. */
 private const val THIRD = 0.3f
-private const val WORDS_HEAD = 0.08f
-internal const val LIST_HEAD = 0.03f
+private const val HEAD = 0.04f
 private const val FOOT = 0.1f
 
 /** How long a hand on the list keeps it from following, and how long the list's own glide lasts. */

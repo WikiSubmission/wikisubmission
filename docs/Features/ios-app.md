@@ -281,7 +281,7 @@ in its own room.
   the one heard until another is chosen are the dashboard's (`quran_reciters`). A call or another app's audio
   pauses it and it resumes when the system says to; headphones taken out pause it.
 - Now Playing opens a track on its artwork, the lyrics glyph orange where it has them (`music.md`, The
-  player). The heart stands in the foot; the menu, with Share, beside the grabber, which lowers the sheet
+  player). The heart stands in the foot; the menu, with all a track's row offers (`TrackMenu`), beside the grabber, which lowers the sheet
   as the system's players do, so it has no x. A picture still loading is the plain fill
   (`PictureFill`).
 - Audio comes from the public `quran-audio` bucket (`<reciter>/<chapter>-<verse>.mp3`) and the
@@ -302,7 +302,8 @@ in its own room.
 - A row of works is drawn in the look most of its works take (`WorkLook`, as the site's
   `workLook`). A card says its title and the one line its shelf chose (`Work.words`); its long
   press is the system's context menu, what the card leaves out as its preview (`WorkGlance`)
-  over Share (`submission-library.md`, Cards).
+  over Share (`submission-library.md`, Cards). Its topics stand close under it, pills on one line
+  that scrolls and fades (`WorkTopics`), read with the front's pictures.
 - A hosted PDF is read in place (`WorkPDF`, PDFKit, fetched once to the caches) at the page a
   citation names.
 - Other files download in a background session (`Offline/Downloads.swift`,
@@ -532,6 +533,8 @@ Not tried on a device:
 
 ## Decisions
 
+- 2026-12-25: At the owner's request, a chat about a verse, a sura or a work sets its questions one to a line
+  at the page's edge. Dealt into the day's wall they stood ragged, one row wider than the page.
 - 2026-12-24: Now Playing is the system's sheet on every iOS version. From iOS 18 it had zoomed out
   of the mini player, and a pull down shrank it into a floating card instead of carrying it with
   the finger.

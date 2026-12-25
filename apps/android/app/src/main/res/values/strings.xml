@@ -452,6 +452,7 @@
   <string name="play_next">Play Next</string>
   <string name="favorite">Favorite</string>
   <string name="remove_favorite">Remove from favorites</string>
+  <string name="go_to_the_artist">Go to artist</string>
   <string name="go_to_artist">Go to %1$s</string>
   <string name="more_for">More for %1$s</string>
   <string name="no_favorites">No favorites yet. A track held offers Favorite.</string>

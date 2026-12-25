@@ -6,8 +6,8 @@ import WSTokens
 /// edge, the answer as text on the page with the verses and works it rests on beneath it, each a
 /// step to that verse, and beneath the last answer the questions to carry it on. Before anything
 /// is said, the site's invitation: "Ask anything." over the day's questions as a wall of brick
-/// (in a chat about one verse, its compact card under the title over the questions to ask of it;
-/// in one about a sura, the sura named over its questions), the field already
+/// (in a chat about a verse, a sura or a work, that named over its own questions, one to a line),
+/// the field already
 /// holding the caret, and in the bar's More
 /// what the answers draw on. While an answer is on its way, Send becomes Stop, and what
 /// was written stands. Signed in, the conversation is kept by the service and found again under
@@ -346,8 +346,10 @@ struct AssistantHome: View {
   /// pressed fills the field for the reader to send or change; nothing is sent for them. On a short
   /// screen the sparkle is left out and the wall is one row, so nothing spills under the bar above
   /// or the field below.
-  /// A chat about a verse, a sura or a work is invited the same way, named in the title with its
-  /// own questions, the subject itself shown only as the attachment over the composer.
+  /// A chat about a verse, a sura or a work is invited the same way, named in the title, the subject
+  /// itself shown only as the attachment over the composer. Its own few questions stand one to a
+  /// line, in their order, at the edge the attachment and the field keep; dealt into a wall they
+  /// stood ragged, a row wider than the page.
   private var invitation: some View {
     let short = heightClass == .compact
     return VStack(spacing: short ? WSTokens.Space.sm : WSTokens.Space.lg) {
@@ -370,13 +372,21 @@ struct AssistantHome: View {
       .frame(maxWidth: .infinity)
       .pageMargins()
       Spacer(minLength: short ? WSTokens.Space.sm : WSTokens.Space.lg)
-      VStack(alignment: .leading, spacing: WSTokens.Space.md) {
-        Bricks(
-          items: aboutWork != nil ? Self.workOpenings : aboutVerse.map(Self.verseOpenings) ?? aboutSura.map(Self.suraOpenings) ?? openings,
-          rows: short ? 1 : 3, weight: \.count, pick: take
-        ) { Text($0) }
-        .accessibilityLabel("Questions to ask")
+      Group {
+        if let asked = subjectOpenings, !short {
+          VStack(alignment: .leading, spacing: WSTokens.Space.xs) {
+            ForEach(asked, id: \.self) { question in
+              Button(question) { take(question) }.glassAction(size: .small)
+            }
+          }
+          .frame(maxWidth: .infinity, alignment: .leading)
+          .pageMargins()
+        } else {
+          Bricks(items: subjectOpenings ?? openings, rows: short ? 1 : 3, weight: \.count, pick: take) { Text($0) }
+        }
       }
+      .accessibilityElement(children: .contain)
+      .accessibilityLabel("Questions to ask")
       // A question of one's own being written sends the day's away; an empty field brings them back.
       .opacity(draft.isEmpty ? 1 : 0)
       .allowsHitTesting(draft.isEmpty)
@@ -386,6 +396,11 @@ struct AssistantHome: View {
     }
     .frame(maxWidth: WSTokens.Screen.reading)
     .frame(maxWidth: .infinity, maxHeight: .infinity)
+  }
+
+  /// The questions to ask of what the chat is about; nil for one about everything.
+  private var subjectOpenings: [String]? {
+    aboutWork != nil ? Self.workOpenings : aboutVerse.map(Self.verseOpenings) ?? aboutSura.map(Self.suraOpenings)
   }
 
   /// What the conversation is about, as the chat attaches it; nil for one about everything.

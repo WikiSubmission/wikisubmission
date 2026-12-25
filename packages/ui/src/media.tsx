@@ -548,17 +548,15 @@ export function MediaStage({ children }: { children: ReactNode }) {
  * What takes the artwork's place on the stage and scrolls there: lyrics, a transcript, a sura's
  * verses, the queue. As the app sets them, with no bar, its edges faded where the words run out
  * from under the heading and into the controls, so no line is cut, and room at both ends for the
- * first and last to stand clear of the fades. `label` names it for the keyboard, which scrolls it.
- * A list under its own heading (`list`, the queue) starts closer to what is over it.
+ * first and last to stand clear of the fades: at the head no more than the fade, so the first line
+ * stands close under the heading. `label` names it for the keyboard, which scrolls it.
  */
 export function MediaScroll({
   label,
-  list = false,
   ref,
   children,
 }: {
   label: string;
-  list?: boolean;
   ref?: Ref<HTMLDivElement>;
   children: ReactNode;
 }) {
@@ -566,7 +564,6 @@ export function MediaScroll({
     <section
       ref={ref}
       aria-label={label}
-      data-list={list || undefined}
       // biome-ignore lint/a11y/noNoninteractiveTabindex: words with nothing to press in them are scrolled by the keyboard only while they hold the focus
       tabIndex={0}
       className={cn("media-scroll scroll-quiet", focusRing)}

@@ -269,7 +269,7 @@ fun TrackMenu(track: Track, open: Boolean, onClose: () -> Unit, trailing: Boolea
       music.favorites.set(track.id, !on)
     })
     for (artist in track.artists) {
-      MenuRow(stringResource(R.string.go_to_artist, artist.name), R.drawable.person, onClick = {
+      MenuRow(if (track.artists.size == 1) stringResource(R.string.go_to_the_artist) else stringResource(R.string.go_to_artist, artist.name), R.drawable.person, onClick = {
         onClose()
         music.onArtist(artist.slug)
       })

@@ -546,7 +546,8 @@ private fun CompositionLocalProviders(onVerse: (VerseKey) -> Unit, openSource: (
 /**
  * Before anything is said: the sparkle and "Ask anything." standing in the middle on the backdrop,
  * the mode beneath for an account, and above the field the day's questions as a wall that runs
- * the screen's width. A question pressed fills the field; one of the reader's own being written
+ * the screen's width. A chat about a verse, a sura or a work sets its own few questions one to a
+ * line at the field's edge, in their order, as the iOS app does. A question pressed fills the field; one of the reader's own being written
  * sends them away.
  */
 @Composable
@@ -570,12 +571,14 @@ private fun Invitation(
     }
     Spacer(Modifier.weight(1f))
     val label = stringResource(R.string.questions_to_ask)
-    Bricks(
-      openings,
-      onPick = take,
-      modifier = Modifier.padding(bottom = WSTokens.Space.sm).alpha(if (hidden) 0f else 1f).semantics { contentDescription = label },
-      rows = 3,
-    )
+    val place = Modifier.padding(bottom = WSTokens.Space.sm).alpha(if (hidden) 0f else 1f).semantics { contentDescription = label }
+    if (subject == null) {
+      Bricks(openings, onPick = take, modifier = place, rows = 3)
+    } else {
+      Column(place.fillMaxWidth().padding(horizontal = WSTokens.Space.pageMargin), verticalArrangement = Arrangement.spacedBy(WSTokens.Space.xs)) {
+        for (question in openings) GlassAction(question, null, onClick = { take(question) })
+      }
+    }
   }
 }
 

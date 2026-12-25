@@ -1,6 +1,5 @@
 package org.wikisubmission.android.features.player
 
-import org.wikisubmission.android.backend.AppConfig
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.layout.layout
 import org.wikisubmission.android.features.quran.ChapterTone
@@ -51,6 +50,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -72,12 +72,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import org.wikisubmission.android.features.music.Favorites
-import org.wikisubmission.android.features.music.MusicCatalog
+import org.wikisubmission.android.features.music.LocalMusic
+import org.wikisubmission.android.features.music.MusicPlace
 import org.wikisubmission.android.features.music.Track
-import org.wikisubmission.android.features.communities.shareLink
+import org.wikisubmission.android.features.music.TrackMenu
 import org.wikisubmission.android.design.MenuWidth
 import org.wikisubmission.android.design.Popover
 import org.wikisubmission.android.design.RoleText
@@ -99,7 +99,7 @@ import org.wikisubmission.tokens.color
  * on) and Open in reader. Verses takes the artwork's place with the sura's verses lit verse by verse
  * as the recitation moves, where a song's lyrics stand, and the sheet opens on them, as the iOS
  * app's does; closed, they stay closed while the sheet stands. A track's title takes the width of
- * the sheet, Share standing at the head and the heart at the foot between its lyrics and the queue.
+ * the sheet, More at the head with all its row offers in Music, and the heart at the foot between its lyrics and the queue.
  * It opens on its artwork, its lyrics glyph orange where it has them; opened, they stay from track to
  * track while the sheet stands.
  */
@@ -108,8 +108,7 @@ fun NowPlaying(
   catalog: Catalog,
   onReader: (VerseKey) -> Unit,
   onClose: () -> Unit,
-  music: MusicCatalog? = null,
-  favorites: Favorites? = null,
+  music: MusicPlace? = null,
 ) {
   val recitation = LocalRecitation.current
   val player = recitation.player
@@ -124,7 +123,7 @@ fun NowPlaying(
   }
   val key = item.verse
   // A track of Music's: Share, its heart, its lyrics, what plays next, shuffle and repeat.
-  val track = if (key == null) music?.track(item.id) else null
+  val track = if (key == null) music?.catalog?.track(item.id) else null
   var panel by rememberSaveable { mutableStateOf<TrackPanel?>(null) }
   // Lyrics opened on one track close on the next that has none, back to its artwork.
   LaunchedEffect(track?.id) {
@@ -160,7 +159,7 @@ fun NowPlaying(
   val elapsed by smoothElapsed(clock.first, now.playing)
   var fullScreen by rememberSaveable { mutableStateOf(false) }
   if (fullScreen && item.video) FullScreenVideo(player) { fullScreen = false }
-  Sheet(onDismiss = onClose, detents = Detents.Large, ambience = { Ambience(item) }, toolbar = track?.let { { ShareTrack(it) } }) {
+  Sheet(onDismiss = onClose, detents = Detents.Large, ambience = { Ambience(item) }, toolbar = if (track != null && music != null) ({ TrackMore(track, music) }) else null) {
     Column(
       Modifier.fillMaxWidth().fillMaxHeight().padding(horizontal = WSTokens.Space.lg).padding(bottom = WSTokens.Space.md),
       verticalArrangement = Arrangement.spacedBy(WSTokens.Space.lg),
@@ -194,11 +193,11 @@ fun NowPlaying(
         key(panel, if (panel == TrackPanel.Lyrics) track.id else null) {
           Column(
             Modifier.weight(1f)
-              .then(if (panel == TrackPanel.Lyrics) Modifier.softEnds() else Modifier.softEnds(LIST_HEAD))
+              .softEnds()
               .verticalScroll(rememberScrollState()),
           ) {
             when (panel) {
-              TrackPanel.Lyrics -> RoleText(track.lyrics.trim(), WSTokens.Role.title, Modifier.padding(vertical = WSTokens.Space.xl))
+              TrackPanel.Lyrics -> RoleText(track.lyrics.trim(), WSTokens.Role.title, Modifier.padding(top = WSTokens.Space.md, bottom = WSTokens.Space.xl))
               TrackPanel.Queue -> Upcoming(now, player)
               null -> Unit
             }
@@ -243,7 +242,7 @@ fun NowPlaying(
           FootGlyph(R.drawable.quote_glyph, stringResource(R.string.lyrics), on = panel == TrackPanel.Lyrics, enabled = track.hasLyrics, available = track.hasLyrics) {
             panel = if (panel == TrackPanel.Lyrics) null else TrackPanel.Lyrics
           }
-          favorites?.let { Heart(it, track.id) }
+          music?.let { Heart(it.favorites, track.id) }
           FootGlyph(R.drawable.list_glyph, stringResource(R.string.playing_next), on = panel == TrackPanel.Queue) {
             panel = if (panel == TrackPanel.Queue) null else TrackPanel.Queue
           }
@@ -265,17 +264,21 @@ private fun Modifier.widened(by: Dp): Modifier =
 /** What takes the artwork's place for a track: its lyrics, or what plays next. */
 private enum class TrackPanel { Lyrics, Queue }
 
-/** Hands on the track's address on the site, from the sheet's top trailing corner. */
+/** All a track's row offers in Music (`TrackMenu`), from the sheet's top trailing corner. */
 @Composable
-private fun ShareTrack(track: Track) {
-  val context = LocalContext.current
-  val subject = stringResource(R.string.track_by, track.title, track.credit)
-  Box(
-    Modifier.size(WSTokens.Space.hit).clip(CircleShape).background(WSTokens.Color.fill.color)
-      .clickable(role = Role.Button) { context.shareLink(track.siteUrl(AppConfig.siteUrl), subject) },
-    contentAlignment = Alignment.Center,
-  ) {
-    Icon(painterResource(R.drawable.share), contentDescription = stringResource(R.string.share), Modifier.size(WSTokens.Icon.md), tint = WSTokens.Color.ink1.color)
+private fun TrackMore(track: Track, music: MusicPlace) {
+  var open by remember { mutableStateOf(false) }
+  Box {
+    Box(
+      Modifier.size(WSTokens.Space.hit).clip(CircleShape).background(WSTokens.Color.fill.color)
+        .clickable(role = Role.Button) { open = true },
+      contentAlignment = Alignment.Center,
+    ) {
+      Icon(painterResource(R.drawable.more_horiz), contentDescription = stringResource(R.string.more), Modifier.size(WSTokens.Icon.md), tint = WSTokens.Color.ink1.color)
+    }
+    CompositionLocalProvider(LocalMusic provides music) {
+      TrackMenu(track, open, onClose = { open = false }, trailing = true)
+    }
   }
 }
 

@@ -142,7 +142,8 @@ SubmissionAI, a name kept in one place (`apps/web/content/assistant.ts`). The us
   - Ask on one verse (the reader, the verse sheet, a search result) opens a chat about that
     verse: "Ask about 2:255" centered as the chat about anything is titled, the verse itself shown
     only as the attachment over the composer, and the openings are the questions to ask of it
-    (explain it, its context, the verses that relate, how it applies today). The composer
+    (explain it, its context, the verses that relate, how it applies today), in that order, one to a
+    line in the apps. The composer
     says "Ask about 2:255", and a first question that does not name the verse is sent as "About
     verse 2:255: ...". Several verses chosen together still set "Explain verses ..." in the
     composer. Ask in a sura's menu does the same for the sura ("Ask about Sura 78", its own

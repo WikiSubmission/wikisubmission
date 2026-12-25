@@ -71,7 +71,7 @@ struct NowPlaying: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
               }
               .scrollIndicators(.hidden)
-              .softEnds(head: panel == .lyrics ? SoftEnds.words : SoftEnds.list)
+              .softEnds()
               .transition(.opacity)
             }
           } else {
@@ -354,7 +354,8 @@ struct NowPlaying: View {
     .accessibilityLabel(on ? "Remove \(item.title) from favorites" : "Add \(item.title) to favorites")
   }
 
-  /// What else there is to do with what plays: its artist, its page shared, the reader. The mini
+  /// What else there is to do with what plays: all a track's row offers in Music (`TrackMenu`), or
+  /// the reader and Share for a recitation. The mini
   /// player's close ends it, so the menu has no Stop of its own.
   private func menu(_ item: Player.Item) -> some View {
     Menu {
@@ -362,13 +363,10 @@ struct NowPlaying: View {
         Button("Open in reader", systemImage: "book") { openReader(key) }
         ShareLink(item: AppConfig.siteURL.appending(path: "quran/\(key.chapter)").appending(queryItems: [.init(name: "verse", value: "\(key.verse)")]))
       } else if let track = Music.shared.track(item.id) {
-        ForEach(track.artists) { artist in
-          Button("Go to \(artist.name)", systemImage: "music.mic") {
-            dismiss()
-            router.open(.artist(artist.slug))
-          }
+        TrackMenu(track: track) { artist in
+          dismiss()
+          router.open(.artist(artist))
         }
-        ShareLink(item: track.siteURL, subject: Text("\(track.title) by \(track.credit)"))
       }
     } label: {
       Image(systemName: "ellipsis")
@@ -525,7 +523,8 @@ struct NowPlaying: View {
       .role(WSTokens.Role.title)
       .foregroundStyle(WSTokens.Color.ink1)
       .textSelection(.enabled)
-      .padding(.vertical, WSTokens.Space.xl)
+      .padding(.top, WSTokens.Space.md)
+      .padding(.bottom, WSTokens.Space.xl)
   }
 
   /// Shuffle and repeat as the list's own switches, then the tracks after this one; a press plays

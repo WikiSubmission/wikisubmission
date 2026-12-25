@@ -40,11 +40,6 @@ function load() {
   else setTimeout(fetchKit, 200);
 }
 
-/** Keep the glass aligned while its container moves or changes width. */
-export function followGlass(root: Element) {
-  kit?.followGlass(root);
-}
-
 /** The engine's parts once they are here, else null. Asking is what fetches them. */
 export function useLiquidGlass(): Kit | null {
   useEffect(load, []);

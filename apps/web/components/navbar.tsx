@@ -11,11 +11,9 @@ import {
   ChipLink,
   cn,
   focusRing,
-  followGlass,
   GlyphButton,
   HStack,
   LinkElement,
-  LiquidGlass,
   MenuGlyph,
   MusicGlyph,
   NavLink,
@@ -38,7 +36,6 @@ import {
   type PointerEvent,
   useCallback,
   useEffect,
-  useLayoutEffect,
   useRef,
   useState,
 } from "react";
@@ -84,67 +81,6 @@ const reachable = (bar: HTMLElement | null) =>
 export interface PanelRow {
   label: string;
   href: string;
-}
-
-/** One piece of glass follows the pointer or keyboard, then rests on the current section. */
-function GroupLens({ current }: { current: number }) {
-  const lens = useRef<HTMLLIElement>(null);
-  useLayoutEffect(() => {
-    const glass = lens.current;
-    const row = glass?.parentElement;
-    if (!glass || !row) return;
-
-    const links = row.querySelectorAll("a");
-    let target = row.querySelector<HTMLAnchorElement>("a:focus-visible, a:hover");
-    const place = () => {
-      const link = target ?? links[current];
-      if (!link?.offsetWidth) {
-        glass.style.opacity = "0";
-        return;
-      }
-      // Start in place when the bar first appears or has no current section.
-      if (glass.style.opacity !== "1") glass.style.transition = "none";
-      const box = link.getBoundingClientRect();
-      glass.style.transform = `translateX(${box.left - row.getBoundingClientRect().left}px)`;
-      glass.style.width = `${box.width}px`;
-      glass.style.opacity = "1";
-      if (glass.style.transition) {
-        glass.getBoundingClientRect();
-        glass.style.removeProperty("transition");
-      }
-      followGlass(glass);
-    };
-    const track = (event: Event) => {
-      let next = event.target instanceof Element ? event.target.closest("a") : null;
-      if (event.type === "pointerleave") next = row.querySelector("a:focus-visible");
-      if (event.type === "focusout") next = row.querySelector("a:hover");
-      if (next === target) return;
-      target = next;
-      place();
-    };
-    const watch = new ResizeObserver(place);
-    watch.observe(row);
-    for (const link of links) watch.observe(link);
-    const events = ["pointerover", "pointermove", "pointerleave", "focusin", "focusout"];
-    for (const event of events) row.addEventListener(event, track);
-    place();
-    return () => {
-      watch.disconnect();
-      for (const event of events) row.removeEventListener(event, track);
-    };
-  }, [current]);
-
-  return (
-    <li
-      ref={lens}
-      aria-hidden
-      className="pointer-events-none absolute left-0 h-hit-sm opacity-0 transition-[transform,width,opacity] duration-fast ease-settle motion-reduce:transition-none"
-    >
-      <span className="glass-edge block size-full rounded-pill bg-fill">
-        <LiquidGlass within="ul" />
-      </span>
-    </li>
-  );
 }
 
 /** The primary links and their wide panels share one menu across desktop and phone. */
@@ -298,8 +234,7 @@ export function Navbar({ areas }: { areas: Promise<PanelRow[]> }) {
               <Mark size={24} priority />
               <span className="hidden sm:inline">{site.name}</span>
             </Text>
-            <ul className="relative mx-auto hidden items-center lg:flex">
-              <GroupLens current={current} />
+            <ul className="mx-auto hidden items-center lg:flex">
               {barItems.map((entry, index) => {
                 const within = current === index;
                 const panels = !onePage(entry.href, entry.links);
@@ -350,7 +285,7 @@ export function Navbar({ areas }: { areas: Promise<PanelRow[]> }) {
                             "aria-keyshortcuts": "ArrowDown",
                           }
                         : {})}
-                      className="relative h-hit px-md"
+                      className="h-hit px-md transition-colors duration-fast motion-reduce:transition-none"
                     >
                       {entry.label}
                     </NavLink>

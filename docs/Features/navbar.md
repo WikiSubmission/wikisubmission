@@ -49,10 +49,8 @@ the front page; the open page's own bar stands beneath it (`page-sheet.md`, Push
   dismisses either menu. Left and Right move between desktop groups, Down opens a group,
   and Escape returns to the link that opened it. The wordmark fits from the small tablet
   breakpoint and the group links appear at desktop width. The bar shows section names alone.
-  A single glass capsule follows the last link reached by pointer or keyboard. It returns to
-  the current group when both leave the row. The current name stays a little bolder and in the
-  accent. The capsule swells over the links and responds to a press like the other glass buttons.
-  Each link is clickable across the full height of the bar.
+  The current section stays in the accent with a slightly heavier weight. Other names brighten
+  on hover. Each link is clickable across the full height of the bar.
 - The root layout carries the skip link to `#content`, which the `Page` primitive's `main` owns.
 - A notice of high priority stands above the bar as a thin strip in the accent and scrolls away
   with the page while the bar keeps the top (`docs/Features/notices.md`). The menu panel and its

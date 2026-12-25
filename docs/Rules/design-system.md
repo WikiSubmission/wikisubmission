@@ -476,8 +476,8 @@ same change.
   is all there is.
 - A value that scrolls sideways never moves up and down.
 - A page inside another says its own name, with the way back over it: a glass button named for the
-  page above (`Graphics`), on every page below a section's front. Never the section's header still
-  standing over it.
+  page above (`Graphics`), on what a section holds: a collection, a file, an artist. Never the
+  section's header still standing over it. A view chosen in the section's bar needs none.
 - A name that is read later never stands in as its address or ID. The row waits, or is there whole.
 - Tiles of several kinds say which each is, a small glyph at the picture's bottom trailing corner
   (`MediaTile`'s `mark`). A list of one kind needs none.

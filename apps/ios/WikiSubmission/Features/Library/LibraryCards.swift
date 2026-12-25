@@ -39,7 +39,8 @@ enum WorkLook: CaseIterable {
 
 /// A shelf's works as a row that scrolls sideways, each drawn by the shelf's look (`WorkLook`),
 /// each opening its work; the cards rise in as they come. A long press shows what the card
-/// leaves out over what to do with the work (`WorkGlance`, `WorkMenu`).
+/// leaves out over what to do with the work (`WorkGlance`, `WorkMenu`). What a work is about stands
+/// close under its card (`WorkTopics`), as on the site.
 struct WorkShelf: View {
   let works: [Work]
   let extras: WorkExtras
@@ -51,23 +52,70 @@ struct WorkShelf: View {
     Shelf(size: look.size, even: true) {
       ForEach(works) { work in
         let words = work.words(extras.line(for: work))
-        Button { router.show(.work(work.slug)) } label: {
-          switch look {
-          case .poster: WorkTile(work: work, words: words, aspect: WSTokens.Aspect.cover)
-          case .video: VideoCard(words: words, picture: extras.covers[work.id])
-          case .story: StoryCard(words: words)
+        VStack(alignment: .leading, spacing: 0) {
+          Button { router.show(.work(work.slug)) } label: {
+            switch look {
+            case .poster: WorkTile(work: work, words: words, aspect: WSTokens.Aspect.cover)
+            case .video: VideoCard(words: words, picture: extras.covers[work.id])
+            case .story: StoryCard(words: words)
+            }
           }
-        }
-        .cardLink()
-        .contextMenu {
-          WorkMenu(work: work)
-        } preview: {
-          WorkGlance(work: work, contents: extras.contents[work.id] ?? [])
+          .cardLink()
+          .contextMenu {
+            WorkMenu(work: work)
+          } preview: {
+            WorkGlance(work: work, contents: extras.contents[work.id] ?? [])
+          }
+          if let topics = extras.topics[work.id] { WorkTopics(topics: topics) }
         }
         .shelfItem(look.size)
         .arrives()
       }
     }
+  }
+}
+
+/// The topics a work is filed under, small pills on one line under its card, each opening its page:
+/// where they run past the card the line scrolls sideways and fades at its trailing edge.
+struct WorkTopics: View {
+  let topics: [LibraryAPI.WorkTopic]
+  @Environment(Router.self) private var router
+  private static var fade: CGFloat { WSTokens.Space.lg }
+
+  var body: some View {
+    ViewThatFits(in: .horizontal) {
+      pills.fixedSize().frame(maxWidth: .infinity, alignment: .leading)
+      ScrollView(.horizontal) {
+        // Past the fade, so the last pill comes clear of it at the line's end.
+        pills.padding(.trailing, Self.fade)
+      }
+      .scrollIndicators(.hidden)
+      .bareScrollEdges()
+      .mask {
+        HStack(spacing: 0) {
+          Rectangle()
+          LinearGradient(colors: [.black, .clear], startPoint: .leading, endPoint: .trailing)
+            .frame(width: Self.fade)
+        }
+      }
+    }
+    .accessibilityElement(children: .contain)
+    .accessibilityLabel("Topics")
+  }
+
+  private var pills: some View {
+    HStack(spacing: WSTokens.Space.xs) {
+      ForEach(topics) { topic in
+        Button { router.show(.topic(topic.slug)) } label: {
+          // The room around the pill is the finger's.
+          TagPill(tag: topic.title)
+            .padding(.vertical, WSTokens.Space.xs)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+      }
+    }
+    .lineLimit(1)
   }
 }
 

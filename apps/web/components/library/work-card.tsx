@@ -3,10 +3,12 @@
 import type { LibraryTile } from "@ws/db";
 import {
   CardLink,
+  ChipLink,
   cn,
   focusRing,
   LinkElement,
   Popover,
+  Rail,
   Text,
   TileLink,
   useGlance,
@@ -14,6 +16,7 @@ import {
 } from "@ws/ui";
 import { useId } from "react";
 import { librarySectionTone, type WorkLook, workMore, workWords } from "../../lib/library/labels";
+import { plainState, topicHref } from "../../lib/reader/href";
 
 /** The way to a work's page. */
 const hrefOf = (work: LibraryTile) => `/library/work/${work.slug}`;
@@ -26,7 +29,8 @@ const hrefOf = (work: LibraryTile) => `/library/work/${work.slug}`;
  * about and the articles an issue lists, to a glance beside the card (`workMore`, shown as
  * `useGlance` shows one: a pointer at rest or the keyboard's focus, never a touch, which opens
  * the work). Every card is one link to the work's page, and none carries a glyph or a label for
- * its kind: what it is shows in its shape and its words.
+ * its kind: what it is shows in its shape and its words. What it is about stands close under it, its
+ * topics on one line that scrolls sideways, each the way to its page and outside the card's link.
  */
 export function WorkCard({ work, look }: { work: LibraryTile; look: WorkLook }) {
   const { anchor, open, on } = useGlance<HTMLAnchorElement>();
@@ -39,8 +43,11 @@ export function WorkCard({ work, look }: { work: LibraryTile; look: WorkLook }) 
     "aria-describedby": more && open ? id : undefined,
     ...on,
   };
+  // The home page keeps the Library's rows for a day (`libraryFront`), so a row kept before the
+  // topics were read with it has none.
+  const topics = work.topics ?? [];
   return (
-    <>
+    <div className="grid min-w-0 grid-rows-[1fr_auto]">
       {look === "poster" ? (
         <WorkTile work={work} link={link} />
       ) : look === "video" ? (
@@ -50,6 +57,15 @@ export function WorkCard({ work, look }: { work: LibraryTile; look: WorkLook }) 
           <WorkWords work={work} font="heading" />
         </CardLink>
       )}
+      {topics.length ? (
+        <Rail className="gap-xs" role="group" aria-label={`Topics of ${work.title ?? "this work"}`}>
+          {topics.map((t) => (
+            <ChipLink key={t.slug} size="small" href={topicHref(plainState, t.slug)}>
+              {t.title}
+            </ChipLink>
+          ))}
+        </Rail>
+      ) : null}
       {more ? (
         <Popover anchor={anchor} open={open} id={id} role="tooltip" className="glance">
           <VStack padding="sm" spacing="xs" width="status" className="whitespace-normal">
@@ -71,7 +87,7 @@ export function WorkCard({ work, look }: { work: LibraryTile; look: WorkLook }) 
           </VStack>
         </Popover>
       ) : null}
-    </>
+    </div>
   );
 }
 

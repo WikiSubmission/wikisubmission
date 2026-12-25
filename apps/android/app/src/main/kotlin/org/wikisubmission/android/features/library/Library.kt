@@ -427,6 +427,8 @@ data class WorkExtras(
   val covers: Map<String, String> = emptyMap(),
   val contents: Map<String, List<String>> = emptyMap(),
   val lines: Map<String, String> = emptyMap(),
+  /** The topics each work is filed under, by work id, for the line under its card (`WorkTopics`). */
+  val topics: Map<String, List<WorkTopic>> = emptyMap(),
 ) {
   /** The choice for a work's card, by the shelf it sits on; a shelf not named leaves it to the card. */
   fun line(work: Work): String = work.shelfId?.let { lines[it] } ?: "auto"
@@ -526,7 +528,8 @@ class LibraryReads(private val tables: Tables, private val naming: ((String) -> 
     val rows = leaves.map { leaf -> async { leaf.id to (runCatching { entries(leaf, limit = LibraryCatalog.ROW).first }.getOrDefault(emptyList())) } }.awaitAll().toMap()
     val asked = rows.values.flatten().filter { it.format == "recording" || it.format == "newsletter" }.map { it.id }
     val lines = all.flatMap { section -> section.leaves.map { it.id to section.cardLine(it) } }.toMap()
-    LibraryCatalog(all, held, rows, runCatching { extras(asked) }.getOrDefault(WorkExtras()).copy(lines = lines))
+    val filed = async { runCatching { topics(rows.values.flatten().map { it.id }) }.getOrDefault(emptyMap()) }
+    LibraryCatalog(all, held, rows, runCatching { extras(asked) }.getOrDefault(WorkExtras()).copy(lines = lines, topics = filed.await()))
   }
 
   /** A recording's picture and an issue's first articles, in one read of the works' meta. */
@@ -613,6 +616,21 @@ class LibraryReads(private val tables: Tables, private val naming: ((String) -> 
   suspend fun topics(work: String): List<WorkTopic> =
     of(work).rows("library_work_topics", "select" to "library_topics(slug,title)", "work_id" to "eq.$work", "limit" to "100").objects()
       .mapNotNull { (it["library_topics"] as? JsonObject)?.let { t -> t.text("slug")?.let { slug -> WorkTopic(slug, t.text("title").orEmpty()) } } }
+
+  /** The topics a page of works is filed under, by work id: which topics each has, then their names. */
+  suspend fun topics(works: List<String>): Map<String, List<WorkTopic>> {
+    val filed =
+      works.distinct().chunked(100).flatMap { chunk ->
+        tables.rows("library_work_topics", "select" to "work_id,topic_id", "work_id" to "in.(${chunk.joinToString(",")})").objects()
+          .mapNotNull { row -> row.text("work_id")?.let { work -> row.text("topic_id")?.let { work to it } } }
+      }
+    val names =
+      filed.map { it.second }.distinct().chunked(100).flatMap { chunk ->
+        tables.rows("library_topics", "select" to "id,slug,title", "id" to "in.(${chunk.joinToString(",")})").objects()
+          .mapNotNull { row -> row.text("id")?.let { id -> row.text("slug")?.let { id to WorkTopic(it, row.text("title").orEmpty()) } } }
+      }.toMap()
+    return filed.groupBy({ it.first }, { names[it.second] }).mapValues { (_, topics) -> topics.filterNotNull().sortedBy { it.title } }
+  }
 
   /** A shelf's kinds, most first, and its years, newest first, each with how many. */
   suspend fun facets(shelf: LibraryShelf): Facets {

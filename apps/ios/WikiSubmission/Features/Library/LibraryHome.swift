@@ -178,11 +178,16 @@ struct LibraryCatalog {
     for work in rows.values.joined() where work.format == "recording" || work.format == "newsletter" {
       asked.append(work.id)
     }
-    // Pictures and contents are extras: a request for them that hangs costs them, not the page.
+    // Pictures, contents and topics are extras: a request for them that hangs costs them, not the page.
     let ids = asked
+    let shown = rows.values.joined().map(\.id)
+    async let filed = ContentDatabase.answer(within: ContentDatabase.patience) {
+      try await LibraryAPI.topics(works: shown)
+    }
     var extras = (try? await ContentDatabase.answer(within: ContentDatabase.patience) {
       try await LibraryAPI.extras(works: ids)
     }) ?? WorkExtras()
+    extras.topics = (try? await filed) ?? [:]
     for section in all {
       for leaf in section.leaves { extras.lines[leaf.id] = section.cardLine(for: leaf) }
     }

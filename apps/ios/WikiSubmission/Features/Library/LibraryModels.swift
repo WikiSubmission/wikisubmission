@@ -771,6 +771,36 @@ enum LibraryAPI {
     }
   }
 
+  /// The topics a page of works is filed under, by work id, in one read.
+  static func topics(works: [String]) async throws -> [String: [WorkTopic]] {
+    guard !works.isEmpty else { return [:] }
+    struct Filed: Decodable, Sendable {
+      let work: String
+      let slug: String
+      let title: String
+    }
+    struct Row: Decodable, Sendable {
+      let work: String
+      let topic: WorkTopic?
+      enum CodingKeys: String, CodingKey {
+        case work = "work_id"
+        case topic = "library_topics"
+      }
+    }
+    let filed: [Filed] = try await read {
+      try await $0.decode(Filed.self, table: "library_topics",
+        "select w.work_id as work, t.slug, t.title from library_work_topics w join library_topics t on t.id = w.topic_id where w.work_id in (\(ContentDatabase.marks(works.count))) order by t.title",
+        works.map { .text($0) })
+    } network: {
+      let rows: [Row] = try await db.from("library_work_topics")
+        .select("work_id, library_topics(slug, title)").in("work_id", values: works)
+        .execute().value
+      return rows.compactMap { row in row.topic.map { Filed(work: row.work, slug: $0.slug, title: $0.title) } }
+        .sorted { $0.title < $1.title }
+    }
+    return Dictionary(grouping: filed, by: \.work).mapValues { $0.map { WorkTopic(slug: $0.slug, title: $0.title) } }
+  }
+
   /// What a shelf holds to choose by (`libraryFacets`): the kinds of work on it and the years its
   /// works were published, each with how many, most first for kinds and newest first for years.
   struct Facets {
@@ -944,6 +974,8 @@ struct WorkDetails: Sendable {
 struct WorkExtras {
   var covers: [String: URL] = [:]
   var contents: [String: [String]] = [:]
+  /// The topics each work is filed under, by work id, for the line under its card (`WorkTopics`).
+  var topics: [String: [LibraryAPI.WorkTopic]] = [:]
   /// What each shelf's cards say under a title, by shelf id (`LibrarySection.cardLine`); a shelf
   /// not named here leaves it to the card.
   var lines: [String: String] = [:]

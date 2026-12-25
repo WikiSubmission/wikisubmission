@@ -30,6 +30,20 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.Row
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.semantics
+import org.wikisubmission.android.app.Route
+import org.wikisubmission.android.design.TagPill
+import org.wikisubmission.android.features.quran.LocalOpen
 import org.wikisubmission.android.R
 import org.wikisubmission.android.design.CardShelf
 import org.wikisubmission.android.design.MenuRow
@@ -96,7 +110,8 @@ enum class WorkLook {
 
 /**
  * A shelf's works as a row that scrolls sideways, each drawn by the shelf's look and opening its
- * work; held, a card raises its menu (`WorkMenu`), where the iOS app's opens its context menu.
+ * work; held, a card raises its menu (`WorkMenu`), where the iOS app's opens its context menu. What a
+ * work is about stands close under its card (`WorkTopics`).
  */
 @Composable
 fun WorkShelf(works: List<Work>, extras: WorkExtras, onWork: (Work) -> Unit) {
@@ -105,13 +120,49 @@ fun WorkShelf(works: List<Work>, extras: WorkExtras, onWork: (Work) -> Unit) {
     var held by remember { mutableStateOf(false) }
     val press = Modifier.fillMaxSize().rowPress(bleeds = false, onLongClick = { held = true }) { onWork(work) }
     val (line, title) = work.words(kindName(work.format), extras.line(work))
-    Box(modifier) {
-      when (look) {
-        WorkLook.Poster -> WorkTile(work, line, title, press)
-        WorkLook.Video -> VideoCard(line, title, extras.covers[work.id], press)
-        WorkLook.Story -> StoryCard(line, title, press)
+    Column(modifier) {
+      Box(Modifier.fillMaxWidth().weight(1f)) {
+        when (look) {
+          WorkLook.Poster -> WorkTile(work, line, title, press)
+          WorkLook.Video -> VideoCard(line, title, extras.covers[work.id], press)
+          WorkLook.Story -> StoryCard(line, title, press)
+        }
+        WorkMenu(work, extras.contents[work.id].orEmpty(), held, onClose = { held = false })
       }
-      WorkMenu(work, extras.contents[work.id].orEmpty(), held, onClose = { held = false })
+      WorkTopics(extras.topics[work.id].orEmpty())
+    }
+  }
+}
+
+/**
+ * The topics a work is filed under, small pills on one line under its card, each opening its page, as
+ * the iOS app's `WorkTopics`: the line scrolls sideways and fades at an edge more lies past.
+ */
+@Composable
+private fun WorkTopics(topics: List<WorkTopic>) {
+  val open = LocalOpen.current
+  if (topics.isEmpty() || open == null) return
+  val scroll = rememberScrollState()
+  val named = stringResource(R.string.lib_topics)
+  Row(
+    Modifier.fillMaxWidth()
+      .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+      .drawWithContent {
+        drawContent()
+        val edge = (WSTokens.Space.lg.toPx() / size.width).coerceAtMost(0.5f)
+        val before = if (scroll.canScrollBackward) Color.Transparent else Color.Black
+        val after = if (scroll.canScrollForward) Color.Transparent else Color.Black
+        drawRect(Brush.horizontalGradient(0f to before, edge to Color.Black, 1 - edge to Color.Black, 1f to after), blendMode = BlendMode.DstIn)
+      }
+      .horizontalScroll(scroll)
+      .semantics { contentDescription = named },
+    horizontalArrangement = Arrangement.spacedBy(WSTokens.Space.xs),
+  ) {
+    for (topic in topics) {
+      // The room around the pill is the finger's.
+      Box(Modifier.clickable(role = Role.Button, interactionSource = null, indication = null) { open(Route.Topic(topic.slug)) }.padding(vertical = WSTokens.Space.xs)) {
+        TagPill(topic.title)
+      }
     }
   }
 }

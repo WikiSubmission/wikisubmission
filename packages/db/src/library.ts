@@ -4,11 +4,20 @@ import type { WsClient } from "./index.ts";
 import type { Database } from "./types.gen.ts";
 
 export type LibraryEntry = Database["public"]["Views"]["library_catalog"]["Row"];
+export type LibraryTopic = Pick<
+  Database["public"]["Tables"]["library_topics"]["Row"],
+  "slug" | "title"
+>;
 /**
  * A work as a shelf shows it: its catalog row, the picture behind it where it has one (a
- * recording's), and the articles an issue lists, by title, where its meta names them.
+ * recording's), the articles an issue lists, by title, where its meta names them, and the topics
+ * it is filed under.
  */
-export type LibraryTile = LibraryEntry & { cover: string | null; contents: string[] };
+export type LibraryTile = LibraryEntry & {
+  cover: string | null;
+  contents: string[];
+  topics: LibraryTopic[];
+};
 export const LIBRARY_FORMATS = [
   "scripture",
   "book",
@@ -270,13 +279,26 @@ export type LibraryGap = keyof typeof LIBRARY_GAPS;
 export const libraryGap = (raw: string | undefined): LibraryGap | undefined =>
   raw && Object.hasOwn(LIBRARY_GAPS, raw) ? (raw as LibraryGap) : undefined;
 
+/** The topics works are filed under, by topic id, in one read. */
+async function libraryTopicsOf(
+  db: WsClient,
+  works: ReadonlyArray<LibraryEntry>,
+): Promise<Map<string, LibraryTopic>> {
+  const ids = [...new Set(works.flatMap((w) => w.topic_ids ?? []))];
+  if (!ids.length) return new Map();
+  const { data, error } = await db.from("library_topics").select("id,slug,title").in("id", ids);
+  if (error) throw error;
+  return new Map(data.map(({ id, slug, title }) => [id, { slug, title }]));
+}
+
 async function libraryTiles(db: WsClient, rows: LibraryEntry[]) {
-  const extras = await libraryExtras(db, rows);
+  const [extras, topics] = await Promise.all([libraryExtras(db, rows), libraryTopicsOf(db, rows)]);
   return rows.map(
     (r): LibraryTile => ({
       ...r,
       cover: (r.id && extras[r.id]?.cover) || null,
       contents: (r.id && extras[r.id]?.contents) || [],
+      topics: (r.topic_ids ?? []).flatMap((id) => topics.get(id) ?? []),
     }),
   );
 }

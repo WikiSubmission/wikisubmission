@@ -186,7 +186,10 @@ a card's words never change under the pointer.
 ### Cards
 
 A card says two things: the work's title, in up to three lines, and one line, quiet at the
-card's foot (`workWords`; the apps' `Work.words`). The shelf chooses the line on its sheet on the
+card's foot (`workWords`; the apps' `Work.words`). The work's topics stand close under its
+card, small chips on one line that scrolls sideways and fades where more lies past, each the way
+to its topic (`LibraryTile.topics`; the apps' `WorkTopics`, read with a shelf's pictures). A work
+with none has no line. The apps' search draws its works without them, as without their pictures. The shelf chooses the line on its sheet on the
 dashboard, under Cards (`library_shelves.card_line`, `SHELF_CARD_LINES`):
 
 | Cards | The line |
@@ -344,6 +347,9 @@ reader for scripture works and topic pages, the music player, and Storage.
 **Unlisted** (a public work not listed) is off every list, search and sitemap and opens by its link, unindexed, for anyone. It holds only for what has been live once (`was_live`): a draft never published stays private. A request names what its link names in the `x-ws-link` header (`createWsClient`, `link_opens` in the database), so no list reads it. The work's own page sends its kept files with `?link=`. SubmissionAI reads listed works alone. The iOS and Android apps open a work's link the same way (`LibraryAPI`, `LibraryReads`), from the network alone since no pack holds it; a build from before this does not open it.
 
 ## Decisions
+
+- 2026-12-25: At the owner's request, a work's topics stand under its card, on the site and in both apps,
+  since the card alone said little of what a work is about. They stand outside the card, whose own words stay two.
 
 - 2026-12-24: At the owner's report, a link to a PDF goes on working once the PDF is swapped: a
   source has Replace the file, and an address whose file was removed for another leads to it.

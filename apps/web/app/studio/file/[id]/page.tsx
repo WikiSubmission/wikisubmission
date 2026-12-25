@@ -5,6 +5,7 @@ import {
   Band,
   Bands,
   ButtonLink,
+  ChevronGlyph,
   ChipLink,
   DownloadGlyph,
   Fact,
@@ -224,6 +225,12 @@ export default async function StudioFilePage({ params }: Props) {
   // Whatever its terms: whoever uses a link is trusted to follow them.
   const link = file.mime ? absolute(rawHref(file)) : null;
   const shelf = isShelf(file.medium) ? file.medium : null;
+  // What holds it, as the bar's trail has it: its collection, else its category.
+  const up = album
+    ? { label: album.title, href: albumHref(album) }
+    : shelf
+      ? { label: shelves[shelf], href: shelfHref(shelf) }
+      : { label: "Studio", href: site.studio };
   // It plays on through its collection, from addresses that last.
   const heard = (a: Pick<StudioFile, "id" | "code" | "title" | "credit">, src: string) =>
     playable(a, { title: a.title, by: album?.title || a.credit, src, artwork: cover });
@@ -239,6 +246,10 @@ export default async function StudioFilePage({ params }: Props) {
               <StudioStage file={file} cover={cover} />
               <div className="studio-file-words">
                 <VStack spacing="md" alignment="leading">
+                  <ButtonLink href={up.href} variant="glass" className="max-w-full">
+                    <ChevronGlyph direction="back" className="shrink-0" aria-hidden />
+                    <span className="truncate">{up.label}</span>
+                  </ButtonLink>
                   <VStack spacing="sm" alignment="leading">
                     <Text as="h1" font="page-title">
                       {file.title}
@@ -371,6 +382,19 @@ export default async function StudioFilePage({ params }: Props) {
               </div>
             </div>
           </div>
+          {/* The steps are the file's own, so they stand on its ground, never in a band apart. */}
+          {run.length > 1 ? (
+            <div className="pt-lg">
+              <Pagination
+                label={album?.title ?? ""}
+                page={at + 1}
+                pages={run.length}
+                says={`${at + 1} of ${run.length}`}
+                previous={beside(-1)}
+                next={beside(1)}
+              />
+            </div>
+          ) : null}
         </Band>
         {recitation ? (
           <Band index={1}>
@@ -382,18 +406,6 @@ export default async function StudioFilePage({ params }: Props) {
             <StudioSection id="studio-alike" title="More like this">
               <StudioRoll files={alike} label="More like this" />
             </StudioSection>
-          </Band>
-        ) : null}
-        {run.length > 1 ? (
-          <Band index={1 + Number(!!recitation) + Number(alike.length > 0)}>
-            <Pagination
-              label={album?.title ?? ""}
-              page={at + 1}
-              pages={run.length}
-              says={`${at + 1} of ${run.length}`}
-              previous={beside(-1)}
-              next={beside(1)}
-            />
           </Band>
         ) : null}
       </Bands>

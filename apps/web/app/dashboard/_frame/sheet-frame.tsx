@@ -30,6 +30,8 @@ export interface Named {
   path: string;
   /** What stands between its tool and it in the trail, where a record is kept in another. */
   above?: readonly { label: string; href: string }[] | undefined;
+  /** The section's own page as it was left, where that is narrower than its address. */
+  section?: string | undefined;
 }
 
 export interface Back {

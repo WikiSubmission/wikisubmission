@@ -387,6 +387,8 @@ What plays a catalog (music) is drawn from one set, as Apple Music draws it
   pointer or the keyboard's focus; a tile with nothing cut shows none. With
   `chosen` it is picked rather than opened, its mark on the artwork's corner. With `onChoose` as
   well it opens, and the mark alone picks it.
+  `mark` is what it is, as a glyph or two on a small glass pill over the artwork's bottom trailing
+  corner, for a list of several kinds.
   `action` is one glass GlyphButton over the artwork's top trailing corner, under the pointer or the
   focus and always on a touch screen, pressed apart from the tile.
 - **PlayButton** is play or pause in the tinted glass: the one control that leads a player. It is

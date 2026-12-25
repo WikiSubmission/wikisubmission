@@ -140,14 +140,14 @@ export default async function StudioShelfPage({ params, searchParams }: Props) {
           </ChipGroup>
         ) : null}
         {only ? (
-          <StudioCollections albums={sets} />
+          <StudioCollections albums={sets} shelf={shelf} />
         ) : sets.length ? (
           <StudioSection
             id="studio-collections"
             title="Collections"
             {...(collected > sets.length ? { href: at(1, true) } : {})}
           >
-            <StudioCollections albums={sets} />
+            <StudioCollections albums={sets} shelf={shelf} />
           </StudioSection>
         ) : null}
         {files.length && sets.length ? (

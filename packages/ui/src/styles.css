@@ -3080,6 +3080,23 @@
   }
 }
 @layer utilities {
+  /*
+   * A page of the dashboard comes in the way the reader went: from the trailing side on the way
+   * down to it, and from the leading side on the way back up. The rest is `enter`'s.
+   */
+  .dashboard-body[data-way] .flow-body {
+    --from: var(--spacing-lg);
+    animation-name: ws-way;
+  }
+  .dashboard-body[data-way="up"] .flow-body {
+    --from: calc(-1 * var(--spacing-lg));
+  }
+  @keyframes ws-way {
+    from {
+      opacity: 0;
+      transform: translateX(var(--from));
+    }
+  }
   .under-bars .scroll-mt-bars {
     scroll-margin-top: calc(
       var(--spacing-hit) *

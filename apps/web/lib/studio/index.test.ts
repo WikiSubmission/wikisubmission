@@ -9,7 +9,9 @@ import {
   lineOf,
   media,
   mediumIn,
+  mixes,
   namesInZip,
+  naturesOf,
   orderedShelves,
   rawHref,
   type StudioFile,
@@ -137,4 +139,15 @@ test("a picture appears only once and the front holds at most 24 subjects", () =
   const tiles = subjectTiles(files, []);
   assert.equal(tiles.length, 24);
   assert.equal(new Set(tiles.map((t) => t.cover.id)).size, 24);
+});
+
+test("a tile says each kind its files are, once, where kinds are mixed", () => {
+  const clip = { mime: "video/mp4", medium: "community" };
+  const picture = { mime: "image/png", medium: "community" };
+  assert.deepEqual(naturesOf([clip, picture, clip]), ["video", "picture"]);
+  assert.deepEqual(naturesOf([{ mime: "audio/mpeg", medium: "sound" }]), ["sound"]);
+  assert.deepEqual(naturesOf([{ mime: "audio/mpeg", medium: "community" }]), ["music"]);
+  assert.deepEqual(naturesOf([{ mime: "application/zip", medium: "template" }]), ["document"]);
+  assert.deepEqual(naturesOf([{ mime: null, medium: "photo" }]), []);
+  assert.ok(mixes(null) && mixes("community") && !mixes("graphic") && !mixes("footage"));
 });

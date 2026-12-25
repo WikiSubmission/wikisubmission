@@ -25,6 +25,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -324,38 +325,35 @@ export function FlowWords({ parts }: { parts: ReadonlyArray<string | FlowWord> }
   );
 }
 
-/**
- * The page's own name as its title, edited where it stands. `within` is the name of a list opened
- * inside a page, whose header keeps its own title.
- */
+/** The page's own name as its title, edited where it stands. */
 export function FlowName({
   label,
   value,
   save,
-  within = false,
   above,
+  section,
 }: {
   label: string;
   value: string;
   /** Saves another name; without it the name is only read. */
   save?: ((value: string) => Save) | undefined;
-  within?: boolean;
   /** What it is kept in, on the way down to it. Held steady by the page. */
   above?: readonly { label: string; href: string }[] | undefined;
+  /** The section's own page as it was left, for the way back up to it. */
+  section?: string | undefined;
 }) {
   // The way down to the page, in the row above it, ends on this name.
   const crumb = useRecordCrumb();
   const path = useDashboardPath();
-  useEffect(() => {
-    if (within) return;
-    crumb({ title: value, path, above });
+  // Before the page is painted, so the way down is whole as the page comes in.
+  useLayoutEffect(() => {
+    crumb({ title: value, path, above, section });
     return () => crumb(null);
-  }, [crumb, value, path, within, above]);
-  const Heading = within ? "h2" : "h1";
+  }, [crumb, value, path, above, section]);
   return (
-    <Heading className="min-w-0">
-      <Renamed label={label} value={value} font={within ? "title" : "page-title"} save={save} />
-    </Heading>
+    <h1 className="min-w-0">
+      <Renamed label={label} value={value} font="page-title" save={save} />
+    </h1>
   );
 }
 
@@ -654,22 +652,13 @@ export function FlowChosen({
 }
 
 /**
- * Everything on a flow's page, its parts a step apart, with room at the foot for the Line. A
- * `trail` is the way back from a list opened within the page, and `name` that list's own
- * (`FlowName` with `within`), each close over what it leads to.
+ * Everything on a flow's page, its parts a step apart, with room at the foot for the Line. `name`
+ * is what the page opens on (its own `FlowName`, or a field that finds), close over what it leads
+ * to. Keyed by its page, it comes in the way the reader went (`data-way`).
  */
-export function FlowBody({
-  trail,
-  name,
-  children,
-}: {
-  trail?: ReactNode;
-  name?: ReactNode;
-  children: ReactNode;
-}) {
+export function FlowBody({ name, children }: { name?: ReactNode; children: ReactNode }) {
   return (
     <VStack spacing="md" className="flow-body enter min-w-0">
-      {trail}
       {name}
       <VStack spacing="xl" className="min-w-0">
         {children}

@@ -222,8 +222,12 @@ joins them is `_frame/flow/`, which knows nothing of music:
 
 To set another section this way:
 
-1. Give its tool `records: "page"` in the registry. A record's page then opens on the
-   trail down to it (`BarTrail`) in place of the section's header, which folds away.
+1. Give its tool `records: "page"` in the registry. A page below the section's own then opens on a
+   round Back and the trail down to it (`BarTrail`) in place of the section's header, which folds
+   away. Where an address key opens such a page (`?shelf=` and `?collection=` in Studio), list the
+   keys in `within`, outermost first. Every such page says its own name with `FlowName`, and gives
+   the page above it as `section` where that is not the section itself. Going down, a page comes in
+   from the trailing side, and going back from the leading side (`levelAt`, `ws-way`).
 2. Write each record's sentence as a function from the record to strings and `FlowWord`s. What it
    needs before it is public is a word with `missing`; `useFlow().need` opens it from the act that
    wants it.
@@ -238,7 +242,7 @@ A section's home, adding and choosing several follow Studio's where the things a
 - With nothing narrowed, the home is the way to add, then Recent as one row, then a `FlowPart`
   for each kind with its name as the way to all of it and `SectionAdd` at its end. A search or a
   state turns it into the matches, as grids.
-- One kind's page stands under a `BarTrail` and is parted by whose things they are (Yours, Open
+- One kind's page has its own name as its title, under Back and the trail, and is parted by whose things they are (Yours, Open
   to others, Kept by others). While Yours is empty it offers to start one in words.
 - Files arrive in an `UploadCard`, once it is known where they go. Each becomes a draft, sent
   one at a time, and one that fails leaves the rest alone.
@@ -598,6 +602,11 @@ feature whose section it holds, and the navbar's account menu, which leads here.
 
 ## Decisions
 
+- 2026-12-24: At the owner's request a category and a collection in Studio open as pages of their
+  own. They kept Studio's header over them, so a page two steps down read as its front. The header
+  now folds away for Back, the trail and the page's own name, and the page slides the way it was
+  gone to. Back is a round button beside the trail, which already names the page above, where the
+  public pages, whose trail is in the bar, name it on the button.
 - 2026-12-24: At the owner's request the Line is seen to open. A plus or a word that asks a
   question put it at the foot of the window in silence, often far from the press. It now rises as
   the page dims behind it, in every section set as one flow, and a press on the page closes it,

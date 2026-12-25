@@ -1,9 +1,8 @@
 "use client";
 
-import { ButtonLink, EmptyState, Grid, Pagination, Text } from "@ws/ui";
+import { ButtonLink, EmptyState, Grid, Pagination } from "@ws/ui";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
-import { BarTrail } from "../../../../components/bar-trail";
+import { useMemo, useState } from "react";
 import type { Collaborator } from "../../../../lib/collaborators";
 import { tried } from "../../../../lib/dashboard/refusals";
 import {
@@ -89,7 +88,7 @@ function Page({
 }: CollectionProps) {
   const { editable, run } = useFlow();
   const router = useRouter();
-  const { tile, foot, setChosen } = useChosen(files);
+  const { tile, foot, setChosen } = useChosen(files, c.shelf);
   useStills(
     files.files.filter((a) => files.yours.includes(a.id)),
     editable,
@@ -99,6 +98,7 @@ function Page({
   const adding = editable && c.adds;
   const pages = Math.ceil(files.count / MOST_TOGETHER);
   const home = homeHref({ shelf: c.shelf, state: filters.state });
+  const above = useMemo(() => [{ label: shelves[c.shelf], href: home }], [c.shelf, home]);
   const [changing, setChanging] = useState(false);
   const changeStanding = async (publish: boolean) => {
     const ids = publish ? ready : live;
@@ -137,30 +137,16 @@ function Page({
     );
   return (
     <FlowBody
-      trail={
-        <BarTrail
-          steps={[
-            { label: "Studio", href: homeHref({ state: filters.state }) },
-            { label: shelves[c.shelf], href: home },
-            { label: c.title },
-          ]}
-        />
-      }
       name={
         <FlowIntro
           name={
-            c.keeps ? (
-              <FlowName
-                within
-                label="Collection"
-                value={c.title}
-                save={(title) => saveAlbum(c.id, { title })}
-              />
-            ) : (
-              <Text as="h2" font="title">
-                {c.title}
-              </Text>
-            )
+            <FlowName
+              label="Collection"
+              value={c.title}
+              above={above}
+              section={homeHref({ state: filters.state })}
+              save={c.keeps ? (title) => saveAlbum(c.id, { title }) : undefined}
+            />
           }
           acts={
             <>

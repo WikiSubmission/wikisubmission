@@ -3,6 +3,7 @@ import { describe } from "@ws/site/meta";
 import {
   ArrowOutGlyph,
   ButtonLink,
+  ChevronGlyph,
   ChipGroup,
   ChipLink,
   Page,
@@ -120,10 +121,15 @@ export default async function StudioCollectionPage({ params, searchParams }: Pro
   const names = by.length > NAMED ? `${by.slice(0, NAMED).join(", ")} and others` : namesOf(by);
   // Terms of its own are read in full; the offered ones are marks beneath.
   const own = shared && !termMarks(shared) ? `${shared.terms.replace(/\.$/u, "")}.` : "";
+  const up = isShelf(album.shelf) ? album.shelf : null;
   return (
     <Page
       header={
         <VStack spacing="md" alignment="leading">
+          <ButtonLink href={up ? shelfHref(up) : site.studio} variant="glass">
+            <ChevronGlyph direction="back" aria-hidden />
+            {up ? shelves[up] : "Studio"}
+          </ButtonLink>
           <PageHeader title={album.title} {...(own ? { lede: own } : {})} />
           <Text as="div" color="secondary">
             <StudioTally files={album.files} by={names} />

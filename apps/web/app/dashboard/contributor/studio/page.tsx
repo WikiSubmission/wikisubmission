@@ -1,8 +1,8 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { requireTool, toolMeta } from "../../_frame/access";
 import { CollectionPage } from "./collection";
 import { StudioHome } from "./home";
-import { filtersOf } from "./links";
+import { filtersOf, studioHome as front } from "./links";
 import { MANY, studioCollection, studioHome, studioSaid } from "./reads";
 
 export const metadata = toolMeta("studio");
@@ -13,7 +13,10 @@ export default async function StudioPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const { viewer } = await requireTool("studio");
-  const filters = filtersOf(await searchParams);
+  const given = await searchParams;
+  const filters = filtersOf(given);
+  // The frame reads the address too: one that names no category or collection is the front's.
+  if ((given.shelf && !filters.shelf) || (given.collection && !filters.album)) redirect(front);
   if (!filters.album)
     return <StudioHome {...(await studioHome(filters, viewer.id))} filters={filters} size={MANY} />;
   const [held, said] = await Promise.all([

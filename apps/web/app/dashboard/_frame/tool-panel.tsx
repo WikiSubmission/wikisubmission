@@ -4,7 +4,9 @@ import { atLeast, type Role } from "@ws/db";
 import {
   Breadcrumbs,
   CheckGlyph,
+  ChevronGlyph,
   EyeGlyph,
+  GlyphLink,
   Hint,
   HStack,
   Pill,
@@ -13,6 +15,7 @@ import {
   Text,
   VStack,
 } from "@ws/ui";
+import { useSearchParams } from "next/navigation";
 import {
   createContext,
   Fragment,
@@ -23,13 +26,15 @@ import {
   useId,
   useState,
 } from "react";
-import { BarTrail } from "../../../components/bar-trail";
+import { BarTrail, type TrailStep } from "../../../components/bar-trail";
 import { useViewer } from "../../../lib/auth/viewer";
 import { CONCERNS, isConcern } from "../../../lib/dashboard/contributions";
 import { roleLabel } from "../../../lib/dashboard/roles";
 import {
   dashboardGroupForTab,
   hasWork,
+  type Level,
+  levelAt,
   OVERVIEW,
   type Tool,
   tabAt,
@@ -205,6 +210,51 @@ export function ToolPanel({ children }: { children: ReactNode }) {
   );
 }
 
+/** Which way the page now shown was reached from the one before it: further down, or back up. */
+export type Way = "down" | "up" | undefined;
+
+const TOP: Level = { depth: 0, key: "" };
+
+/** The level a page is at and the way it was reached, which stands until another page is. */
+function useLevel(tool: Tool | undefined, path: string): Level & { way: Way } {
+  const given = useSearchParams();
+  const level = tool ? levelAt(tool, path, (key) => given.get(key)) : TOP;
+  const [at, setAt] = useState<Level & { way: Way }>({ ...level, way: undefined });
+  if (at.depth === level.depth && at.key === level.key) return at;
+  const way =
+    level.depth === at.depth
+      ? undefined
+      : level.depth > at.depth
+        ? ("down" as const)
+        : ("up" as const);
+  const next = { ...level, way };
+  setAt(next);
+  return next;
+}
+
+/**
+ * The way down to a page within a tool, and the way back up it: a round of glass to the page just
+ * above, by name aloud and under the pointer, then every step.
+ */
+function Way({ steps }: { steps: TrailStep[] }) {
+  const up = steps.at(-2);
+  return (
+    <nav aria-label="Breadcrumb" className="flex min-w-0 flex-1 items-center gap-sm">
+      {up?.href ? (
+        <GlyphLink
+          href={up.href}
+          variant="glass"
+          aria-label={`Back to ${up.label}`}
+          title={`Back to ${up.label}`}
+        >
+          <ChevronGlyph direction="back" />
+        </GlyphLink>
+      ) : null}
+      <BarTrail steps={steps} />
+    </nav>
+  );
+}
+
 function Panel({ tool, children }: { tool: Tool | undefined; children: ReactNode }) {
   const path = useDashboardPath();
   const tab = tabAt(path);
@@ -234,7 +284,8 @@ function Panel({ tool, children }: { tool: Tool | undefined; children: ReactNode
   const group = dashboardGroupForTab(tab);
   // A record that is a page of its own says its name itself: the head folds away as it stood, and
   // the page opens on the way down to it, as the site's own pages do.
-  const away = tool?.records === "page" && path !== tool.href;
+  const { depth, way } = useLevel(tool, path);
+  const away = depth > 0;
   const over = away ? null : record;
   const items = [
     ...(hasWork(access)
@@ -290,20 +341,18 @@ function Panel({ tool, children }: { tool: Tool | undefined; children: ReactNode
             </Segmented>
           ) : null}
         </DashboardHeader>
-        <DashboardBody close={away}>
-          {away ? (
+        <DashboardBody close={away} way={way}>
+          {away && tool ? (
             <HStack spacing="sm" className="dashboard-trail enter min-h-hit">
-              <nav aria-label="Breadcrumb" className="flex min-w-0 flex-1">
-                <BarTrail
-                  steps={[
-                    // The section's own page goes by the section's name, as its address does.
-                    { label: tab.title, href: tab.href },
-                    ...(tool.root ? [] : [{ label: tool.title, href: tool.href }]),
-                    ...(record?.above ?? []),
-                    ...(record ? [{ label: record.title }] : []),
-                  ]}
-                />
-              </nav>
+              <Way
+                steps={[
+                  // The section's own page goes by the section's name, as its address does.
+                  { label: tab.title, href: record?.section ?? tab.href },
+                  ...(tool.root ? [] : [{ label: tool.title, href: tool.href }]),
+                  ...(record?.above ?? []),
+                  ...(record ? [{ label: record.title }] : []),
+                ]}
+              />
               <Access tool={tool} gate={gate} />
               {marks}
             </HStack>

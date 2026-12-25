@@ -1,5 +1,6 @@
 import { Grid, MediaTile, Shelf as Row, VStack } from "@ws/ui";
 import { AlbumPicture } from "../../components/studio/album-picture";
+import { natureMark } from "../../components/studio/nature-mark";
 import { AiMark, LanguagePill } from "../../components/studio/studio-marks";
 import { StudioPicture } from "../../components/studio/studio-picture";
 import { StudioTally } from "../../components/studio/studio-tally";
@@ -7,6 +8,7 @@ import {
   albumHref,
   fileHref,
   lineOf,
+  mixes,
   type Shelf,
   type StudioAlbum,
   type StudioFile,
@@ -31,7 +33,13 @@ export function StudioFiles({
   return (
     <Grid base={wide ? 1 : 2} cols={3} lg={wide ? 3 : 4} spacing="md">
       {files.map((file) => (
-        <FileTile key={file.id} file={file} shape={wide ? "wide" : "square"} own={own} />
+        <FileTile
+          key={file.id}
+          file={file}
+          shape={wide ? "wide" : "square"}
+          own={own}
+          marked={mixes(shelf)}
+        />
       ))}
     </Grid>
   );
@@ -41,14 +49,18 @@ const FileTile = ({
   file,
   shape,
   own = false,
+  marked,
 }: {
   file: StudioFile;
   shape: "wide" | "square";
   own?: boolean;
+  /** Among files of other kinds, it says which it is. */
+  marked: boolean;
 }) => (
   <MediaTile
     href={fileHref(file)}
-    artwork={<StudioPicture file={file} shape={shape} />}
+    artwork={<StudioPicture file={file} shape={shape} marked={marked} />}
+    mark={marked ? natureMark([file]) : null}
     title={file.title}
     subtitle={own ? typeOf(file) : lineOf(file)}
   />
@@ -59,27 +71,34 @@ export function StudioRow({ label, files }: { label: string; files: StudioFile[]
   return (
     <Row label={label}>
       {files.map((file) => (
-        <FileTile key={file.id} file={file} shape="square" />
+        <FileTile key={file.id} file={file} shape="square" marked />
       ))}
     </Row>
   );
 }
 
 /** Collections, each a tile of its first files with whom it is by and how much it holds. */
-export function StudioCollections({ albums }: { albums: StudioAlbum[] }) {
+export function StudioCollections({
+  albums,
+  shelf,
+}: {
+  albums: StudioAlbum[];
+  shelf: Shelf | null;
+}) {
   return (
     <Grid base={2} cols={3} lg={4} spacing="md">
       {albums.map((album) => (
-        <CollectionTile key={album.id} album={album} />
+        <CollectionTile key={album.id} album={album} marked={mixes(shelf)} />
       ))}
     </Grid>
   );
 }
 
-const CollectionTile = ({ album }: { album: StudioAlbum }) => (
+const CollectionTile = ({ album, marked }: { album: StudioAlbum; marked: boolean }) => (
   <MediaTile
     href={albumHref(album)}
-    artwork={<AlbumPicture album={album} />}
+    artwork={<AlbumPicture album={album} marked={marked} />}
+    mark={marked ? natureMark(album.firsts) : null}
     title={
       album.ai_label || album.language ? (
         <span className="flex min-w-0 items-center gap-xs">
@@ -114,7 +133,7 @@ export function StudioFirst({
   if (shelf === "footage" || shelf === "music" || shelf === "sound")
     return (
       <VStack spacing="md">
-        {collections.length ? <StudioCollections albums={collections} /> : null}
+        {collections.length ? <StudioCollections albums={collections} shelf={shelf} /> : null}
         <StudioFiles files={files} shelf={shelf} />
       </VStack>
     );
@@ -122,10 +141,10 @@ export function StudioFirst({
   return (
     <Grid base={2} cols={3} lg={ACROSS} spacing="md">
       {collections.map((album) => (
-        <CollectionTile key={album.id} album={album} />
+        <CollectionTile key={album.id} album={album} marked={mixes(shelf)} />
       ))}
       {shown.map((file) => (
-        <FileTile key={file.id} file={file} shape="square" />
+        <FileTile key={file.id} file={file} shape="square" marked={mixes(shelf)} />
       ))}
     </Grid>
   );

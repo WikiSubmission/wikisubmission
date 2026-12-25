@@ -87,14 +87,17 @@ export function DashboardHeader({
 
 export function DashboardBody({
   close = false,
+  way,
   children,
 }: {
   /** It opens on the way down to a record, whose name follows close beneath it. */
   close?: boolean;
+  /** Which way its page was reached, which is the way it comes in. */
+  way?: "down" | "up" | undefined;
   children: ReactNode;
 }) {
   return (
-    <VStack spacing={close ? "xs" : "lg"} className="dashboard-body min-w-0">
+    <VStack spacing={close ? "xs" : "lg"} className="dashboard-body min-w-0" data-way={way}>
       {children}
     </VStack>
   );

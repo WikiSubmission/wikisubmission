@@ -23,11 +23,14 @@ export function StudioPicture({
   file,
   cover = file.collection?.picture ?? null,
   shape = "square",
+  marked = false,
 }: {
   file: StudioFile;
   /** Its collection's own picture, which stands for a file that has none. */
   cover?: string | null;
   shape?: PictureShape;
+  /** Its tile says what it is (`natureMark`), so its stand-in does not say so too. */
+  marked?: boolean;
 }) {
   if (file.src && isVideo(file)) return <Clip src={file.src} poster={file.poster} shape={shape} />;
   return (
@@ -35,7 +38,7 @@ export function StudioPicture({
       src={isImage(file) ? (file.poster ?? file.src) : cover}
       seed={file.id}
       size={shape === "row" ? "regular" : "fill"}
-      glyph={isAudio(file) && shape !== "cover"}
+      glyph={isAudio(file) && shape !== "cover" && !marked}
       className={SHAPE[shape]}
     />
   );

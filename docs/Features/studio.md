@@ -155,6 +155,9 @@ Proposed records only. Keep the work, immutable file versions, relationships, cr
 
 ## Decisions
 
+- 2026-12-24. At the owner's request a collection's and a file's page have a back button over the title, as Communities does, named for what holds them.
+- 2026-12-24. At the owner's request a tile says what it is with a glyph at its picture's bottom trailing corner, wherever kinds are mixed: Recent, Community, Archives, Templates and a collection of several kinds. A clip and a picture looked alike until opened. Footage, Photos and Graphics hold one kind each and need none.
+- 2026-12-24. At the owner's request Previous and Next stand on the file's own ground, under it. They had a band to themselves at the page's foot, a gray stripe with two buttons in it.
 - 2026-12-24. At the owner's request, a file is live or unlisted. Put away was a third state for the same thing, seen by the team alone. What was put away is unlisted, and its old links stay shut until it is live again.
 - 2026-12-24. At the owner's request, a file's page says less. Its sentence held eight facts and its details were a cloud of words to add. The sentence keeps four, and the optional rest is folded under More details.
 - 2026-12-24. At the owner's request, how a file was made is optional. It is still offered, Made with AI included, and a file goes live without it.

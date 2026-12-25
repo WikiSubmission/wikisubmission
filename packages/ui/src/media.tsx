@@ -267,6 +267,11 @@ export interface MediaTileProps {
    * or with the focus, and always on a touch screen. It is pressed apart from the tile.
    */
   action?: ReactNode;
+  /**
+   * What it is, as a glyph or two (each with its name for a screen reader), over the artwork's
+   * bottom trailing corner: for a list of several kinds, whose pictures alone do not tell them apart.
+   */
+  mark?: ReactNode;
   className?: string;
 }
 
@@ -286,6 +291,7 @@ export function MediaTile({
   onChoose,
   chosen,
   action,
+  mark,
   className,
 }: MediaTileProps) {
   const choosing = onChoose && chosen !== undefined;
@@ -311,7 +317,18 @@ export function MediaTile({
   };
   const inner = (
     <>
-      {artwork}
+      {mark ? (
+        <span className="relative flex flex-col">
+          {artwork}
+          <span className="on-media absolute end-xs bottom-xs flex">
+            <span className="bar-float inline-flex h-hit-xs min-w-hit-xs items-center justify-center gap-xs rounded-pill px-xs">
+              {mark}
+            </span>
+          </span>
+        </span>
+      ) : (
+        artwork
+      )}
       <span ref={words} className="flex min-w-0 flex-col">
         <span className={cn("text-label truncate", live ? "text-accent" : "text-ink-1")}>
           {title}

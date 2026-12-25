@@ -265,6 +265,32 @@ export interface Tool {
    * place of the section's head (`_frame/flow`), or, left out, as a sheet over the tool.
    */
   records?: "page";
+  /**
+   * The keys of its own address that open a page within it, outermost first (a category, then a
+   * collection), which takes the place of the section's head as a record's page does.
+   */
+  within?: readonly string[];
+}
+
+/** Where a page stands in its tool: how far down, and which page it is among those as far down. */
+export interface Level {
+  depth: number;
+  key: string;
+}
+
+/** How far down a tool its address is: 0 on its own page, then `within`, then its records' pages. */
+export function levelAt(tool: Tool, path: string, given: (key: string) => string | null): Level {
+  if (tool.records !== "page") return { depth: 0, key: "" };
+  const within = tool.within ?? [];
+  if (path !== tool.href) {
+    const below = path.slice(tool.href.length).split("/").filter(Boolean);
+    return { depth: within.length + below.length, key: below.join("/") };
+  }
+  for (const [i, name] of [...within.entries()].reverse()) {
+    const value = given(name);
+    if (value) return { depth: i + 1, key: `${name}=${value}` };
+  }
+  return { depth: 0, key: "" };
 }
 
 export const tabById = (id: TabId): Tab => TABS.find((t) => t.id === id) as Tab;
@@ -376,6 +402,7 @@ export const TOOLS = [
     href: tabById("studio").href,
     root: true,
     records: "page",
+    within: ["shelf", "collection"],
     description:
       "Creative work for the team: add files, say what each is and who made it, and file them by subject.",
     tab: "studio",

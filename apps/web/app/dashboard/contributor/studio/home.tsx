@@ -14,10 +14,9 @@ import {
   Text,
   VStack,
 } from "@ws/ui";
-import { BarTrail } from "../../../../components/bar-trail";
 import { GLYPHS } from "../../../../components/studio/shelf-glyphs";
 import { type Shelf, shelves as shelfNames, swapShelves } from "../../../../lib/studio";
-import { Flow, FlowBody, FlowPart, useFlow } from "../../_frame/flow";
+import { Flow, FlowBody, FlowName, FlowPart, useFlow } from "../../_frame/flow";
 import { SectionAdd } from "../../_frame/section-add";
 import { useListSearch } from "../library/list-search";
 import { orderShelves } from "./actions";
@@ -35,7 +34,8 @@ type HomeProps = HomeRead & { filters: Filters; size: number };
  */
 export function StudioHome(props: HomeProps) {
   return (
-    <Flow>
+    // Each category is a page of its own, which comes in as one.
+    <Flow key={props.filters.shelf}>
       <Home {...props} />
     </Flow>
   );
@@ -65,13 +65,12 @@ function Home({ order, any, into, shelves, files, filters, size }: HomeProps) {
   const mine = groups.some((g) => g.title === "Yours");
   return (
     <FlowBody
-      trail={
+      name={
         shelf ? (
-          <BarTrail
-            steps={[
-              { label: "Studio", href: homeHref({ state: filters.state }) },
-              { label: shelfNames[shelf] },
-            ]}
+          <FlowName
+            label="Category"
+            value={shelfNames[shelf]}
+            section={homeHref({ state: filters.state })}
           />
         ) : null
       }

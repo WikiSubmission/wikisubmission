@@ -7,15 +7,18 @@ import "./album-picture.css";
 export function AlbumPicture({
   album,
   shape = "square",
+  marked = false,
 }: {
   album: Pick<StudioAlbum, "id" | "firsts" | "picture">;
   shape?: PictureShape;
+  /** Its tile says what it holds (`natureMark`). */
+  marked?: boolean;
 }) {
   const [first] = album.firsts;
   if (album.picture)
     return <Artwork src={album.picture} seed={album.id} size="fill" className={SHAPE[shape]} />;
   if (!first) return null;
-  if (album.firsts.length < 4) return <StudioPicture file={first} shape={shape} />;
+  if (album.firsts.length < 4) return <StudioPicture file={first} shape={shape} marked={marked} />;
   return (
     <span className="album-picture" data-shape={shape}>
       {album.firsts.slice(0, 4).map((file) => (

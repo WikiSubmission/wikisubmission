@@ -4,8 +4,17 @@ import { Artwork, Button, MediaTile, Segmented, SegmentedItem, Spacer, Text } fr
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { AlbumPicture } from "../../../../components/studio/album-picture";
+import { natureMark } from "../../../../components/studio/nature-mark";
 import { StudioPicture } from "../../../../components/studio/studio-picture";
-import { countOf, type State, states, type TeamFile, typeOf } from "../../../../lib/studio";
+import {
+  countOf,
+  mixes,
+  type Shelf,
+  type State,
+  states,
+  type TeamFile,
+  typeOf,
+} from "../../../../lib/studio";
 import { FlowFoot, useFlow } from "../../_frame/flow";
 import { MOST_TOGETHER, readable } from "./filing";
 import { collectionPage, filePage, setPage } from "./links";
@@ -17,12 +26,14 @@ const lower = (s: string) => s.toLowerCase();
 /** A collection by its first files, with whose it is where it is not the viewer's. */
 export function CollectionTile({ held, state }: { held: Shown; state: State | null }) {
   const count = held.pieces ? countOf(held.firsts, held.pieces) : "empty";
+  const marked = mixes(held.shelf);
   return (
     <MediaTile
+      mark={marked ? natureMark(held.firsts) : null}
       href={collectionPage(held.id, state)}
       artwork={
         held.firsts.length ? (
-          <AlbumPicture album={{ ...held, picture: null }} />
+          <AlbumPicture album={{ ...held, picture: null }} marked={marked} />
         ) : (
           <Artwork
             src={null}
@@ -54,7 +65,8 @@ export function Stands({ state, go }: { state: State | null; go: (state: State |
 }
 
 /** Files that open on their pages, and are chosen by the mark on their pictures to be set together. */
-export function useChosen({ files, yours }: Files) {
+export function useChosen({ files, yours }: Files, shelf: Shelf | null = null) {
+  const marked = mixes(shelf);
   const { editable } = useFlow();
   const router = useRouter();
   const [chosen, setChosen] = useState<string[]>([]);
@@ -68,7 +80,8 @@ export function useChosen({ files, yours }: Files) {
       <MediaTile
         key={file.id}
         href={filePage(file.id)}
-        artwork={<StudioPicture file={file} />}
+        artwork={<StudioPicture file={file} marked={marked} />}
+        mark={marked ? natureMark([file]) : null}
         title={file.title}
         subtitle={
           file.state === "draft" && file.mime ? `Unlisted, ${lower(typeOf(file))}` : typeOf(file)

@@ -340,7 +340,8 @@ whose things are made, brought in or published one at a time. Records that are m
   on the main itself so it starts when there is something to see. On a route change,
   `PageTransition` in `apps/web/components/page-transition.tsx` fades out the previous page
   and handles scroll on arrival. The navbar, dock and shared section bars stay in place.
-  Filters change in place. The reader and dashboard keep their own navigation.
+  Filters change in place. The reader and dashboard keep their own navigation: a dashboard page
+  below its section comes in from the trailing side, and from the leading side on the way back.
 - Entrances: a section marked `reveal` is in the markup and shows as it is until the page has
   hydrated; then, if it is below the screen, it waits hidden and rises once as any of it comes
   into view (`Reveal`, an observer, never the scroll's position), so where the script does not run
@@ -474,6 +475,14 @@ same change.
 - A row of choices that holds more than it shows scrolls sideways. A grid cut at six says that six
   is all there is.
 - A value that scrolls sideways never moves up and down.
+- A page inside another says its own name, with the way back over it: a glass button named for the
+  page above (`Graphics`), on every page below a section's front. Never the section's header still
+  standing over it.
+- A name that is read later never stands in as its address or ID. The row waits, or is there whole.
+- Tiles of several kinds say which each is, a small glyph at the picture's bottom trailing corner
+  (`MediaTile`'s `mark`). A list of one kind needs none.
+- Previous and Next belong to what they step through and stand on its ground, never in a band of
+  their own.
 
 **Chevrons and titles**
 
@@ -535,8 +544,7 @@ same change.
   words, in a new tab, on what the public sees.
 - A name and the sentence under it stand `xs` apart, wherever a page or a part opens with the two:
   `FlowIntro` on the dashboard, which sets their buttons `md` below. Never a stack of its own at `md`.
-- A trail stands `md` above the list it leads to (`FlowBody`'s `trail`), and a list's own name `md` above
-  what adds to it (`name`), never a section's step away.
+- A list's own name stands `md` above what adds to it (`FlowBody`'s `name`), never a section's step away.
 - A card's title and the line that explains it touch, as a row's do. A gap belongs between them and what
   is pressed.
 - On a record's page the trail is close above the name (`xs`), as the way back to what holds it. An
@@ -598,7 +606,8 @@ same change.
   into its note, and it can be changed from either. A list of parts to finish shows what is done, begun
   and empty at a glance: a check, a bar, neither.
 - What chooses a sheet's view stays in sight while the content scrolls (`Sheet`'s `bar`).
-- The way back is a trail, Music and then the name (`BarTrail`), never a chevron alone.
+- The way back is a round glass Back and the trail beside it, Music and then the name (`BarTrail`),
+  never a chevron alone.
 - What scrolls sideways beside a sidebar stops at its own column, never over the sidebar.
 - On a phone the trail over a record stands close under the bar; its row already brings room.
 - A section's header never drops out between two of its pages: it folds away and back.

@@ -133,6 +133,26 @@ export const isWide = (a: Pick<Asset, "mime" | "width" | "height">) =>
 export const isImage = (a: Pick<Asset, "mime">) => !!a.mime?.startsWith("image/");
 export const isAudio = (a: Pick<Asset, "mime">) => !!a.mime?.startsWith("audio/");
 
+/** What a file is to someone about to open it: seen moving, seen, heard, or read. */
+export type Nature = "video" | "picture" | "music" | "sound" | "document";
+const natureOf = (a: Pick<Asset, "mime" | "medium">): Nature =>
+  isVideo(a)
+    ? "video"
+    : isImage(a)
+      ? "picture"
+      : isAudio(a)
+        ? a.medium === "sound"
+          ? "sound"
+          : "music"
+        : "document";
+/** Each nature some files have, once, in the order they come. */
+export const naturesOf = (files: readonly Pick<Asset, "mime" | "medium">[]) => [
+  ...new Set(files.filter((a) => a.mime).map(natureOf)),
+];
+/** Whether a category holds files of several natures, so each says which it is. Without one, all do. */
+export const mixes = (shelf: Shelf | null) =>
+  shelf === null || shelf === "community" || shelf === "archives" || shelf === "template";
+
 export const sizeOf = (bytes: number) =>
   bytes >= 1e9
     ? `${(bytes / 1e9).toFixed(1)} GB`

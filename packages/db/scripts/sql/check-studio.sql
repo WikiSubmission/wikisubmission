@@ -19,6 +19,8 @@ declare
   clips uuid;
   theirs uuid;
   stamp timestamptz;
+  -- `asset` under a name no column has.
+  check_asset uuid;
 begin
   -- Who uploaded a file is an account, which no guest reads, nor who keeps a collection.
   if has_column_privilege('anon','public.studio_assets','uploaded_by','select')
@@ -51,6 +53,7 @@ begin
     raise exception 'Unknown order';
   exception when check_violation then null; end;
   asset := public.start_studio_asset(clips,'sea.mp4',100,'footage','Sea');
+  check_asset := asset;
   if (select code from public.studio_assets where id = asset) !~ '^[2-9a-hjkmnp-z]{8}$'
     or (select code from public.studio_albums where id = clips) !~ '^[2-9a-hjkmnp-z]{8}$'
     then raise exception 'No short code'; end if;
@@ -261,7 +264,40 @@ begin
   if (select f.firsts[1] <> second or f.pieces <> 2 or f.firsts <> array[second,asset]
       from public.studio_fold(array['review'], 'community', 'check album') f)
     then raise exception 'An album does not fold'; end if;
+  -- What is featured leads by its date until an order is set by hand, and one featured after leads too.
+  perform public.feature_in_studio(asset, true, null, now() - interval '3 days');
+  perform public.feature_in_studio(held, true, null, now() - interval '2 days');
+  perform public.feature_in_studio(held, true);
+  if (select array_agg(coalesce(f.asset, f.album) order by f.place nulls first, f.featured_at desc)
+      from public.studio_featured f where f.asset = check_asset or f.album = held)
+    is distinct from array[held, asset] then raise exception 'Featured is not in order of date'; end if;
+  perform public.order_studio_featured(array(select f.id from public.studio_featured f
+    where f.asset = check_asset or f.album = held order by f.featured_at));
+  if (select f.place from public.studio_featured f where f.asset = check_asset) is distinct from 1
+    or (select f.place from public.studio_featured f where f.album = held) is distinct from 2
+    then raise exception 'Featured is not in the order set'; end if;
+  perform public.feature_in_studio(second, true);
+  if (select f.place from public.studio_featured f where f.asset = second) is not null
+    then raise exception 'One newly featured has a place already'; end if;
+  perform public.feature_in_studio(second, false);
+  if exists (select from public.studio_featured f where f.asset = second)
+    then raise exception 'Still featured'; end if;
+  perform public.order_studio_featured('{}');
+  if exists (select from public.studio_featured f where f.place is not null)
+    then raise exception 'The order by hand stayed'; end if;
+  begin
+    perform public.feature_in_studio(gen_random_uuid(), true);
+    raise exception 'Featured what is not live';
+  exception when check_violation then null; end;
   perform set_config('request.jwt.claims', json_build_object('sub',member,'role','authenticated')::text,true);
+  begin
+    perform public.feature_in_studio(second, true);
+    raise exception 'A member featured';
+  exception when insufficient_privilege then null; end;
+  begin
+    perform public.order_studio_featured('{}');
+    raise exception 'A member set the order';
+  exception when insufficient_privilege then null; end;
   if exists (select from public.studio_collections()) then raise exception 'Member read collections'; end if;
   if exists (select from public.studio_assets where id = asset) or
     exists (select from storage.objects where bucket_id='studio' and name=asset::text)
@@ -277,6 +313,8 @@ begin
     then raise exception 'Guest cannot read a live file'; end if;
   if (select count(*) from public.studio_fold(array['review','draft'], null, 'check album') where pieces = 2) <> 1
     or not exists (select from public.studio_albums where id = held) then raise exception 'Guest cannot read a live album'; end if;
+  if (select count(*) from public.studio_featured f where f.asset = check_asset or f.album = held) <> 2
+    then raise exception 'Guest cannot read what is featured'; end if;
   begin
     perform public.start_studio_album('photo', 'Guest album');
     raise exception 'Guest made an album';
@@ -294,6 +332,8 @@ begin
   update public.studio_assets set state = 'draft' where id = second;
   execute 'set local role anon';
   if exists (select from public.studio_albums where id = held) then raise exception 'Guest read an album of drafts'; end if;
+  if exists (select from public.studio_featured f where f.asset = check_asset or f.album = held)
+    then raise exception 'Guest learned of drafts that were featured'; end if;
 end $$;
 -- Who may add to a collection: its keeper, all who edit in Studio, or those its keeper invites,
 -- and a developer or above whichever it is.

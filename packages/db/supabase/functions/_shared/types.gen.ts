@@ -2113,6 +2113,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"studio_featured": {
+                  Row: {
+                    "album": string | null,"asset": string | null,"featured_at": string,"id": string,"place": number | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "album"?: string | null,"asset"?: string | null,"featured_at"?: string,"id"?: string,"place"?: number | null
+                  }
+                  Update: {
+                    "album"?: string | null,"asset"?: string | null,"featured_at"?: string,"id"?: string,"place"?: number | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "studio_featured_album_fkey"
+      columns: ["album"]
+isOneToOne: true
+      referencedRelation: "studio_albums"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "studio_featured_asset_fkey"
+      columns: ["asset"]
+isOneToOne: true
+      referencedRelation: "studio_assets"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"studio_order": {
                   Row: {
                     "id": string,"shelves": (string)[]
@@ -2598,6 +2624,9 @@ isOneToOne: false
 "email_choices":
 { Args: { "p_token": string }; Returns: Json
                            },
+"feature_in_studio":
+{ Args: { "p_at"?: string,"p_featured": boolean,"p_id": string,"p_place"?: number }; Returns: undefined
+                           },
 "finish_ai_chat":
 { Args: { "p_refund": boolean,"p_request": string,"p_subject": string }; Returns: undefined
                            },
@@ -2844,6 +2873,9 @@ isOneToOne: false
 { Args: { "p_ai_label": boolean,"p_credit": string,"p_origin": string,"p_reciter": string,"p_rights": string,"p_source": string,"p_terms": string,"p_title": string }; Returns: string
                            },
 "order_quran_reciters":
+{ Args: { "p_ids": (string)[] }; Returns: undefined
+                           },
+"order_studio_featured":
 { Args: { "p_ids": (string)[] }; Returns: undefined
                            },
 "order_studio_shelves":

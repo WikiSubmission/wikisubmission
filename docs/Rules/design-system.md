@@ -652,7 +652,8 @@ same change.
 - A drawing behind a list is quiet enough to read every title and field over it, in both
   appearances.
 - Keep section icons in the expanded menu. The desktop navbar shows section names alone.
-  Move across the links after using the arrow keys. The glass should follow the pointer.
+  Leave enough space to read each name separately. The current section should still stand out
+  when the glass moves to another link. Try the arrow keys, then move the pointer across the row.
 - Check an open menu over a filled button. Its chips must never pick up the shape or color of
   the button underneath.
 - Glass controls that sit together respond alike. If one swells under the pointer and gives under

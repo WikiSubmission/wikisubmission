@@ -317,7 +317,7 @@ export function Navbar({ areas }: { areas: Promise<PanelRow[]> }) {
                   >
                     <NavLink
                       href={entry.href}
-                      font="label-sm"
+                      font={within ? "label-sm" : "subhead"}
                       selected={within}
                       // The group holds the page; only its own address is the page itself.
                       {...(within && path !== entry.href ? { "aria-current": "true" } : {})}
@@ -350,7 +350,7 @@ export function Navbar({ areas }: { areas: Promise<PanelRow[]> }) {
                             "aria-keyshortcuts": "ArrowDown",
                           }
                         : {})}
-                      className="relative h-hit px-sm"
+                      className="relative h-hit px-md"
                     >
                       {entry.label}
                     </NavLink>

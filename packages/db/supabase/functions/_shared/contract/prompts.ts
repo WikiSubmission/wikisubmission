@@ -402,17 +402,19 @@ Choose something that can be seen and that belongs to this and to nothing else: 
 
 Never depict God, an angel, a messenger or a prophet, and never a figure that could be taken for one: show the place, the thing or the moment after. People only where the scene needs them, small, from behind, never a face. No words, letters, numbers, instruments, notes, logos or religious symbols. Do not describe a style, a medium or a palette: those are given apart.`;
 
-const ARTWORK_RECITER = `The picture of one voice reciting the Quran, small beside the reciter's name in a list of voices. The pictures are seen together, so each is the same view with one thing changed.
+const ARTWORK_RECITER = `A person reciting, seen exactly from the side as one cut-paper silhouette: {figure}, head and shoulders, facing right, the chin lifted a little and the lips parted. The silhouette is a single flat shape in the deepest shade of {color}, with no features drawn on the face.
 
-The same every time: a wide, quiet land at first light, seen straight on from eye level. The horizon is low, a third of the way up, with a still, clear sky above it. One natural thing stands alone in the middle, large, with the sun low behind it, and nothing else asks to be looked at.
+From the mouth the voice opens to the right in five wide arcs of layered paper, evenly spaced, each larger and paler than the one before, the last running off the right edge.
 
-What changes: that one thing, and the land it stands in. Choose something that carries, rises or stays, as a voice does: a spring coming up through rock, a lone tree in leaf, a river bending toward the light, a headland over calm water, a field of grain in the wind.
+The head is half the height of the picture and stands a little left of the middle. The shoulders run off the bottom edge. Behind is one plain ground in the palest shade of {color}, the same from edge to edge. The whole picture is {color}, from its deepest shade to its palest, and no other color.
 
-Whose voice it is may be said, and it shows in the land and the light alone, so the two are told apart at a glance. For a man's voice, high rock, ridges and tall timber, in amber light. For a woman's, water, blossom and long grass, in rose light. Where it is not said, open country in clear, pale light.
+Nothing else is in it: no land, sky, sun or moon, no book or writing, no microphone, no ring or glow behind the head, no hat, scarf or robe, and no second person.
 
-No person, animal or building, no book or writing, no microphone, no moon and no star.`;
+A man: a man with short hair and a plain shirt collar
+A woman: a woman with long hair falling behind her shoulder and a plain shirt collar
+Colors: teal, amber, violet, sage green, terracotta, indigo, rose, plum`;
 
-const ARTWORK_LOOK = `Editorial illustration with a tactile, hand-made finish: painted-paper layers and matte gouache for the large forms, dry colored pencil and a few crisp ink marks for the close detail. Warm directional light meets deep colored shadows, with subtle paper grain and a full mineral palette. It fills the whole square, its subject in the middle, simple enough to read very small. Not photographic, not glossy, not cartoonish. No text, no letters, no numbers, no logos, no borders, no signature, no faces.`;
+const ARTWORK_LOOK = `Editorial illustration with a tactile, hand-made finish: painted-paper layers and matte gouache for the large forms, dry colored pencil and a few crisp ink marks for the close detail. Warm directional light meets deep colored shadows, with subtle paper grain and a full mineral palette. The paint runs off all four edges of the square, with no white margin, bare paper or torn edge around it, its subject in the middle, simple enough to read very small. Not photographic, not glossy, not cartoonish. No text, no letters, no numbers, no logos, no borders, no signature, no faces.`;
 
 export const AI_PROMPTS: readonly AiPrompt[] = [
   {
@@ -550,7 +552,7 @@ export const AI_PROMPTS: readonly AiPrompt[] = [
   {
     id: "artwork-reciter",
     title: "Artwork: a reciter's picture",
-    note: "The one picture every reciter without a photo of their own is a version of: what stays the same and what changes. Follows Artwork: the scene. Whether the voice is a woman's or a man's and the scenes already drawn come after it, then anything typed as a picture is asked for.",
+    note: "The one picture every reciter without a photo of their own is a version of. Sent to the image model word for word, before the house look. {figure} becomes the words after A man: or A woman:, by whose voice it is, and {color} the reciter's own from the list after Colors:, given in turn, so keep those three lines. A change to it starts a new set, so draw every reciter again.",
     body: ARTWORK_RECITER,
   },
   {

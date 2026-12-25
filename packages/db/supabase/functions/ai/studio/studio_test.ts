@@ -1,8 +1,14 @@
 // The music studio without the database, Claude or ElevenLabs: how a line is read, a score's checks,
 // the plan made of it, what a job counts when it fails, how a cover is asked for, and what
 // ElevenLabs' refusals read as.
-import { assert, assertEquals, assertRejects } from "@std/assert";
-import { type AiPromptId, changedParts, loudnessOf } from "../../_shared/contract/index.ts";
+import { assert, assertEquals, assertRejects, assertThrows } from "@std/assert";
+import {
+  AI_PROMPTS,
+  type AiPromptId,
+  changedParts,
+  loudnessOf,
+} from "../../_shared/contract/index.ts";
+import { isReciterScene, reciterScene } from "../artwork.ts";
 import { compose, hear, paint, Refused, refusalIn } from "../elevenlabs.ts";
 import type { Tally } from "../write/common.ts";
 import { learnedOf, type MusicJob, runJob, type Studio, workStudio } from "./runner.ts";
@@ -496,8 +502,7 @@ function studioOf(jobs: MusicJob[], over: Partial<Studio> = {}) {
         drawn: ["A tent"],
         beside: { bytes: new Uint8Array(3), type: "image/png" },
       }),
-    reciter: () =>
-      Promise.resolve({ about: "This one is a woman's voice.", look: "", drawn: [], beside: null }),
+    reciter: () => Promise.resolve({ voice: "female", place: 1, beside: null }),
     sound: () =>
       Promise.resolve({
         sound,
@@ -822,28 +827,69 @@ Deno.test("a cover is its scene in the house look, beside the sound's own, and k
   assertEquals((end.made as { subject: string }).subject, "A stone well at dusk");
 });
 
-Deno.test("a reciter's picture is drawn as a cover is, and kept in the reciter's own folder", async () => {
-  const { studio, files } = studioOf([]);
+const RECITER = `One {figure}, all {color}.
+
+A man: a man in a collar
+A woman: a woman with long hair
+Colors: teal, amber`;
+
+Deno.test("a reciter's picture is the standard one, filled in and sent as it is, with nothing chosen by Claude", async () => {
+  const asked: Array<Parameters<typeof paint>[0]> = [];
+  const beside = { bytes: new Uint8Array(2), type: "image/png" };
+  const { studio, files } = studioOf([], {
+    prompts: () =>
+      Promise.resolve({
+        "artwork-reciter": RECITER,
+        "artwork-look": "House rules: artwork-look.",
+      } as Record<AiPromptId, string>),
+    reciter: () => Promise.resolve({ voice: "female", place: 1, beside }),
+  });
   const end = await runJob(
     studio,
     { ...job("reciter"), track_id: null, reciter: "english-check" },
     {
-      claude: (body, tally) => {
-        // Nothing is typed: the standard prompt says what the picture is.
-        const asked = JSON.stringify(body.messages);
-        assert(asked.includes("House rules: artwork-reciter."));
-        assert(asked.includes("a woman's voice"));
-        return says({ scene: "A valley at first light" })(body, tally);
-      },
+      claude: () => Promise.reject(new Error("Claude was asked")),
       painter: (of) => {
-        assert(of.prompt.startsWith("A valley at first light\n\nHouse rules: artwork-look."));
+        asked.push(of);
         return Promise.resolve({ bytes: new Uint8Array(1), type: "image/jpeg" });
       },
     },
   );
-  const { path } = end.made as { path: string };
+  const { path, subject } = end.made as { path: string; subject: string };
+  assertEquals(subject, "One a woman with long hair, all amber.");
+  assert(asked[0]?.prompt.startsWith(`${subject}\n\nHouse rules: artwork-look.`));
+  assert(asked[0]?.prompt.includes("Copy its composition exactly"));
+  assertEquals([asked[0]?.beside, end.cost], [beside, 0]);
   assert(path.match(/^english-check\/[0-9a-f-]+\.jpg$/));
   assertEquals([[...files], end.file], [[path], { bucket: "quran-reciters", path }]);
+});
+
+Deno.test("a reciter's picture waits until it is said whose voice it is", async () => {
+  const { studio } = studioOf([], {
+    reciter: () => Promise.resolve({ voice: "", place: 0, beside: null }),
+  });
+  const end = await runJob(studio, { ...job("reciter"), track_id: null, reciter: "english-check" });
+  assertEquals(
+    [end.status, end.detail],
+    ["failed", "Say whether it is a man's or a woman's voice first."],
+  );
+});
+
+Deno.test("the standard fills in for either voice, its colors come round, and it knows its own", () => {
+  assertEquals(reciterScene(RECITER, "male", 2), "One a man in a collar, all teal.");
+  assert(isReciterScene(RECITER, "One a man in a collar, all amber."));
+  assert(!isReciterScene(RECITER, "A lone tree at first light"));
+  const own = AI_PROMPTS.find((p) => p.id === "artwork-reciter")?.body ?? "";
+  for (const voice of ["male", "female"] as const) {
+    const scene = reciterScene(own, voice, 0);
+    assert(!/[{}]|^(A man|A woman|Colors):/m.test(scene));
+    assert(isReciterScene(own, scene));
+  }
+  assertThrows(
+    () => reciterScene("One {figure}", "male", 0),
+    Error,
+    "has lost its line for Colors",
+  );
 });
 
 Deno.test("a picture is asked for, waited on and fetched without the key; a refusal says why", async () => {

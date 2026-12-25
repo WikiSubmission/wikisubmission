@@ -126,12 +126,13 @@ A track's cover is a variant of the one house look, made on the dashboard as the
   the ones after, to match the hand, palette and light of, never the scene.
 - **Without a picture** a track wears its sound's line drawing (`Artwork`'s `drawing`) on the
   dashboard and the usual stand-in for listeners. A cover is never needed to go live.
-- **A reciter's picture** is made the same way (`docs/Features/quran-data.md`), from one standard
-  prompt, `artwork-reciter`: a wide land at first light, seen straight on, with one natural thing alone in
-  the middle. Only that thing, its land and its light change: rock and amber for a man's voice, water
-  and rose for a woman's. It is never the reciter, whose name the studio is not
-  given; a real reciter's photo is added by hand. It is told every reciter's scenes,
-  and stands beside the first one drawn and worn, so they read as one set.
+- **A reciter's picture** is one standard picture filled in, never a scene of its own
+  (`docs/Features/quran-data.md`): a person reciting, seen from the side as a cut-paper silhouette
+  with no features drawn, the voice opening from the mouth in arcs. `artwork-reciter` is sent to the
+  image model word for word, with no scene chosen by Claude. Two things change: the figure, a man or a
+  woman by whose voice it is, and the color, given in turn from the prompt's own list. The first one
+  worn is copied by those after it, person and color aside, so any number read as one set. It is not a
+  likeness, and the studio is never given the name; a real reciter's photo is added by hand.
 - Everything under What the generated set holds to applies: no words, no faces, nothing about God,
   a messenger, a prophet or an angel depicted.
 - The model and its request are in `packages/db/supabase/functions/ai/elevenlabs.ts`, the scene in

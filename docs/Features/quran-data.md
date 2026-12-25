@@ -44,11 +44,12 @@ Three places, one for each kind of work:
     in its menu. The default is changed by choosing another, so there is always one.
     - Its picture is drawn or brought, as a track's cover is ([Music](music.md)): a press on it opens
       the pictures drawn for it, Add picture and a plain one, with Draw a picture in the Line. Nothing
-      need be typed: every reciter's is a version of one standard prompt (`artwork-reciter`, edited with
-      the other prompts), its land and light following whose voice it is, and what is typed changes that one picture. A real reciter's own photo is added. One drawn is worn at once
+      need be typed: every reciter's is one standard picture (`artwork-reciter`, edited with the other
+      prompts), a person reciting in silhouette, filled in with a man or a woman by whose voice it is and
+      a color of their own. So whose voice it is has to be said first, and the Line says so. What is
+      typed changes that one picture. A real reciter's own photo is added. One drawn is worn at once
       where readers do not hear the recitation yet, and waits to be chosen where they do. A bin removes
-      one it does not wear. No picture shows a reciter: it is a scene in the house look
-      (`docs/Rules/artwork.md`). Players on the site and in both apps draw it. The reciters of a language are dragged into the order every list of reciters follows,
+      one it does not wear. A drawn one is a figure, never a likeness (`docs/Rules/artwork.md`). Players on the site and in both apps draw it. The reciters of a language are dragged into the order every list of reciters follows,
       and the languages are moved into theirs by the arrows at each one's heading.
     - Files come in on a card, dropped or chosen, whole folders too. Each is known by its name
       (`verseOfFile`): `2-255.mp3`, `002-255.mp3`, `002255.mp3` and the like. One for a verse
@@ -334,10 +335,14 @@ recitation should take you to its verse.
 
 ## Decisions
 
+- 2026-12-24: At the owner's request, a reciter's drawn picture shows a person reciting, the same one
+  for everyone but for the figure and the color. A land with one natural thing in it, chosen each time
+  by Claude to be unlike the others, came out as a tree that said nothing of a reciter, and no two
+  would have matched. The first also came with a white edge, so the house look now says the paint runs
+  off all four edges.
 - 2026-12-24: At the owner's request, a reciter's picture can be drawn on their page as a track's cover is, by
-  the same studio and from the same picker. It could only be a file. A press is enough: one standard
-  prompt keeps the view and the hour the same and changes the one thing that stands in it. A reciter's
-  gender is now kept and sets the land and the light. It is said by an editor, never guessed from a name.
+  the same studio and from the same picker. It could only be a file. A press is enough. A reciter's
+  gender is now kept, and the picture is drawn by it. It is said by an editor, never guessed from a name.
 - 2026-12-24: At the owner's request, the default and the place in Studio are set from the list of
   recitations as well as from a recitation's page, and shown as pills in the list.
 - 2026-12-24: At the owner's request, the languages of the recitations are ordered on their own headings.

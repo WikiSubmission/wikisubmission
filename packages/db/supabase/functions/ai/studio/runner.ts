@@ -14,7 +14,15 @@ import {
 import type { Db, Row } from "../../_shared/db.ts";
 import { json } from "../../_shared/db.ts";
 import { warn } from "../../_shared/log.ts";
-import { type Painter, paintScene, sceneFor } from "../artwork.ts";
+import {
+  isReciterScene,
+  isReciterVoice,
+  type Painter,
+  paintScene,
+  paintVersion,
+  reciterScene,
+  sceneFor,
+} from "../artwork.ts";
 import {
   compose,
   hear,
@@ -89,10 +97,16 @@ export interface Piece {
 
 /** What a picture is drawn from: what it is for, the look of its set, and one of the set to stand beside. */
 export interface PictureFor {
-  /** For a reciter's, whose voice it is alone: the standard prompt says the rest. */
   about: string;
   look: string;
   drawn: string[];
+  beside: Picture | null;
+}
+
+/** What a reciter's picture is filled in with: whose voice it is, its place among them, one of the set. */
+export interface ReciterFor {
+  voice: string;
+  place: number;
   beside: Picture | null;
 }
 
@@ -127,7 +141,7 @@ export interface Studio {
   take(id: string): Promise<{ score: Score; song_id: string | null; seconds: number }>;
   cover(track: string): Promise<PictureFor>;
   /** What a reciter's picture is drawn from. */
-  reciter(id: string): Promise<PictureFor>;
+  reciter(id: string, standard: string): Promise<ReciterFor>;
   fetch(file: File): Promise<Blob>;
   store(file: File, bytes: Uint8Array, type: string): Promise<void>;
   discard(file: File): Promise<void>;
@@ -139,12 +153,6 @@ export interface Players {
   listen?: typeof hear;
   painter?: Painter;
 }
-
-/** Whose voice a reciter's picture is told of, where an editor has said. */
-const VOICES: Record<string, string> = {
-  female: "This one is a woman's voice.",
-  male: "This one is a man's voice.",
-};
 
 /** What a picture's file is called for its type; a type listeners' pictures never have is refused. */
 const ENDINGS: Record<string, string> = {
@@ -249,30 +257,34 @@ export async function runJob(
       );
     }
     const track = job.track_id ?? "";
+    const look = prompts["artwork-look"];
+    const cover = async () => {
+      const of = await studio.cover(track);
+      const subject = await sceneFor(
+        prompts["artwork-subject"],
+        { about: of.about, note: job.note, drawn: of.drawn },
+        tally,
+        claude,
+      );
+      const { look: own, beside } = of;
+      return { subject, picture: await paintScene(subject, { look, own, beside }, painter) };
+    };
+    const reciting = async (reciter: string) => {
+      const standard = prompts["artwork-reciter"];
+      const { voice, place, beside } = await studio.reciter(reciter, standard);
+      if (!isReciterVoice(voice))
+        throw new Error("Say whether it is a man's or a woman's voice first.");
+      const subject = reciterScene(standard, voice, place);
+      const { note } = job;
+      return { subject, picture: await paintVersion(subject, { look, note, beside }, painter) };
+    };
     if (job.kind === "read") {
       const given = await studio.line(track);
       return done(await readLine(prompts["music-read"], given, studio.holds, tally, claude));
     }
     if (job.kind === "cover" || job.kind === "reciter") {
       const reciter = job.reciter ?? "";
-      const { about, look, drawn, beside } = await (job.kind === "cover"
-        ? studio.cover(track)
-        : studio.reciter(reciter));
-      const subject = await sceneFor(
-        prompts["artwork-subject"],
-        {
-          about: job.kind === "reciter" ? `${prompts["artwork-reciter"]}\n\n${about}` : about,
-          note: job.note,
-          drawn,
-        },
-        tally,
-        claude,
-      );
-      const picture = await paintScene(
-        subject,
-        { look: prompts["artwork-look"], own: look, beside },
-        painter,
-      );
+      const { subject, picture } = job.kind === "cover" ? await cover() : await reciting(reciter);
       const ending = ENDINGS[picture.type];
       if (!ending) {
         throw new Error(`The picture came as ${picture.type}, which cannot be shown.`);
@@ -676,25 +688,34 @@ export function studioIn(db: Db): Studio {
         beside: p?.sound ? await drawnIn(p.sound.id, track) : null,
       };
     },
-    async reciter(id) {
-      const [found, pictures] = await Promise.all([
-        db.from("quran_reciters").select("gender").eq("id", id).single(),
-        // Every reciter's, since they are seen together and no two should show the same scene.
+    async reciter(id, standard) {
+      const [all, pictures] = await Promise.all([
+        // As they were added, so a new one never changes the color of those before it.
+        db.from("quran_reciters").select("id, gender").order("created_at").order("id"),
         db
           .from("quran_reciter_pictures")
-          .select("subject, path, reciter, of:quran_reciters!inner(picture_path)")
+          .select("subject, note, path, reciter, of:quran_reciters!inner(picture_path)")
           .order("created_at"),
       ]);
-      const { gender } = must("the reciter", found);
-      const drawn = must("the reciters' pictures", pictures);
-      const first = drawn.find((p) => p.reciter !== id && p.of.picture_path === p.path);
+      const reciters = must("the reciters", all);
+      const place = reciters.findIndex((r) => r.id === id);
+      const voice = reciters[place]?.gender;
+      if (voice === undefined) throw new Error("The reciter is gone.");
+      // The first worn of the standard as it stands: one drawn from an older wording, or changed by a
+      // note, would hand its own look to every one after it.
+      const first = must("the reciters' pictures", pictures).find(
+        (p) =>
+          p.reciter !== id &&
+          p.of.picture_path === p.path &&
+          !p.note &&
+          isReciterScene(standard, p.subject),
+      );
       const beside = first ? await db.storage.from(RECITERS).download(first.path) : null;
       if (beside?.error) throw new Error(`the first reciter's picture: ${beside.error.message}`);
       return {
-        // Whose voice it is goes unsaid: a name would draw the person.
-        about: VOICES[gender] ?? "",
-        look: "",
-        drawn: drawn.slice(-12).map((p) => p.subject),
+        // Never the name, which would draw the person.
+        voice,
+        place,
         beside: beside?.data
           ? { bytes: new Uint8Array(await beside.data.arrayBuffer()), type: beside.data.type }
           : null,

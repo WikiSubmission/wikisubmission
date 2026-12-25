@@ -138,12 +138,11 @@ export default async function StudioCollectionPage({ params, searchParams }: Pro
           </ButtonLink>
           <PageHeader title={album.title} {...(own ? { lede: own } : {})} />
           <Text as="div" color="secondary">
-            <StudioTally files={album.files} by={names} />
+            <StudioTally files={album.files} by={names} ai={album.ai_label} />
           </Text>
           <People people={album.people} />
           <StudioMarks
             language={album.language}
-            ai={album.ai_label}
             of={shared}
             credit={creditLine({ title: album.title, credit: namesOf(by) })}
           />

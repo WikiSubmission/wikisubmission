@@ -2,7 +2,7 @@ import { Grid, MediaTile, Shelf as Row, VStack } from "@ws/ui";
 import type { ReactNode } from "react";
 import { AlbumPicture } from "../../components/studio/album-picture";
 import { natureMark } from "../../components/studio/nature-mark";
-import { AiMark, LanguagePill } from "../../components/studio/studio-marks";
+import { LanguagePill } from "../../components/studio/studio-marks";
 import { StudioPicture } from "../../components/studio/studio-picture";
 import { StudioTally } from "../../components/studio/studio-tally";
 import {
@@ -128,17 +128,23 @@ const CollectionTile = ({ album, marked }: { album: StudioAlbum; marked: boolean
     artwork={<AlbumPicture album={album} marked={marked} />}
     mark={marked ? natureMark(album.firsts) : null}
     title={
-      album.ai_label || album.language ? (
+      album.language ? (
         <span className="flex min-w-0 items-center gap-xs">
           <span className="truncate">{album.title}</span>
           <LanguagePill language={album.language} />
-          {album.ai_label ? <AiMark /> : null}
         </span>
       ) : (
         album.title
       )
     }
-    subtitle={<StudioTally files={album.firsts} count={album.pieces} by={album.credit} />}
+    subtitle={
+      <StudioTally
+        files={album.firsts}
+        count={album.pieces}
+        by={album.credit}
+        ai={album.ai_label}
+      />
+    }
   />
 );
 

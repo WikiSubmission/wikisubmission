@@ -186,7 +186,12 @@ begin
   if not refused then raise exception 'a recitation reached Studio without Studio''s grant'; end if;
 
   perform set_config('request.jwt.claims', json_build_object('sub', editor, 'role', 'authenticated')::text, true);
-  album := public.offer_quran_reciter('english-check', 'Check recitation', 'captured', 'Check', 'Check', 'permission', 'Free to use', false);
+  album := public.offer_quran_reciter('english-check', 'The Quran in English, recited by Check', 'captured', 'Check', 'Check', 'permission', 'Free to use', false);
+  -- Its suras stand by number, and its title follows the name it says.
+  perform public.save_quran_reciter('english-check', '{"name": "Checked"}');
+  if (select (title, sort_by) from public.studio_albums where id = album)
+    is distinct from ('The Quran in English, recited by Checked'::text, 'custom'::text) then
+    raise exception 'a recitation in Studio is out of order or misnamed'; end if;
   if to_regclass('storage.objects') is null then return; end if;
 
   insert into storage.objects (bucket_id, name, metadata)
@@ -203,6 +208,10 @@ begin
   perform public.finish_quran_reciter_sura('english-check', 1, s.held_of);
   select * into s from public.quran_reciter_suras('english-check') where chapter_number = 1;
   if s.state <> 'review' or s.made_of <> s.held_of then raise exception 'a finished sura is not live and current'; end if;
+  -- A list knows it for a recitation, by whichever sura it meets.
+  if not exists (select from public.studio_files(array['review']) f where f.id = file and f.recited)
+    or not exists (select from public.studio_fold(array['review'], 'sound') f where file = any (f.firsts) and f.place is not null)
+    then raise exception 'a recitation in Studio is not known for one'; end if;
 
   -- A verse recorded again: the file is out of date, and is made again under its own id.
   update storage.objects set metadata = '{"eTag": "two"}' where bucket_id = 'quran-audio' and name = 'english-check/1-1.mp3';

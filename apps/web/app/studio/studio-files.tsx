@@ -2,19 +2,19 @@ import { Grid, MediaTile, Shelf as Row, VStack } from "@ws/ui";
 import type { ReactNode } from "react";
 import { AlbumPicture } from "../../components/studio/album-picture";
 import { natureMark } from "../../components/studio/nature-mark";
-import { LanguagePill } from "../../components/studio/studio-marks";
+import { LanguagePill, unsaidLanguage } from "../../components/studio/studio-marks";
 import { StudioPicture } from "../../components/studio/studio-picture";
 import { StudioTally } from "../../components/studio/studio-tally";
 import {
   albumHref,
-  FEATURED,
-  type Featured,
   fileHref,
   lineOf,
   mixes,
+  recitedParts,
   type Shelf,
   type StudioAlbum,
   type StudioFile,
+  type StudioThing,
   typeOf,
 } from "../../lib/studio";
 import { StudioSounds } from "./studio-sounds";
@@ -31,7 +31,7 @@ export function StudioFiles({
   own?: boolean;
 }) {
   if (!files.length) return null;
-  if (shelf === "music" || shelf === "sound") return <StudioSounds files={files} />;
+  if (shelf === "music" || shelf === "sound") return <StudioSounds files={files} own={own} />;
   const wide = shelf === "footage";
   return (
     <Grid base={wide ? 1 : 2} cols={3} lg={wide ? 3 : 4} spacing="md">
@@ -69,38 +69,38 @@ const FileTile = ({
   />
 );
 
-/** Files of every kind in one row that scrolls sideways. */
+const ThingTile = ({ thing: { file, album } }: { thing: StudioThing }) =>
+  file ? <FileTile file={file} shape="square" marked /> : <CollectionTile album={album} />;
+const idOf = ({ file, album }: StudioThing) => file?.id ?? album?.id;
+
+/** Files of every kind, and the collections seen as one, square in one grid. */
+export function StudioThings({ things }: { things: StudioThing[] }) {
+  return (
+    <Grid base={2} cols={3} lg={ACROSS} spacing="md">
+      {things.map((thing) => (
+        <ThingTile key={idOf(thing)} thing={thing} />
+      ))}
+    </Grid>
+  );
+}
+
+/** The same in one row that scrolls sideways. */
 export function StudioRow({
   label,
-  files,
+  things,
   more,
 }: {
   label: string;
-  files: StudioFile[];
+  things: StudioThing[];
   /** The last tile, which goes on to the rest. */
   more?: ReactNode;
 }) {
   return (
     <Row label={label}>
-      {files.map((file) => (
-        <FileTile key={file.id} file={file} shape="square" marked />
+      {things.map((thing) => (
+        <ThingTile key={idOf(thing)} thing={thing} />
       ))}
       {more}
-    </Row>
-  );
-}
-
-/** What the team features, files and collections in its order, in one row that scrolls sideways. */
-export function StudioFeatured({ featured }: { featured: Featured[] }) {
-  return (
-    <Row label={FEATURED}>
-      {featured.map(({ file, album }) =>
-        file ? (
-          <FileTile key={file.id} file={file} shape="square" marked />
-        ) : (
-          <CollectionTile key={album.id} album={album} />
-        ),
-      )}
     </Row>
   );
 }
@@ -116,31 +116,37 @@ export function StudioCollections({ albums }: { albums: StudioAlbum[] }) {
   );
 }
 
-const CollectionTile = ({ album }: { album: StudioAlbum }) => (
-  <MediaTile
-    href={albumHref(album)}
-    artwork={<AlbumPicture album={album} marked />}
-    mark={natureMark(album.firsts)}
-    title={
-      album.language ? (
-        <span className="flex min-w-0 items-center gap-xs">
-          <span className="truncate">{album.title}</span>
-          <LanguagePill language={album.language} />
-        </span>
-      ) : (
-        album.title
-      )
-    }
-    subtitle={
-      <StudioTally
-        files={album.firsts}
-        count={album.pieces}
-        by={album.credit}
-        ai={album.ai_label}
-      />
-    }
-  />
-);
+/** A recitation's says its language, and whose voice it is in the place of whom to credit. */
+function CollectionTile({ album }: { album: StudioAlbum }) {
+  const recited = recitedParts(album.title);
+  const title = recited?.title ?? album.title;
+  const language = unsaidLanguage(title, album.language);
+  return (
+    <MediaTile
+      href={albumHref(album)}
+      artwork={<AlbumPicture album={album} marked />}
+      mark={natureMark(album.firsts)}
+      title={
+        language ? (
+          <span className="flex min-w-0 items-center gap-xs">
+            <span className="truncate">{title}</span>
+            <LanguagePill language={language} />
+          </span>
+        ) : (
+          title
+        )
+      }
+      subtitle={
+        <StudioTally
+          files={album.firsts}
+          count={album.pieces}
+          by={recited?.reciter ?? album.credit}
+          ai={album.ai_label}
+        />
+      }
+    />
+  );
+}
 
 /**
  * The first of a shelf: its collections, then its files. Both are square tiles in one grid, so one

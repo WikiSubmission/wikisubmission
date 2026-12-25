@@ -16,7 +16,7 @@ import { JsonLd } from "../../../lib/meta/json-ld";
 import { type PageMeta, pageMeta } from "../../../lib/meta/page-meta";
 import { RECENT, recentHref, type Shelf, shelfAt, shelfHref, shelves } from "../../../lib/studio";
 import { studioShelf } from "../../../lib/studio/catalog";
-import { StudioCollections, StudioFiles } from "../studio-files";
+import { StudioCollections, StudioFiles, StudioThings } from "../studio-files";
 import { StudioSection } from "../studio-section";
 
 export const dynamic = "force-dynamic";
@@ -94,13 +94,14 @@ export default async function StudioShelfPage({ params, searchParams }: Props) {
   const page = Math.max(1, Math.floor(Number(one("page"))) || 1);
   // The collections alone, once there are more than stand over the files.
   const only = !!shelf && one("show") === "collections";
-  const { collections, collected, files, count, about, subjects } = await studioShelf(shelf, {
+  const { collections, collected, things, count, about, subjects } = await studioShelf(shelf, {
     about: one("about").trim().slice(0, 100),
     page,
     size: SIZE,
     first: COLLECTIONS,
     only,
   });
+  const files = things.flatMap(({ file }) => file ?? []);
   const pages = Math.ceil((only ? collected : count) / SIZE);
   const at = (n: number, sets = only) => {
     const more = [...(sets ? ["show=collections"] : []), ...(n > 1 ? [`page=${n}`] : [])].join("&");
@@ -150,7 +151,9 @@ export default async function StudioShelfPage({ params, searchParams }: Props) {
             <StudioCollections albums={sets} />
           </StudioSection>
         ) : null}
-        {files.length && sets.length ? (
+        {!shelf && things.length ? (
+          <StudioThings things={things} />
+        ) : files.length && sets.length ? (
           <StudioSection id="studio-all" title="More files">
             <StudioFiles files={files} shelf={shelf} />
           </StudioSection>

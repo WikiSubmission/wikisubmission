@@ -15,7 +15,7 @@ import {
 } from "../../../lib/studio";
 import { studioFront } from "../../../lib/studio/catalog";
 import { CardsNav } from "../cards-past";
-import { StudioFeatured, StudioFirst, StudioRow } from "../studio-files";
+import { StudioFirst, StudioRow } from "../studio-files";
 import { StudioSection } from "../studio-section";
 import { ArriveAt } from "./arrive-at";
 import { StudioExplore } from "./studio-explore";
@@ -53,9 +53,15 @@ const FIRST = {
 
 /** Studio: its name among the works, a collage of them, the ways in from the newest, by category or by subject, what is featured, then every shelf, a section each with its collections, and the terms. */
 export default async function StudioPage() {
-  const { featured, newest, there, shelves: held } = await studioFront(NEWEST, COLLECTIONS, FIRST);
+  const {
+    featured,
+    newest,
+    recent: things,
+    there,
+    shelves: held,
+  } = await studioFront(NEWEST, COLLECTIONS, FIRST);
   // With one shelf the newest are what it opens with.
-  const recent = there.length > 1 ? newest.slice(0, RECENTLY) : [];
+  const recent = there.length > 1 ? things.slice(0, RECENTLY) : [];
   const pieces = openingOf(newest);
   const subjects = subjectTiles(newest, pieces);
   const first = featured.length ? 2 : 1;
@@ -91,9 +97,9 @@ export default async function StudioPage() {
                               row: (
                                 <StudioRow
                                   label={RECENT}
-                                  files={recent}
+                                  things={recent}
                                   more={
-                                    newest.length > recent.length ? (
+                                    things.length > recent.length ? (
                                       <KindTile
                                         href={recentHref()}
                                         title="All recent"
@@ -136,7 +142,7 @@ export default async function StudioPage() {
             {featured.length ? (
               <Band index={1}>
                 <StudioSection id="studio-featured" title={FEATURED}>
-                  <StudioFeatured featured={featured} />
+                  <StudioRow label={FEATURED} things={featured} />
                 </StudioSection>
               </Band>
             ) : null}

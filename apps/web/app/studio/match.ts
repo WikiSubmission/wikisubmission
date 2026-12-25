@@ -15,6 +15,8 @@ export interface StudioEntry {
   type: string;
   /** What else finds it: whom it is credited to and all it is filed under. */
   words: string;
+  /** A recitation's sura: it is reached through its collection and never found by itself. */
+  within?: boolean;
 }
 
 const MOST = 8;
@@ -32,7 +34,7 @@ const GLYPH: Record<string, SearchSuggestion["kind"]> = {
 export function matchStudio(entries: readonly StudioEntry[], query: string): SearchSuggestion[] {
   const words = plain(query).split(/\s+/).filter(Boolean);
   const all = (text: string) => words.every((w) => plain(text).includes(w));
-  const found = entries.filter((e) => all(`${e.title} ${e.type} ${e.words}`));
+  const found = entries.filter((e) => !e.within && all(`${e.title} ${e.type} ${e.words}`));
   return [...found.filter((e) => all(e.title)), ...found.filter((e) => !all(e.title))]
     .slice(0, MOST)
     .map((e) => ({

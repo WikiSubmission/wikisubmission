@@ -3472,12 +3472,12 @@ isOneToOne: false
                            },
 "studio_files":
 { Args: { "p_about"?: string,"p_query"?: string,"p_shelf"?: string,"p_states": (string)[] }; Returns: {
-              "album": string,"created_at": string,"id": string,"turn": number
+              "album": string,"created_at": string,"id": string,"recited": boolean,"turn": number
             }[]
                            },
 "studio_fold":
 { Args: { "p_about"?: string,"p_query"?: string,"p_shelf"?: string,"p_states": (string)[] }; Returns: {
-              "album": string,"firsts": (string)[],"newest": string,"pieces": number
+              "album": string,"firsts": (string)[],"newest": string,"pieces": number,"place": number
             }[]
                            },
 "studio_invited":
@@ -3493,6 +3493,11 @@ isOneToOne: false
                            },
 "studio_recitation":
 { Args: { "p_id": string }; Returns: Json
+                           },
+"studio_recited":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "album": string,"place": number
+            }[]
                            },
 "studio_tags":
 { Args: Record<PropertyKey, never>; Returns: {

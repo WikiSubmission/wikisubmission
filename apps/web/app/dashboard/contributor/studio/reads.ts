@@ -74,6 +74,7 @@ const collectionsOf = (db: Db, filters: Pick<Filters, "state" | "q" | "shelf">) 
     )
     .order("newest", { ascending: false })
     .order("id");
+/** The files that match. A recitation's suras are looked for in their collection, which has them all. */
 const inTurn = (db: Db, filters: Filters) =>
   db
     .rpc(
@@ -85,6 +86,7 @@ const inTurn = (db: Db, filters: Filters) =>
       },
       { count: "exact" },
     )
+    .is("recited", false)
     .order("turn")
     .order("created_at", { ascending: false })
     .order("id");

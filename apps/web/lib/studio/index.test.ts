@@ -14,8 +14,12 @@ import {
   naturesOf,
   orderedShelves,
   rawHref,
+  recitedParts,
+  recitedTitle,
   type StudioFile,
+  saysLanguage,
   subjectTiles,
+  suraTitle,
   swapShelves,
   terms,
 } from "./index.ts";
@@ -150,4 +154,15 @@ test("a tile says each kind its files are, once, where kinds are mixed", () => {
   assert.deepEqual(naturesOf([{ mime: "application/zip", medium: "template" }]), ["document"]);
   assert.deepEqual(naturesOf([{ mime: null, medium: "photo" }]), []);
   assert.ok(mixes(null) && mixes("community") && !mixes("graphic") && !mixes("footage"));
+});
+
+test("a recitation's card says its language, with the voice in the line beneath", () => {
+  const title = recitedTitle("Persian", "Tina");
+  assert.deepEqual(recitedParts(title), { title: "The Quran in Persian", reciter: "Tina" });
+  assert.equal(recitedParts("Rain and wind"), null);
+  assert.ok(
+    saysLanguage(title, "Persian") && saysLanguage("Chapter 1, The Key (Persian)", "Persian"),
+  );
+  assert.ok(!saysLanguage("Voices of the Quran", "English"));
+  assert.equal(suraTitle("Chapter 112, Absoluteness (English)"), "Chapter 112, Absoluteness");
 });

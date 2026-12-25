@@ -53,8 +53,23 @@ export interface StudioAlbum<F = StudioFile> {
   /** The first of them, for its card. */
   firsts: F[];
 }
-/** One thing the front features: a file, or a collection seen as one. */
-export type Featured = { file: StudioFile; album?: never } | { album: StudioAlbum; file?: never };
+/** One thing in a list of all kinds: a file, or a collection seen as one, as a recitation always is. */
+export type StudioThing =
+  { file: StudioFile; album?: never } | { album: StudioAlbum; file?: never };
+
+/** A recitation's collection by name: its language first, since the voices of several stand together. */
+export const recitedTitle = (language: string, reciter: string) =>
+  `The Quran in ${language}, recited by ${reciter}`;
+/** That name on a card, where the voice stands in the line beneath, or null for any other. */
+export function recitedParts(title: string) {
+  const m = /^(.+), recited by (.+)$/u.exec(title);
+  return m?.[1] && m[2] ? { title: m[1], reciter: m[2] } : null;
+}
+/** Whether a title says its language, so that no mark need say it again. */
+export const saysLanguage = (title: string, language: string) =>
+  new RegExp(`(^|\\P{L})${language}($|\\P{L})`, "iu").test(title);
+/** A sura's title in its own collection, which has said the language. */
+export const suraTitle = (title: string) => title.replace(/ \([^()]+\)$/u, "");
 /** The row the team chooses, on the front and where it is set. */
 export const FEATURED = "Featured";
 /**

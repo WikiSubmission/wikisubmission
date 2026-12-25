@@ -7,12 +7,11 @@ import type { authClient } from "../auth/server";
 import { peopleNamed } from "../collaborators/index";
 import { peopleOf } from "../collaborators/read";
 import { timedFetch } from "../db-fetch";
-import { reciterPicture } from "../quran/recitations";
+import { languageLabel, reciterPicture } from "../quran/recitations";
 import {
   type Asset,
   albumHref,
   BUCKET,
-  type Featured,
   fileHref,
   inTurns,
   isCode,
@@ -20,6 +19,7 @@ import {
   type Shelf,
   type StudioAlbum,
   type StudioFile,
+  type StudioThing,
   stillOf,
   type TeamFile,
   typeOf,
@@ -153,29 +153,64 @@ const asking = (shelf: Shelf | null, about: string) => ({
   ...(shelf ? { p_shelf: shelf } : {}),
   p_about: about,
 });
-/** The live files, one of each collection in turn, so that no large one stands for all the rest. */
+/**
+ * The live files, one of each collection in turn, so that no large one stands for all the rest. A
+ * recitation has one alone, which stands for the whole of it (`things`).
+ */
 const inTurn = (db: Guest, shelf: Shelf | null, about = "") =>
   db
     .rpc("studio_files", asking(shelf, about), { count: "exact" })
+    .or("recited.is.false,turn.eq.1")
     .order("turn")
     .order("created_at", { ascending: false })
     .order("id");
-/** Those files but for the ones in a collection the page shows already. */
-const beside = (files: ReturnType<typeof inTurn>, albums: readonly string[]) =>
-  albums.length ? files.not("album", "in", `(${albums.join(",")})`) : files;
-/** The collections with more than one live file there; one with a single file is seen as that file. */
+/** Those files but for the ones in a collection the page shows already, or in a recitation. */
+function beside(all: ReturnType<typeof inTurn>, albums: readonly string[]) {
+  const files = all.is("recited", false);
+  return albums.length ? files.not("album", "in", `(${albums.join(",")})`) : files;
+}
+/**
+ * The collections with more than one live file there, the newest first; one with a single file is seen
+ * as that file. The recitations follow, however few suras each has, in the order readers are offered them.
+ */
 const folds = (db: Guest, shelf: Shelf | null, about = "") =>
   db
     .rpc("studio_fold", asking(shelf, about), { count: "exact" })
-    .gt("pieces", 1)
+    .or("pieces.gt.1,place.not.is.null")
+    .order("place", { nullsFirst: true })
     .order("newest", { ascending: false })
     .order("album");
+type Fold = { album: string; pieces: number; firsts: string[] };
+/** These collections folded, whatever they hold. */
+async function folded(db: Guest, albums: readonly string[]): Promise<Fold[]> {
+  if (!albums.length) return [];
+  const { data, error } = await db
+    .rpc("studio_fold", asking(null, ""))
+    .in("album", [...new Set(albums)]);
+  if (error) throw error;
+  return data;
+}
+type Turn = { id: string; album: string; recited: boolean };
+/** The recitations among a list's rows, which are shown as collections. */
+const recitedIn = (rows: readonly Turn[]) => rows.filter((r) => r.recited).map((r) => r.album);
+/** What a list shows for its rows, in their order: a file, or the recitation it stands for. */
+const things = (
+  rows: readonly Turn[],
+  files: ReadonlyMap<string, StudioFile>,
+  albums: readonly StudioAlbum[],
+) =>
+  rows.flatMap(({ id, album, recited }): StudioThing[] => {
+    const set = recited ? albums.find((a) => a.id === album) : undefined;
+    if (set) return [{ album: set }];
+    const file = files.get(id);
+    return file && !recited ? [{ file }] : [];
+  });
 /** A collection's own picture, which a recitation's takes from its reciter. */
 const albumPicture = (path: string) => reciterPicture(supabaseEnv().url, { picture_path: path });
 /** Folded collections with their names and their first files. */
 async function named(
   db: Guest,
-  rows: readonly { album: string; pieces: number; firsts: string[] }[],
+  rows: readonly Fold[],
   files: ReadonlyMap<string, StudioFile>,
 ): Promise<StudioAlbum[]> {
   if (!rows.length) return [];
@@ -217,10 +252,14 @@ export async function studioNewest(most: number) {
     ...keys.map((shelf) => inTurn(db, shelf).limit(1)),
   ]);
   for (const { error } of [all, ...any]) if (error) throw error;
-  const ids = (all.data ?? []).map((f) => f.id);
-  const files = await byId(ids, liveRows(db));
+  const rows = all.data ?? [];
+  const sets = await folded(db, recitedIn(rows));
+  const files = await byId(
+    [...rows.map((f) => f.id), ...sets.flatMap((s) => s.firsts)],
+    liveRows(db),
+  );
   return {
-    files: ids.flatMap((id) => files.get(id) ?? []),
+    newest: things(rows, files, await named(db, sets, files)),
     shelves: keys.filter((_, i) => any[i]?.data?.length),
   };
 }
@@ -246,12 +285,14 @@ async function featuredOn(db: Guest) {
   ).limit(FEATURES);
   if (error) console.error("studio: what is featured", error);
   const rows = data ?? [];
-  const albums = rows.flatMap((r) => r.album ?? []);
-  const sets = albums.length
-    ? await db.rpc("studio_fold", asking(null, "")).in("album", albums)
-    : null;
-  if (sets?.error) console.error("studio: the featured collections", sets.error);
-  return { rows, sets: sets?.data ?? [] };
+  const sets = await folded(
+    db,
+    rows.flatMap((r) => r.album ?? []),
+  ).catch((failed: unknown) => {
+    console.error("studio: the featured collections", failed);
+    return [];
+  });
+  return { rows, sets };
 }
 
 export interface FrontShelf {
@@ -286,31 +327,33 @@ export async function studioFront(
   const own = sets.map((read) =>
     (read.data ?? []).filter(({ album }) => !taken.has(album) && !!taken.add(album)),
   );
-  const read = await Promise.all(
-    there.map((shelf) => beside(inTurn(db, shelf), [...taken]).limit(each[shelf])),
-  );
+  const [recited, ...read] = await Promise.all([
+    folded(db, recitedIn(all.data ?? [])),
+    ...there.map((shelf) => beside(inTurn(db, shelf), [...taken]).limit(each[shelf])),
+  ]);
   for (const { error } of read) if (error) throw error;
   // Read and signed once for the page: the newest stand on their shelves too.
   const files = await byId(
     [
-      ...[...own.flat(), ...chosen.sets].flatMap((s) => s.firsts),
+      ...[...own.flat(), ...chosen.sets, ...recited].flatMap((s) => s.firsts),
       ...chosen.rows.flatMap((r) => r.asset ?? []),
       ...[all, ...read].flatMap((r) => (r.data ?? []).map((f) => f.id)),
     ],
     liveRows(db),
   );
   const shownOf = (r: typeof all) => (r.data ?? []).flatMap((f) => files.get(f.id) ?? []);
-  const [led, ...albums] = await Promise.all(
-    [chosen.sets, ...own].map((rows) => named(db, rows, files)),
+  const [led, voices, ...albums] = await Promise.all(
+    [chosen.sets, recited, ...own].map((rows) => named(db, rows, files)),
   );
   return {
-    featured: chosen.rows.flatMap(({ asset, album }): Featured[] => {
+    featured: chosen.rows.flatMap(({ asset, album }): StudioThing[] => {
       const file = asset ? files.get(asset) : undefined;
       if (file) return [{ file }];
       const set = led?.find((a) => a.id === album);
       return set ? [{ album: set }] : [];
     }),
     newest: shownOf(all),
+    recent: things(all.data ?? [], files, voices ?? []),
     there,
     shelves: there.flatMap((shelf, i): FrontShelf[] => {
       const row = read[i];
@@ -355,6 +398,13 @@ interface ShelfAsked {
   only: boolean;
 }
 
+/** The collections that are recitations, in the order readers are offered them. */
+const recitations = cache(async (db: Guest): Promise<string[]> => {
+  const { data, error } = await db.rpc("studio_recited").order("place");
+  if (error) throw error;
+  return data.map((r) => r.album);
+});
+
 /** The most rows read for the words a shelf is narrowed by. */
 const READ_FOR_TAGS = 1000;
 const lower = (s: string) => s.toLowerCase();
@@ -369,16 +419,30 @@ export async function studioShelf(
   { about, page, size, first, only }: ShelfAsked,
 ) {
   const db = guest();
-  const all = db.from("studio_assets").select("subjects").eq("state", "review");
-  const tagged = await (shelf === "archives"
-    ? all.eq("archival", true)
-    : shelf
-      ? all.eq("medium", shelf)
-      : all
-  ).limit(READ_FOR_TAGS);
-  if (tagged.error) throw tagged.error;
+  const marked = await recitations(db);
+  const all = db.from("studio_assets").select("subjects,album").eq("state", "review");
+  const there =
+    shelf === "archives" ? all.eq("archival", true) : shelf ? all.eq("medium", shelf) : all;
+  // A recitation counts once, by its first suras, or its hundred would lead every list of subjects.
+  const [tagged, voices] = await Promise.all([
+    (marked.length ? there.not("album", "in", `(${marked.join(",")})`) : there).limit(
+      READ_FOR_TAGS,
+    ),
+    marked.length && (!shelf || shelf === "sound")
+      ? db
+          .from("studio_albums")
+          .select("id,studio_assets(subjects)")
+          .in("id", marked)
+          .limit(1, { referencedTable: "studio_assets" })
+      : null,
+  ]);
+  const unread = tagged.error ?? voices?.error;
+  if (unread) throw unread;
   const spelled = new Map<string, { name: string; count: number }>();
-  for (const { subjects } of tagged.data)
+  for (const { subjects } of [
+    ...(tagged.data ?? []),
+    ...(voices?.data ?? []).flatMap((a) => a.studio_assets),
+  ])
     for (const name of new Set(subjects)) {
       const held = spelled.get(lower(name)) ?? { name, count: 0 };
       held.count++;
@@ -389,24 +453,33 @@ export async function studioShelf(
   );
   const chosen = about ? spelled.get(lower(about)) : undefined;
   const from = (page - 1) * size;
-  // Narrowed to a subject, it is the files that answer.
-  const sets =
-    shelf && (only || !about)
-      ? await folds(db, shelf, about).range(only ? from : 0, only ? from + size - 1 : first - 1)
-      : null;
+  // Narrowed to a subject, it is the files that answer, and the recitations, which have none to show.
+  const every = shelf ? folds(db, shelf, about) : null;
+  const sets = every
+    ? await (about ? every.not("place", "is", null) : every).range(
+        only ? from : 0,
+        only ? from + size - 1 : first - 1,
+      )
+    : null;
   const seen = (sets?.data ?? []).map((s) => s.album);
-  const held = only
-    ? null
-    : await beside(inTurn(db, shelf, about), seen).range(from, from + size - 1);
+  const list = inTurn(db, shelf, about);
+  const held = only ? null : await (shelf ? beside(list, seen) : list).range(from, from + size - 1);
   // Past the last page there is nothing to show, which is no failure.
   for (const read of [sets, held])
     if (read?.error && read.error.code !== "PGRST103") throw read.error;
-  const ids = (held?.data ?? []).map((f) => f.id);
-  const files = await byId([...(sets?.data ?? []).flatMap((s) => s.firsts), ...ids], liveRows(db));
+  const rows = held?.data ?? [];
+  const recited = await folded(db, recitedIn(rows));
+  const files = await byId(
+    [...[...(sets?.data ?? []), ...recited].flatMap((s) => s.firsts), ...rows.map((f) => f.id)],
+    liveRows(db),
+  );
+  const [collections, voiced] = await Promise.all(
+    [sets?.data ?? [], recited].map((r) => named(db, r, files)),
+  );
   return {
-    collections: await named(db, sets?.data ?? [], files),
+    collections: collections ?? [],
     collected: sets?.count ?? 0,
-    files: ids.flatMap((id) => files.get(id) ?? []),
+    things: things(rows, files, voiced ?? []),
     count: held?.count ?? 0,
     about: chosen?.name ?? about,
     subjects: subjects.map(({ name, count }) => ({ name, count })),
@@ -510,22 +583,47 @@ export const studioAlbum = cache(async (id: string) => {
 /** Some of an album's files, each with an address a browser opens. */
 export const albumShown = (files: LiveRow[], link?: string) => shown(files, link);
 
-/** What goes with a file: others that share a subject, a mood or a use, those that share most first. */
+/**
+ * What goes with a file: others that share a subject, a mood or a use, those that share most first.
+ * With a recitation's sura it is the other recitations, those in its language first.
+ */
 export async function studioAlike(
   file: Omit<LiveRow, "studio_albums">,
   most: number,
-): Promise<StudioFile[]> {
+): Promise<StudioThing[]> {
   const db = guest();
+  const recited = await recitations(db);
+  if (recited.includes(file.album)) {
+    const sets = await folded(db, recited);
+    const albums = await named(
+      db,
+      sets,
+      await byId(
+        sets.flatMap((s) => s.firsts),
+        liveRows(db),
+      ),
+    );
+    const spoken = albums.find((a) => a.id === file.album)?.language;
+    return albums
+      .filter((a) => a.id !== file.album)
+      .sort(
+        (a, b) =>
+          Number(b.language === spoken) - Number(a.language === spoken) ||
+          recited.indexOf(a.id) - recited.indexOf(b.id),
+      )
+      .slice(0, most)
+      .map((album) => ({ album }));
+  }
   const keys = ["subjects", "moods", "uses"] as const;
   const read = await Promise.all(
     keys
       .filter((key) => file[key].length)
-      .map((key) =>
-        live(db)
-          .overlaps(key, file[key])
-          .neq("id", file.id)
-          .limit(most * 2),
-      ),
+      .map((key) => {
+        const shared = live(db).overlaps(key, file[key]).neq("id", file.id);
+        return (
+          recited.length ? shared.not("album", "in", `(${recited.join(",")})`) : shared
+        ).limit(most * 2);
+      }),
   );
   const found = new Map<string, { row: LiveRow; shared: number }>();
   for (const { data, error } of read) {
@@ -551,30 +649,45 @@ export async function studioAlike(
       return true;
     })
     .slice(0, most);
-  return shown(rows.map((r) => r.row));
+  return (await shown(rows.map((r) => r.row))).map((f) => ({ file: f }));
 }
 
-/** What Studio's search looks through: the newest, by title, type and tags. */
+/** The suras of a whole recitation. */
+const SURAS = 114;
+/**
+ * What Studio's search looks through: the newest, by title, type and tags. A recitation's suras are
+ * among them for the way down to each, and are not found: their recitation is.
+ */
 export async function studioEntries() {
   const db = guest();
-  const [albums, { data, error }] = await Promise.all([
+  const recited = await recitations(db);
+  const within = `(${recited.join(",")})`;
+  const files = db
+    .from("studio_assets")
+    .select("id,code,title,medium,kind,mime,archival,album,style,credit,subjects,themes,moods,uses")
+    .eq("state", "review")
+    .order("created_at", { ascending: false })
+    .limit(READ_FOR_TAGS);
+  const [albums, { data, error }, ...suras] = await Promise.all([
     db
       .from("studio_albums")
-      .select("id,code,title,shelf,credit")
+      .select("id,code,title,shelf,credit,language")
       .order("title")
       .limit(READ_FOR_TAGS),
-    db
-      .from("studio_assets")
-      .select(
-        "id,code,title,medium,kind,mime,archival,album,style,credit,subjects,themes,moods,uses",
-      )
-      .eq("state", "review")
-      .order("created_at", { ascending: false })
-      .limit(READ_FOR_TAGS),
+    recited.length ? files.not("album", "in", within) : files,
+    ...recited.map((album) =>
+      db
+        .from("studio_assets")
+        .select("id,code,title,album")
+        .eq("state", "review")
+        .eq("album", album)
+        .limit(SURAS),
+    ),
   ]);
-  if (error ?? albums.error) throw error ?? albums.error;
+  const unread = error ?? albums.error ?? suras.find((s) => s.error)?.error;
+  if (unread) throw unread;
   const named = new Map((albums.data ?? []).map((a) => [a.id, a.title]));
-  const files = (data ?? []).map((a) => ({
+  const found = (data ?? []).map((a) => ({
     id: a.id,
     href: fileHref(a),
     album: a.album,
@@ -603,8 +716,22 @@ export async function studioEntries() {
       shelf: a.shelf,
       archival: false,
       type: "Collection",
-      words: a.credit,
+      words: [a.credit, a.language && languageLabel(a.language)].join(" "),
     })),
-    ...files,
+    ...found,
+    ...suras.flatMap((s) =>
+      (s.data ?? []).map((a) => ({
+        id: a.id,
+        href: fileHref(a),
+        album: a.album,
+        title: a.title,
+        medium: "sound",
+        shelf: "sound",
+        archival: false,
+        type: "",
+        words: "",
+        within: true,
+      })),
+    ),
   ];
 }

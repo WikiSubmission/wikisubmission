@@ -178,9 +178,9 @@ const STUDIO_NEWEST = 12;
  * share one link. A clip contributes its still so hovering never plays several at once.
  */
 export async function StudioSection({ treatment, pictures }: Placed & { pictures: string[] }) {
-  const { files, shelves: held } = await studioNewest(STUDIO_NEWEST).catch((error: unknown) => {
+  const { newest, shelves: held } = await studioNewest(STUDIO_NEWEST).catch((error: unknown) => {
     console.error("home studio:", error);
-    return { files: [], shelves: [] };
+    return { newest: [], shelves: [] };
   });
   return (
     <Section padding="lg" treatment={treatment} reveal aria-labelledby="studio-title">
@@ -223,7 +223,7 @@ export async function StudioSection({ treatment, pictures }: Placed & { pictures
             <Lede className="text-balance">{STUDIO_LINE}</Lede>
           </VStack>
         </LinkElement>
-        {files.length ? <StudioRow label="New in Studio" files={files} /> : null}
+        {newest.length ? <StudioRow label="New in Studio" things={newest} /> : null}
         <Rail className="-m-xs gap-sm p-xs" aria-label="Studio by kind">
           <ButtonLink variant="primary" href={site.studio}>
             Browse Studio

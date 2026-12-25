@@ -68,6 +68,7 @@ Three places, one for each kind of work:
       alike). Each whole sura is
       joined by the site from its verses' own MP3 frames, encoded again nowhere
       (`apps/web/lib/quran/mp3.ts`), one at a time on the server, and titled with its language.
+      The collection is titled with its language and its reciter, and holds the suras by number.
       A verse that is no MP3, or is of another sample rate than the rest, is named.
       What each file was joined from is kept, so a sura whose verses have changed is made again at
       the same address, by the page the change was made on (`recitations/keep-up.ts`), or by the

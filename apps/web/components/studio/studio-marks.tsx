@@ -1,6 +1,6 @@
 import { CheckGlyph, HStack, MailGlyph, Pill } from "@ws/ui";
 import { languageLabel, languageMark } from "../../lib/quran/recitations";
-import { type TermNature, termMarks } from "../../lib/studio";
+import { saysLanguage, type TermNature, termMarks } from "../../lib/studio";
 import { CreditPill } from "./credit-pill";
 import { TermsMark } from "./terms-mark";
 
@@ -12,6 +12,10 @@ const TERMS: Record<Exclude<TermNature, "credit">, { words: string; Glyph: typeo
   free: { words: "Free to use", Glyph: CheckGlyph },
   ask: { words: "Ask before using", Glyph: MailGlyph },
 };
+
+/** The language to mark beside a title, or nothing where the title says it. */
+export const unsaidLanguage = (title: string, language: string) =>
+  language && !saysLanguage(title, languageLabel(language)) ? language : "";
 
 /** The language a collection is in, in its two letters, as a reciter's stand beside their name. */
 export const LanguagePill = ({ language, full = false }: { language: string; full?: boolean }) =>

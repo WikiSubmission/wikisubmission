@@ -8,8 +8,8 @@ import { after } from "next/server";
 import { NOT_SAVED_SHORT } from "../../../../../../content/errors";
 import { asAppToken, authClient, requireViewer } from "../../../../../../lib/auth/server";
 import { tabById, toolById } from "../../../../../../lib/dashboard/tools";
-import { RECITER_ID } from "../../../../../../lib/quran/recitations";
-import { BUCKET, origins, rights as rightsSaid } from "../../../../../../lib/studio";
+import { languageLabel, RECITER_ID } from "../../../../../../lib/quran/recitations";
+import { BUCKET, origins, recitedTitle, rights as rightsSaid } from "../../../../../../lib/studio";
 import { followVerses, refused } from "../keep-up";
 
 type Why = string | null;
@@ -37,7 +37,7 @@ export async function offerToStudio(id: string, offer: Offer): Promise<Why> {
   const db = await authClient();
   const { data: r } = await db
     .from("quran_reciters")
-    .select("name,short_name")
+    .select("name,language")
     .eq("id", id)
     .maybeSingle();
   if (!r) return "Gone since the page was drawn.";
@@ -47,7 +47,7 @@ export async function offerToStudio(id: string, offer: Offer): Promise<Why> {
     return "It can be in Studio once a sura has every verse.";
   const { error } = await db.rpc("offer_quran_reciter", {
     p_reciter: id,
-    p_title: `The Quran recited by ${r.name}`,
+    p_title: recitedTitle(languageLabel(r.language), r.name),
     p_origin: offer.origin,
     p_credit: offer.credit,
     p_source: "The Quran on WikiSubmission",

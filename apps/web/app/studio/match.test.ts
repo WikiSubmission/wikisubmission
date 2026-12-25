@@ -30,6 +30,15 @@ test("a file is found by its tags, and one named by the words comes first", () =
   );
 });
 
+test("a recitation is found, and never its suras", () => {
+  const sura = { ...entry("s", "Chapter 1, The Key (Persian)", "", "sound"), within: true };
+  const whole = entry("w", "The Quran in Persian, recited by Tina", "", "album");
+  assert.deepEqual(
+    matchStudio([sura, whole], "persian").map((s) => s.id),
+    ["w"],
+  );
+});
+
 test("every word has to match, accents aside, and no words offer the newest", () => {
   assert.deepEqual(
     matchStudio(list, "rain cafe").map((s) => s.id),

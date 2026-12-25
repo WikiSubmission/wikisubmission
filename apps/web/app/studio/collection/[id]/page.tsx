@@ -13,7 +13,7 @@ import {
 } from "@ws/ui";
 import { notFound, permanentRedirect } from "next/navigation";
 import { People } from "../../../../components/people";
-import { StudioMarks } from "../../../../components/studio/studio-marks";
+import { StudioMarks, unsaidLanguage } from "../../../../components/studio/studio-marks";
 import { StudioTally } from "../../../../components/studio/studio-tally";
 import { YouManage } from "../../../../components/you-manage";
 import { plural } from "../../../../lib/format";
@@ -142,7 +142,7 @@ export default async function StudioCollectionPage({ params, searchParams }: Pro
           </Text>
           <People people={album.people} />
           <StudioMarks
-            language={album.language}
+            language={unsaidLanguage(album.title, album.language)}
             of={shared}
             credit={creditLine({ title: album.title, credit: namesOf(by) })}
           />

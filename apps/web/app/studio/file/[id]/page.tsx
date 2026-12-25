@@ -24,7 +24,7 @@ import type { ReactNode } from "react";
 import { CopyText } from "../../../../components/copy-text";
 import { PeopleNames } from "../../../../components/people";
 import { SharePage } from "../../../../components/share-page";
-import { StudioMarks } from "../../../../components/studio/studio-marks";
+import { StudioMarks, unsaidLanguage } from "../../../../components/studio/studio-marks";
 import { TermsDialog } from "../../../../components/studio/terms-dialog";
 import { YouManage } from "../../../../components/you-manage";
 import { supabaseEnv } from "../../../../lib/auth/env";
@@ -262,7 +262,7 @@ export default async function StudioFilePage({ params }: Props) {
                     {file.description ? <Lede width="reading">{file.description}</Lede> : null}
                   </VStack>
                   <StudioMarks
-                    language={album?.language ?? ""}
+                    language={unsaidLanguage(file.title, album?.language ?? "")}
                     of={null}
                     credit={creditLine(file)}
                   />
@@ -418,7 +418,7 @@ export default async function StudioFilePage({ params }: Props) {
         {alike.length ? (
           <Band index={recitation ? 2 : 1}>
             <StudioSection id="studio-alike" title="More like this">
-              <StudioRoll files={alike} label="More like this" />
+              <StudioRoll things={alike} label="More like this" />
             </StudioSection>
           </Band>
         ) : null}

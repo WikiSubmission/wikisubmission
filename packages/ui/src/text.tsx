@@ -146,9 +146,9 @@ export function ArabicInline({ children, className }: { children: ReactNode; cla
 }
 
 /**
- * The line under a title at `hero` or `display` size, saying what the page or the section is: the
+ * The line under a title at `title` size or over, saying what the page or the section is: the
  * heading's size at the light weight in the second ink, so it reads as the title's second line and
- * not as body copy. Every such line is this one, a page's header and the front page's sections alike.
+ * not as body copy. Every such line is this one, a page's header and any section's alike.
  */
 export function Lede({
   color = "secondary",

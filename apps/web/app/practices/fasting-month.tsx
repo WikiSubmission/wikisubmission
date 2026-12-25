@@ -2,7 +2,7 @@
 
 import type { PracticePlace } from "@ws/db/contract";
 import { dateAt, fastingMonth } from "@ws/practices";
-import { Fact, Facts, Table, TableRow, Text, VStack } from "@ws/ui";
+import { Fact, Facts, Lede, Table, TableRow, Text, VStack } from "@ws/ui";
 import { type ReactNode, useMemo } from "react";
 import {
   clockAt,
@@ -68,7 +68,7 @@ export function FastingMonthView({
         <Text as="h2" font="title">
           {title}
         </Text>
-        {line ? <Text>{line}</Text> : null}
+        {line ? <Lede>{line}</Lede> : null}
       </VStack>
       <Facts label="The month of fasting">
         <Fact name="First fast">{dayLabel(month.first, WITH_YEAR)}</Fact>

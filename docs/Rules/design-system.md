@@ -537,7 +537,8 @@ same change.
   line, over the first card; it stands at a line's end only from a tablet's width up.
 - In a list set as cards, a card's title stands alone on its line, with no author or date run on
   after it, where the page it opens says both.
-- The sentence under a page's title is `Lede`, close beneath it, on a page that draws its own title too. Never body text a block away.
+- The sentence under a page's or a section's title is `Lede`, close beneath it, on a page that draws its own title too. Never body text a block away.
+- That someone may manage what a page is about is one line on the page, seal, words and a small button (`YouManage`), never a card. Names with what each means are `Facts`, not a grid of cards with a glyph over each.
 - A statement or a lead sentence is the lede: light or regular, at the width of what holds it.
   Bold is for a title. Check the measured width, since `Lede` caps itself unless told its room.
 - An action is never pushed down by what can grow. Remove stands beside the record's other acts at

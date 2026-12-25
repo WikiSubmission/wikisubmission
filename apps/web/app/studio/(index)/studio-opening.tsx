@@ -1,4 +1,14 @@
-import { ArrowGlyph, ButtonLink, cn, focusRing, HStack, LinkElement, Text } from "@ws/ui";
+import {
+  ArrowGlyph,
+  ButtonLink,
+  cn,
+  focusRing,
+  GridGlyph,
+  HStack,
+  Lede,
+  LinkElement,
+  Text,
+} from "@ws/ui";
 import { Mark } from "../../../components/mark";
 import { GLYPHS, STUDIO_GLYPHS } from "../../../components/studio/shelf-glyphs";
 import { StudioPicture } from "../../../components/studio/studio-picture";
@@ -58,14 +68,13 @@ export function StudioOpening({
       <Text as="h1" font="display">
         {title}
       </Text>
-      <Text font="heading" weight="light" color="secondary">
-        {lede}
-      </Text>
+      <Lede>{lede}</Lede>
       <StudioSearchField samples={samples} />
       <HStack spacing="sm" wrap className="justify-center">
         {browse ? (
           <ButtonLink href={BROWSE_HREF} variant="primary" size="large">
-            Browse
+            <GridGlyph aria-hidden />
+            Explore
             <ArrowGlyph direction="down" />
           </ButtonLink>
         ) : null}

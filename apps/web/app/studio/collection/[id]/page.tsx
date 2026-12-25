@@ -158,9 +158,7 @@ export default async function StudioCollectionPage({ params, searchParams }: Pro
               {new URL(album.link).hostname.replace(/^www\./, "")}
             </ButtonLink>
           ) : null}
-          {manages ? (
-            <YouManage what="collection" why={manages} href={collectionPage(album.id)} />
-          ) : null}
+          {manages ? <YouManage what="collection" href={collectionPage(album.id)} /> : null}
         </VStack>
       }
       backdrop="window"

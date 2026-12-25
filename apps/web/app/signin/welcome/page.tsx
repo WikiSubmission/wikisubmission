@@ -1,5 +1,5 @@
 import { site } from "@ws/site";
-import { ButtonLink, Card, HStack, Shell, Text, VStack } from "@ws/ui";
+import { ButtonLink, Card, HStack, Lede, Shell, Text, VStack } from "@ws/ui";
 import { redirect } from "next/navigation";
 import { YOUR_COMMUNITY } from "../../../content/communities";
 import { WELCOME } from "../../../content/welcome";
@@ -83,7 +83,7 @@ async function CommunityStep({ viewer, next }: { viewer: string; next: string })
         <Text as="h1" font="title">
           {YOUR_COMMUNITY.title}
         </Text>
-        <Text>{WELCOME.communityLine}</Text>
+        <Lede>{WELCOME.communityLine}</Lede>
       </VStack>
       <HStack spacing="sm" wrap>
         <ChooseCommunity

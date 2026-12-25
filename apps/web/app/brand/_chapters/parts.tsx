@@ -1,7 +1,7 @@
 // What every chapter of the brand page is built with: the chapters' list and heading, a
 // specimen and a row of them, and the sample lines.
 import { designTokens } from "@ws/tokens";
-import { Grid, Text, VStack } from "@ws/ui";
+import { Grid, Lede, Text, VStack } from "@ws/ui";
 import type { ReactNode } from "react";
 
 export const t = designTokens;
@@ -36,7 +36,7 @@ export function Chapter({ id, note }: { id: (typeof CHAPTERS)[number]["id"]; not
       <Text as="h2" font="title" id={`${id}-title`}>
         {chapter?.title}
       </Text>
-      <Text>{note}</Text>
+      <Lede>{note}</Lede>
     </VStack>
   );
 }

@@ -1,5 +1,5 @@
 import { APPENDIX_COUNT } from "@ws/quran";
-import { Shell, Text, VStack } from "@ws/ui";
+import { Lede, Shell, Text, VStack } from "@ws/ui";
 import { JsonLd } from "../../../lib/meta/json-ld";
 import { type PageMeta, pageMeta } from "../../../lib/meta/page-meta";
 import { getAppendices } from "../../../lib/quran";
@@ -60,9 +60,9 @@ export default async function AppendicesPage({
             <Text as="h1" font="title">
               {DOCUMENTS.appendices}
             </Text>
-            <Text>
+            <Lede>
               The introduction, then the {appendices.length} appendices of the book, each by name.
-            </Text>
+            </Lede>
           </VStack>
           <AppendixGrid
             items={[

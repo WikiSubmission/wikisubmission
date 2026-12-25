@@ -1,6 +1,6 @@
 import { COMMUNITY_ID } from "@ws/db";
 import { isLive, site, siteGroups } from "@ws/site";
-import { Card, Shell, Text, TextLink, VStack } from "@ws/ui";
+import { Card, Lede, Shell, Text, TextLink, VStack } from "@ws/ui";
 import { redirect } from "next/navigation";
 import { Mark } from "../../components/mark";
 import { SIGN_IN_FOR } from "../../content/access";
@@ -68,7 +68,7 @@ export default async function SignIn({ searchParams }: { searchParams: Promise<R
                   <Text as="h1" font="title">
                     Sign in
                   </Text>
-                  <Text>{lede}</Text>
+                  <Lede>{lede}</Lede>
                 </VStack>
               </VStack>
               <SignInButtons next={next} initialError={error ?? null} />

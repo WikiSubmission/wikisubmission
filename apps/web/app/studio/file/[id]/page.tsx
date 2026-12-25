@@ -214,7 +214,7 @@ export default async function StudioFilePage({ params }: Props) {
   const cover = album?.picture ?? null;
   const [alike, manages, recitation] = await Promise.all([
     studioAlike(file, ALIKE),
-    managesFile(file),
+    managesFile(file.id),
     isAudio(file) ? versesOf(file, cover) : null,
   ]);
   // Its neighbors are of its own style; the same thing in another style is a press away.
@@ -391,9 +391,7 @@ export default async function StudioFilePage({ params }: Props) {
                       </Fact>
                     ) : null}
                   </Facts>
-                  {manages ? (
-                    <YouManage what="file" why={manages} href={filePage(file.id)} />
-                  ) : null}
+                  {manages ? <YouManage what="file" href={filePage(file.id)} /> : null}
                 </VStack>
               </div>
             </div>

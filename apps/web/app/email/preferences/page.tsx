@@ -1,4 +1,4 @@
-import { Card, Shell, Text, TextLink, VStack } from "@ws/ui";
+import { Card, Lede, Shell, Text, TextLink, VStack } from "@ws/ui";
 import { Mark } from "../../../components/mark";
 import { pageMeta } from "../../../lib/meta/page-meta";
 import type { RawQuery } from "../../../lib/reader/params";
@@ -42,7 +42,7 @@ export default async function EmailPreferences({
                   <Text as="h1" font="title">
                     Your emails
                   </Text>
-                  <Text>
+                  <Lede>
                     {chosen ? (
                       "Choose what comes by email. Account emails still come when they must."
                     ) : read === "failed" ? (
@@ -53,7 +53,7 @@ export default async function EmailPreferences({
                         <TextLink href={NOTIFICATIONS}>your notifications</TextLink>.
                       </>
                     )}
-                  </Text>
+                  </Lede>
                 </VStack>
               </VStack>
               {chosen ? <EmailChoices token={token} chosen={chosen} /> : null}

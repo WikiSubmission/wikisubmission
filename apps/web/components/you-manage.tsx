@@ -1,26 +1,21 @@
-import { ButtonLink, Card, CheckSeal, HStack, Text, VStack } from "@ws/ui";
+import { ButtonLink, CheckSeal, HStack, Spacer, Text } from "@ws/ui";
 
 /**
- * On a public page, for someone who may change what it is about: that they manage it, why, and the
- * way to it on the dashboard. Nobody else sees it.
+ * On a public page, for someone who may change what it is about: one line saying so, the seal
+ * beside its words, with the way to it on the dashboard at its end, as a community's page says it
+ * (`CommunityHelp`). It stands on the page with no card. Nobody else sees it.
  */
-export function YouManage({ what, why, href }: { what: string; why: string; href: string }) {
+export function YouManage({ what, href }: { what: string; href: string }) {
   return (
-    <Card className="w-full">
-      <HStack spacing="sm" wrap className="justify-between">
-        <HStack spacing="sm" className="min-w-0">
-          <CheckSeal />
-          <VStack className="min-w-0">
-            <Text as="span" font="label">
-              You manage this {what}
-            </Text>
-            <Text as="span" font="caption" color="secondary">
-              {why}
-            </Text>
-          </VStack>
-        </HStack>
-        <ButtonLink href={href}>Manage in dashboard</ButtonLink>
-      </HStack>
-    </Card>
+    <HStack spacing="sm" className="min-h-hit-xs">
+      <CheckSeal />
+      <Text as="span" color="primary" weight="medium">
+        You manage this {what}
+      </Text>
+      <Spacer />
+      <ButtonLink href={href} size="small">
+        Manage
+      </ButtonLink>
+    </HStack>
   );
 }

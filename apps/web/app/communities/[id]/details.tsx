@@ -8,6 +8,7 @@ import {
   EmptyState,
   GlobeGlyph,
   HStack,
+  Lede,
   LocationGlyph,
   PersonGlyph,
   Pill,
@@ -472,14 +473,14 @@ export function CommunityDetails({ c, now }: { c: CommunityPage; now: Date }) {
           </VStack>
         </Disclosure>
       ) : (
-        <VStack spacing="md">
+        <VStack spacing="sm">
           <Text as="h2" font="title">
             When we gather
           </Text>
           {contacts.length ? (
-            <Text>Reach out to the people below for this week's gathering.</Text>
+            <Lede>Reach out to the people below for this week's gathering.</Lede>
           ) : (
-            <Text>
+            <Lede>
               {NO_GATHERING.lead}{" "}
               <TextLink
                 href={`mailto:${site.contact}?subject=${encodeURIComponent(NO_GATHERING.subject(cityOf(c)))}`}
@@ -487,7 +488,7 @@ export function CommunityDetails({ c, now }: { c: CommunityPage; now: Date }) {
                 {site.contact}
               </TextLink>{" "}
               {NO_GATHERING.after}
-            </Text>
+            </Lede>
           )}
         </VStack>
       )}

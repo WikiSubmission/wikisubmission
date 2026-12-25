@@ -383,6 +383,8 @@ What plays a catalog (music) is drawn from one set, as Apple Music draws it
   (play, or with `href` the way to its page, a chevron at its end); a control of its own stands after
   it, apart. The live track takes the accent's wash.
 - **MediaTile** is a track on a `Shelf`: artwork at the tile's width, its words beneath, no card. With
+  Words cut by its width are read whole in a glance beneath them (`useGlance`), under a resting
+  pointer or the keyboard's focus; a tile with nothing cut shows none. With
   `chosen` it is picked rather than opened, its mark on the artwork's corner. With `onChoose` as
   well it opens, and the mark alone picks it.
   `action` is one glass GlyphButton over the artwork's top trailing corner, under the pointer or the

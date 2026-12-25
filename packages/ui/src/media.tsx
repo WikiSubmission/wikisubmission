@@ -1,12 +1,21 @@
 "use client";
 
-import type { CSSProperties, MouseEvent, ReactNode, Ref } from "react";
+import {
+  type CSSProperties,
+  type FocusEvent,
+  type MouseEvent,
+  type PointerEvent,
+  type ReactNode,
+  type Ref,
+  useState,
+} from "react";
 import { cn, focusRing } from "./cn.ts";
 import { UI_COPY } from "./copy.ts";
 import { SelectionMark, Slider } from "./fields.tsx";
 import { clock } from "./format.ts";
 import { Geometry } from "./geometry.tsx";
 import { type GeometryKind, type GeometryTone, geometryFor } from "./geometry-seed.ts";
+import { useGlance } from "./glance.ts";
 import {
   MusicGlyph,
   MuteGlyph,
@@ -18,6 +27,7 @@ import {
 import { LaidPicture } from "./laid-picture.tsx";
 import { LinkElement } from "./link.tsx";
 import { LiquidGlass } from "./liquid-glass.tsx";
+import { Popover } from "./popover.tsx";
 import { Seek } from "./seek.tsx";
 import { ThinkingStar } from "./thinking.tsx";
 import { TileField } from "./tile-field.tsx";
@@ -263,7 +273,8 @@ export interface MediaTileProps {
 /**
  * A track or a release on a shelf: its artwork at the tile's width, its title and who it is by
  * beneath, on the page with no card of its own, as a shelf in Apple Music sets them. It swells and
- * its artwork lights under the pointer as a card that opens does.
+ * its artwork lights under the pointer as a card that opens does. Words too long for its width are
+ * read whole in a glance beneath them (`useGlance`), which stays away where nothing is cut.
  */
 export function MediaTile({
   artwork,
@@ -278,10 +289,30 @@ export function MediaTile({
   className,
 }: MediaTileProps) {
   const choosing = onChoose && chosen !== undefined;
+  const { anchor: words, open: glanced, on } = useGlance<HTMLSpanElement>();
+  const [cut, setCut] = useState(false);
+  const measure = () =>
+    setCut(
+      [...(words.current?.querySelectorAll(".truncate") ?? [])].some(
+        (e) => e.scrollWidth > e.clientWidth,
+      ),
+    );
+  // The whole tile listens, since the pointer rests on its picture, and its words say if they are cut.
+  const glance = {
+    ...on,
+    onPointerEnter: (e: PointerEvent<HTMLElement>) => {
+      measure();
+      on.onPointerEnter(e as PointerEvent<HTMLSpanElement>);
+    },
+    onFocus: (e: FocusEvent<HTMLElement>) => {
+      measure();
+      on.onFocus(e as FocusEvent<HTMLSpanElement>);
+    },
+  };
   const inner = (
     <>
       {artwork}
-      <span className="flex min-w-0 flex-col">
+      <span ref={words} className="flex min-w-0 flex-col">
         <span className={cn("text-label truncate", live ? "text-accent" : "text-ink-1")}>
           {title}
         </span>
@@ -290,10 +321,11 @@ export function MediaTile({
     </>
   );
   const cls = cn("swell flex w-full flex-col gap-sm rounded-card text-start", focusRing, className);
-  const tile = href ? (
+  const pressed = href ? (
     <LinkElement
       href={href}
       className={cls}
+      {...glance}
       // The same link throughout, so its picture is not drawn again as the choosing starts.
       {...(choosing
         ? {
@@ -309,9 +341,25 @@ export function MediaTile({
       {inner}
     </LinkElement>
   ) : (
-    <button type="button" onClick={onClick} className={cls}>
+    <button type="button" onClick={onClick} className={cls} {...glance}>
       {inner}
     </button>
+  );
+  const tile = (
+    <>
+      {pressed}
+      <Popover
+        anchor={words}
+        open={glanced && cut}
+        side="below"
+        className="glance rounded-control p-sm"
+      >
+        <span aria-hidden className="flex flex-col">
+          <span className="text-label text-ink-1">{title}</span>
+          {subtitle ? <span className="text-subhead text-ink-3">{subtitle}</span> : null}
+        </span>
+      </Popover>
+    </>
   );
   if (onChoose)
     return (

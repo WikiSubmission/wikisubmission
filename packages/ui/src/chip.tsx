@@ -34,6 +34,10 @@ const CAPSULE = {
   small: "text-caption min-h-hit-xs px-control-x-xs",
 } as const satisfies Record<ChipSize, string>;
 
+/* What a dismissable chip says, wrapped where a row is too narrow. A glyph and a quieter note among
+   its words stand beside them, as in a chip without the x. */
+const WORDS = "flex min-w-0 items-center gap-xs [overflow-wrap:anywhere]";
+
 export interface ChipProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children"> {
   children: ReactNode;
   /** The chip that holds the current state. */
@@ -130,11 +134,7 @@ export function Chip({
         {...rest}
       >
         {glyph}
-        {onDismiss ? (
-          <span className="min-w-0 [overflow-wrap:anywhere]">{children}</span>
-        ) : (
-          children
-        )}
+        {onDismiss ? <span className={WORDS}>{children}</span> : children}
         {figure}
       </button>
       {onDismiss ? (
@@ -215,7 +215,7 @@ export function ChipLink({
           )}
           {...rest}
         >
-          <span className="min-w-0 [overflow-wrap:anywhere]">{children}</span>
+          <span className={WORDS}>{children}</span>
         </LinkElement>
         <button
           type="button"

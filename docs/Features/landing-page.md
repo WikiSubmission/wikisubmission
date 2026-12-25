@@ -52,7 +52,7 @@ scriptures' own words, and the app.
   areas are a row that scrolls, and on a phone the name stands above the map. A place past the
   map's crop (the far south, the mid Pacific) goes by its name alone.
   The directory keeps its full layout and the apps keep their folding areas.
-- **Studio** appears on the site alone. The banner reads WikiSubmission Studio on one line, both words in the same font at the same weight, Studio in the secondary ink. The same
+- **Studio** appears on the site alone. The banner reads WikiSubmission Studio, on two lines on a phone and on one from a tablet up, both words in the same font at the same weight, Studio in the secondary ink. The same
   icons as the Studio opening surround the name. Up to five pictures fill angled panels behind it.
   A line under the name says what Studio is for (`STUDIO_LINE`). The whole banner opens
   [Studio](studio.md). Beneath it are the newest works in a row that scrolls sideways, then Browse
@@ -112,6 +112,7 @@ chats, music favorites, and the communities with their nearness
 
 ## Decisions
 
+- 2026-12-25. At the owner's request the Studio banner's name takes two lines on a phone. Held to one it was too small to lead.
 - 2026-12-24. At the owner's request WikiSubmission on the Studio banner is in the same font and weight as Studio, no longer light. The serif and the sans's wide cut were tried and were not right.
 - 2026-12-24: At the owner's request, the Communities map wanders between places while nobody points
   at it, since it looked stuck on the first, and Online groups is the last of the areas in place of a

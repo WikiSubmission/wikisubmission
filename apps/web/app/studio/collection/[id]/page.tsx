@@ -29,7 +29,8 @@ import {
   shelfHref,
   shelves,
   sizeOf,
-  termMarks,
+  termNature,
+  termsOf,
 } from "../../../../lib/studio";
 import { albumShown, studioAlbum, studioRecitation } from "../../../../lib/studio/catalog";
 import { managesAlbum } from "../../../../lib/studio/manages";
@@ -126,7 +127,7 @@ export default async function StudioCollectionPage({ params, searchParams }: Pro
   const shared = terms.length === 1 ? { terms: terms[0] ?? "" } : null;
   const names = by.length > NAMED ? `${by.slice(0, NAMED).join(", ")} and others` : namesOf(by);
   // Terms of its own are read in full; the offered ones are marks beneath.
-  const own = shared && !termMarks(shared) ? `${shared.terms.replace(/\.$/u, "")}.` : "";
+  const own = shared && !termNature(termsOf(shared)) ? `${termsOf(shared)}.` : "";
   const up = isShelf(album.shelf) ? album.shelf : null;
   return (
     <Page

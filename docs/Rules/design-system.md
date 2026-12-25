@@ -448,7 +448,8 @@ rows in light and dark appearances. For shared features, compare web, iOS and An
   on its illustrated card on the Quran page, alongside Daily reading and the verse of the day.
 
 - On the home page, the whole Studio banner opens Studio. Keep its name free of arrows and
-  chevrons, with WikiSubmission and Studio on one line in one font, Studio in the secondary ink.
+  chevrons, WikiSubmission and Studio in one font, Studio in the secondary ink. They share a line
+  from a tablet up and take one each on a phone, where a single line is too small to lead.
 
 - A glyph alone never stands among buttons with words. On a page's head each act says its name; a
   bare star or bin belongs at a row's end.
@@ -473,6 +474,14 @@ same change.
 
 **Facts and links in a line**
 
+- One fact is said once and in the same words wherever it is shown. A collection's terms and its
+  files' terms are one mark, never split into marks that read as two answers.
+- A few questions or choices about one thing stand one to a line at the page's own edge. A wall of
+  chips is for many, and drifts; a few dealt into it stand ragged.
+- What a thing's menu offers in its list, it offers wherever that thing is open (a track in Now
+  Playing).
+- A name in the site's or the dashboard's phone menu that opens a place has the chevron after it.
+  Its pages stand under it, not a second row named for it.
 - A count or a name beside a title is a glyph and a word (a picture and 24, a person and their name), never a
   sentence. What the glyph stands for is said to a screen reader.
 - An address to write to is a button that says what it does (Ask a question), never an underlined
@@ -545,7 +554,7 @@ same change.
 - In a list set as cards, a card's title stands alone on its line, with no author or date run on
   after it, where the page it opens says both.
 - The sentence under a page's or a section's title is `Lede`, close beneath it, on a page that draws its own title too. Never body text a block away.
-- That someone may manage what a page is about is one line on the page, seal, words and a small button (`YouManage`), never a card. Names with what each means are `Facts`, not a grid of cards with a glyph over each.
+- That someone may manage what a page is about is the last row of its facts (Managed by, You, the seal and a small button), or where a page has none, one line of the same (`YouManage`), never a card. Names with what each means are `Facts`, not a grid of cards with a glyph over each.
 - A statement or a lead sentence is the lede: light or regular, at the width of what holds it.
   Bold is for a title. Check the measured width, since `Lede` caps itself unless told its room.
 - An action is never pushed down by what can grow. Remove stands beside the record's other acts at

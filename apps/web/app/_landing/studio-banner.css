@@ -5,10 +5,14 @@
   aspect-ratio: 6 / 5;
   background: var(--color-page);
 }
-/* Keep the name on one line between the icons. */
+/* On a phone each word takes a line of its own, so the name is read before the pictures behind it;
+   from a tablet's width they stand on one line between the icons. */
 .studio-wordmark {
-  font-size: min(var(--text-display), 7.7cqw);
-  line-height: 1;
+  font-size: 11cqw;
+  line-height: 1.05;
+}
+.studio-wordmark > span {
+  display: block;
 }
 /* The name and its line clear of the icons at either side, white over the shaded middle. */
 .studio-words {
@@ -63,6 +67,11 @@
   }
   .studio-wordmark {
     font-size: min(var(--text-display), 5.7cqw);
+    line-height: 1;
+    white-space: nowrap;
+  }
+  .studio-wordmark > span {
+    display: inline;
   }
   .studio-panels {
     inset-inline: -4%;
@@ -108,5 +117,13 @@
 @variant max-md {
   .studio-tools > :nth-child(n + 5) {
     display: none;
+  }
+  /* The name stands on two lines here, so the icons keep nearer the edges. */
+  .studio-tools > :nth-child(-n + 2) {
+    top: 9%;
+  }
+  .studio-tools > :nth-child(3),
+  .studio-tools > :nth-child(4) {
+    bottom: 8%;
   }
 }

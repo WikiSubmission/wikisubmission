@@ -276,24 +276,16 @@ export const termsGuidance = [
 /** What someone gives beside a work that uses a file or a collection. */
 export const creditLine = (a: { title: string; credit: string }) =>
   `${a.title}, ${a.credit}, WikiSubmission Studio`;
+/** What a file or a collection is held to. Without terms, or for reference only, it says to ask. */
+export const termsOf = (a: { terms: string; rights?: string }) =>
+  a.rights === "reference" ? ASK_FIRST : a.terms.trim().replace(/\.$/u, "") || ASK_FIRST;
 /**
- * What a mark says of a thing, which decides how it is drawn: a permission is given, a condition
- * comes with it, or someone is to be asked first.
+ * What terms say, which decides how their mark is drawn: a permission is given, with credit or
+ * without, or someone is to be asked first. Null for terms of its own, which are read in full.
  */
-export type TermNature = "free" | "credit" | "ask";
-const TERM_MARKS: Record<string, readonly TermNature[]> = {
-  [DEFAULT_TERMS]: ["free", "credit"],
-  "Free to use": ["free"],
-  [ASK_FIRST]: ["ask"],
-};
-/**
- * A file's or a collection's terms as marks, or null for terms of its own, which are read in full.
- * Without terms, or for reference only, it says to ask.
- */
-export const termMarks = (a: { terms: string; rights?: string }) =>
-  TERM_MARKS[
-    a.rights === "reference" ? ASK_FIRST : a.terms.trim().replace(/\.$/u, "") || ASK_FIRST
-  ] ?? null;
+export type TermNature = "free" | "ask";
+export const termNature = (terms: string): TermNature | null =>
+  terms === ASK_FIRST ? "ask" : offeredTerms.includes(terms) ? "free" : null;
 export const kinds = STUDIO_KINDS;
 /** What else can be said of each medium: its name, and the question the Line asks for it. */
 type Asked = Record<string, readonly [name: string, asks: string]>;

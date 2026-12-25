@@ -5,6 +5,7 @@ import {
   Band,
   Bands,
   ButtonLink,
+  CheckSeal,
   ChevronGlyph,
   ChipLink,
   DownloadGlyph,
@@ -25,18 +26,15 @@ import { CopyText } from "../../../../components/copy-text";
 import { PeopleNames } from "../../../../components/people";
 import { SharePage } from "../../../../components/share-page";
 import { StudioMarks, unsaidLanguage } from "../../../../components/studio/studio-marks";
-import { TermsDialog } from "../../../../components/studio/terms-dialog";
-import { YouManage } from "../../../../components/you-manage";
+import { TermsMark } from "../../../../components/studio/terms-mark";
 import { supabaseEnv } from "../../../../lib/auth/env";
 import { plural } from "../../../../lib/format";
 import { JsonLd } from "../../../../lib/meta/json-ld";
 import { DESCRIPTION, type PageMeta, pageMeta } from "../../../../lib/meta/page-meta";
 import type { Playable } from "../../../../lib/music";
-import { namesOf } from "../../../../lib/names";
 import { getReading, getReciters } from "../../../../lib/quran";
 import { recitationUrl, verseFile } from "../../../../lib/quran/recitations";
 import {
-  ASK_FIRST,
   albumHref,
   archiveFields,
   creditLine,
@@ -52,6 +50,7 @@ import {
   shelfHref,
   shelves,
   sizeOf,
+  termsOf,
   typeOf,
   verseRawHref,
   versesSaveHref,
@@ -261,11 +260,7 @@ export default async function StudioFilePage({ params }: Props) {
                     </Text>
                     {file.description ? <Lede width="reading">{file.description}</Lede> : null}
                   </VStack>
-                  <StudioMarks
-                    language={unsaidLanguage(file.title, album?.language ?? "")}
-                    of={null}
-                    credit={creditLine(file)}
-                  />
+                  <StudioMarks language={unsaidLanguage(file.title, album?.language ?? "")} />
                   <HStack spacing="sm" wrap>
                     {sound ? <StudioListen sound={sound} list={after} /> : null}
                     {save && recitation ? (
@@ -345,12 +340,7 @@ export default async function StudioFilePage({ params }: Props) {
                     ) : null}
                     {file.source ? <Fact name="Source">{file.source}</Fact> : null}
                     <Fact name="Terms">
-                      <TermsDialog
-                        terms={
-                          file.rights === "reference" ? ASK_FIRST : file.terms.trim() || ASK_FIRST
-                        }
-                        credit={creditLine(file)}
-                      />
+                      <TermsMark terms={termsOf(file)} credit={creditLine(file)} />
                     </Fact>
                     {detailsOf(file).map((d) => (
                       <Fact key={d.key} name={d.name}>
@@ -390,8 +380,25 @@ export default async function StudioFilePage({ params }: Props) {
                         </OneLine>
                       </Fact>
                     ) : null}
+                    {/* For someone who may change the file; nobody else sees it. */}
+                    {manages ? (
+                      <Fact
+                        name="Managed by"
+                        accessory={
+                          <AtEnd>
+                            <ButtonLink href={filePage(file.id)} size="small" variant="glass">
+                              Manage
+                            </ButtonLink>
+                          </AtEnd>
+                        }
+                      >
+                        <HStack as="span" spacing="xs">
+                          You
+                          <CheckSeal />
+                        </HStack>
+                      </Fact>
+                    ) : null}
                   </Facts>
-                  {manages ? <YouManage what="file" href={filePage(file.id)} /> : null}
                 </VStack>
               </div>
             </div>

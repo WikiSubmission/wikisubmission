@@ -212,12 +212,7 @@ export async function StudioSection({ treatment, pictures }: Placed & { pictures
             })}
           </span>
           <VStack spacing="sm" alignment="center" className="studio-words relative text-center">
-            <Text
-              as="h2"
-              id="studio-title"
-              font="display"
-              className="studio-wordmark whitespace-nowrap"
-            >
+            <Text as="h2" id="studio-title" font="display" className="studio-wordmark">
               {site.name} <span className="tile-secondary">Studio</span>
             </Text>
             <Lede className="text-balance">{STUDIO_LINE}</Lede>

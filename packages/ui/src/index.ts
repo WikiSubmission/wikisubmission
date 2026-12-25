@@ -144,7 +144,7 @@ export { INPUT_SCRIPT } from "./input.ts";
 export { MeasurePreview, MeasureTiles } from "./insight-visuals.tsx";
 export { Line } from "./line.tsx";
 export { LinkElement, LinkProvider, type Links } from "./link.tsx";
-export { LiquidGlass } from "./liquid-glass.tsx";
+export { followGlass, LiquidGlass } from "./liquid-glass.tsx";
 export { MarkdownText } from "./markdown-text.tsx";
 export {
   Artwork,

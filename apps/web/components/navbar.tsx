@@ -11,6 +11,7 @@ import {
   ChipLink,
   cn,
   focusRing,
+  followGlass,
   GlyphButton,
   HStack,
   LinkElement,
@@ -62,7 +63,7 @@ const onePage = (href: string | undefined, links: SiteLink[]) =>
   links.length === 1 && links[0]?.href === href;
 /** Where most go from a menu, loaded whole once the pointer or the keyboard is on them. */
 const LIKELY = new Set(["/quran", site.library, `${site.practices}/prayer-times`, "/communities"]);
-/** Each group's glyph in the bar and the phone's menu. */
+/** Each group's glyph in the phone's menu. */
 const GROUP_GLYPHS: Record<string, typeof BookGlyph> = {
   scripture: BookGlyph,
   practices: SunGlyph,
@@ -94,34 +95,42 @@ function GroupLens({ current }: { current: number }) {
     if (!glass || !row) return;
 
     const links = row.querySelectorAll("a");
+    let target = row.querySelector<HTMLAnchorElement>("a:focus-visible, a:hover");
     const place = () => {
-      const link =
-        row.querySelector<HTMLAnchorElement>("a:focus-visible") ??
-        row.querySelector<HTMLAnchorElement>("a:hover") ??
-        links[current];
+      const link = target ?? links[current];
       if (!link?.offsetWidth) {
         glass.style.opacity = "0";
         return;
       }
       // Start in place when the bar first appears or has no current section.
       if (glass.style.opacity !== "1") glass.style.transition = "none";
-      glass.style.transform = `translateX(${link.offsetLeft}px)`;
-      glass.style.width = `${link.offsetWidth}px`;
+      const box = link.getBoundingClientRect();
+      glass.style.transform = `translateX(${box.left - row.getBoundingClientRect().left}px)`;
+      glass.style.width = `${box.width}px`;
       glass.style.opacity = "1";
       if (glass.style.transition) {
         glass.getBoundingClientRect();
         glass.style.removeProperty("transition");
       }
+      followGlass(glass);
+    };
+    const track = (event: Event) => {
+      let next = event.target instanceof Element ? event.target.closest("a") : null;
+      if (event.type === "pointerleave") next = row.querySelector("a:focus-visible");
+      if (event.type === "focusout") next = row.querySelector("a:hover");
+      if (next === target) return;
+      target = next;
+      place();
     };
     const watch = new ResizeObserver(place);
     watch.observe(row);
     for (const link of links) watch.observe(link);
-    const events = ["pointerover", "pointerleave", "focusin", "focusout"];
-    for (const event of events) row.addEventListener(event, place);
+    const events = ["pointerover", "pointermove", "pointerleave", "focusin", "focusout"];
+    for (const event of events) row.addEventListener(event, track);
     place();
     return () => {
       watch.disconnect();
-      for (const event of events) row.removeEventListener(event, place);
+      for (const event of events) row.removeEventListener(event, track);
     };
   }, [current]);
 
@@ -129,9 +138,11 @@ function GroupLens({ current }: { current: number }) {
     <li
       ref={lens}
       aria-hidden
-      className="glass-edge pointer-events-none absolute left-0 h-hit-sm rounded-pill bg-fill opacity-0 transition-[transform,width,opacity] duration-settle ease-settle motion-reduce:transition-none"
+      className="pointer-events-none absolute left-0 h-hit-sm opacity-0 transition-[transform,width,opacity] duration-fast ease-settle motion-reduce:transition-none"
     >
-      <LiquidGlass within="ul" />
+      <span className="glass-edge block size-full rounded-pill bg-fill">
+        <LiquidGlass within="ul" />
+      </span>
     </li>
   );
 }
@@ -290,7 +301,6 @@ export function Navbar({ areas }: { areas: Promise<PanelRow[]> }) {
             <ul className="relative mx-auto hidden items-center lg:flex">
               <GroupLens current={current} />
               {barItems.map((entry, index) => {
-                const Glyph = GROUP_GLYPHS[entry.id] ?? BookGlyph;
                 const within = current === index;
                 const panels = !onePage(entry.href, entry.links);
                 return (
@@ -340,9 +350,8 @@ export function Navbar({ areas }: { areas: Promise<PanelRow[]> }) {
                             "aria-keyshortcuts": "ArrowDown",
                           }
                         : {})}
-                      className="relative h-hit gap-xs px-sm"
+                      className="relative h-hit px-sm"
                     >
-                      <Glyph aria-hidden className="hidden size-icon-sm xl:block" />
                       {entry.label}
                     </NavLink>
                   </li>

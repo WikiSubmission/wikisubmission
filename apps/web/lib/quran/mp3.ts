@@ -158,20 +158,44 @@ export interface Joined {
   seconds: number;
 }
 
+/** The places of the sounds that differ from most of the others, and how. */
+export interface Unlike {
+  unlike: number[];
+  /** What they are and what the rest is: "44.1 kHz, the rest 48 kHz". */
+  how: string;
+}
+
+const kindOf = ({ first }: Mp3Sound) => `${first.kind} ${first.mono}`;
+
 /**
- * The sounds as one recording, in their order, or the place of the first of another kind than the
- * one before it all (its sample rate, or stereo among mono), which a player would stumble at.
+ * The sounds of another kind than most (their sample rate, or stereo among mono), which a player
+ * would stumble at. Most decide, not the first: a sura's opening alone may be the odd one.
  */
+function oddOnes(sounds: readonly Mp3Sound[]): Unlike | null {
+  const held = new Map<string, number>();
+  for (const s of sounds) held.set(kindOf(s), (held.get(kindOf(s)) ?? 0) + 1);
+  if (held.size < 2) return null;
+  const [most] = [...held].reduce((a, b) => (b[1] > a[1] ? b : a));
+  const unlike = sounds.flatMap((s, i) => (kindOf(s) === most ? [] : [i]));
+  const rest = (sounds.find((s) => kindOf(s) === most) as Mp3Sound).first;
+  const odd = (sounds[unlike[0] as number] as Mp3Sound).first;
+  const rate = (h: Header) => `${h.rate / 1000} kHz`;
+  const both = (h: Header) => `${rate(h)} ${h.mono ? "mono" : "stereo"}`;
+  if (held.size > 2) return { unlike, how: `Of several kinds, the rest ${both(rest)}` };
+  if (odd.mono === rest.mono) return { unlike, how: `${rate(odd)}, the rest ${rate(rest)}` };
+  if (odd.rate !== rest.rate) return { unlike, how: `${both(odd)}, the rest ${both(rest)}` };
+  return { unlike, how: odd.mono ? "Mono, the rest stereo" : "Stereo, the rest mono" };
+}
+
+/** The sounds as one recording, in their order, or those that keep them from being one. */
 export function joinMp3(
   sounds: readonly Mp3Sound[],
   words: Readonly<Record<string, string>>,
-): Joined | { unlike: number } {
+): Joined | Unlike {
   const lead = sounds[0];
   if (!lead) throw new Error("Nothing to join");
-  const unlike = sounds.findIndex(
-    ({ first }) => first.kind !== lead.first.kind || first.mono !== lead.first.mono,
-  );
-  if (unlike > 0) return { unlike };
+  const odd = oddOnes(sounds);
+  if (odd) return odd;
   const frames = sounds.reduce((n, s) => n + s.frames, 0);
   const sum = sounds.reduce((n, s) => n + s.bytes.length, 0);
   const parts = [tag(words), described(sounds, frames, sum), ...sounds.map((s) => s.bytes)];

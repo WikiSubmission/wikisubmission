@@ -14,7 +14,12 @@ import { BUCKET } from "../../../../../lib/studio";
  * ends is taken up by the next change to a verse, or by the next visit to the recitation's page.
  */
 
-type Why = string | null;
+/** Why a sura could not be made. */
+export interface Trouble {
+  /** The verses whose files have to be replaced; none where trying again may do. */
+  verses: number[];
+  why: string;
+}
 
 /** Verses read from Storage at once. */
 const AT_ONCE = 8;
@@ -23,20 +28,20 @@ const VERSE_MS = 30_000;
 const KEEP_MS = 180_000;
 /** How long verses are left to settle, so several corrected one after another are one new file. */
 const SETTLE_MS = 8_000;
-/** Suras that fail in a row before the rest are left: past that it is not the files. */
+/** Suras that fail in a row, their files not to blame, before the rest are left. */
 const ENOUGH = 3;
 
 /** What the page shows of a run: the sura being made, and those that could not be, with why. */
 export interface Following {
   on: boolean;
   now: number | null;
-  failed: Array<{ sura: number; why: string }>;
+  failed: Array<Trouble & { sura: number; of: string }>;
 }
 interface Run {
   on: boolean;
   now: number | null;
   /** By sura: why, and what its verses were, since other verses may do better. */
-  failed: Map<number, { why: string; of: string }>;
+  failed: Map<number, Trouble & { of: string }>;
 }
 /** Kept on the process, since a page and an action are bundled apart and would each have their own. */
 const held = globalThis as typeof globalThis & { __recitationsFollowed?: Map<string, Run> };
@@ -48,7 +53,7 @@ export function following(id: string): Following {
   return {
     on: run?.on ?? false,
     now: run?.now ?? null,
-    failed: [...(run?.failed ?? [])].map(([sura, { why }]) => ({ sura, why })),
+    failed: [...(run?.failed ?? [])].map(([sura, trouble]) => ({ sura, ...trouble })),
   };
 }
 
@@ -92,10 +97,11 @@ export async function followVerses(id: string, album: string, token: string, aga
       if (!behind.length) break;
       for (const s of behind) {
         run.now = s.chapter_number;
-        const why = await joinSura(id, s.chapter_number, token);
-        if (why) run.failed.set(s.chapter_number, { why, of: s.held_of });
+        const trouble = await joinSura(id, s.chapter_number, token);
+        if (trouble) run.failed.set(s.chapter_number, { ...trouble, of: s.held_of });
         else run.failed.delete(s.chapter_number);
-        row = why ? row + 1 : 0;
+        if (!trouble) row = 0;
+        else if (!trouble.verses.length) row += 1;
         if (row >= ENOUGH) break;
       }
       run.now = null;
@@ -113,7 +119,8 @@ export async function followVerses(id: string, album: string, token: string, aga
  * Joins one sura's verses into its file in Studio, or into the place of the one before it. What the
  * verses are is read before they are, so one replaced meanwhile shows as changed since.
  */
-async function joinSura(id: string, chapter: number, token: string): Promise<Why> {
+async function joinSura(id: string, chapter: number, token: string): Promise<Trouble | null> {
+  const again = (why: string): Trouble => ({ verses: [], why });
   const db = await authClient();
   const [reciter, suras, verses] = await Promise.all([
     db.from("quran_reciters").select("name,short_name,language").eq("id", id).maybeSingle(),
@@ -125,18 +132,18 @@ async function joinSura(id: string, chapter: number, token: string): Promise<Why
       .order("verse_number"),
   ]);
   const error = reciter.error ?? suras.error ?? verses.error;
-  if (error) return refused(error);
-  if (!reciter.data || !suras.data || !verses.data) return "Gone since the page was drawn.";
-  if (suras.data.held < suras.data.verses) return `Sura ${chapter} is missing verses.`;
+  if (error) return again(refused(error));
+  if (!reciter.data || !suras.data || !verses.data) return again("Gone since the page was drawn.");
+  if (suras.data.held < suras.data.verses) return again("Missing verses");
 
   const { url, key } = serverSupabaseEnv();
   const numbers = verses.data.map((v) => v.verse_number);
   const sounds: Mp3Sound[] = [];
-  let why: Why = null;
+  let trouble: Trouble | null = null;
   const queue = numbers.map((verse, i) => ({ verse, i }));
   await Promise.all(
     Array.from({ length: AT_ONCE }, async () => {
-      for (let next = queue.shift(); next && !why; next = queue.shift()) {
+      for (let next = queue.shift(); next && !trouble; next = queue.shift()) {
         const at = `${chapter}:${next.verse}`;
         try {
           const answer = await fetch(recitationUrl(url, id, chapter, next.verse), {
@@ -147,15 +154,15 @@ async function joinSura(id: string, chapter: number, token: string): Promise<Why
           // Each is read as it comes, so a long sura never holds up the rest of the site.
           const sound = mp3Sound(new Uint8Array(await answer.arrayBuffer()));
           if (sound) sounds[next.i] = sound;
-          else why ??= `${at} is not an MP3. Replace its file.`;
+          else trouble ??= { verses: [next.verse], why: "Not an MP3" };
         } catch (failed) {
           console.error(`recitation ${id} ${at}:`, failed);
-          why ??= `${at} did not come. Try again.`;
+          trouble ??= again(`${at} could not be read`);
         }
       }
     }),
   );
-  if (why) return why;
+  if (trouble) return trouble;
   const joined = joinMp3(sounds, {
     TIT2: `Chapter ${chapter}, ${suras.data.title} (${languageLabel(reciter.data.language)})`,
     TPE1: shortName(reciter.data),
@@ -163,7 +170,7 @@ async function joinSura(id: string, chapter: number, token: string): Promise<Why
     TRCK: `${chapter}/114`,
   });
   if ("unlike" in joined)
-    return `${chapter}:${numbers[joined.unlike]} was recorded at another quality than the verses before it. Replace its file.`;
+    return { verses: joined.unlike.map((i) => numbers[i] as number), why: joined.how };
 
   const { data: file, error: closed } = await db.rpc("start_quran_reciter_sura", {
     p_reciter: id,
@@ -171,7 +178,7 @@ async function joinSura(id: string, chapter: number, token: string): Promise<Why
     p_bytes: joined.bytes,
     p_language: languageLabel(reciter.data.language),
   });
-  if (closed) return refused(closed);
+  if (closed) return again(refused(closed));
   // Put in the place of one made before, which is served until this one is in.
   const kept = await fetch(`${url}/storage/v1/object/${BUCKET}/${file}`, {
     method: "POST",
@@ -190,12 +197,12 @@ async function joinSura(id: string, chapter: number, token: string): Promise<Why
   });
   if (!kept?.ok) {
     if (kept) console.error(`recitation ${id} sura ${chapter}:`, await kept.text().catch(() => ""));
-    return `Sura ${chapter} was not kept. Try again.`;
+    return again("Not kept in Studio");
   }
   const { error: unfinished } = await db.rpc("finish_quran_reciter_sura", {
     p_reciter: id,
     p_chapter: chapter,
     p_made_of: suras.data.held_of,
   });
-  return unfinished ? refused(unfinished) : null;
+  return unfinished ? again(refused(unfinished)) : null;
 }

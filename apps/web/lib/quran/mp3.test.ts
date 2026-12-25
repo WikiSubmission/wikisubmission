@@ -74,8 +74,17 @@ test("verses join in order under one tag and one frame that counts them", () => 
   const at = new TextDecoder("latin1").decode(whole).indexOf("Info");
   assert.equal(new DataView(whole.buffer).getUint32(at + 8), 3);
 });
-test("one of another sample rate is named by its place", () => {
-  // A frame at 48000 is shorter for the same bitrate.
-  const other = sound(frame(1, 0x94).slice(0, 384));
-  assert.deepEqual(joinMp3([sound(frame(1)), sound(frame(2)), other], {}), { unlike: 2 });
+// A frame at 48000 is shorter for the same bitrate.
+const faster = () => sound(frame(1, 0x94).slice(0, 384));
+test("one of another sample rate is named by its place, with both rates", () => {
+  assert.deepEqual(joinMp3([sound(frame(1)), sound(frame(2)), faster()], {}), {
+    unlike: [2],
+    how: "48 kHz, the rest 44.1 kHz",
+  });
+});
+test("where the first is the odd one, it is named and not those after it", () => {
+  assert.deepEqual(joinMp3([sound(frame(1)), faster(), faster()], {}), {
+    unlike: [0],
+    how: "44.1 kHz, the rest 48 kHz",
+  });
 });

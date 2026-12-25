@@ -31,9 +31,11 @@ import { PublicPage } from "../../_frame/public-page";
 import { useUnsaved } from "../../_frame/unsaved";
 import { recitationHref } from "../quran/links";
 import { removeAlbum, saveAlbum, setAccess, sortAlbum, standAlbum } from "./actions";
+import { FeatureButton } from "./feature";
 import {
   type Access,
   type AlbumPatch,
+  type FeaturedAt,
   type Invitee,
   MOST_TOGETHER,
   placesOf,
@@ -52,6 +54,7 @@ interface CollectionProps {
   /** The recitation whose suras this is, which alone says whether they are in Studio. */
   recitation: string | null;
   standingInfo: { live: string[]; ready: string[]; total: number };
+  featured: FeaturedAt | null;
   files: Files;
   told: Told & { sort_by: string };
   collaborators: readonly Collaborator[];
@@ -78,6 +81,7 @@ function Page({
   collection: c,
   recitation,
   standingInfo: { live, ready, total },
+  featured,
   told,
   collaborators,
   invitees,
@@ -193,6 +197,7 @@ function Page({
                   }}
                 />
               ) : null}
+              {live.length ? <FeatureButton id={c.id} title={c.title} featured={featured} /> : null}
               {live.length ? <PublicPage size="large" href={albumHref(c)} /> : null}
             </>
           }

@@ -6,6 +6,9 @@ const { href } = toolById("studio");
 
 export const studioHome = href;
 export const filePage = (id: string) => `${href}/${id}`;
+/** What leads Studio's front and in what order, with what is looked for to add to it. */
+export const featuredPage = (q = "") =>
+  `${href}/featured${q ? `?${new URLSearchParams({ q })}` : ""}`;
 /** Several files set at once. */
 export const setPage = (ids: readonly string[]) => `${href}/set?files=${ids.join(",")}`;
 

@@ -1,11 +1,12 @@
 import { STUDIO_LINE, site } from "@ws/site";
-import { Band, Bands, EmptyState, MediaTile, Shelf, Shell } from "@ws/ui";
+import { ArrowGlyph, Band, Bands, EmptyState, MediaTile, Shelf, Shell } from "@ws/ui";
 import { StudioPicture } from "../../../components/studio/studio-picture";
 import { NOTHING_PUBLISHED } from "../../../content/errors";
 import { JsonLd } from "../../../lib/meta/json-ld";
 import { pageMeta } from "../../../lib/meta/page-meta";
 import {
   BROWSE_ID,
+  FEATURED,
   RECENT,
   recentHref,
   shelfHref,
@@ -14,11 +15,11 @@ import {
 } from "../../../lib/studio";
 import { studioFront } from "../../../lib/studio/catalog";
 import { CardsNav } from "../cards-past";
-import { StudioFirst, StudioRow } from "../studio-files";
+import { StudioFeatured, StudioFirst, StudioRow } from "../studio-files";
 import { StudioSection } from "../studio-section";
 import { ArriveAt } from "./arrive-at";
 import { StudioExplore } from "./studio-explore";
-import { StudioKinds } from "./studio-kinds";
+import { KindTile, StudioKinds } from "./studio-kinds";
 import { openingOf, StudioOpening, samplesOf } from "./studio-opening";
 import { StudioTerms } from "./studio-terms";
 
@@ -35,7 +36,7 @@ const meta = {
 } as const;
 export const metadata = pageMeta(meta);
 
-/** The newest the opening is drawn from, how many of them the row of Recent holds, and each shelf's first collections and files: whole rows. */
+/** The newest the opening is drawn from, how many of them Explore's Recent holds, and each shelf's first collections and files: whole rows. */
 const NEWEST = 60;
 const RECENTLY = 24;
 const COLLECTIONS = 8;
@@ -50,14 +51,14 @@ const FIRST = {
   archives: 4,
 } as const;
 
-/** Studio: its name among the works, a collage of them, the ways in by subject or category, the newest, then every shelf, a section each with its collections, and the terms. */
+/** Studio: its name among the works, a collage of them, the ways in by category, by subject or from the newest, what is featured, then every shelf, a section each with its collections, and the terms. */
 export default async function StudioPage() {
-  const { newest, there, shelves: held } = await studioFront(NEWEST, COLLECTIONS, FIRST);
+  const { featured, newest, there, shelves: held } = await studioFront(NEWEST, COLLECTIONS, FIRST);
   // With one shelf the newest are what it opens with.
   const recent = there.length > 1 ? newest.slice(0, RECENTLY) : [];
   const pieces = openingOf(newest);
   const subjects = subjectTiles(newest, pieces);
-  const first = recent.length ? 2 : 1;
+  const first = featured.length ? 2 : 1;
   return (
     <main id="content" className="under-bars flex-1">
       <JsonLd page={meta} />
@@ -82,6 +83,7 @@ export default async function StudioPage() {
                 <CardsNav label="Explore Studio">
                   <StudioExplore
                     ways={[
+                      { id: "category", word: "category", row: <StudioKinds shelves={there} /> },
                       ...(subjects.length
                         ? [
                             {
@@ -93,7 +95,7 @@ export default async function StudioPage() {
                                     <MediaTile
                                       key={name}
                                       href={recentHref(name)}
-                                      artwork={<StudioPicture file={cover} shape="wide" />}
+                                      artwork={<StudioPicture file={cover} shape="square" />}
                                       title={name}
                                     />
                                   ))}
@@ -102,16 +104,39 @@ export default async function StudioPage() {
                             },
                           ]
                         : []),
-                      { id: "category", word: "category", row: <StudioKinds shelves={there} /> },
+                      ...(recent.length
+                        ? [
+                            {
+                              id: "recent",
+                              word: RECENT.toLowerCase(),
+                              row: (
+                                <StudioRow
+                                  label={RECENT}
+                                  files={recent}
+                                  more={
+                                    newest.length > recent.length ? (
+                                      <KindTile
+                                        href={recentHref()}
+                                        title="All recent"
+                                        Glyph={ArrowGlyph}
+                                        shape="square"
+                                      />
+                                    ) : null
+                                  }
+                                />
+                              ),
+                            },
+                          ]
+                        : []),
                     ]}
                   />
                 </CardsNav>
               </Band>
             ) : null}
-            {recent.length ? (
+            {featured.length ? (
               <Band index={1}>
-                <StudioSection id="studio-recent" title={RECENT} href={recentHref()}>
-                  <StudioRow label={RECENT} files={recent} />
+                <StudioSection id="studio-featured" title={FEATURED}>
+                  <StudioFeatured featured={featured} />
                 </StudioSection>
               </Band>
             ) : null}

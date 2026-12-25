@@ -501,10 +501,12 @@ same change.
   (`OpenMark`), as the copy button beside it is, and moves with the whole link. Never a flat dot
   or a bare arrow in a column with a glass button.
 
-- A choice that finishes a heading (Explore by subject or category) is words of the heading, in its
+- A choice that finishes a heading (Explore by category, subject or recent) is words of the heading, in its
   own type, each on a short rule: the chosen one bright over the accent, the others dimmed over a
   hairline. Never a menu, a capsule or a segmented track laid on the title, and never brightness
-  alone, which reads as a sentence.
+  alone, which reads as a sentence. Each row beneath keeps the tiles its own things have, and the
+  section eases to its height; pictures of works are never cut to
+  the shape of the glyph tiles to save the page a move.
 
 **Size beside a neighbor**
 

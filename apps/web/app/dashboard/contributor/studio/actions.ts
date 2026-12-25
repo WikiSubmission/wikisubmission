@@ -14,6 +14,7 @@ import { type Asset, BUCKET, isShelf, type Shelf, stillOf } from "../../../../li
 import {
   type Access,
   type AlbumPatch,
+  type FeaturedAt,
   type FileChange,
   gapsOf,
   MOST_TOGETHER,
@@ -292,6 +293,42 @@ export async function removeFiles(ids: string[]): Promise<Why> {
   if (left < ids.length) reread();
   if (!left) return null;
   return ids.length === 1 ? NOT_REMOVED : `${left} of ${ids.length} not deleted.`;
+}
+
+/**
+ * Features a live file or a collection on Studio's front, or lets it go. `was` gives back the place
+ * and the date it had, for an Undo.
+ */
+export async function setFeatured(
+  id: string,
+  featured: boolean,
+  was: FeaturedAt | null = null,
+): Promise<Why> {
+  await requireViewer(toolById("studio").minimum);
+  if (!isUuid(id)) return NOT_SAVED_SHORT;
+  const db = await authClient();
+  const { error } = await db.rpc("feature_in_studio", {
+    p_id: id,
+    p_featured: featured === true,
+    ...(was?.place ? { p_place: was.place } : {}),
+    ...(was ? { p_at: was.at } : {}),
+  });
+  if (error) return error.code === "23514" ? "Make it live first." : refused(error);
+  reread();
+  revalidatePath(site.studio, "layout");
+  return null;
+}
+
+/** Sets the order of what is featured by hand, or, with none named, by date again. */
+export async function orderFeatured(ids: string[]): Promise<Why> {
+  await requireViewer(toolById("studio").minimum);
+  if (!Array.isArray(ids) || !ids.every(isUuid)) return NOT_SAVED_SHORT;
+  const db = await authClient();
+  const { error } = await db.rpc("order_studio_featured", { p_ids: ids });
+  if (error) return refused(error);
+  reread();
+  revalidatePath(site.studio, "layout");
+  return null;
 }
 
 export async function orderShelves(shelves: Shelf[]): Promise<Why> {

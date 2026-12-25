@@ -14,17 +14,31 @@ export interface StudioWay {
 /**
  * The ways into Studio as one section: its heading ends in a word for each way, in the heading's own
  * type, the chosen one bright over its row and the others dimmed. The first is what the page opens on. Every row stays built in the same place, so one
- * leaves as the next one's cards rise in and nothing beneath moves.
+ * leaves as the next one's cards rise in, and the section eases to the height of the one shown.
  */
 export function StudioExplore({ ways }: { ways: StudioWay[] }) {
   const [shown, setShown] = useState(ways[0]?.id);
-  // The row the page opens on does not rise; every one chosen after it does.
-  const [chosen, setChosen] = useState(false);
+  // The one left. The row the page opens on does not rise; every one chosen after it does.
+  const [left, setLeft] = useState<string>();
+  const place = (id: string | undefined) => ways.findIndex((way) => way.id === id);
   const rows = useRef<HTMLDivElement>(null);
   // A row chosen starts at its first card, wherever it was left.
+  // Works stand taller than names do, so what is beneath makes way at the pace the rows change.
+  const stood = useRef(0);
   // biome-ignore lint/correctness/useExhaustiveDependencies: a choice is what sends the row back
   useLayoutEffect(() => {
-    rows.current?.querySelector(":scope > :not([inert]) .shelf-row")?.scrollTo({ left: 0 });
+    const el = rows.current;
+    el?.querySelector(":scope > :not([inert]) .shelf-row")?.scrollTo({ left: 0 });
+    // One chosen while the last is still easing: only the height it settles at is measured.
+    for (const easing of el?.getAnimations() ?? []) easing.cancel();
+    const height = el?.offsetHeight ?? 0;
+    if (!el || !stood.current || stood.current === height) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const pace = getComputedStyle(el);
+    el.animate([{ height: `${stood.current}px` }, { height: `${height}px` }], {
+      duration: Number.parseFloat(pace.getPropertyValue("--duration-settle")) || 0,
+      easing: pace.getPropertyValue("--ease-settle").trim() || "ease",
+    });
   }, [shown]);
   const only = ways.length === 1 ? ways[0] : undefined;
   return (
@@ -44,10 +58,14 @@ export function StudioExplore({ ways }: { ways: StudioWay[] }) {
                 font="title"
                 color={way.id === shown ? "primary" : "tertiary"}
                 aria-pressed={way.id === shown}
+                data-toward={
+                  place(way.id === shown ? left : shown) < place(way.id) ? "start" : "end"
+                }
                 onClick={() => {
                   if (way.id === shown) return;
+                  stood.current = rows.current?.offsetHeight ?? 0;
+                  setLeft(shown);
                   setShown(way.id);
-                  setChosen(true);
                 }}
                 className={cn(
                   "studio-way rounded-control transition-colors duration-settle motion-reduce:transition-none",
@@ -68,7 +86,7 @@ export function StudioExplore({ ways }: { ways: StudioWay[] }) {
               key={way.id}
               inert={!on}
               data-off={on ? undefined : ""}
-              className={on && chosen ? "shelf-arrive" : undefined}
+              className={on && left ? "shelf-arrive" : undefined}
             >
               {way.row}
             </div>

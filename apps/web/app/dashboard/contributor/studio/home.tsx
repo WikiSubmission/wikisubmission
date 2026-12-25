@@ -2,6 +2,7 @@
 
 import {
   Button,
+  ButtonLink,
   Card,
   ChevronGlyph,
   EmptyState,
@@ -15,12 +16,12 @@ import {
   VStack,
 } from "@ws/ui";
 import { GLYPHS } from "../../../../components/studio/shelf-glyphs";
-import { type Shelf, shelves as shelfNames, swapShelves } from "../../../../lib/studio";
+import { FEATURED, type Shelf, shelves as shelfNames, swapShelves } from "../../../../lib/studio";
 import { Flow, FlowBody, FlowName, FlowPart, useFlow } from "../../_frame/flow";
 import { SectionAdd } from "../../_frame/section-add";
 import { useListSearch } from "../library/list-search";
 import { orderShelves } from "./actions";
-import { type Filters, homeHref } from "./links";
+import { type Filters, featuredPage, homeHref } from "./links";
 import { groupsOf, usePick } from "./pick";
 import type { HomeRead, Shown } from "./reads";
 import { CollectionTile, Stands, useChosen } from "./tiles";
@@ -43,7 +44,7 @@ export function StudioHome(props: HomeProps) {
 
 const lower = (s: string) => s.toLowerCase();
 
-function Home({ order, any, into, shelves, files, filters, size }: HomeProps) {
+function Home({ order, any, featured, into, shelves, files, filters, size }: HomeProps) {
   const { editable, run } = useFlow();
   const { pick, start, menu } = usePick(into);
   const { tile, foot, setChosen } = useChosen(files);
@@ -140,6 +141,32 @@ function Home({ order, any, into, shelves, files, filters, size }: HomeProps) {
           {files.files.length ? (
             <FlowPart title="Recent">
               <Row label="Recent">{files.files.map(tile)}</Row>
+            </FlowPart>
+          ) : null}
+          {any ? (
+            <FlowPart
+              title={FEATURED}
+              href={featuredPage()}
+              action={
+                editable && !featured.length ? (
+                  <ButtonLink href={featuredPage()}>
+                    <PlusGlyph aria-hidden />
+                    Add to Featured
+                  </ButtonLink>
+                ) : null
+              }
+            >
+              {featured.length ? (
+                <Row label={FEATURED}>
+                  {featured.map((f) =>
+                    f.file ? (
+                      tile(f.file)
+                    ) : (
+                      <CollectionTile key={f.id} held={f.held} state={null} />
+                    ),
+                  )}
+                </Row>
+              ) : null}
             </FlowPart>
           ) : null}
           {shelves.map((s, i) => (

@@ -53,6 +53,10 @@ export interface StudioAlbum<F = StudioFile> {
   /** The first of them, for its card. */
   firsts: F[];
 }
+/** One thing the front features: a file, or a collection seen as one. */
+export type Featured = { file: StudioFile; album?: never } | { album: StudioAlbum; file?: never };
+/** The row the team chooses, on the front and where it is set. */
+export const FEATURED = "Featured";
 /**
  * Where a file is looked for: its medium, and beside those what is from the archives, whatever its
  * medium. Their starting order before the team moves them.

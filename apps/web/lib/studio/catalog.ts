@@ -12,6 +12,7 @@ import {
   type Asset,
   albumHref,
   BUCKET,
+  type Featured,
   fileHref,
   inTurns,
   isCode,
@@ -224,6 +225,35 @@ export async function studioNewest(most: number) {
   };
 }
 
+/** The most things the front's Featured row holds. */
+const FEATURES = 24;
+/** What the team features, in its order: by the place set by hand, and before that the last featured first. */
+export const inFeaturedOrder = <
+  T extends {
+    order(
+      column: "place" | "featured_at" | "id",
+      options?: { ascending?: boolean; nullsFirst?: boolean },
+    ): T;
+  },
+>(
+  query: T,
+) =>
+  query.order("place", { nullsFirst: true }).order("featured_at", { ascending: false }).order("id");
+/** The live files and folded collections among them, by id. Without them the front still stands. */
+async function featuredOn(db: Guest) {
+  const { data, error } = await inFeaturedOrder(
+    db.from("studio_featured").select("asset,album"),
+  ).limit(FEATURES);
+  if (error) console.error("studio: what is featured", error);
+  const rows = data ?? [];
+  const albums = rows.flatMap((r) => r.album ?? []);
+  const sets = albums.length
+    ? await db.rpc("studio_fold", asking(null, "")).in("album", albums)
+    : null;
+  if (sets?.error) console.error("studio: the featured collections", sets.error);
+  return { rows, sets: sets?.data ?? [] };
+}
+
 export interface FrontShelf {
   shelf: Shelf;
   collections: StudioAlbum[];
@@ -231,7 +261,7 @@ export interface FrontShelf {
 }
 
 /**
- * Studio's front: the newest of everything, one of each collection in turn and then further into
+ * Studio's front: what is featured, the newest of everything, one of each collection in turn and then further into
  * them, the shelves that hold something, and on each its newest collections and then its first files
  * that no collection on the page holds.
  */
@@ -242,7 +272,8 @@ export async function studioFront(
 ) {
   const db = guest();
   const keys = await shelfOrder();
-  const [all, ...any] = await Promise.all([
+  const [chosen, all, ...any] = await Promise.all([
+    featuredOn(db),
     inTurn(db, null).limit(newest),
     ...keys.map((shelf) => inTurn(db, shelf).limit(1)),
   ]);
@@ -262,14 +293,23 @@ export async function studioFront(
   // Read and signed once for the page: the newest stand on their shelves too.
   const files = await byId(
     [
-      ...own.flat().flatMap((s) => s.firsts),
+      ...[...own.flat(), ...chosen.sets].flatMap((s) => s.firsts),
+      ...chosen.rows.flatMap((r) => r.asset ?? []),
       ...[all, ...read].flatMap((r) => (r.data ?? []).map((f) => f.id)),
     ],
     liveRows(db),
   );
   const shownOf = (r: typeof all) => (r.data ?? []).flatMap((f) => files.get(f.id) ?? []);
-  const albums = await Promise.all(own.map((rows) => named(db, rows, files)));
+  const [led, ...albums] = await Promise.all(
+    [chosen.sets, ...own].map((rows) => named(db, rows, files)),
+  );
   return {
+    featured: chosen.rows.flatMap(({ asset, album }): Featured[] => {
+      const file = asset ? files.get(asset) : undefined;
+      if (file) return [{ file }];
+      const set = led?.find((a) => a.id === album);
+      return set ? [{ album: set }] : [];
+    }),
     newest: shownOf(all),
     there,
     shelves: there.flatMap((shelf, i): FrontShelf[] => {

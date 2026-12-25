@@ -22,7 +22,7 @@
   transform-origin: right;
   transition: scale var(--duration-settle) var(--ease-settle);
 }
-.studio-way:last-child::after {
+.studio-way[data-toward="start"]::after {
   transform-origin: left;
 }
 .studio-way[aria-pressed="true"]::after {
@@ -34,7 +34,7 @@
   }
 }
 
-/* The ways' rows stand in one place, so the page beneath does not move as one gives way. */
+/* The ways' rows stand in one place, as tall as the one shown. */
 .studio-ways {
   display: grid;
 }
@@ -44,6 +44,7 @@
 }
 /* Only what leaves fades: a row's cards rise in of themselves (shelf-arrive). */
 .studio-ways > [data-off] {
+  height: 0;
   opacity: 0;
   visibility: hidden;
   transition:

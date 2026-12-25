@@ -3,11 +3,17 @@ import "server-only";
 import { isUuid, type Returns } from "@ws/db";
 import { authClient } from "../../../../lib/auth/server";
 import { collaboratorsOf } from "../../../../lib/collaborators/read";
-import type { Shelf, StudioAlbum, TagKey, TeamFile } from "../../../../lib/studio";
+import type { Shelf, State, StudioAlbum, TagKey, TeamFile } from "../../../../lib/studio";
 import { isShelf } from "../../../../lib/studio";
-import { byId, inCollection, opened, shelfOrder } from "../../../../lib/studio/catalog";
-import { gapsOf, MOST_TOGETHER } from "./filing";
-import type { Filters } from "./links";
+import {
+  byId,
+  inCollection,
+  inFeaturedOrder,
+  opened,
+  shelfOrder,
+} from "../../../../lib/studio/catalog";
+import { type FeaturedAt, gapsOf, MOST_TOGETHER } from "./filing";
+import { type Filters, filtersOf } from "./links";
 
 /** A collection as the team sees it: who keeps it, and what the viewer may do there. */
 export interface Collection {
@@ -123,6 +129,8 @@ export interface HomeRead {
   order: Shelf[];
   /** Whether Studio holds a file, whatever the filters. */
   any: boolean;
+  /** What leads the front, where the page shows it. */
+  featured: FeaturedPiece[];
   /** Every collection the viewer may add to, for the choice that comes before any file. */
   into: Collection[];
   shelves: { shelf: Shelf; collections: Shown[]; count: number }[];
@@ -137,9 +145,10 @@ export interface HomeRead {
 export async function studioHome(filters: Filters, account: string): Promise<HomeRead> {
   const db = await authClient();
   const from = (filters.page - 1) * MANY;
-  const [order, any, every, found, files] = await Promise.all([
+  const [order, any, featured, every, found, files] = await Promise.all([
     shelfOrder(),
     db.from("studio_assets").select("id", { count: "exact", head: true }),
+    filters.q || filters.state || filters.shelf ? [] : studioFeatured(),
     collectionsOf(db, { state: null, q: "", shelf: null }).limit(ALL),
     filters.q || filters.state ? collectionsOf(db, filters).limit(ALL) : null,
     filters.q || filters.state
@@ -166,6 +175,7 @@ export async function studioHome(filters: Filters, account: string): Promise<Hom
   return {
     order,
     any: !!any.count,
+    featured,
     into: all.filter((c) => c.adds),
     shelves: groups.map(({ shelf, held, count }) => ({
       shelf,
@@ -180,6 +190,102 @@ export async function studioHome(filters: Filters, account: string): Promise<Hom
     })),
     files: { files: shown, yours: yoursOf(shown, all, account), count: files?.count ?? 0 },
   };
+}
+
+/** A file or a collection as the Featured page lists it. */
+export type Piece = { of: string; title: string; live: boolean } & (
+  | { file: TeamFile; held?: never }
+  | { held: Shown; file?: never }
+);
+/** One that is featured: its own row's id, which the order is kept by, and where it stands. */
+export type FeaturedPiece = Piece & FeaturedAt & { id: string };
+
+/** Files and collections by their ids, whatever their state, a collection by its live files if it has any. */
+async function piecesOf(db: Db, assets: readonly string[], albums: readonly string[]) {
+  const of = (state: State | null) =>
+    albums.length ? collectionsOf(db, { state, q: "", shelf: null }).in("id", albums) : null;
+  const [live, all] = await Promise.all([of("review"), of(null)]);
+  failing(live, all);
+  const rows = new Map(
+    [...(all?.data ?? []), ...(live?.data ?? [])].map((row) => [row.id, row] as const),
+  );
+  const files = await byId(
+    [...assets, ...[...rows.values()].flatMap((r) => r.firsts)],
+    teamRows(db),
+  );
+  const open = new Set((live?.data ?? []).map((r) => r.id));
+  return new Map<string, Piece>([
+    ...assets.flatMap((id) => {
+      const file = files.get(id);
+      return file
+        ? [[id, { of: id, title: file.title, file, live: file.state === "review" }] as const]
+        : [];
+    }),
+    ...[...rows.values()].flatMap((row) =>
+      collection(row).map((c) => {
+        const firsts = row.firsts.flatMap((id) => files.get(id) ?? []);
+        return [
+          c.id,
+          {
+            of: c.id,
+            title: c.title,
+            held: { ...c, pieces: row.pieces, firsts },
+            live: open.has(c.id),
+          },
+        ] as const;
+      }),
+    ),
+  ]);
+}
+
+/** All that is featured, in its order. */
+export async function studioFeatured(): Promise<FeaturedPiece[]> {
+  const db = await authClient();
+  const { data, error } = await inFeaturedOrder(
+    db.from("studio_featured").select("id,asset,album,place,featured_at"),
+  );
+  if (error) throw error;
+  const pieces = await piecesOf(
+    db,
+    data.flatMap((r) => r.asset ?? []),
+    data.flatMap((r) => r.album ?? []),
+  );
+  return data.flatMap((r) => {
+    const piece = pieces.get(r.asset ?? r.album ?? "");
+    return piece ? [{ ...piece, id: r.id, place: r.place, at: r.featured_at }] : [];
+  });
+}
+
+/** Where one file or collection stands among the featured, or null where it is not. */
+export async function featuredAt(id: string): Promise<FeaturedAt | null> {
+  const db = await authClient();
+  const { data, error } = await db
+    .from("studio_featured")
+    .select("place,featured_at")
+    .or(`asset.eq.${id},album.eq.${id}`)
+    .maybeSingle();
+  if (error) throw error;
+  return data ? { place: data.place, at: data.featured_at } : null;
+}
+
+/** Live collections and files to feature: what the words find, or the newest. */
+export async function studioFeaturable(q: string, featured: readonly FeaturedPiece[]) {
+  const db = await authClient();
+  const has = new Set(featured.map((f) => f.of));
+  const asked = { ...filtersOf({}), q, state: "review" as const };
+  // Enough that what is featured already does not leave the list short.
+  const most = SOME + has.size;
+  const [albums, files] = await Promise.all([
+    collectionsOf(db, asked).limit(most),
+    inTurn(db, asked).limit(most),
+  ]);
+  failing(albums, files);
+  const next = (rows: readonly { id: string }[] | null) =>
+    (rows ?? []).flatMap((r) => (has.has(r.id) ? [] : r.id)).slice(0, SOME);
+  const [held, found] = [next(albums.data), next(files.data)];
+  const pieces = await piecesOf(db, found, held);
+  const of = (ids: readonly string[]) => ids.flatMap((id) => pieces.get(id) ?? []);
+  return { collections: of(held), files: of(found) };
 }
 
 /** Visibility belongs to the whole collection, independent of page and status filters. */
@@ -208,13 +314,14 @@ async function standingOfAlbum(db: Db, id: string) {
 export async function studioCollection(id: string, filters: Filters, account: string) {
   const db = await authClient();
   const from = (filters.page - 1) * MOST_TOGETHER;
-  const [album, told, standingInfo, collaborators, invitees, kept] = await Promise.all([
+  const [album, told, featured, standingInfo, collaborators, invitees, kept] = await Promise.all([
     db.rpc("studio_collections", {}).eq("id", id).maybeSingle(),
     db
       .from("studio_albums")
       .select("code,about,contributors,link,sort_by")
       .eq("id", id)
       .maybeSingle(),
+    featuredAt(id),
     standingOfAlbum(db, id),
     // Without them the page still stands, and one can still be added.
     collaboratorsOf(db, "studio_album", id).catch((error: unknown) => {
@@ -242,6 +349,7 @@ export async function studioCollection(id: string, filters: Filters, account: st
     collection: { ...held, code: told.data.code },
     recitation: kept.data?.reciter ?? null,
     standingInfo,
+    featured,
     told: told.data,
     collaborators,
     invitees: invitees.data ?? [],

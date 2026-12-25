@@ -1,4 +1,5 @@
 import { Grid, MediaTile, Shelf as Row, VStack } from "@ws/ui";
+import type { ReactNode } from "react";
 import { AlbumPicture } from "../../components/studio/album-picture";
 import { natureMark } from "../../components/studio/nature-mark";
 import { AiMark, LanguagePill } from "../../components/studio/studio-marks";
@@ -6,6 +7,8 @@ import { StudioPicture } from "../../components/studio/studio-picture";
 import { StudioTally } from "../../components/studio/studio-tally";
 import {
   albumHref,
+  FEATURED,
+  type Featured,
   fileHref,
   lineOf,
   mixes,
@@ -67,12 +70,37 @@ const FileTile = ({
 );
 
 /** Files of every kind in one row that scrolls sideways. */
-export function StudioRow({ label, files }: { label: string; files: StudioFile[] }) {
+export function StudioRow({
+  label,
+  files,
+  more,
+}: {
+  label: string;
+  files: StudioFile[];
+  /** The last tile, which goes on to the rest. */
+  more?: ReactNode;
+}) {
   return (
     <Row label={label}>
       {files.map((file) => (
         <FileTile key={file.id} file={file} shape="square" marked />
       ))}
+      {more}
+    </Row>
+  );
+}
+
+/** What the team features, files and collections in its order, in one row that scrolls sideways. */
+export function StudioFeatured({ featured }: { featured: Featured[] }) {
+  return (
+    <Row label={FEATURED}>
+      {featured.map(({ file, album }) =>
+        file ? (
+          <FileTile key={file.id} file={file} shape="square" marked />
+        ) : (
+          <CollectionTile key={album.id} album={album} marked />
+        ),
+      )}
     </Row>
   );
 }

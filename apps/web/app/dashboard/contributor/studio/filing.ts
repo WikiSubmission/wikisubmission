@@ -290,3 +290,9 @@ export const before = (files: readonly Asset[], changes: readonly FileChange[]):
 
 export const readable = (a: Asset) => !!a.mime;
 export const visual = (a: Asset) => studioSeen(a.mime);
+
+/** The place among the featured set by hand, or none, and when it was featured. */
+export interface FeaturedAt {
+  place: number | null;
+  at: string;
+}

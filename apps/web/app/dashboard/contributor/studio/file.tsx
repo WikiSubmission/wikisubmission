@@ -29,8 +29,9 @@ import { PublicPage } from "../../_frame/public-page";
 import { useUnsaved } from "../../_frame/unsaved";
 import { recitationHref } from "../quran/links";
 import { finishFile, removeFiles, saveFiles } from "./actions";
+import { FeatureButton } from "./feature";
 import { Filed, useSentence } from "./filed";
-import { gapsOf } from "./filing";
+import { type FeaturedAt, gapsOf } from "./filing";
 import { collectionPage, wayTo } from "./links";
 import type { Said } from "./reads";
 import { capture, replaceStill, useStills } from "./stills";
@@ -51,6 +52,7 @@ export function FilePage({ may, ...props }: FileProps & { may: boolean }) {
 
 interface FileProps {
   file: TeamFile;
+  featured: FeaturedAt | null;
   said: Said;
   account: string;
 }
@@ -62,7 +64,7 @@ const STANDINGS = [
 
 const DESCRIBE = "What it shows, and what someone should know before using it";
 
-function Page({ file, said, account }: FileProps) {
+function Page({ file, featured, said, account }: FileProps) {
   const { editable, need, run, say } = useFlow();
   const router = useRouter();
   const player = useRef<HTMLVideoElement>(null);
@@ -175,6 +177,9 @@ function Page({ file, said, account }: FileProps) {
           file.mime ? (
             <>
               {standing}
+              {file.state === "review" ? (
+                <FeatureButton id={file.id} title={file.title} featured={featured} />
+              ) : null}
               {editable && file.src && isVideo(file) ? (
                 <Button size="large" disabled={savingStill} onClick={() => void chooseFrame()}>
                   {savingStill ? "Saving thumbnail" : "Use frame as thumbnail"}

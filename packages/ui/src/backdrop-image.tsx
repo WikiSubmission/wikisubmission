@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import { cn } from "./cn.ts";
-import { markFailed, markIn, settleMounted } from "./laid-picture.tsx";
 import { BAND, bandShade, meanLight } from "./picture-light.ts";
+import { markFailed, markIn, settleMounted } from "./picture-settle.ts";
 import { tileImage } from "./tile-image.ts";
 
 /** Each picture's head and foot light, by address, so a tile drawn again does not measure again. */
@@ -108,7 +108,7 @@ export function BackdropImage({
         alt=""
         loading="lazy"
         decoding="async"
-        ref={(img) => settleMounted(img, shown, markFailed)}
+        ref={(img) => settleMounted(img, shown)}
         onLoad={(e) => shown(e.currentTarget)}
         onError={(e) => {
           // A resized variant or its CORS headers may be missing. Retry the original once.

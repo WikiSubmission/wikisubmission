@@ -1,38 +1,8 @@
 "use client";
 
 import { type ComponentProps, useState } from "react";
+import { markFailed, markIn, settleMounted } from "./picture-settle.ts";
 import { tileImage } from "./tile-image.ts";
-
-/** The picture is in, whatever came before. */
-export const markIn = (img: HTMLImageElement) => {
-  delete img.dataset.failed;
-  img.dataset.loaded = "";
-};
-
-/** The picture did not come: settled as well as failed, so what waited on it shows. */
-export const markFailed = (img: HTMLImageElement) => {
-  img.dataset.failed = "";
-  img.dataset.loaded = "";
-};
-
-/**
- * A picture the browser had before the page woke, settled as it mounts, since its load was over
- * before anything listened. Safari calls a lazy picture it has not fetched yet complete, so
- * complete alone is not loaded: a picture with no pixels is decoded first, which waits for it.
- */
-export function settleMounted(
-  img: HTMLImageElement | null,
-  shown: (img: HTMLImageElement) => void,
-  failed: (img: HTMLImageElement) => void,
-) {
-  if (!img?.complete || "loaded" in img.dataset) return;
-  if (img.naturalWidth > 0) shown(img);
-  else
-    img.decode().then(
-      () => shown(img),
-      () => failed(img),
-    );
-}
 
 /**
  * A picture laid over what stands in for it (an `Artwork`, an `Avatar`), marked once it has loaded
@@ -55,7 +25,7 @@ export function LaidPicture({
       alt=""
       loading="lazy"
       decoding="async"
-      ref={(img) => settleMounted(img, markIn, markFailed)}
+      ref={(img) => settleMounted(img, markIn)}
       onLoad={(e) => markIn(e.currentTarget)}
       onError={(e) => {
         if ("srcSet" in picture) setOriginal(src);

@@ -1315,6 +1315,35 @@
     z-index: calc(var(--z-index-bar) + 2);
     animation: ws-line-asks var(--duration-page) var(--ease-settle) both;
   }
+  /* However it comes to be there, it rises from the edge, and one swell of light goes round it: it
+     stands far from what brought it, and is the quietest thing on the page once it is at rest. */
+  .line-foot:not([data-asking], .enter) {
+    transition:
+      opacity var(--duration-page) var(--ease-settle),
+      translate var(--duration-page) var(--ease-settle);
+    @starting-style {
+      opacity: 0;
+      translate: 0 calc(100% + var(--spacing-md));
+    }
+  }
+  .line-light {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    box-shadow: /* tokens-allow: light round the line, not a lift */
+      0 0 0 var(--focus-width) var(--color-accent),
+      0 0 var(--spacing-md) var(--color-accent-outline),
+      0 0 var(--spacing-xl) var(--color-accent-outline);
+    opacity: 0;
+    animation: ws-line-light var(--duration-breathe) var(--ease-standard) var(--duration-snap);
+  }
+  @keyframes ws-line-light {
+    20%,
+    55% {
+      opacity: 1;
+    }
+  }
   .line-scrim {
     position: fixed;
     inset: 0;
@@ -1330,8 +1359,12 @@
   }
   @media (prefers-reduced-motion: reduce) {
     .line-foot[data-asking],
+    .line-light,
     .line-scrim {
       animation: none;
+    }
+    .line-foot:not([data-asking], .enter) {
+      transition: none;
     }
   }
   /*

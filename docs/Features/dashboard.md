@@ -602,6 +602,10 @@ feature whose section it holds, and the navbar's account menu, which leads here.
 
 ## Decisions
 
+- 2026-12-24: At the owner's request the Line draws the eye wherever it appears. A picture opened to be
+  changed brought it in without a sign. It now rises each time, and one swell of accent light goes
+  round it as it comes and as it takes up another part. The page dims only for a question: a picture's
+  choices must stay in view.
 - 2026-12-24: At the owner's request a category and a collection in Studio open as pages of their
   own. They kept Studio's header over them, so a page two steps down read as its front. The header
   now folds away for Back, the trail and the page's own name, and the page slides the way it was

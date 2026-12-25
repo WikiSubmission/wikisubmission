@@ -1,6 +1,6 @@
 "use client";
 
-import { type ReactNode, type Ref, useSyncExternalStore } from "react";
+import { type ReactNode, type Ref, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { Button } from "./button.tsx";
 import { Chip } from "./chip.tsx";
@@ -47,8 +47,8 @@ export interface LineProps {
   /** What the line speaks about while it is not the whole page: a part pointed at. */
   about?: { label: string; onClear: () => void } | undefined;
   /**
-   * At the foot, it was opened by a press elsewhere on the page to ask one question: it rises, and
-   * the page recedes behind it, so the eye finds it. A press on the page lets go as Escape does.
+   * At the foot, it was opened by a press elsewhere on the page to ask one question: it rises again
+   * where it already stood, and the page recedes behind it, so the eye finds it. A press on the page lets go as Escape does.
    */
   asking?: boolean;
   /** Escape: let go of what is being asked or pointed at. */
@@ -109,6 +109,10 @@ export function Line({
     () => document.body,
     () => null,
   );
+  // What it was last opened for: a question, or a part of the page. Each is lit as it is taken up,
+  // and so is the line itself as it first stands there, but never as it is let go.
+  const called = asking ? `asks ${label}` : about ? `about ${about.label}` : "";
+  const [arrived, setArrived] = useState(false);
   const typed = value.trim() !== "";
   const open = !busy && (typed || whenEmpty !== undefined);
   // A page's own act leads it, so at its foot the line is glass without the accent.
@@ -178,6 +182,14 @@ export function Line({
       }
     >
       {floats ? <LiquidGlass floating kind="surface" /> : null}
+      {floats && (called || !arrived) ? (
+        <span
+          key={called}
+          aria-hidden
+          className="line-light"
+          onAnimationEnd={() => setArrived(true)}
+        />
+      ) : null}
       {about ? (
         <Chip onClick={about.onClear} onDismiss={about.onClear} dismissLabel={UI_COPY.clear}>
           {about.label}

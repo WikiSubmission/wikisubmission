@@ -450,6 +450,8 @@ rows in light and dark appearances. For shared features, compare web, iOS and An
 - On the home page, the whole Studio banner opens Studio. Keep its name free of arrows and
   chevrons, with WikiSubmission and Studio on one line in one font, Studio in the secondary ink.
 
+- The Line at the foot of a page lights as it appears, so a press at the top of the page is seen to
+  have opened something beneath it. Nothing may open there in silence.
 - In Studio, write collection settings as short sentences. Keep “Sort files” beside the editable
   order. The choices open in place. Leave out the separate dropdown and instructions.
 - Add a contributor at the end of the contributors row. Center a link in its chip. Long tags wrap

@@ -22,6 +22,7 @@ export function DayCover({
   label,
   shade = true,
   mark,
+  kind,
   corner,
   children,
 }: {
@@ -40,6 +41,8 @@ export function DayCover({
   shade?: boolean;
   /** A glyph at its top trailing corner. */
   mark?: ReactNode;
+  /** What it is, as a small glyph at its bottom trailing corner, where a tile has it. */
+  kind?: ReactNode;
   /** A control at its top trailing corner (the day, opening the calendar). */
   corner?: ReactNode;
   children: ReactNode;
@@ -62,6 +65,11 @@ export function DayCover({
       {mark ? (
         <span className="day-cover-mark" aria-hidden>
           {mark}
+        </span>
+      ) : null}
+      {kind ? (
+        <span className="day-cover-kind bar-float inline-flex h-hit-xs min-w-hit-xs items-center justify-center gap-xs rounded-pill px-xs">
+          {kind}
         </span>
       ) : null}
       {corner ? <div className="day-cover-corner">{corner}</div> : null}

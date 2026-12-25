@@ -51,7 +51,7 @@ const FIRST = {
   archives: 4,
 } as const;
 
-/** Studio: its name among the works, a collage of them, the ways in by category, by subject or from the newest, what is featured, then every shelf, a section each with its collections, and the terms. */
+/** Studio: its name among the works, a collage of them, the ways in from the newest, by category or by subject, what is featured, then every shelf, a section each with its collections, and the terms. */
 export default async function StudioPage() {
   const { featured, newest, there, shelves: held } = await studioFront(NEWEST, COLLECTIONS, FIRST);
   // With one shelf the newest are what it opens with.
@@ -83,27 +83,6 @@ export default async function StudioPage() {
                 <CardsNav label="Explore Studio">
                   <StudioExplore
                     ways={[
-                      { id: "category", word: "category", row: <StudioKinds shelves={there} /> },
-                      ...(subjects.length
-                        ? [
-                            {
-                              id: "subject",
-                              word: "subject",
-                              row: (
-                                <Shelf label="Subjects">
-                                  {subjects.map(({ name, cover }) => (
-                                    <MediaTile
-                                      key={name}
-                                      href={recentHref(name)}
-                                      artwork={<StudioPicture file={cover} shape="square" />}
-                                      title={name}
-                                    />
-                                  ))}
-                                </Shelf>
-                              ),
-                            },
-                          ]
-                        : []),
                       ...(recent.length
                         ? [
                             {
@@ -124,6 +103,27 @@ export default async function StudioPage() {
                                     ) : null
                                   }
                                 />
+                              ),
+                            },
+                          ]
+                        : []),
+                      { id: "category", word: "category", row: <StudioKinds shelves={there} /> },
+                      ...(subjects.length
+                        ? [
+                            {
+                              id: "subject",
+                              word: "subject",
+                              row: (
+                                <Shelf label="Subjects">
+                                  {subjects.map(({ name, cover }) => (
+                                    <MediaTile
+                                      key={name}
+                                      href={recentHref(name)}
+                                      artwork={<StudioPicture file={cover} shape="square" />}
+                                      title={name}
+                                    />
+                                  ))}
+                                </Shelf>
                               ),
                             },
                           ]

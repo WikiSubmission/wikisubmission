@@ -26,14 +26,13 @@ const lower = (s: string) => s.toLowerCase();
 /** A collection by its first files, with whose it is where it is not the viewer's. */
 export function CollectionTile({ held, state }: { held: Shown; state: State | null }) {
   const count = held.pieces ? countOf(held.firsts, held.pieces) : "empty";
-  const marked = mixes(held.shelf);
   return (
     <MediaTile
-      mark={marked ? natureMark(held.firsts) : null}
+      mark={natureMark(held.firsts)}
       href={collectionPage(held.id, state)}
       artwork={
         held.firsts.length ? (
-          <AlbumPicture album={{ ...held, picture: null }} marked={marked} />
+          <AlbumPicture album={{ ...held, picture: null }} marked />
         ) : (
           <Artwork
             src={null}

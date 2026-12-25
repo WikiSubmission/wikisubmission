@@ -41,7 +41,7 @@ export function StudioFiles({
           file={file}
           shape={wide ? "wide" : "square"}
           own={own}
-          marked={mixes(shelf)}
+          marked={!own || mixes(shelf)}
         />
       ))}
     </Grid>
@@ -57,7 +57,7 @@ const FileTile = ({
   file: StudioFile;
   shape: "wide" | "square";
   own?: boolean;
-  /** Among files of other kinds, it says which it is. */
+  /** It says which kind it is, but for among its own collection's files of one kind. */
   marked: boolean;
 }) => (
   <MediaTile
@@ -98,7 +98,7 @@ export function StudioFeatured({ featured }: { featured: Featured[] }) {
         file ? (
           <FileTile key={file.id} file={file} shape="square" marked />
         ) : (
-          <CollectionTile key={album.id} album={album} marked />
+          <CollectionTile key={album.id} album={album} />
         ),
       )}
     </Row>
@@ -106,27 +106,21 @@ export function StudioFeatured({ featured }: { featured: Featured[] }) {
 }
 
 /** Collections, each a tile of its first files with whom it is by and how much it holds. */
-export function StudioCollections({
-  albums,
-  shelf,
-}: {
-  albums: StudioAlbum[];
-  shelf: Shelf | null;
-}) {
+export function StudioCollections({ albums }: { albums: StudioAlbum[] }) {
   return (
     <Grid base={2} cols={3} lg={4} spacing="md">
       {albums.map((album) => (
-        <CollectionTile key={album.id} album={album} marked={mixes(shelf)} />
+        <CollectionTile key={album.id} album={album} />
       ))}
     </Grid>
   );
 }
 
-const CollectionTile = ({ album, marked }: { album: StudioAlbum; marked: boolean }) => (
+const CollectionTile = ({ album }: { album: StudioAlbum }) => (
   <MediaTile
     href={albumHref(album)}
-    artwork={<AlbumPicture album={album} marked={marked} />}
-    mark={marked ? natureMark(album.firsts) : null}
+    artwork={<AlbumPicture album={album} marked />}
+    mark={natureMark(album.firsts)}
     title={
       album.language ? (
         <span className="flex min-w-0 items-center gap-xs">
@@ -167,7 +161,7 @@ export function StudioFirst({
   if (shelf === "footage" || shelf === "music" || shelf === "sound")
     return (
       <VStack spacing="md">
-        {collections.length ? <StudioCollections albums={collections} shelf={shelf} /> : null}
+        {collections.length ? <StudioCollections albums={collections} /> : null}
         <StudioFiles files={files} shelf={shelf} />
       </VStack>
     );
@@ -175,10 +169,10 @@ export function StudioFirst({
   return (
     <Grid base={2} cols={3} lg={ACROSS} spacing="md">
       {collections.map((album) => (
-        <CollectionTile key={album.id} album={album} marked={mixes(shelf)} />
+        <CollectionTile key={album.id} album={album} />
       ))}
       {shown.map((file) => (
-        <FileTile key={file.id} file={file} shape="square" marked={mixes(shelf)} />
+        <FileTile key={file.id} file={file} shape="square" marked />
       ))}
     </Grid>
   );

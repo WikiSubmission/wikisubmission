@@ -1,7 +1,8 @@
-import { focusRing, LinkElement, MusicGlyph, Shelf, Text } from "@ws/ui";
+import { focusRing, LinkElement, Shelf, Text } from "@ws/ui";
 import { DayCover } from "../../components/day-cover";
+import { natureMark } from "../../components/studio/nature-mark";
 import { StudioPicture } from "../../components/studio/studio-picture";
-import { fileHref, isAudio, isImage, isVideo, lineOf, type StudioFile } from "../../lib/studio";
+import { fileHref, isImage, isVideo, lineOf, type StudioFile } from "../../lib/studio";
 import "./studio.css";
 
 /**
@@ -22,7 +23,7 @@ export function StudioRoll({ files, label }: { files: StudioFile[]; label: strin
             sizes="(min-width: 768px) 50vw, 85vw" // tokens-allow: a responsive image hint for the browser, not a visual value
             label={file.title}
             shade={pictured}
-            mark={isAudio(file) ? <MusicGlyph className="size-icon-lg" /> : null}
+            kind={natureMark([file])}
           >
             <Text as="h2" font="title">
               {/* The title is the card's press; it covers the card. */}

@@ -133,8 +133,24 @@
 }
 .day-cover-body {
   display: grid;
-  gap: calc(var(--spacing-sm) + var(--spacing-hairline) * 4);
+  --foot-gap: calc(var(--spacing-sm) + var(--spacing-hairline) * 4);
+  gap: var(--foot-gap);
   padding: calc(var(--spacing-md) + var(--spacing-xs));
+}
+
+/* A name and the line under it are one block, a tile's own gap between them. */
+.day-cover-body > :is(h2, h3) + p {
+  margin-block-start: calc(var(--spacing-hairline) * 2 - var(--foot-gap));
+}
+/* What it is, level with the last line of the words, which keep clear of it. */
+.day-cover-kind {
+  position: absolute;
+  inset-block-end: var(--spacing-md);
+  inset-inline-end: var(--spacing-md);
+  pointer-events: none;
+}
+.day-cover-kind ~ .day-cover-body > :last-child {
+  margin-inline-end: var(--spacing-hit-sm);
 }
 
 /* What stands over the foot: the kind of day as a clear capsule, then the actions. */

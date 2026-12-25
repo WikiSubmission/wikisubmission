@@ -153,7 +153,7 @@ const natureOf = (a: Pick<Asset, "mime" | "medium">): Nature =>
 export const naturesOf = (files: readonly Pick<Asset, "mime" | "medium">[]) => [
   ...new Set(files.filter((a) => a.mime).map(natureOf)),
 ];
-/** Whether a category holds files of several natures, so each says which it is. Without one, all do. */
+/** Whether a category holds files of several natures, so each says which it is even in its own collection. */
 export const mixes = (shelf: Shelf | null) =>
   shelf === null || shelf === "community" || shelf === "archives" || shelf === "template";
 

@@ -42,15 +42,15 @@ Three places, one for each kind of work:
     man's or a woman's, the name players show and whether readers hear it as it is recorded or once every verse is in. A button each
     says whether it is live, the default and in Studio, and changes it; the first has Delete last
     in its menu. The default is changed by choosing another, so there is always one.
-    - Its picture is drawn or brought, as a track's cover is ([Music](music.md)): a press on it opens
-      the pictures drawn for it, Add picture and a plain one, with Draw a picture in the Line. Nothing
-      need be typed: every reciter's is one standard picture (`artwork-reciter`, edited with the other
-      prompts), a person reciting in cut paper, filled in with a man or a woman by whose voice it is, a
-      voice made of arcs, ribbons, rays, dots or leaves, and a pair of colors no other reciter wears.
-      Drawing another gives the next of each. So whose voice it is has to be said first, and the Line
-      says so. What is typed changes that one picture. A real reciter's own photo is added. One drawn is worn at once
-      where readers do not hear the recitation yet, and waits to be chosen where they do. A bin removes
-      one it does not wear. A drawn one is a figure, never a likeness (`docs/Rules/artwork.md`). Players on the site and in both apps draw it. The reciters of a language are dragged into the order every list of reciters follows,
+    - Press the picture to build a portrait. Choose a color, face shape, skin tone and hairstyle.
+      The voice sets the hairstyles and whether a beard is offered. Tonal matches the skin to the
+      paper. The switch shows or hides the language in its own script. Use portrait applies the
+      preview, with Undo in the toast. Changing the voice or language keeps the color
+      and updates the portrait. Add picture, older pictures and Plain are still available.
+      The browser draws the square once and uploads a JPEG to the same bucket as a photo. The file
+      name records the version, profile, color and label so the same choice can be used again.
+      Studio, the reader and both apps use the finished file. See [Artwork](../Rules/artwork.md).
+      The reciters of a language are dragged into the order every list of reciters follows,
       and the languages are moved into theirs by the arrows at each one's heading.
     - Files come in on a card, dropped or chosen, whole folders too. Each is known by its name
       (`verseOfFile`): `2-255.mp3`, `002-255.mp3`, `002255.mp3` and the like. One for a verse
@@ -302,12 +302,12 @@ is why correcting what is stored lives in Developer and growing it lives in Cont
 - `quran_reciters`: `id` (`<language>-<name>`, also the bucket folder), `name`, `short_name`
   (what the player shows, empty for the name), `language` (`arabic` or a translation's column),
   `position`, `published`, `in_progress`, `gender` (`female` or `male`, empty until an editor says; the
-  dashboard alone shows it, and the standard picture is drawn by it), `is_default` (the one heard until a reader chooses) and
+  dashboard alone shows it, and the portrait follows it), `is_default` (the one heard until a reader chooses) and
   `picture_path` (its picture in the public `quran-reciters` bucket). It is content: production holds the rows,
   `pnpm db sync` copies them, and the change log watches them.
-- `quran_reciter_pictures`: the pictures drawn for a reciter, with what was asked, the scene, the model
-  and the path. Runtime data, never copied down. `request_quran_reciter_picture` queues one in
-  `music_jobs`, one at a time for a reciter, and `remove_quran_reciter_picture` takes one away.
+- `quran_reciter_pictures` keeps earlier drawings. An unused one can still be removed with
+  `remove_quran_reciter_picture`. The dashboard no longer queues drawings. The worker declines
+  any left in the queue before calling an image service.
 - `quran_editions`: `key` (the edition's key, a wire value the site's address and the app
   spell), `storage_path` and `file_hash` (the file in the `library` bucket, under its hash),
   `size_bytes`, and `built_from` (the hash of what it was built from). Anyone reads it; only the
@@ -336,6 +336,13 @@ Tap the return control to follow again. Scroll away and start another recitation
 recitation should take you to its verse.
 
 ## Decisions
+
+- 2026-12-25: At the owner's request, a reciter's picture is built on the dashboard from parts
+  kept in the code, and no image model draws it. The side view and the voice follow Selami's
+  picture, without the book. Color, face, skin, hair and a beard are chosen apart, so the set stays
+  one set as recitations are added. The language can stand on the picture in its own script. This
+  replaces the drawing in the three entries below. The database still has the function that queued
+  one and the job kind; nothing calls them.
 
 - 2026-12-24: At the owner's request, the drawn reciters differ more. Seven came out as nearly one: the
   same head traced, and four in the first one's terracotta, though each had been given a color of its

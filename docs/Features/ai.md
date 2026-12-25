@@ -468,7 +468,7 @@ SubmissionAI, a name kept in one place (`apps/web/content/assistant.ts`). The us
 - `ai_prompts`: content, one row a use (`system`, `paradigm`, `chat`, `cards`, `sources`, `work`,
   `positions`, `voice`, `lesson`, `overview`, `topic`, `sura`, `document`, and the Daily reading
   writer's `today-passage`, `today-topic`, `today-rules`, and for music and pictures `music-read`,
-  `music-score`, `music-sound`, `artwork-subject`, `artwork-reciter`, `artwork-look`). A row missing or empty leaves the code's
+  `music-score`, `music-sound`, `artwork-subject`, `artwork-look`). A row missing or empty leaves the code's
   default in force, and an admin's first save of a prompt with no row adds it (`add_ai_prompt`),
   so a new prompt is editable once the site that lists it deploys. The service reads the rows at most once a minute, and a
   failed read keeps the prompts it had. Developers read them and admins edit them on the dashboard;

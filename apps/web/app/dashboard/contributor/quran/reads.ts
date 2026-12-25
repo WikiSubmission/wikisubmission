@@ -5,8 +5,6 @@ import { CHAPTER_COUNT } from "@ws/quran";
 import { authClient } from "../../../../lib/auth/server";
 import { LANGUAGES } from "../../../../lib/dashboard/quran-data";
 import { readAll } from "../../../../lib/read-all";
-import type { Job } from "../music/music";
-import { stalled } from "../music/reads";
 import { following } from "./recitations/keep-up";
 
 /** What English, the one every language is translated from, holds: the whole of each kind. */
@@ -169,7 +167,7 @@ export interface SuraRead {
 /** One recitation, its suras, and its collection in Studio where it has one. */
 export async function recitation(id: string) {
   const db = await authClient();
-  const [row, suras, into, pictures, jobs] = await Promise.all([
+  const [row, suras, into, pictures] = await Promise.all([
     db.from("quran_reciters").select("*").eq("id", id).maybeSingle(),
     db.rpc("quran_reciter_suras", { p_reciter: id }),
     db.from("quran_reciter_albums").select("album").eq("reciter", id).maybeSingle(),
@@ -178,16 +176,9 @@ export async function recitation(id: string) {
       .select("id, path")
       .eq("reciter", id)
       .order("created_at", { ascending: false }),
-    db
-      .from("music_jobs")
-      .select("id, kind, status, detail, created_at, started_at, finished_at")
-      .eq("reciter", id)
-      .order("created_at", { ascending: false })
-      .limit(5),
   ]);
-  for (const { error } of [row, suras, into, pictures, jobs]) if (error) throw error;
+  for (const { error } of [row, suras, into, pictures]) if (error) throw error;
   if (!row.data) return null;
-  const asked = (jobs.data ?? []) as Array<Job & { id: string }>;
   const album = into.data
     ? await db.rpc("studio_collections", {}).eq("id", into.data.album).maybeSingle()
     : null;
@@ -208,9 +199,6 @@ export async function recitation(id: string) {
   return {
     ...row.data,
     pictures: pictures.data ?? [],
-    // What was asked of the studio that draws them.
-    jobs: asked,
-    stalled: await stalled(db, asked),
     suras: read,
     held: read.reduce((sum, s) => sum + s.held, 0),
     verses: read.reduce((sum, s) => sum + s.verses, 0),

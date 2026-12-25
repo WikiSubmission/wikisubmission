@@ -25,11 +25,8 @@ import {
 } from "../../../../_frame/flow";
 import type { UploadHandle } from "../../../../_frame/flow/upload-card";
 import { PublicPage } from "../../../../_frame/public-page";
-import { type Drawn, DrawnPictures, drawingLine } from "../../../music/drawn-pictures";
-import { isLive } from "../../../music/music";
-import { useFailure } from "../../../music/use-failure";
+import { type Drawn, DrawnPictures } from "../../../music/drawn-pictures";
 import {
-  drawRecitationPicture,
   removeRecitation,
   removeRecitationPicture,
   setDefaultRecitation,
@@ -42,6 +39,7 @@ import { recitationSuraHref, recitationsHome } from "../../links";
 import type { RecitationRead } from "../../reads";
 import { useStudioPlace } from "../studio-place";
 import { AddVerses } from "./add-verses";
+import { changeVoice, Portraits } from "./portraits";
 import { RemoveFiles } from "./remove-files";
 import { InStudio } from "./studio-part";
 import { SuraFiles } from "./sura-files";
@@ -65,22 +63,9 @@ const VOICES: Record<string, string> = { female: "a woman's voice", male: "a man
  * change saves as it is made.
  */
 export function RecitationPage(props: Props) {
-  const { recitation: r, drawn } = props;
   const [picturing, setPicturing] = useState(false);
-  const line = picturing
-    ? drawingLine({
-        a: "picture",
-        drawn,
-        drawing: r.jobs.some(isLive),
-        stalled: r.stalled,
-        // The picture shows a man or a woman reciting, and it is never guessed from the name.
-        needs: r.gender ? undefined : "Say whose voice it is first.",
-        onClear: () => setPicturing(false),
-        send: (note) => drawRecitationPicture(r.id, note),
-      })
-    : undefined;
   return (
-    <Flow line={line} live={r.jobs.some(isLive)}>
+    <Flow>
       <Page {...props} picturing={picturing} setPicturing={setPicturing} />
     </Flow>
   );
@@ -96,7 +81,6 @@ function Page({
   setPicturing,
 }: Props & { picturing: boolean; setPicturing: (on: boolean) => void }) {
   const { editable, need, run, say, open, close } = useFlow();
-  useFailure(r.jobs);
   // One thing is open at a time: a word's choices put the pictures away.
   useEffect(() => {
     if (open) setPicturing(false);
@@ -116,7 +100,7 @@ function Page({
     text: languageLabel(r.language),
     value: r.language,
     choices: RECITATION_LANGUAGES.map((l) => ({ value: l.id, label: l.label })),
-    save: (v) => setRecitation(r.id, "language", v),
+    save: (v) => changeVoice(r, "language", v),
   };
   const short: FlowWord = {
     key: "short",
@@ -134,7 +118,7 @@ function Page({
       { value: "female", label: "A woman's voice" },
       { value: "male", label: "A man's voice" },
     ],
-    save: (v) => setRecitation(r.id, "gender", v),
+    save: (v) => changeVoice(r, "gender", v),
   };
   const when: FlowWord = {
     key: "when",
@@ -189,7 +173,7 @@ function Page({
               setPicturing(!picturing);
             }}
           >
-            <Artwork src={picture} seed={r.id} size="fill" making={r.jobs.some(isLive)} />
+            <Artwork src={picture} seed={r.id} size="fill" />
           </FlowPicture>
         }
         name={
@@ -280,17 +264,20 @@ function Page({
         }
       />
       {picturing ? (
-        <DrawnPictures
-          a="picture"
-          drawn={drawn}
-          worn={r.picture_path}
-          src={picture}
-          plain={{ seed: r.id }}
-          folder={r.id}
-          bucket={PICTURE_BUCKET}
-          wear={(path) => setRecitationPicture(r.id, path)}
-          remove={removeRecitationPicture}
-        />
+        <>
+          {editable ? <Portraits key={r.picture_path} recitation={r} /> : null}
+          <DrawnPictures
+            a="picture"
+            drawn={drawn}
+            worn={r.picture_path}
+            src={picture}
+            plain={{ seed: r.id }}
+            folder={r.id}
+            bucket={PICTURE_BUCKET}
+            wear={(path) => setRecitationPicture(r.id, path)}
+            remove={removeRecitationPicture}
+          />
+        </>
       ) : null}
       {place.dialogs}
       {editable ? <AddVerses ref={upload} reciter={r.id} /> : null}

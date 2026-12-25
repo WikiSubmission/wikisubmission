@@ -356,7 +356,7 @@ The page says preset; the code and the tables say sound (`music_sounds`).
 The `ai` service runs the queue (`music_jobs`) wherever `ELEVENLABS_API_KEY` is
 set; without the key a track says it waits, and after two minutes that the studio may not be running. The jobs: `read` fills in what the line left open,
 `score` writes a plan of sections and asks for nothing after it, since a person reads it first, `take` records it with ElevenLabs and measures how loud it is,
-`cover` paints one, `reciter` paints one for a reciter of the Quran (`quran-data.md`), `sound` drafts a sound's traits and asks for two
+`cover` paints one, `sound` drafts a sound's traits and asks for two
 samples, `sample` makes one, and `hear` has ElevenLabs listen to a recording brought to a sound and
 asks for the draft. Two recordings at most are made at once. Music and covers have no limit of ours: ElevenLabs' plan is the
 ceiling, and its refusal is what the track's page says. What Claude writes for them is held to a
@@ -411,7 +411,7 @@ plan for the names before it is sent (`namesIn` in `score.ts`), so traits set by
 too. A name of several words is found in any case; one that is also a plain word, only where it is
 written as a name. ElevenLabs refuses such names as well. The presets the studio starts with are kept
 with the operations files. A score's checks decide what is kept.
-The prompts (`music-read`, `music-score`, `music-sound`, `artwork-subject`, `artwork-reciter`, `artwork-look`) are edited on the
+The prompts (`music-read`, `music-score`, `music-sound`, `artwork-subject`, `artwork-look`) are edited on the
 dashboard. A cover's look is `docs/Rules/artwork.md`, Track covers and reciters' pictures.
 
 On the site and in both apps a listener meets such a track as any other: nothing there changed.

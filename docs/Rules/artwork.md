@@ -126,19 +126,15 @@ A track's cover is a variant of the one house look, made on the dashboard as the
   the ones after, to match the hand, palette and light of, never the scene.
 - **Without a picture** a track wears its sound's line drawing (`Artwork`'s `drawing`) on the
   dashboard and the usual stand-in for listeners. A cover is never needed to go live.
-- **A reciter's picture** is one standard picture filled in, never a scene of its own
-  (`docs/Features/quran-data.md`): a person reciting, seen from the side in cut paper with a blank
-  face, the voice opening from the mouth. The view, the crop and the paper never change. Three things
-  do, each given in turn so that no two reciters look alike: the person, a man or a woman by whose
-  voice it is, what the voice is made of (arcs, ribbons, rays, dots, leaves), and the colors. The first
-  two are lists in `artwork-reciter`, which is sent to the image model word for word and alone.
-- **Its colors are put in by code**, never asked for: the picture is drawn in gray and takes a pair of
-  the tiles' own tones (`RECITER_COLORS` in `packages/db/supabase/functions/ai/finish-picture.ts`), the
-  first pair no other reciter wears. It is drawn beside no other picture. Shown one of the set, the
-  model copied its color and traced its head, whatever it was told to change.
-- It is not a likeness, and the studio is never given the name; a real reciter's photo is added by hand.
-- **Every picture is trimmed.** The image model leaves a white margin whatever it is asked, so the
-  service cuts it away before a cover or a reciter's picture is kept.
+- **A reciter's picture** comes from the dashboard's portrait picker. A cut paper profile faces
+  right, with widening arcs from the mouth. Keep the face blank, the shoulders in view and the
+  ground all the way to the edge. Vary the brow, nose, lips and chin along the outline, keeping
+  the hairline, mouth opening and neck aligned. Skin tone can follow the palette or be chosen
+  separately. No books or props. Leave room at the upper right for the
+  language in its own script, in bold with no badge: the one word a picture carries. Persian, Urdu
+  and Arabic are set in the naskh face. A photo can be uploaded separately. The parts are in
+  `apps/web/app/dashboard/contributor/quran/recitations/[id]/portrait.ts`.
+- **Track covers are trimmed.** The service cuts away the white margin the image model leaves.
 - Everything under What the generated set holds to applies: no words, no faces, nothing about God,
   a messenger, a prophet or an angel depicted.
 - The model and its request are in `packages/db/supabase/functions/ai/elevenlabs.ts`, the scene in

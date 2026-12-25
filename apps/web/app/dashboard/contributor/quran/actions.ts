@@ -26,7 +26,6 @@ import { recitationHref } from "./links";
 /** The database's refusals, in the dashboard's words. */
 const REFUSALS: ReadonlyArray<Refusal> = [
   ["once every verse", "Every verse needs its file before readers hear it."],
-  ["a picture is being drawn", "One is being drawn. See it first."],
   ["the picture a reciter wears", "Choose another picture first."],
   ["readers start with", "Readers start with this one. Make another the default first."],
   NOT_YOURS,
@@ -160,20 +159,6 @@ export async function setRecitationPicture(id: string, path: string): Promise<st
   });
   if (error) return said(error);
   refresh();
-  return null;
-}
-
-/** Asks the studio to draw a picture for a reciter, from what it should show or of its own choosing. */
-export async function drawRecitationPicture(id: string, note: string): Promise<string | null> {
-  await requireViewer(toolById("quran-recitations").minimum);
-  if (!RECITER_ID.test(id) || typeof note !== "string") return NOT_SAVED_SHORT;
-  if (note.trim().length > 2000) return "At most 2,000 characters.";
-  const { error } = await (await authClient()).rpc("request_quran_reciter_picture", {
-    p_reciter: id,
-    p_note: note,
-  });
-  if (error) return said(error);
-  revalidatePath(tabById("quran").href, "layout");
   return null;
 }
 

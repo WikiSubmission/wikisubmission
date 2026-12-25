@@ -1,18 +1,11 @@
 // The music studio without the database, Claude or ElevenLabs: how a line is read, a score's checks,
 // the plan made of it, what a job counts when it fails, how a cover is asked for, and what
 // ElevenLabs' refusals read as.
-import { assert, assertEquals, assertRejects, assertThrows } from "@std/assert";
-import { designTokens } from "@ws/tokens";
+import { assert, assertEquals, assertRejects } from "@std/assert";
 import { decode, encode } from "fast-png";
-import {
-  AI_PROMPTS,
-  type AiPromptId,
-  changedParts,
-  loudnessOf,
-} from "../../_shared/contract/index.ts";
-import { reciterPicture } from "../artwork.ts";
+import { type AiPromptId, changedParts, loudnessOf } from "../../_shared/contract/index.ts";
 import { compose, hear, paint, Refused, refusalIn } from "../elevenlabs.ts";
-import { inColors, RECITER_COLORS, TONES, trimmed } from "../finish-picture.ts";
+import { trimmed } from "../finish-picture.ts";
 import type { Tally } from "../write/common.ts";
 import { learnedOf, type MusicJob, runJob, type Studio, workStudio } from "./runner.ts";
 import {
@@ -505,7 +498,6 @@ function studioOf(jobs: MusicJob[], over: Partial<Studio> = {}) {
         drawn: ["A tent"],
         beside: { bytes: new Uint8Array(3), type: "image/png" },
       }),
-    reciter: () => Promise.resolve({ voice: "female", place: 1, own: [], worn: [] }),
     sound: () =>
       Promise.resolve({
         sound,
@@ -830,12 +822,6 @@ Deno.test("a cover is its scene in the house look, beside the sound's own, and k
   assertEquals((end.made as { subject: string }).subject, "A stone well at dusk");
 });
 
-const RECITER = `One {person}, as {voice}.
-
-Men: a man in a collar; a man with a beard
-Women: a woman with long hair; a woman with a braid
-Voices: arcs; rays; dots`;
-
 /** A picture in gray, dark to light from the top, with a white margin around it. */
 const gray = (size = 64, margin = 4) => {
   const data = new Uint8Array(size * size * 3).fill(255);
@@ -845,76 +831,20 @@ const gray = (size = 64, margin = 4) => {
   return { bytes: encode({ width: size, height: size, channels: 3, data }), type: "image/png" };
 };
 
-Deno.test("a reciter's picture is the standard one, filled in and sent as it is, with nothing chosen by Claude", async () => {
-  const asked: Array<Parameters<typeof paint>[0]> = [];
+Deno.test("a queued reciter picture stops before asking for a prompt or drawing", async () => {
   const { studio, files } = studioOf([], {
-    prompts: () => Promise.resolve({ "artwork-reciter": RECITER } as Record<AiPromptId, string>),
-  });
-  const end = await runJob(
-    studio,
-    { ...job("reciter"), track_id: null, reciter: "english-check" },
-    {
-      claude: () => Promise.reject(new Error("Claude was asked")),
-      painter: (of) => {
-        asked.push(of);
-        return Promise.resolve(gray());
-      },
+    prompts: () => {
+      throw new Error("Unexpected prompt");
     },
-  );
-  const { path, subject } = end.made as { path: string; subject: string };
-  // Beside no other, whose head and color it would take.
-  assertEquals(asked, [{ prompt: "One a woman with a braid, as rays.", aspect: "1:1" }]);
-  assertEquals(subject, "One a woman with a braid, as rays.\n\nColors: plum and rose");
-  assertEquals(end.cost, 0);
-  assert(path.match(/^english-check\/[0-9a-f-]+\.png$/));
-  assertEquals([[...files], end.file], [[path], { bucket: "quran-reciters", path }]);
-});
-
-Deno.test("a reciter's picture waits until it is said whose voice it is", async () => {
-  const { studio } = studioOf([], {
-    reciter: () => Promise.resolve({ voice: "", place: 0, own: [], worn: [] }),
   });
   const end = await runJob(studio, { ...job("reciter"), track_id: null, reciter: "english-check" });
   assertEquals(
-    [end.status, end.detail],
-    ["failed", "Say whether it is a man's or a woman's voice first."],
+    [end.status, end.detail, files.size],
+    ["failed", "Choose a picture on the recitation page.", 0],
   );
 });
 
-Deno.test("no two reciters look alike, and another of the same one is new", () => {
-  const standard = AI_PROMPTS.find((p) => p.id === "artwork-reciter")?.body ?? "";
-  const worn: string[] = [];
-  const colors = new Set<string>();
-  for (let place = 0; place < RECITER_COLORS.length; place++) {
-    const voice = place % 3 ? "male" : "female";
-    const of = reciterPicture(standard, { voice, place, own: [], worn });
-    assert(!/[{}]|^(Men|Women|Voices):/m.test(of.scene));
-    assert(!worn.includes(of.subject));
-    worn.push(of.subject);
-    colors.add(of.colors.join());
-  }
-  assertEquals(colors.size, RECITER_COLORS.length);
-  const own: string[] = [];
-  for (let i = 0; i < 20; i++) {
-    const of = reciterPicture(standard, { voice: "male", place: 2, own, worn: worn.slice(3, 7) });
-    assert(!own.includes(of.subject));
-    // The first ones are in colors no other reciter wears.
-    if (i < 8) assert(!worn.slice(3, 7).some((w) => w.endsWith(of.colors.join(" and "))));
-    own.push(of.subject);
-  }
-  assertThrows(
-    () => reciterPicture("One {person}", { voice: "male", place: 0, own: [], worn: [] }),
-    Error,
-    "has lost its line for Men",
-  );
-});
-
-Deno.test("the colors of a reciter's picture are the tiles' own", () => {
-  for (const [tone, hex] of Object.entries(TONES))
-    assertEquals(designTokens.color[`tile-${tone as keyof typeof TONES}`].dark, hex);
-});
-
-Deno.test("a picture loses the white around it, and a gray one takes its colors", () => {
+Deno.test("a picture loses the white around it", () => {
   const cut = trimmed(gray());
   const { width, height, data } = decode(cut.bytes);
   assertEquals([width, height], [54, 54]);
@@ -922,13 +852,6 @@ Deno.test("a picture loses the white around it, and a gray one takes its colors"
   // One with no margin, white all through, or not a PNG is left as it came.
   for (const whole of [gray(64, 0), gray(64, 20), { bytes: new Uint8Array(1), type: "image/jpeg" }])
     assertEquals(trimmed(whole), whole);
-  const tinted = decode(inColors(cut, ["teal", "amber"]).bytes);
-  const pixel = (y: number) => Array.from(tinted.data.slice(y * 54 * 3, y * 54 * 3 + 3));
-  const [deep, middle, pale] = [pixel(0), pixel(27), pixel(53)] as [number[], number[], number[]];
-  assert((deep[2] ?? 0) > (deep[0] ?? 0) && (deep[1] ?? 0) < 90, "the figure in deep teal");
-  assert((middle[0] ?? 0) > (middle[2] ?? 0) + 40, "the voice in amber");
-  assert(Math.min(...pale) > 170 && (pale[1] ?? 0) > (pale[0] ?? 0), "the ground in pale teal");
-  assertThrows(() => inColors({ bytes: new Uint8Array(1), type: "image/jpeg" }, ["teal", "amber"]));
 });
 
 Deno.test("a picture is asked for, waited on and fetched without the key; a refusal says why", async () => {

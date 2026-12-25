@@ -190,7 +190,6 @@ export function TrackPage(props: TrackProps) {
   let line: FlowLine | undefined;
   if (pointed === "cover")
     line = drawingLine({
-      a: "cover",
       drawn: track.covers,
       drawing: track.jobs.some((j) => isLive(j) && j.kind === "cover"),
       stalled: track.stalled && !making,

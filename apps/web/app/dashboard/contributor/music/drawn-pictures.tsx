@@ -13,52 +13,36 @@ export interface Drawn {
   src: string | null;
 }
 
-/** What the Line asks while a picture is open to be changed. `a` is what it is called: "cover". */
+/** What the Line asks while a track's cover is open to be changed. */
 export const drawingLine = ({
-  a,
   drawn,
   drawing,
   stalled = false,
-  needs,
   onClear,
   send,
 }: {
-  a: "cover" | "picture";
   drawn: readonly Drawn[];
   /** Whether one is being drawn already. */
   drawing: boolean;
   /** It has waited so long that the studio may not be running. */
   stalled?: boolean;
-  /** What has to be said before one can be drawn. */
-  needs?: string | undefined;
   onClear: () => void;
   send: (note: string) => Save;
 }): FlowLine => ({
-  label: `What the ${a} should show`,
+  label: "What the cover should show",
   placeholder: stalled
     ? "Nothing has started: the studio may not be running."
     : drawing
-      ? `A ${a} is being drawn`
-      : needs
-        ? needs
-        : a === "picture"
-          ? "Anything different this time?"
-          : drawn.length
-            ? "Describe another cover"
-            : "What should the picture show?",
-  about: { label: `The ${a}`, onClear },
-  // A reciter's picture has a standard prompt, so a press is enough each time. A cover is described
-  // once there are some, since a press on its own read as the way to choose one, and drew another.
-  whenEmpty:
-    drawing || needs
-      ? undefined
-      : !drawn.length
-        ? `Draw a ${a}`
-        : a === "picture"
-          ? "Draw another"
-          : undefined,
+      ? "A cover is being drawn"
+      : drawn.length
+        ? "Describe another cover"
+        : "What should the picture show?",
+  about: { label: "The cover", onClear },
+  // A cover is described once there are some, since a press on its own read as the way to choose
+  // one, and drew another.
+  whenEmpty: drawing || drawn.length ? undefined : "Draw a cover",
   icon: <PhotoGlyph aria-hidden />,
-  send: needs ? async () => needs : send,
+  send,
 });
 
 /** The pictures drawn for something, the one it wears chosen, and the way to bring one. */

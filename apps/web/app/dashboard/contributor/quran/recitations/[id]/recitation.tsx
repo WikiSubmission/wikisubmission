@@ -73,6 +73,8 @@ export function RecitationPage(props: Props) {
         drawn,
         drawing: r.jobs.some(isLive),
         stalled: r.stalled,
+        // The picture shows a man or a woman reciting, and it is never guessed from the name.
+        needs: r.gender ? undefined : "Say whose voice it is first.",
         onClear: () => setPicturing(false),
         send: (note) => drawRecitationPicture(r.id, note),
       })

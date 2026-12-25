@@ -19,6 +19,7 @@ export const drawingLine = ({
   drawn,
   drawing,
   stalled = false,
+  needs,
   onClear,
   send,
 }: {
@@ -28,6 +29,8 @@ export const drawingLine = ({
   drawing: boolean;
   /** It has waited so long that the studio may not be running. */
   stalled?: boolean;
+  /** What has to be said before one can be drawn. */
+  needs?: string | undefined;
   onClear: () => void;
   send: (note: string) => Save;
 }): FlowLine => ({
@@ -36,23 +39,26 @@ export const drawingLine = ({
     ? "Nothing has started: the studio may not be running."
     : drawing
       ? `A ${a} is being drawn`
-      : a === "picture"
-        ? "Anything different this time?"
-        : drawn.length
-          ? "Describe another cover"
-          : "What should the picture show?",
+      : needs
+        ? needs
+        : a === "picture"
+          ? "Anything different this time?"
+          : drawn.length
+            ? "Describe another cover"
+            : "What should the picture show?",
   about: { label: `The ${a}`, onClear },
   // A reciter's picture has a standard prompt, so a press is enough each time. A cover is described
   // once there are some, since a press on its own read as the way to choose one, and drew another.
-  whenEmpty: drawing
-    ? undefined
-    : !drawn.length
-      ? `Draw a ${a}`
-      : a === "picture"
-        ? "Draw another"
-        : undefined,
+  whenEmpty:
+    drawing || needs
+      ? undefined
+      : !drawn.length
+        ? `Draw a ${a}`
+        : a === "picture"
+          ? "Draw another"
+          : undefined,
   icon: <PhotoGlyph aria-hidden />,
-  send,
+  send: needs ? async () => needs : send,
 });
 
 /** The pictures drawn for something, the one it wears chosen, and the way to bring one. */

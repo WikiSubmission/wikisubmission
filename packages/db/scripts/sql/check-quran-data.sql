@@ -267,6 +267,8 @@ declare
   held record;
   refused boolean;
   call text;
+  who text;
+  job public.music_jobs;
 begin
   insert into auth.users(id, email, aud, role, raw_user_meta_data)
     select id, id::text || '@check.local', 'authenticated', 'authenticated', '{}'
@@ -284,7 +286,8 @@ begin
   foreach call in array array[
     'select public.set_default_quran_reciter(''english-check-one'')',
     format('select public.order_quran_reciters(%L)', ids),
-    'select public.set_quran_reciter_picture(''english-check-one'', '''')'] loop
+    'select public.set_quran_reciter_picture(''english-check-one'', '''')',
+    'select public.request_quran_reciter_picture(''english-check-one'')'] loop
     refused := false;
     begin execute call; exception when insufficient_privilege then refused := true; end;
     if not refused then raise exception 'a contributor without the grant ran %', call; end if;
@@ -329,6 +332,44 @@ begin
   select language, picture_path into held from public.studio_albums where id = album;
   if held.language <> 'turkish' or held.picture_path <> '' then
     raise exception 'the collection kept the language or the picture its reciter had before'; end if;
+
+  if (select gender from public.quran_reciters where id = 'english-check-one') <> '' then
+    raise exception 'a reciter''s gender was guessed'; end if;
+  perform public.save_quran_reciter('english-check-one', '{"gender": "female"}');
+  perform public.save_quran_reciter('english-check-one', '{"short_name": "One"}');
+  if (select gender from public.quran_reciters where id = 'english-check-one') <> 'female' then
+    raise exception 'a reciter''s gender was not kept'; end if;
+  refused := false;
+  begin perform public.save_quran_reciter('english-check-one', '{"gender": "x"}');
+  exception when check_violation then refused := true; end;
+  if not refused then raise exception 'a gender no picture knows was kept'; end if;
+
+  -- Drawn, a picture waits to be chosen where readers hear the reciter and is worn at once where not.
+  foreach who in array array['english-check-one', 'english-check-unheard'] loop
+    execute 'set local role authenticated';
+    perform public.request_quran_reciter_picture(who, ' A lamp ');
+    refused := false;
+    begin perform public.request_quran_reciter_picture(who);
+    exception when raise_exception then refused := true; end;
+    if not refused then raise exception 'two pictures of one reciter were asked for at once'; end if;
+    execute 'reset role';
+    update public.music_jobs set status = 'cancelled' where status = 'queued' and reciter is distinct from who;
+    job := public.claim_music_job(0);
+    if job.kind <> 'reciter' or job.reciter <> who or job.note <> 'A lamp' then raise exception 'the claim was %', job; end if;
+    perform public.finish_music_job(job.id, 'done', '', 0, 0, jsonb_build_object('subject', 'A lamp', 'model', 'check',
+      'path', who || '/drawn.jpg'));
+  end loop;
+  if (select string_agg(id || picture_path, ',' order by id) from public.quran_reciters
+      where id in ('english-check-one', 'english-check-unheard'))
+    <> 'english-check-one,english-check-unheardenglish-check-unheard/drawn.jpg' then
+    raise exception 'a drawn picture is not where it belongs'; end if;
+  execute 'set local role authenticated';
+  refused := false;
+  begin perform public.remove_quran_reciter_picture((select id from public.quran_reciter_pictures where path = 'english-check-unheard/drawn.jpg'));
+  exception when raise_exception then refused := true; end;
+  if not refused then raise exception 'the picture a reciter wears was removed'; end if;
+  if public.remove_quran_reciter_picture((select id from public.quran_reciter_pictures where path = 'english-check-one/drawn.jpg'))
+    <> 'english-check-one/drawn.jpg' then raise exception 'a drawn picture was not removed'; end if;
 end;
 $$;
 rollback;

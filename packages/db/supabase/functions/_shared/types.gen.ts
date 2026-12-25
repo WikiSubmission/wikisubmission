@@ -1143,17 +1143,23 @@ isOneToOne: false
                   ]
                 },"music_jobs": {
                   Row: {
-                    "audio_path": string | null,"cost_usd": number,"created_at": string,"detail": string,"finished_at": string | null,"id": string,"kind": string,"note": string,"requested_by": string | null,"seconds": number,"sound_id": string | null,"started_at": string | null,"status": string,"take_id": string | null,"takes": number,"track_id": string | null
+                    "audio_path": string | null,"cost_usd": number,"created_at": string,"detail": string,"finished_at": string | null,"id": string,"kind": string,"note": string,"reciter": string | null,"requested_by": string | null,"seconds": number,"sound_id": string | null,"started_at": string | null,"status": string,"take_id": string | null,"takes": number,"track_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "audio_path"?: string | null,"cost_usd"?: number,"created_at"?: string,"detail"?: string,"finished_at"?: string | null,"id"?: string,"kind": string,"note"?: string,"requested_by"?: string | null,"seconds"?: number,"sound_id"?: string | null,"started_at"?: string | null,"status"?: string,"take_id"?: string | null,"takes"?: number,"track_id"?: string | null
+                    "audio_path"?: string | null,"cost_usd"?: number,"created_at"?: string,"detail"?: string,"finished_at"?: string | null,"id"?: string,"kind": string,"note"?: string,"reciter"?: string | null,"requested_by"?: string | null,"seconds"?: number,"sound_id"?: string | null,"started_at"?: string | null,"status"?: string,"take_id"?: string | null,"takes"?: number,"track_id"?: string | null
                   }
                   Update: {
-                    "audio_path"?: string | null,"cost_usd"?: number,"created_at"?: string,"detail"?: string,"finished_at"?: string | null,"id"?: string,"kind"?: string,"note"?: string,"requested_by"?: string | null,"seconds"?: number,"sound_id"?: string | null,"started_at"?: string | null,"status"?: string,"take_id"?: string | null,"takes"?: number,"track_id"?: string | null
+                    "audio_path"?: string | null,"cost_usd"?: number,"created_at"?: string,"detail"?: string,"finished_at"?: string | null,"id"?: string,"kind"?: string,"note"?: string,"reciter"?: string | null,"requested_by"?: string | null,"seconds"?: number,"sound_id"?: string | null,"started_at"?: string | null,"status"?: string,"take_id"?: string | null,"takes"?: number,"track_id"?: string | null
                   }
                   Relationships: [
                     {
+      foreignKeyName: "music_jobs_reciter_fkey"
+      columns: ["reciter"]
+isOneToOne: false
+      referencedRelation: "quran_reciters"
+      referencedColumns: ["id"]
+    },{
       foreignKeyName: "music_jobs_sound_id_fkey"
       columns: ["sound_id"]
 isOneToOne: false
@@ -1851,16 +1857,36 @@ isOneToOne: false
       referencedColumns: ["reciter"]
     }
                   ]
-                },"quran_reciters": {
+                },"quran_reciter_pictures": {
                   Row: {
-                    "created_at": string,"id": string,"in_progress": boolean,"is_default": boolean,"language": string,"name": string,"picture_path": string,"position": number,"published": boolean,"short_name": string,"updated_at": string
+                    "created_at": string,"id": string,"model": string,"note": string,"path": string,"reciter": string,"subject": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"id": string,"in_progress"?: boolean,"is_default"?: boolean,"language": string,"name": string,"picture_path"?: string,"position"?: number,"published"?: boolean,"short_name"?: string,"updated_at"?: string
+                    "created_at"?: string,"id"?: string,"model": string,"note"?: string,"path": string,"reciter": string,"subject": string
                   }
                   Update: {
-                    "created_at"?: string,"id"?: string,"in_progress"?: boolean,"is_default"?: boolean,"language"?: string,"name"?: string,"picture_path"?: string,"position"?: number,"published"?: boolean,"short_name"?: string,"updated_at"?: string
+                    "created_at"?: string,"id"?: string,"model"?: string,"note"?: string,"path"?: string,"reciter"?: string,"subject"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "quran_reciter_pictures_reciter_fkey"
+      columns: ["reciter"]
+isOneToOne: false
+      referencedRelation: "quran_reciters"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"quran_reciters": {
+                  Row: {
+                    "created_at": string,"gender": string,"id": string,"in_progress": boolean,"is_default": boolean,"language": string,"name": string,"picture_path": string,"position": number,"published": boolean,"short_name": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"gender"?: string,"id": string,"in_progress"?: boolean,"is_default"?: boolean,"language": string,"name": string,"picture_path"?: string,"position"?: number,"published"?: boolean,"short_name"?: string,"updated_at"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"gender"?: string,"id"?: string,"in_progress"?: boolean,"is_default"?: boolean,"language"?: string,"name"?: string,"picture_path"?: string,"position"?: number,"published"?: boolean,"short_name"?: string,"updated_at"?: string
                   }
                   Relationships: [
 
@@ -2453,6 +2479,7 @@ isOneToOne: false
 "id": string,
 "kind": string,
 "note": string,
+"reciter": string | null,
 "requested_by": string | null,
 "seconds": number,
 "sound_id": string | null,
@@ -3057,6 +3084,9 @@ isOneToOne: false
 "remove_quran_reciter":
 { Args: { "p_id": string }; Returns: undefined
                            },
+"remove_quran_reciter_picture":
+{ Args: { "p_picture": string }; Returns: string
+                           },
 "remove_religion":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
@@ -3119,6 +3149,9 @@ isOneToOne: false
                            },
 "request_music_sound":
 { Args: { "p_note"?: string,"p_sound": string }; Returns: undefined
+                           },
+"request_quran_reciter_picture":
+{ Args: { "p_note"?: string,"p_reciter": string }; Returns: undefined
                            },
 "request_writer_job":
 { Args: { "p_note"?: string,"p_target": string,"p_writer": string }; Returns: string

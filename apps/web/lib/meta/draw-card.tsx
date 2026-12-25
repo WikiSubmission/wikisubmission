@@ -125,11 +125,15 @@ async function contentOf(spec: CardSpec): Promise<CardContent | null> {
       const wall = album.picture ? undefined : await artworkWall(works);
       const [first] = works;
       return {
-        kicker: CARD_AREAS.studio,
+        kicker: `${CARD_AREAS.studio} collection`,
         title: album.title,
         line: [countOf(album.files), album.credit].filter(Boolean).join(" · "),
-        // Too few for a wall, it is its first work, as its own first file's card is.
-        ...(wall ? { wall } : first ? { picture: await artworkPicture(first) } : {}),
+        // Too few for a wall, it is its first work, on a pile where there is more than one.
+        ...(wall
+          ? { wall }
+          : first
+            ? { picture: await artworkPicture(first), piled: works.length > 1 }
+            : {}),
       };
     }
     case "topic": {

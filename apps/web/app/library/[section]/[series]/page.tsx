@@ -28,7 +28,7 @@ export async function generateMetadata({ params }: Props) {
     title: found.series ? `${found.series.title}, ${found.section?.title}` : "Library",
     description:
       found.series?.description ||
-      `${found.series?.title ?? "A series"} in the Library's ${found.section?.title ?? "archive"}, with each work's credits, text and original source.`,
+      `${found.series?.title ?? "A series"} in the Library's ${found.section?.title ?? "archive"}, each work with its credits and original source.`,
     path: `/library/${section}/${series}`,
     image: { kind: "page", p: "library" },
   });

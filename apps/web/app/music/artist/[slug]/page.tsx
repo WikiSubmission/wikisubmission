@@ -40,6 +40,7 @@ function meta(
   return {
     kind: "artist",
     title: a.name,
+    shareTitle: `${a.name} on WikiSubmission Music`,
     description:
       a.bio.length >= DESCRIPTION.min && a.bio.length <= DESCRIPTION.max
         ? a.bio

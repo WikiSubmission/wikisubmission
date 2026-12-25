@@ -31,6 +31,7 @@ const path = site.bylaws;
 const meta: PageMeta = {
   kind: "page",
   title: "Bylaws",
+  shareTitle: "The bylaws of WikiSubmission",
   description: BYLAWS.description,
   path,
   modified: BYLAWS.updated,

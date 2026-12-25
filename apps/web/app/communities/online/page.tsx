@@ -11,6 +11,7 @@ const PATH = "/communities/online";
 const meta: PageMeta = {
   kind: "page",
   title: "Communities online",
+  shareTitle: "Submitter communities online",
   description:
     "The submitters' groups online, on Discord, WhatsApp, Facebook and Reddit: the open ones to join today, and whom to ask for the rest.",
   path: PATH,

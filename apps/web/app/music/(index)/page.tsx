@@ -8,6 +8,7 @@ export const dynamic = "force-dynamic";
 const meta = {
   kind: "page",
   title: "Music",
+  shareTitle: "Music from the Submission community",
   description:
     "Music from the Submission community, free to hear and without ads, with every track on WikiSubmission listed by artist and by genre.",
   path: site.music,

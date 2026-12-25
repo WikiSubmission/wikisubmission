@@ -83,6 +83,7 @@ export async function generateMetadata({ params }: Props) {
     kind: "page",
     ...(data?.status === "unlisted" ? { index: false } : {}),
     title: data?.title ?? "Library work",
+    ...(data?.title ? { shareTitle: `${data.title}, the WikiSubmission Library` } : {}),
     description: data
       ? workDescription(data)
       : "A work in the Library: its recording or file hosted here, its author credits, and where else it lives.",

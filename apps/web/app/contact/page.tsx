@@ -19,6 +19,7 @@ import { type PageMeta, pageMeta } from "../../lib/meta/page-meta";
 const meta: PageMeta = {
   kind: "page",
   title: "Contact",
+  shareTitle: "Contact WikiSubmission",
   description: `Write to the ${site.name} nonprofit by email at ${site.contact} or on Discord, and follow its work on GitHub, YouTube, and X.`,
   path: site.contactPage,
   image: { kind: "page", p: "contact" },

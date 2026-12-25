@@ -74,7 +74,9 @@ type Props = { params: Promise<{ id: string }> };
 const ALIKE = 8;
 
 function meta(id: string, file: StudioFile | null): PageMeta {
-  const said = `${file?.title ?? "A file"} in WikiSubmission's Studio, to see and save for your own projects.`;
+  const said = file
+    ? `${typeOf(file)} by ${file.credit || "the Submission community"}, to open and download.`
+    : "A creative work from the Submission community in WikiSubmission Studio.";
   const shelf = file && isShelf(file.medium) ? file.medium : null;
   const plays = file && previewHref(file);
   const size = file && previewSize(file);
@@ -82,6 +84,7 @@ function meta(id: string, file: StudioFile | null): PageMeta {
     kind: "page",
     ...(file && file.state !== "review" ? { index: false } : {}),
     title: file?.title ?? "A file in Studio",
+    ...(file ? { shareTitle: `${file.title}, WikiSubmission Studio` } : {}),
     description: (file && file.description.length >= DESCRIPTION.min
       ? file.description
       : said

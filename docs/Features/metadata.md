@@ -45,8 +45,10 @@ optionally a language, a card spec, breadcrumbs, `index: false`, and dates. It e
 - Titles: the root layout's template adds " | WikiSubmission". A title that would run past 60
   characters with it stands alone; an appendix whose "Appendix N:" title is still too long drops
   the number.
-- A preview may be titled more fully than its tab (`shareTitle`): Studio shares as "WikiSubmission
-  Studio".
+- A preview stands alone in a chat, so it is titled more fully than its tab wherever the tab's title
+  is one bare word or name (`shareTitle`): Studio shares as "WikiSubmission Studio", a collection as
+  "Sky and water, a collection in WikiSubmission Studio", a work as "<title>, the WikiSubmission
+  Library". Its description says what the link opens, once.
 - Descriptions: outside production, `pageMeta` throws on a description under 50 or over 160
   characters (`docs/Rules/voice.md` has the rule for writing one). Text from the book arrives
   plain and goes through `describe`, which strips the Arabic pause marks and cuts at a sentence,
@@ -134,7 +136,8 @@ document, track, artist, apps, page, topic, work, community and vicinity.
   sharing it.
 - Studio, each of its categories (`studio-shelf`) and a collection (`studio-collection`) are walls of
   their own works (`artworkWall`), posters where most stand upright and squares otherwise. A category
-  with too few takes all of Studio's; a collection with too few takes its first file's card. A file
+  with too few takes all of Studio's; a collection with too few
+  is its first file on a pile (`piled`), under the words Studio collection. A file
   (`studio-file`) takes the painted card's layout with its picture, or the tile that stands for it on
   the site. A clip's is its still, and a clip also sends a small MP4 of itself (`og:video`, `studio.md`).
   A file's and a collection's card address carries a mark of what it shows (`at`, `cardMark`), so a still
@@ -187,6 +190,8 @@ its own, and pages that call `pageMeta` with the new kind.
 
 ## Decisions
 
+- 2026-12-24: At the owner's request, previews say what they open. A collection's was its bare title,
+  a sentence that said collection twice, and a picture no different from one file's. The design version is 21.
 - 2026-12-23: The owner asked for better cards for Music. A track's cover was never on its card, and every card
   was the same words on black. Each now shows its artwork as a sura's shows its painting, so the note
   leaves the corner for the artwork. This takes back December 14 below for Music alone: a tone there is

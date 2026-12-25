@@ -30,6 +30,7 @@ export const dynamic = "force-dynamic";
 const meta = {
   kind: "page",
   title: "Library",
+  shareTitle: "The WikiSubmission Library",
   description:
     "Books, archived talks and newsletters, community writing and scripture in the Library, with credits, transcripts and original sources.",
   path: "/library",

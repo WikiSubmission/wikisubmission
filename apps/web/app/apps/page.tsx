@@ -12,6 +12,7 @@ const group = homedGroup("scripture");
 const meta: PageMeta = {
   kind: "page",
   title: "Apps",
+  shareTitle: "The WikiSubmission apps",
   description:
     "Get WikiSubmission for iPhone, iPad and Android, or add our bot to your Discord server.",
   path: site.apps,

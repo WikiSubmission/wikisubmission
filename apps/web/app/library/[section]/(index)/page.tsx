@@ -23,7 +23,7 @@ export async function generateMetadata({ params }: Props) {
     title: s ? `${s.title} in the Library` : "Library",
     description:
       s?.description ||
-      `${s?.title ?? "A section"} of the Library, with each work's credits, its text where there is any, and its original source.`,
+      `${s?.title ?? "A section"} in the WikiSubmission Library, each work with its credits and original source.`,
     path: `/library/${section}`,
     image: { kind: "page", p: "library" },
   });

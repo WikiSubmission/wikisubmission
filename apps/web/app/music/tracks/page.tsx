@@ -12,6 +12,7 @@ export const dynamic = "force-dynamic";
 const META = {
   kind: "page" as const,
   title: "All tracks",
+  shareTitle: "Every track on WikiSubmission",
   description: "Every track shared by the Submission community, the newest first, free to hear.",
 };
 

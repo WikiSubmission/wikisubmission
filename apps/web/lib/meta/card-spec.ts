@@ -42,7 +42,7 @@ export type CardSpec =
  * Changed when the card's design changes. Scrapers keep a card for good, so a new design needs
  * new addresses.
  */
-const CARD_VERSION = "20";
+const CARD_VERSION = "21";
 
 /**
  * The translations a card can be drawn in: those whose script the card's face covers. Satori

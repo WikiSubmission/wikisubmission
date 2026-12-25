@@ -17,6 +17,7 @@ const PATH = "/communities";
 const meta: PageMeta = {
   kind: "page",
   title: "Communities",
+  shareTitle: "Submitter communities around the world",
   description: COMMUNITIES_DESCRIPTION,
   path: PATH,
   image: { kind: "page", p: "communities" },

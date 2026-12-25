@@ -21,6 +21,7 @@ import { type PageMeta, pageMeta } from "../../lib/meta/page-meta";
 const meta: PageMeta = {
   kind: "page",
   title: "Donate",
+  shareTitle: "Donate to WikiSubmission",
   description:
     "Contribute to WikiSubmission, a 501(c)(3) nonprofit, once or monthly through Stripe, or by PayPal, GoFundMe or Zelle, to keep its work free and open.",
   path: site.donate,

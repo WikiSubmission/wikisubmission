@@ -7,6 +7,7 @@ import { QuranFrame } from "./_shell/frame";
 const meta: PageMeta = {
   kind: "page",
   title: "Quran",
+  shareTitle: "Quran: The Final Testament",
   description:
     "The Quran, the Final Testament, in the English translation by Dr. Rashad Khalifa, with search and SubmissionAI for questions on any verse.",
   path: BASE,

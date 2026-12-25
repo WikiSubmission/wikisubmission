@@ -7,6 +7,7 @@ import { type PageMeta, pageMeta } from "../../lib/meta/page-meta";
 const meta: PageMeta = {
   kind: "page",
   title: LEGAL_LABEL,
+  shareTitle: "The WikiSubmission nonprofit",
   description:
     "WikiSubmission's transparency records, bylaws, privacy policy, and terms of service, with the organization's registration and contact.",
   path: LEGAL_INDEX,

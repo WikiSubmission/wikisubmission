@@ -10,6 +10,7 @@ import { TopicDirectory } from "./topic-directory";
 const meta: PageMeta = {
   kind: "page",
   title: "Topics",
+  shareTitle: "Topics in the Quran and the Library",
   description:
     "The Library's topics: what Dr. Khalifa's work and the community's writing teach on each, with the words that establish it.",
   path: topicsHref(plainState),

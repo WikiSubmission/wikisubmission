@@ -19,6 +19,7 @@ import { AppendixGrid } from "./appendix-grid";
 const meta: PageMeta = {
   kind: "page",
   title: DOCUMENTS.appendices,
+  shareTitle: "The appendices of the Quran",
   description: `The introduction and the ${APPENDIX_COUNT} appendices of ${DOCUMENTS.book}, each by name, from the proof of the mathematical code to the end of the world.`,
   path: appendicesHref(plainState),
   image: { kind: "page", p: "appendices" },

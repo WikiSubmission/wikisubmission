@@ -41,6 +41,19 @@ interface Listing {
   meta: PageMeta;
 }
 
+/** What each shelf holds, as its preview says it. */
+const SAYS: Record<Shelf | "recent", string> = {
+  recent: "The newest works from the Submission community",
+  footage: "Video clips from the Submission community",
+  photo: "Photos from the Submission community",
+  graphic: "Graphics from the Submission community",
+  music: "Music from the Submission community",
+  sound: "Sounds from the Submission community",
+  template: "Editable templates from the Submission community",
+  community: "Images, clips and files passed on by the Submission community",
+  archives: "Archival works kept by the Submission community",
+};
+
 function listingAt(slug: string): Listing | null {
   const recent = slug === RECENT.toLowerCase();
   const shelf = shelfAt(slug);
@@ -54,7 +67,8 @@ function listingAt(slug: string): Listing | null {
     meta: {
       kind: "page",
       title: shelf ? `Studio ${title.toLowerCase()}` : "Recent in Studio",
-      description: `${shelf ? title : "The newest works"} from the Submission community on WikiSubmission, to look through by subject and save for your own projects.`,
+      shareTitle: shelf ? `${title}, WikiSubmission Studio` : "New in WikiSubmission Studio",
+      description: `${SAYS[shelf ?? "recent"]}, to look through by subject and download.`,
       path: href(),
       image: { kind: "studio-shelf", shelf: shelf ?? "recent" },
       breadcrumbs: [

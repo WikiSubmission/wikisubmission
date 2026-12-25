@@ -55,6 +55,8 @@ export interface CardContent {
   wall?: Wall | undefined;
   /** The page's cover as the card draws it (`coverPicture`): the poster and the light it casts. */
   picture?: Cover | undefined;
+  /** The picture lies on others: a collection's, where they are too few for a wall. */
+  piled?: boolean;
   /** The number on the painting's foot: a sura's, a verse's key, an appendix's. */
   figure?: string | undefined;
   /** The app's devices as the card draws them (`devicesPicture`), on the trailing side, larger. */
@@ -796,6 +798,31 @@ function Painting({
   );
 }
 
+/** The edges of the pictures beneath a collection's first, each a little further out and fainter. */
+function Pile({ square = false }: { square?: boolean | undefined }) {
+  const width = square ? TILE.height : TILE.width;
+  return (
+    <div style={{ position: "absolute", top: 0, left: 0, ...CARD_SIZE, display: "flex" }}>
+      {[2, 1].map((under) => (
+        <div
+          key={under}
+          style={{
+            position: "absolute",
+            right: EDGE,
+            top: EDGE,
+            width,
+            height: TILE.height,
+            borderRadius: TILE.radius,
+            transform: `rotate(${-under * 5}deg)`,
+            backgroundColor: WHITE,
+            opacity: under === 1 ? 0.38 : 0.2,
+          }}
+        />
+      ))}
+    </div>
+  );
+}
+
 /**
  * A painted page's card: the painting's light across the card, deeper toward the words, and the
  * painting itself on the trailing side.
@@ -814,6 +841,7 @@ function PaintedCard({
       <Ground src={picture.light} />
       <Shade ramp="linear-gradient(to right, black, transparent 80%)" strength={0.42} />
       <Column content={content} mark={mark} onColor />
+      {content.piled ? <Pile square={picture.square} /> : null}
       <Painting src={picture.src} square={picture.square} figure={content.figure} />
     </div>
   );

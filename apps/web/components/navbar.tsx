@@ -14,6 +14,7 @@ import {
   GlyphButton,
   HStack,
   LinkElement,
+  LiquidGlass,
   MenuGlyph,
   MusicGlyph,
   NavLink,
@@ -36,6 +37,7 @@ import {
   type PointerEvent,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
 } from "react";
@@ -60,7 +62,7 @@ const onePage = (href: string | undefined, links: SiteLink[]) =>
   links.length === 1 && links[0]?.href === href;
 /** Where most go from a menu, loaded whole once the pointer or the keyboard is on them. */
 const LIKELY = new Set(["/quran", site.library, `${site.practices}/prayer-times`, "/communities"]);
-/** Each group's glyph in the phone's menu. */
+/** Each group's glyph in the bar and the phone's menu. */
 const GROUP_GLYPHS: Record<string, typeof BookGlyph> = {
   scripture: BookGlyph,
   practices: SunGlyph,
@@ -81,6 +83,57 @@ const reachable = (bar: HTMLElement | null) =>
 export interface PanelRow {
   label: string;
   href: string;
+}
+
+/** One piece of glass follows the pointer or keyboard, then rests on the current section. */
+function GroupLens({ current }: { current: number }) {
+  const lens = useRef<HTMLLIElement>(null);
+  useLayoutEffect(() => {
+    const glass = lens.current;
+    const row = glass?.parentElement;
+    if (!glass || !row) return;
+
+    const links = row.querySelectorAll("a");
+    const place = () => {
+      const link =
+        row.querySelector<HTMLAnchorElement>("a:focus-visible") ??
+        row.querySelector<HTMLAnchorElement>("a:hover") ??
+        links[current];
+      if (!link?.offsetWidth) {
+        glass.style.opacity = "0";
+        return;
+      }
+      // Start in place when the bar first appears or has no current section.
+      if (glass.style.opacity !== "1") glass.style.transition = "none";
+      glass.style.transform = `translateX(${link.offsetLeft}px)`;
+      glass.style.width = `${link.offsetWidth}px`;
+      glass.style.opacity = "1";
+      if (glass.style.transition) {
+        glass.getBoundingClientRect();
+        glass.style.removeProperty("transition");
+      }
+    };
+    const watch = new ResizeObserver(place);
+    watch.observe(row);
+    for (const link of links) watch.observe(link);
+    const events = ["pointerover", "pointerleave", "focusin", "focusout"];
+    for (const event of events) row.addEventListener(event, place);
+    place();
+    return () => {
+      watch.disconnect();
+      for (const event of events) row.removeEventListener(event, place);
+    };
+  }, [current]);
+
+  return (
+    <li
+      ref={lens}
+      aria-hidden
+      className="glass-edge pointer-events-none absolute left-0 h-hit-sm rounded-pill bg-fill opacity-0 transition-[transform,width,opacity] duration-settle ease-settle motion-reduce:transition-none"
+    >
+      <LiquidGlass kind="still" />
+    </li>
+  );
 }
 
 /** The primary links and their wide panels share one menu across desktop and phone. */
@@ -197,6 +250,7 @@ export function Navbar({ areas }: { areas: Promise<PanelRow[]> }) {
   };
 
   const isCurrent = (href: string) => path === href || path.startsWith(`${href}/`);
+  const current = barItems.findIndex((entry) => entry.within.some(isCurrent));
   const deepest = (hrefs: string[]) =>
     hrefs.filter(isCurrent).sort((a, b) => b.length - a.length)[0];
 
@@ -233,9 +287,11 @@ export function Navbar({ areas }: { areas: Promise<PanelRow[]> }) {
               <Mark size={24} priority />
               <span className="hidden sm:inline">{site.name}</span>
             </Text>
-            <ul className="hidden flex-1 items-center justify-center gap-md lg:flex xl:gap-lg">
-              {barItems.map((entry) => {
-                const within = entry.within.some(isCurrent);
+            <ul className="relative hidden flex-1 items-center justify-center lg:flex">
+              <GroupLens current={current} />
+              {barItems.map((entry, index) => {
+                const Glyph = GROUP_GLYPHS[entry.id] ?? BookGlyph;
+                const within = current === index;
                 const panels = !onePage(entry.href, entry.links);
                 return (
                   <li
@@ -251,7 +307,7 @@ export function Navbar({ areas }: { areas: Promise<PanelRow[]> }) {
                   >
                     <NavLink
                       href={entry.href}
-                      font="caption"
+                      font="label-sm"
                       selected={within}
                       // The group holds the page; only its own address is the page itself.
                       {...(within && path !== entry.href ? { "aria-current": "true" } : {})}
@@ -284,8 +340,9 @@ export function Navbar({ areas }: { areas: Promise<PanelRow[]> }) {
                             "aria-keyshortcuts": "ArrowDown",
                           }
                         : {})}
-                      className={item}
+                      className="relative h-hit gap-xs px-sm"
                     >
+                      <Glyph aria-hidden className="hidden size-icon-sm xl:block" />
                       {entry.label}
                     </NavLink>
                   </li>

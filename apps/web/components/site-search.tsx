@@ -56,6 +56,7 @@ import {
   type TargetContexts,
 } from "../lib/search/targets";
 import type { SearchSuggestion } from "../lib/search/types";
+import { toPlace } from "../lib/to-place";
 import { useHistory } from "./history/history";
 import { useMusic } from "./music/music";
 import { NowPlayingBar } from "./music/now-playing-bar";
@@ -225,7 +226,7 @@ function SearchDock() {
         return;
       }
     }
-    router.push(href);
+    if (!toPlace(href)) router.push(href);
   };
   // The chat's composer: one answer at a time, and the field lets go once a message is sent so
   // the answer can be read. Enter while an answer is written holds the message in the field until

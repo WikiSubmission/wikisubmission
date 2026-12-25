@@ -3,7 +3,7 @@
 import { createContext, type ReactNode, useContext, useMemo } from "react";
 import { PageSearch, PageSearchField } from "../../components/page-search";
 import type { PageSearch as Search } from "../../lib/search/open";
-import { recentHref } from "../../lib/studio";
+import { BROWSE_HREF } from "../../lib/studio";
 import { matchStudio, type StudioEntry } from "./match";
 
 const LABEL = "Search Studio";
@@ -29,7 +29,7 @@ export function StudioSearchProvider({
                 label: "Browse all",
                 meta: "No matches",
                 kind: "picture",
-                href: recentHref(),
+                href: BROWSE_HREF,
               },
             },
           }

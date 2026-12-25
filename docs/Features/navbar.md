@@ -32,8 +32,10 @@ the front page; the open page's own bar stands beneath it (`page-sheet.md`, Push
 - Links come from the site map. Every link says its `status`, and one without is a type error. A
   link with `status: "planned"` is not shown until it is live, never as a dead link; `isLive`
   decides. `apps/web/app/site-routes.test.ts` fails when a live link has no route.
-- The glyphs at the end are 32 circles that take the hover fill, each named in a `Tooltip` (the
-  floating glass beneath it after the pointer rests, or at once on keyboard focus). The sparkle
+- The glyphs at the end are 32 circles of glass (`GlyphButton`, `variant="glass"`), as the glass
+  buttons on a page are: each swells under the pointer and gives under a press. The menu turns
+  into its x, and the sun into the moon, where they stand (`SwapGlyph`). Each is named in a
+  `Tooltip` (the floating glass beneath it after the pointer rests, or at once on keyboard focus). The sparkle
   opens the chat's own page (`openChatPage`, `site.chat`), carrying on the conversation in this
   tab; it shows only where the site has an AI service.
 - The account menu opens under the avatar or person glyph, aligned to its trailing edge.
@@ -71,12 +73,12 @@ the front page; the open page's own bar stands beneath it (`page-sheet.md`, Push
   returns focus to the trigger. Tab past the last link continues to the next control, and
   leaving the navbar closes the panel. The scrim, choosing a link, and the chat, search, theme,
   and account controls also close it.
-- On a phone or small tablet, the menu starts with four shortcuts in two columns, Read the Quran, Browse the Library,
-  Prayer times, and Find a community (`quickLinks` in the site map). Under them, each of the bar's words is a row of one style, in
-  the bar's order, leading to its page; a group of more than one page lists them beneath, in the
-  same wrapping run as a panel's rows. The short list is eligible for full prefetch on mouse or keyboard
-  intent; other links use the router's defaults. Each group marks the deepest matching link
-  it shows.
+- On a phone or small tablet, the menu shows each place once. Every one of the bar's words, in the
+  bar's order, is a glyph and a name leading to its page, and a group of more than one page has
+  them beneath its name as chips, the current one filled. The panel comes down out of the bar and its
+  places follow one after another; Reduce Motion shows them at once. The Quran, the Library, Prayer
+  times and Communities are eligible for full prefetch on mouse or keyboard intent; other links use
+  the router's defaults. The deepest matching link is the current one.
 - While the panel is open the page holds still through `data-menu="open"` on the root and a rule in
   `apps/web/app/globals.css`, never through the root's inline overflow, which the sheets' counted
   lock owns.
@@ -95,6 +97,10 @@ Every page. Accounts, through the account menu and the dashboard's registry
 
 ## Decisions
 
+- 2026-12-24: At the owner's request, the phone's menu was redrawn and the bar's glyphs became glass
+  buttons. Four shortcuts over the menu's rows named the same places twice, and gray and accent
+  chevrons stood side by side. The glyphs only changed fill, so they felt still beside every other
+  button.
 - 2026-12-23: The phone's menu gives every bar word one row style with its pages beneath. Groups
   as captions over large rows made Music and Studio read as pages of the group above them.
 - 2026-12-17: At the owner's request, a panel's rows are one run that wraps, the chevron beside

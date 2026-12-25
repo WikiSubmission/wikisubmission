@@ -85,7 +85,7 @@ import {
   StarIcon as StarFilledIconDrawn,
 } from "@heroicons/react/24/solid";
 import { designTokens } from "@ws/tokens";
-import type { SVGProps } from "react";
+import type { ReactNode, SVGProps } from "react";
 import { cn } from "./cn.ts";
 import { COLOR, type Color } from "./text.tsx";
 
@@ -305,17 +305,46 @@ export function GiftGlyph({ color, className, ...props }: GlyphProps) {
 }
 
 /**
- * The menu, and the x that closes it. A symbol swap, which the manifest gives the `snap`
- * duration: the two marks are a set drawn to one grid, so they exchange in place.
+ * A symbol that turns into another as a state changes (the menu and its x, the sun and the moon):
+ * both stand in one place, and the one that leaves turns and shrinks as the other comes.
  */
-export function MenuGlyph({
-  open = false,
-  color,
-  className,
-  ...props
-}: GlyphProps & { open?: boolean }) {
-  const Icon = open ? XMarkIcon : Bars3Icon;
-  return <Icon className={colorClass(color, className)} width={SIZE} height={SIZE} {...props} />;
+export function SwapGlyph({
+  swapped,
+  from,
+  to,
+}: {
+  swapped: boolean;
+  from: ReactNode;
+  to: ReactNode;
+}) {
+  const layer = (shown: boolean, away: string) =>
+    cn(
+      "col-start-1 row-start-1 transition-[opacity,rotate,scale] duration-settle ease-settle motion-reduce:transition-none",
+      shown ? "opacity-100" : cn("scale-50 opacity-0", away),
+    );
+  return (
+    <span aria-hidden className="grid place-items-center">
+      <span className={layer(!swapped, "rotate-90")}>{from}</span>
+      <span className={layer(swapped, "-rotate-90")}>{to}</span>
+    </span>
+  );
+}
+
+/** The menu, and the x that closes it: one turns into the other. */
+export function MenuGlyph({ open = false, ...props }: GlyphProps & { open?: boolean }) {
+  const drawn = ({ color, className, ...rest }: GlyphProps) => ({
+    className: colorClass(color, className),
+    width: SIZE,
+    height: SIZE,
+    ...rest,
+  });
+  return (
+    <SwapGlyph
+      swapped={open}
+      from={<Bars3Icon {...drawn(props)} />}
+      to={<XMarkIcon {...drawn(props)} />}
+    />
+  );
 }
 
 /**

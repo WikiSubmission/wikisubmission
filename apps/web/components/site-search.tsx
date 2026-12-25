@@ -3,7 +3,15 @@
 import { inSura, isRange, parseChapter, parseVerseKey } from "@ws/quran";
 import { Dock, DockButton, DockField, DockSend, DockStatus } from "@ws/reader";
 import { site } from "@ws/site";
-import { NavLink, SearchGlyph, SparkleGlyph, StopGlyph, Text, ThinkingStar, VStack } from "@ws/ui";
+import {
+  GlyphButton,
+  SearchGlyph,
+  SparkleGlyph,
+  StopGlyph,
+  Text,
+  ThinkingStar,
+  VStack,
+} from "@ws/ui";
 import { usePathname, useRouter } from "next/navigation";
 import {
   type KeyboardEvent as ReactKeyboardEvent,
@@ -478,22 +486,18 @@ function ownSuggestions(own: OwnSearch, query: string): SearchSuggestion[] {
 }
 
 /** The navbar's search glyph: opens the page's own search, or the site search. */
-export function SearchButton({ className, onOpen }: { className?: string; onOpen?: () => void }) {
+export function SearchButton({ onOpen }: { onOpen?: () => void }) {
   return (
-    <NavLink
-      color="primary"
-      as="button"
-      type="button"
-      font="caption"
+    <GlyphButton
+      variant="glass"
       onClick={() => {
         onOpen?.();
         openSearch({ everywhere: true });
       }}
       aria-label="Search"
       aria-keyshortcuts="Meta+K Control+K /"
-      {...(className ? { className } : {})}
     >
       <SearchGlyph />
-    </NavLink>
+    </GlyphButton>
   );
 }

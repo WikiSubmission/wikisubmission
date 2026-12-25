@@ -164,6 +164,25 @@
     overflow-y: auto;
     overscroll-behavior: contain;
   }
+  /* The panel comes down out of the bar, its places one after another, as the scrim fades in. */
+  @media (prefers-reduced-motion: no-preference) {
+    .menu-panel:not([hidden]) {
+      animation: menu-open var(--duration-settle) var(--ease-settle);
+    }
+    .menu-scrim {
+      animation: ws-fade var(--duration-settle) var(--ease-settle);
+    }
+    .menu-places > * {
+      animation: ws-enter var(--duration-settle) var(--ease-settle) backwards;
+      animation-delay: calc(sibling-index() * 25ms);
+    }
+  }
+}
+@keyframes menu-open {
+  from {
+    opacity: 0;
+    transform: translateY(calc(-1 * var(--spacing-sm)));
+  }
 }
 
 @layer utilities {

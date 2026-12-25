@@ -443,17 +443,6 @@ export const liveGroups: SiteGroup[] = siteGroups
 /** The groups the navbar shows: the live ones, less those listed in the footer alone. */
 export const navGroups: SiteGroup[] = liveGroups.filter((g) => !g.footerOnly);
 
-/** The first destinations in the phone menu, drawn from the live site map. */
-export const quickLinks = [
-  { href: "/quran", label: "Read the Quran" },
-  { href: site.library, label: "Browse the Library" },
-  { href: `${site.practices}/prayer-times`, label: "Prayer times" },
-  { href: "/communities", label: "Find a community" },
-].flatMap(({ href, label }) => {
-  const link = navGroups.flatMap((group) => group.links).find((entry) => entry.href === href);
-  return link ? [{ ...link, label }] : [];
-});
-
 /** The first row of a group's menu, and of its list in the footer: the group's own page. */
 export const OVERVIEW = "Overview";
 

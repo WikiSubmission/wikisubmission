@@ -5,6 +5,7 @@ import {
   Avatar,
   BookmarkGlyph,
   cn,
+  GlyphButton,
   GridGlyph,
   HeartGlyph,
   HistoryGlyph,
@@ -41,12 +42,10 @@ const kept = [
 /** The navbar owns both menus so opening one always dismisses the other. */
 export function AccountMenu({
   viewer,
-  className,
   open,
   onOpenChange,
 }: {
   viewer: Viewer | null;
-  className: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
@@ -69,13 +68,12 @@ export function AccountMenu({
   return (
     <>
       <Tooltip label="Account">
-        <button
+        <GlyphButton
           ref={anchor}
-          type="button"
+          variant="glass"
           aria-label={viewer ? `Account, ${viewer.name}` : "Account"}
           aria-haspopup="dialog"
           aria-expanded={open}
-          className={className}
           onClick={() => onOpenChange(!open)}
         >
           {viewer ? (
@@ -83,7 +81,7 @@ export function AccountMenu({
           ) : (
             <PersonGlyph />
           )}
-        </button>
+        </GlyphButton>
       </Tooltip>
       <Menu anchor={anchor} trailing open={open} onClose={close} aria-label="Account">
         <OptionList className={viewer ? "w-figure-hero max-w-full" : undefined}>

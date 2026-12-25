@@ -1,6 +1,7 @@
 import type {
   AnchorHTMLAttributes,
   ButtonHTMLAttributes,
+  ComponentProps,
   ElementType,
   ReactNode,
   Ref,
@@ -323,7 +324,7 @@ export function GlyphLink({ as, children, className, variant = "plain", ...rest 
   );
 }
 
-export interface GlyphButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+export interface GlyphButtonProps extends ComponentProps<"button"> {
   /** Required: a glyph carries no text of its own. */
   "aria-label": string;
   /** `plain` among a row of glyph buttons; `glass` floating over a page or a sheet. */

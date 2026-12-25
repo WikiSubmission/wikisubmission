@@ -129,6 +129,7 @@ export {
   StarGlyph,
   StopGlyph,
   SunGlyph,
+  SwapGlyph,
   TableGlyph,
   TabsGlyph,
   TrashGlyph,

@@ -1,20 +1,29 @@
 "use client";
 
-import { barItems, navGroups, quickLinks, type SiteLink, site } from "@ws/site";
+import { barItems, navGroups, type SiteLink, site } from "@ws/site";
 import {
+  ArchiveGlyph,
   ArrowOutGlyph,
+  BookGlyph,
   CardLink,
   CardTitle,
   ChevronGlyph,
+  ChipLink,
   cn,
   focusRing,
+  GlyphButton,
   HStack,
   LinkElement,
   MenuGlyph,
+  MusicGlyph,
   NavLink,
+  OrganizationGlyph,
+  PeopleGlyph,
+  PhotoGlyph,
   Shell,
   Spacer,
   SparkleGlyph,
+  SunGlyph,
   Text,
   Tooltip,
   VStack,
@@ -42,11 +51,6 @@ import { SearchButton } from "./site-search";
 import { ThemeToggle } from "./theme-toggle";
 
 const item = cn("inline-flex h-hit items-center rounded-control", focusRing);
-/** A glyph at the bar's end: a 32 circle that takes the hover fill, so the pointer is seen on it. */
-const glyph = cn(
-  "inline-flex size-hit-sm shrink-0 items-center justify-center rounded-pill transition-colors duration-snap hover:bg-hover",
-  focusRing,
-);
 const MENU = "site-menu";
 /** How long the pointer rests on a group before its panel opens, and leaves before it closes. */
 const HOVER_OPEN_MS = 120;
@@ -54,7 +58,18 @@ const HOVER_CLOSE_MS = 220;
 /** A group that is one page (Music): its word goes there, with no panel that would hold it alone. */
 const onePage = (href: string | undefined, links: SiteLink[]) =>
   links.length === 1 && links[0]?.href === href;
-const quickHrefs = new Set(quickLinks.map((link) => link.href));
+/** Where most go from a menu, loaded whole once the pointer or the keyboard is on them. */
+const LIKELY = new Set(["/quran", site.library, `${site.practices}/prayer-times`, "/communities"]);
+/** Each group's glyph in the phone's menu. */
+const GROUP_GLYPHS: Record<string, typeof BookGlyph> = {
+  scripture: BookGlyph,
+  practices: SunGlyph,
+  library: ArchiveGlyph,
+  community: PeopleGlyph,
+  music: MusicGlyph,
+  studio: PhotoGlyph,
+  legal: OrganizationGlyph,
+};
 
 /** The bar's controls a keyboard can reach, in order: the mark, the groups, the glyphs. */
 const reachable = (bar: HTMLElement | null) =>
@@ -188,7 +203,7 @@ export function Navbar({ areas }: { areas: Promise<PanelRow[]> }) {
   const shown = barItems.find((entry) => entry.id === active);
   const inArea = path.startsWith("/communities/areas/");
   const here = shown && !(shown.id === "community" && inArea) ? deepest(shown.within) : undefined;
-  const quickCurrent = all ? deepest(barItems.flatMap((entry) => entry.within)) : undefined;
+  const pageHere = all ? deepest(navGroups.flatMap((g) => g.links.map((l) => l.href))) : undefined;
 
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: watch focus leaving the navbar and its panel
@@ -278,20 +293,15 @@ export function Navbar({ areas }: { areas: Promise<PanelRow[]> }) {
               })}
             </ul>
             <span className="flex-1 lg:hidden" />
-            {/* Pulled in by the glyphs' own inset so the last glyph, not its hit box, sits on the margin as the wordmark does. */}
-            <HStack spacing="xs" className="-me-xs">
+            <HStack spacing="xs">
               <Tooltip label="Search (/)">
-                <SearchButton className={glyph} onOpen={closeAll} />
+                <SearchButton onOpen={closeAll} />
               </Tooltip>
               {aiConfigured ? (
                 <Tooltip label={ASK_ACTION}>
-                  <NavLink
-                    color="primary"
-                    as="button"
-                    type="button"
-                    font="caption"
+                  <GlyphButton
+                    variant="glass"
                     aria-label={ASK_ACTION}
-                    className={glyph}
                     // The chat's own page with a new conversation, ready to type into; one still
                     // answering is kept rather than cut off, and a saved one stays in History.
                     onClick={() => {
@@ -301,40 +311,30 @@ export function Navbar({ areas }: { areas: Promise<PanelRow[]> }) {
                     }}
                   >
                     <SparkleGlyph />
-                  </NavLink>
+                  </GlyphButton>
                 </Tooltip>
               ) : null}
               <Tooltip label="Appearance">
-                <NavLink
-                  color="primary"
-                  as={ThemeToggle}
-                  onClickCapture={closeAll}
-                  font="caption"
-                  className={glyph}
-                />
+                <ThemeToggle onClickCapture={closeAll} />
               </Tooltip>
               <AccountMenu
                 viewer={viewer}
-                className={glyph}
                 open={accountOpen}
                 onOpenChange={(next) => {
                   if (next) closeAll();
                   setAccountOpen(next);
                 }}
               />
-              <NavLink
-                color="primary"
-                as="button"
-                type="button"
-                font="caption"
+              <GlyphButton
+                variant="glass"
                 onClick={(event) => toggle(MENU, event.currentTarget)}
                 aria-label={all ? "Close menu" : "Open menu"}
                 aria-expanded={all}
                 aria-controls={MENU}
-                className={cn(glyph, "lg:hidden")}
+                className="lg:hidden"
               >
                 <MenuGlyph open={all} />
-              </NavLink>
+              </GlyphButton>
             </HStack>
           </nav>
         </Shell>
@@ -350,7 +350,7 @@ export function Navbar({ areas }: { areas: Promise<PanelRow[]> }) {
           onPointerEnter={(event) => {
             if (event.pointerType === "mouse") hoverClose();
           }}
-          className="absolute inset-x-0 top-full z-menu h-dvh bg-scrim"
+          className="menu-scrim absolute inset-x-0 top-full z-menu h-dvh bg-scrim"
         />
       ) : null}
 
@@ -418,36 +418,38 @@ export function Navbar({ areas }: { areas: Promise<PanelRow[]> }) {
               </nav>
             ) : (
               <nav aria-label="Site map">
-                <ul className="grid grid-cols-2 gap-sm">
-                  {quickLinks.map((link) => (
-                    <li key={link.href}>
-                      <PanelLink
-                        variant="quick"
-                        link={link}
-                        selected={quickCurrent === link.href}
-                        onPick={pick}
-                      />
-                    </li>
-                  ))}
-                </ul>
-                {/* One style for every word the bar holds, its pages in the panel's run beneath:
-                    set as captions over their pages, a group read as less than a page alone. */}
-                <ul className="mt-lg grid items-start gap-x-md sm:grid-cols-2">
+                {/* Each place once: its glyph and name, and under the name the pages it holds. */}
+                <ul className="menu-places grid items-start gap-x-xl gap-y-sm sm:grid-cols-2">
                   {barItems.map(({ id, label, href }) => {
                     const links = navGroups.find((group) => group.id === id)?.links ?? [];
+                    const Glyph = GROUP_GLYPHS[id] ?? BookGlyph;
                     return (
-                      <li key={id} className="border-b border-hairline-1">
-                        <PanelLink
-                          variant="row"
-                          size="large"
-                          link={{ label, href }}
-                          selected={path === href}
-                          onPick={pick}
-                        />
+                      <li key={id} className="grid grid-cols-[auto_1fr] items-center gap-x-md">
+                        <Glyph aria-hidden color="secondary" className="size-icon-lg" />
+                        <NavLink
+                          href={href}
+                          font="heading"
+                          color="primary"
+                          selected={pageHere === href || path === href}
+                          onClick={pick}
+                          className="flex min-h-hit w-full"
+                        >
+                          {label}
+                        </NavLink>
                         {onePage(href, links) ? null : (
-                          <div className="pb-xs">
-                            <PanelRows rows={links} path={path} onPick={pick} />
-                          </div>
+                          <ul className="col-start-2 flex flex-wrap gap-xs pb-sm">
+                            {links.map((link) => (
+                              <li key={link.href}>
+                                <ChipLink
+                                  href={link.href}
+                                  selected={pageHere === link.href}
+                                  onClick={pick}
+                                >
+                                  {link.label}
+                                </ChipLink>
+                              </li>
+                            ))}
+                          </ul>
                         )}
                       </li>
                     );
@@ -507,24 +509,20 @@ function PanelRows({
 }
 
 interface PanelLinkProps {
-  /** A tile includes the description. A quick link is one of the four phone shortcuts. */
-  variant: "tile" | "row" | "quick";
-  /** A row's height: `regular` for a dense list on a desk, `large` a full touch target on a phone. */
-  size?: "regular" | "large";
+  /** A tile includes the description; a row is the name alone. */
+  variant: "tile" | "row";
   link: Pick<SiteLink, "label" | "href" | "description" | "external">;
   /** The page the reader is on. */
   selected: boolean;
   onPick: (event: MouseEvent<HTMLAnchorElement>) => void;
 }
 
-/**
- * The phone shortcuts show the name alone. Rows and tiles also show where the link goes.
- */
-function PanelLink({ variant, size = "regular", link, selected, onPick }: PanelLinkProps) {
+/** One place in a group's wide panel, and that it leads on. */
+function PanelLink({ variant, link, selected, onPick }: PanelLinkProps) {
   const [intent, setIntent] = useState(false);
-  const quick = quickHrefs.has(link.href);
+  const likely = LIKELY.has(link.href);
   const shared = {
-    ...(quick
+    ...(likely
       ? {
           onPointerEnter: (event: PointerEvent<HTMLAnchorElement>) => {
             if (event.pointerType === "mouse") setIntent(true);
@@ -539,22 +537,9 @@ function PanelLink({ variant, size = "regular", link, selected, onPick }: PanelL
     onClick: onPick,
     ...(link.external ? { target: "_blank", rel: "noreferrer" } : {}),
   };
-  // The lines under a panel's tiles lead on in the accent; a tile's and the phone's rows stay quiet.
-  const tint = variant === "row" && size === "regular" ? "accent" : "tertiary";
+  // The lines under a panel's tiles lead on in the accent; a tile's stay quiet.
+  const tint = variant === "row" ? "accent" : "tertiary";
   const end = link.external ? <ArrowOutGlyph color={tint} /> : <ChevronGlyph color={tint} />;
-  if (variant === "quick")
-    return (
-      <NavLink
-        as={LinkElement}
-        {...shared}
-        font="label-sm"
-        color="primary"
-        selected={selected}
-        className="flex h-full min-h-hit w-full gap-xs hover-tint bg-fill px-sm py-xs"
-      >
-        {link.label}
-      </NavLink>
-    );
   if (variant === "tile")
     return (
       <CardLink as={LinkElement} {...shared} selected={selected} className="block h-full">
@@ -576,14 +561,9 @@ function PanelLink({ variant, size = "regular", link, selected, onPick }: PanelL
     <NavLink
       as={LinkElement}
       {...shared}
-      font={size === "large" ? "label" : "caption"}
+      font="caption"
       selected={selected}
-      // A phone's row runs the sheet's width, its chevron at the far edge as a list's is; a
-      // panel's line keeps its chevron beside its name.
-      className={cn(
-        "gap-xs",
-        size === "large" ? "flex min-h-hit w-full justify-between" : "inline-flex min-h-hit-sm",
-      )}
+      className="inline-flex min-h-hit-sm gap-xs"
     >
       {link.label}
       {end}

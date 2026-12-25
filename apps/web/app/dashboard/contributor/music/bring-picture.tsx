@@ -8,12 +8,17 @@ import { accepting, PICTURES, refusal, sendFile } from "./upload";
 export function useBringPicture({
   folder,
   bucket,
+  said = "The picture is changed",
   save,
+  undo,
 }: {
   folder: string;
   bucket?: string;
   /** Keeps where it was sent, answering what went wrong. */
   save: (path: string) => Promise<string | null>;
+  said?: string;
+  /** Puts back the one before. */
+  undo?: () => Promise<string | null>;
 }) {
   const { run, say } = useFlow();
   const file = useRef<HTMLInputElement>(null);
@@ -25,7 +30,8 @@ export function useBringPicture({
         const sent = await sendFile(folder, brought, PICTURES, bucket);
         return "error" in sent ? sent.error : save(sent.path);
       })(),
-      "The picture is changed",
+      said,
+      undo,
     );
   };
   return {

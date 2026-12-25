@@ -17,10 +17,6 @@ import {
   HStack,
   InPlaceText,
   Line,
-  PhotoGlyph,
-  PickAdd,
-  PickTile,
-  PickTiles,
   Pill,
   PlusGlyph,
   RefreshGlyph,
@@ -81,6 +77,7 @@ import {
   stopMaking,
 } from "./actions";
 import { AllParts } from "./all-parts";
+import { DrawnPictures, drawingLine } from "./drawn-pictures";
 import { musicHome } from "./links";
 import {
   directionOf,
@@ -108,7 +105,7 @@ import {
 import { Follows, KeptStart, PartLength, PlayPart, TakePart } from "./part";
 import type { ArtistLine, GenreLine, Piece, SoundLine, Take, TrackRecord } from "./reads";
 import { EditTake, lyricsOf, settingsOf } from "./settings";
-import { accepting, PICTURES, RECORDINGS, recordingLength, refusal, sendFile } from "./upload";
+import { accepting, RECORDINGS, recordingLength, refusal, sendFile } from "./upload";
 import { useFailure } from "./use-failure";
 import { TakeWave } from "./wave";
 
@@ -194,15 +191,14 @@ export function TrackPage(props: TrackProps) {
 
   let line: FlowLine | undefined;
   if (pointed === "cover")
-    line = {
-      label: "What the cover should show",
-      placeholder: track.covers.length ? "Describe another cover" : "What should the picture show?",
-      about: { label: "The cover", onClear: () => setPointed(null) },
-      // With covers to choose from, a press on its own read as the way to choose one, and drew another.
-      whenEmpty: track.covers.length ? undefined : "Draw a cover",
-      icon: <PhotoGlyph aria-hidden />,
+    line = drawingLine({
+      a: "cover",
+      drawn: track.covers,
+      drawing: track.jobs.some((j) => isLive(j) && j.kind === "cover"),
+      stalled: track.stalled && !making,
+      onClear: () => setPointed(null),
       send: (note) => request(track.id, { kind: "cover", note }),
-    };
+    });
   // A take open to be changed, or a draft, is where what to change is said.
   else if (piece && !editing && !piece.draft)
     line = {
@@ -568,110 +564,19 @@ function Head({
           )
         }
       />
-      {covers ? <Covers track={track} /> : null}
-    </VStack>
-  );
-}
-
-/** The covers drawn for a track, the one it shows chosen, and the way to bring a picture. */
-function Covers({ track }: { track: TrackRecord }) {
-  const { editable, run, say } = useFlow();
-  const file = useRef<HTMLInputElement>(null);
-  // The cover asked about stays while its question lowers.
-  const [going, setGoing] = useState<TrackRecord["covers"][number] | null>(null);
-  const [asked, setAsked] = useState(false);
-  const bring = async (picture: File) => {
-    const why = refusal(picture, PICTURES);
-    if (why) return say(why, "danger");
-    await run(
-      (async () => {
-        const sent = await sendFile(`tracks/${track.id}`, picture, PICTURES);
-        return "error" in sent ? sent.error : setTrackCover(track.id, sent.path);
-      })(),
-      "The cover is changed",
-      () => setTrackCover(track.id, track.cover ?? ""),
-    );
-  };
-  // A picture someone brought is not among those drawn, so it stands first while it is shown.
-  const brought = track.cover && !track.covers.some((c) => c.path === track.cover);
-  const wear = (path: string) =>
-    path === (track.cover ?? "")
-      ? undefined
-      : void run(setTrackCover(track.id, path), "The cover is changed", () =>
-          setTrackCover(track.id, track.cover ?? ""),
-        );
-  return (
-    <div className="enter">
-      <PickTiles label="Covers">
-        {/* First, so a row of many covers never puts it out of sight. */}
-        <PickAdd label="Add picture" onSelect={() => file.current?.click()} />
-        {brought ? (
-          <PickTile
-            label="Added"
-            selected
-            onSelect={() => {}}
-            picture={<Artwork src={track.artwork} seed={track.id} size="fill" />}
-          />
-        ) : null}
-        {track.covers.map((c, i) => (
-          <PickTile
-            key={c.id}
-            label={i === 0 ? "Latest" : `${track.covers.length - i}`}
-            selected={c.path === track.cover}
-            onSelect={() => wear(c.path)}
-            picture={<Artwork src={c.src} seed={track.id} size="fill" />}
-            // The one it wears stays until another is chosen.
-            action={
-              editable && c.path !== track.cover ? (
-                <GlyphButton
-                  variant="glass"
-                  aria-label="Remove cover"
-                  title="Remove"
-                  onClick={() => {
-                    setGoing(c);
-                    setAsked(true);
-                  }}
-                >
-                  <TrashGlyph />
-                </GlyphButton>
-              ) : undefined
-            }
-          />
-        ))}
-        {track.covers.length || track.cover ? (
-          <PickTile
-            label="Plain"
-            selected={!track.cover}
-            onSelect={() => wear("")}
-            picture={<Artwork seed={track.id} size="fill" drawing={track.piece?.sound?.drawing} />}
-          />
-        ) : null}
-      </PickTiles>
-      {going ? (
-        <RemoveDialog
-          open={asked}
-          onClose={() => setAsked(false)}
-          title="Remove cover"
-          note="This cannot be undone."
-          remove={() => removeCover(going.id)}
-          onRemoved={() => {
-            setAsked(false);
-            say("The cover is removed");
-          }}
+      {covers ? (
+        <DrawnPictures
+          a="cover"
+          drawn={track.covers}
+          worn={track.cover ?? ""}
+          src={track.artwork}
+          plain={{ seed: track.id, drawing: piece?.sound?.drawing }}
+          folder={`tracks/${track.id}`}
+          wear={(path) => setTrackCover(track.id, path)}
+          remove={removeCover}
         />
       ) : null}
-      <input
-        ref={file}
-        type="file"
-        hidden
-        accept={accepting(PICTURES)}
-        onChange={(e) => {
-          const picture = e.target.files?.[0];
-          e.target.value = "";
-          if (picture) void bring(picture);
-        }}
-      />
-    </div>
+    </VStack>
   );
 }
 

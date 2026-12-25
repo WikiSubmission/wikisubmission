@@ -39,6 +39,10 @@ export default async function RecitationRoute({ params }: Params) {
       key={id}
       recitation={r}
       picture={reciterPicture(supabaseEnv().url, r)}
+      drawn={r.pictures.map((p) => ({
+        ...p,
+        src: reciterPicture(supabaseEnv().url, { picture_path: p.path }),
+      }))}
       src={r.suras[0]?.held ? recitationUrl(supabaseEnv().url, id, 1, 1) : null}
       studio={{ may: studio, asked: requests.some((q) => q.concern === "studio") }}
     />

@@ -1,5 +1,6 @@
 "use server";
 
+import { isUuid } from "@ws/db";
 import { editionOf, TRANSLATIONS } from "@ws/quran";
 import { revalidatePath, revalidateTag } from "next/cache";
 import { NOT_SAVED_SHORT } from "../../../../content/errors";
@@ -14,12 +15,19 @@ import {
 import { tabById, toolById } from "../../../../lib/dashboard/tools";
 import { LIBRARY_TAG } from "../../../../lib/library";
 import { CACHE_TAG } from "../../../../lib/quran";
-import { RECITATION_LANGUAGES, RECITER_ID, reciterId } from "../../../../lib/quran/recitations";
+import {
+  PICTURE_BUCKET,
+  RECITATION_LANGUAGES,
+  RECITER_ID,
+  reciterId,
+} from "../../../../lib/quran/recitations";
 import { recitationHref } from "./links";
 
 /** The database's refusals, in the dashboard's words. */
 const REFUSALS: ReadonlyArray<Refusal> = [
   ["once every verse", "Every verse needs its file before readers hear it."],
+  ["a picture is being drawn", "One is being drawn. See it first."],
+  ["the picture a reciter wears", "Choose another picture first."],
   ["readers start with", "Readers start with this one. Make another the default first."],
   NOT_YOURS,
   GONE,
@@ -66,7 +74,7 @@ export async function addRecitation(
   return { href: recitationHref(id) };
 }
 
-/** A recitation's name, short name or language. */
+/** A recitation's name, short name or language, or whether the voice is a woman's or a man's. */
 export async function setRecitation(
   id: unknown,
   key: unknown,
@@ -82,6 +90,8 @@ export async function setRecitation(
     if (value.trim().length > 30) return "At most 30 characters.";
   } else if (key === "language") {
     if (!RECITATION_LANGUAGES.some((l) => l.id === value)) return "Choose a language.";
+  } else if (key === "gender") {
+    if (!["", "female", "male"].includes(value)) return NOT_SAVED_SHORT;
   } else return NOT_SAVED_SHORT;
   const { error } = await (await authClient()).rpc("save_quran_reciter", {
     p_id: id,
@@ -150,6 +160,36 @@ export async function setRecitationPicture(id: string, path: string): Promise<st
   });
   if (error) return said(error);
   refresh();
+  return null;
+}
+
+/** Asks the studio to draw a picture for a reciter, from what it should show or of its own choosing. */
+export async function drawRecitationPicture(id: string, note: string): Promise<string | null> {
+  await requireViewer(toolById("quran-recitations").minimum);
+  if (!RECITER_ID.test(id) || typeof note !== "string") return NOT_SAVED_SHORT;
+  if (note.trim().length > 2000) return "At most 2,000 characters.";
+  const { error } = await (await authClient()).rpc("request_quran_reciter_picture", {
+    p_reciter: id,
+    p_note: note,
+  });
+  if (error) return said(error);
+  revalidatePath(tabById("quran").href, "layout");
+  return null;
+}
+
+/** A picture drawn for a reciter and not worn, removed with its file. */
+export async function removeRecitationPicture(picture: string): Promise<string | null> {
+  await requireViewer(toolById("quran-recitations").minimum);
+  if (!isUuid(picture)) return NOT_SAVED_SHORT;
+  const db = await authClient();
+  const { data: path, error } = await db.rpc("remove_quran_reciter_picture", {
+    p_picture: picture,
+  });
+  if (error) return said(error);
+  const { error: left } = await db.storage.from(PICTURE_BUCKET).remove([path]);
+  // One left behind is only space.
+  if (left) console.error(`recitations: ${path} not removed`, left);
+  revalidatePath(tabById("quran").href, "layout");
   return null;
 }
 

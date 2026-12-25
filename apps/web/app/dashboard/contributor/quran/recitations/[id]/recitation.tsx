@@ -2,7 +2,7 @@
 
 import { Artwork, Button, PauseGlyph, PlayGlyph } from "@ws/ui";
 import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { count, plural } from "../../../../../../lib/format";
 import {
   languageLabel,
@@ -24,11 +24,14 @@ import {
   useRecording,
 } from "../../../../_frame/flow";
 import type { UploadHandle } from "../../../../_frame/flow/upload-card";
-import { ActsMenu } from "../../../../_frame/more-menu";
 import { PublicPage } from "../../../../_frame/public-page";
-import { useBringPicture } from "../../../music/bring-picture";
+import { type Drawn, DrawnPictures, drawingLine } from "../../../music/drawn-pictures";
+import { isLive } from "../../../music/music";
+import { useFailure } from "../../../music/use-failure";
 import {
+  drawRecitationPicture,
   removeRecitation,
+  removeRecitationPicture,
   setDefaultRecitation,
   setRecitation,
   setRecitationInProgress,
@@ -47,33 +50,57 @@ import { removeFiles } from "./verse-storage";
 interface Props {
   recitation: RecitationRead;
   picture: string | null;
+  /** The pictures drawn for it, the newest first. */
+  drawn: Drawn[];
   /** Its first verse, to hear who it is. */
   src: string | null;
   /** Whether the viewer may add to Studio, and whether they have asked to. */
   studio: { may: boolean; asked: boolean };
 }
 
+const VOICES: Record<string, string> = { female: "a woman's voice", male: "a man's voice" };
+
 /**
  * One recitation: whose it is, when readers hear it, its files, and its place in Studio. Every
  * change saves as it is made.
  */
 export function RecitationPage(props: Props) {
+  const { recitation: r, drawn } = props;
+  const [picturing, setPicturing] = useState(false);
+  const line = picturing
+    ? drawingLine({
+        a: "picture",
+        drawn,
+        drawing: r.jobs.some(isLive),
+        stalled: r.stalled,
+        onClear: () => setPicturing(false),
+        send: (note) => drawRecitationPicture(r.id, note),
+      })
+    : undefined;
   return (
-    <Flow>
-      <Page {...props} />
+    <Flow line={line} live={r.jobs.some(isLive)}>
+      <Page {...props} picturing={picturing} setPicturing={setPicturing} />
     </Flow>
   );
 }
 
-function Page({ recitation: r, picture, src, studio }: Props) {
-  const { editable, need, run, say } = useFlow();
+function Page({
+  recitation: r,
+  picture,
+  drawn,
+  src,
+  studio,
+  picturing,
+  setPicturing,
+}: Props & { picturing: boolean; setPicturing: (on: boolean) => void }) {
+  const { editable, need, run, say, open, close } = useFlow();
+  useFailure(r.jobs);
+  // One thing is open at a time: a word's choices put the pictures away.
+  useEffect(() => {
+    if (open) setPicturing(false);
+  }, [open, setPicturing]);
   const router = useRouter();
   const upload = useRef<UploadHandle>(null);
-  const bring = useBringPicture({
-    folder: r.id,
-    bucket: PICTURE_BUCKET,
-    save: (path) => setRecitationPicture(r.id, path),
-  });
   const place = useStudioPlace({
     id: r.id,
     name: r.name,
@@ -95,6 +122,18 @@ function Page({ recitation: r, picture, src, studio }: Props) {
     ask: { prompt: "What should the player call them? At most 30 letters", value: shortName(r) },
     save: (v) => setRecitation(r.id, "short_name", v === r.name ? "" : v),
   };
+  // Said by a person, never guessed from the name. A synthetic voice is as it sounds.
+  const voice: FlowWord = {
+    key: "voice",
+    text: r.gender ? (VOICES[r.gender] ?? "") : "a man's or a woman's voice",
+    missing: !r.gender,
+    value: r.gender,
+    choices: [
+      { value: "female", label: "A woman's voice" },
+      { value: "male", label: "A man's voice" },
+    ],
+    save: (v) => setRecitation(r.id, "gender", v),
+  };
   const when: FlowWord = {
     key: "when",
     text: r.in_progress ? "as it is recorded" : "once every verse is in",
@@ -108,6 +147,8 @@ function Page({ recitation: r, picture, src, studio }: Props) {
   const parts = [
     "In ",
     language,
+    ", in ",
+    voice,
     ", shown to readers as ",
     short,
     // Once every verse is in there is nothing left to wait for.
@@ -138,16 +179,16 @@ function Page({ recitation: r, picture, src, studio }: Props) {
       <FlowHead
         compact
         picture={
-          <Portrait
-            src={picture}
-            seed={r.id}
-            choose={() => bring.choose()}
-            remove={() =>
-              void run(setRecitationPicture(r.id, ""), "The picture is gone", () =>
-                setRecitationPicture(r.id, r.picture_path),
-              )
-            }
-          />
+          <FlowPicture
+            label={picture ? "Change the picture" : "Add a picture"}
+            open={picturing}
+            onPress={() => {
+              close();
+              setPicturing(!picturing);
+            }}
+          >
+            <Artwork src={picture} seed={r.id} size="fill" making={r.jobs.some(isLive)} />
+          </FlowPicture>
         }
         name={
           <FlowName label="Reciter" value={r.name} save={(v) => setRecitation(r.id, "name", v)} />
@@ -236,7 +277,19 @@ function Page({ recitation: r, picture, src, studio }: Props) {
           </>
         }
       />
-      {bring.field}
+      {picturing ? (
+        <DrawnPictures
+          a="picture"
+          drawn={drawn}
+          worn={r.picture_path}
+          src={picture}
+          plain={{ seed: r.id }}
+          folder={r.id}
+          bucket={PICTURE_BUCKET}
+          wear={(path) => setRecitationPicture(r.id, path)}
+          remove={removeRecitationPicture}
+        />
+      ) : null}
       {place.dialogs}
       {editable ? <AddVerses ref={upload} reciter={r.id} /> : null}
       <InStudio recitation={r} picture={picture} {...studio} />
@@ -256,45 +309,6 @@ function Page({ recitation: r, picture, src, studio }: Props) {
         />
       </FlowPart>
     </FlowBody>
-  );
-}
-
-/** The reciter's picture: pressed, it brings one, or where there is one, changes it or takes it away. */
-function Portrait({
-  src,
-  seed,
-  choose,
-  remove,
-}: {
-  src: string | null;
-  seed: string;
-  choose: () => void;
-  remove: () => void;
-}) {
-  const anchor = useRef<HTMLSpanElement>(null);
-  const [open, setOpen] = useState(false);
-  return (
-    <>
-      <span ref={anchor} className="block w-full">
-        <FlowPicture
-          label={src ? "Change or remove the picture" : "Add a picture"}
-          {...(src ? { open } : {})}
-          onPress={src ? () => setOpen((o) => !o) : choose}
-        >
-          <Artwork src={src} seed={seed} size="fill" />
-        </FlowPicture>
-      </span>
-      <ActsMenu
-        anchor={anchor}
-        open={open}
-        onClose={() => setOpen(false)}
-        label="Picture"
-        items={[
-          { title: "Change picture", onSelect: choose },
-          { title: "Remove picture", destructive: true, onSelect: remove },
-        ]}
-      />
-    </>
   );
 }
 

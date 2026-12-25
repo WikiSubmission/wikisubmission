@@ -56,7 +56,7 @@ async function played(
 }
 
 /** Whether what is waiting has stood so long, with nothing running, that the studio may be off. */
-async function stalled(db: Awaited<ReturnType<typeof authClient>>, jobs: Job[]) {
+export async function stalled(db: Awaited<ReturnType<typeof authClient>>, jobs: Job[]) {
   if (!jobs.some(isLive)) return false;
   const { count } = await db
     .from("music_jobs")

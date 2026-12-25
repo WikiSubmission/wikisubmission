@@ -102,6 +102,9 @@ Every page. Accounts, through the account menu and the dashboard's registry
 
 ## Decisions
 
+- 2026-12-24: At the owner's request, the light on the rings of the bar's buttons no longer follows the
+  pointer, which drew the eye from the page. It is the shared glass's rule, so every glass control
+  on the site holds its light still. The swell under the pointer stays.
 - 2026-12-24: At the owner's request, the account menu was redrawn. The person's row did nothing
   while Profile stood beneath it, so the row is Profile, as the system's own account row is. The
   Member pill said what every account is, and the apps already leave it out. The current page had a

@@ -48,7 +48,7 @@ function Drawn({
   const { canvasRef, invalidate } = useGlassCanvas({
     ...SIZE,
     unit: 1,
-    cursorLight: true,
+    cursorLight: false,
     step(dt: number, still: boolean) {
       const s = sim.current;
       if (still || !moving) s.at = { x: on, v: 0 };

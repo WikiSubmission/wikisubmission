@@ -441,7 +441,8 @@ export function GlassLens({ value, orientation, disabled = false }: GlassLensPro
             blurEdge: lerp(2.2, 4, frost),
             frost,
           },
-          cursorLight: true,
+          // LOCAL: the rim's light holds still, as on every other glass.
+          cursorLight: false,
           pointerLight: true,
           // What the lens's rim mirrors while it travels (clear): the page around the options.
           reflection: {

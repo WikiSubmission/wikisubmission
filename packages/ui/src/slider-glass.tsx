@@ -29,7 +29,7 @@ function Drawn({ value }: { value: number }) {
   const { canvasRef, invalidate } = useGlassCanvas({
     ...size,
     unit: 1,
-    cursorLight: true,
+    cursorLight: false,
     step(dt: number, still: boolean) {
       if (still) {
         press.current = { x: 0, v: 0 };

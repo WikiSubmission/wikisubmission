@@ -72,7 +72,6 @@ const PANEL_OPTICS = {
   bendCurve: 12,
   dispersion: 0,
   light: 0,
-  cursorLight: false,
   shadow: 0,
   dark: { tint: 0.62, borderColor: "white", borderAlpha: 0.14 },
 } as const;
@@ -88,6 +87,9 @@ const ROW_LIFT = {
 } as const;
 /* The shade inside a rim gives a colored fill its depth; on a pale one it reads as gray and pressed in. */
 const PALE = { inner: 0.15, fresnel: 0.5, reflection: 0.4, caustic: 0 } as const;
+
+/* The rim keeps one light. Leaning to the pointer, every ring on the page turned as it moved. */
+const HELD_LIGHT = { cursorLight: false } as const;
 
 const KIND = {
   /** Swells under the pointer and gives under a press; a label reads over a line of text. */
@@ -186,7 +188,10 @@ export function LiquidGlass({
       swell={swell ?? look.swell}
       // A mark is not held and dragged: the card or the row under it is.
       {...(within ? { trigger: within, pull: false } : {})}
-      optics={kind === "panel" ? PANEL_OPTICS : { ...lift, ...(colored ? {} : PALE) }}
+      optics={{
+        ...HELD_LIGHT,
+        ...(kind === "panel" ? PANEL_OPTICS : { ...lift, ...(colored ? {} : PALE) }),
+      }}
     />
   );
 }

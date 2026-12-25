@@ -556,6 +556,7 @@ same change.
 - On a record's page the trail is close above the name (`xs`), as the way back to what holds it. An
   empty band there reads as a button that failed to draw.
 - A search field answers the pointer and the focus with its glass alone, a small swell and more light, with no ring drawn round it.
+- The light on a glass control's rim holds still. It never turns toward a pointer that is elsewhere on the page; the control under the pointer answers with its swell.
 - Where files come in is a well with a dashed edge (`UploadCard`), the same in every section, which lights as files are dragged over the page. Where they could go to several places the place is chosen before the well is shown, and files are never sorted by a guess.
 - A list that will grow is parted into sections by kind, the newest first, each name opening all of it. Filters narrow, and are not the only way through.
 - A picture or a clip shown whole has nothing drawn behind it: a frame of another shape shows as bars.

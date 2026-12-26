@@ -57,7 +57,7 @@ export const TODAY_START = "2026-11-23";
  * Which words the days were written with, kept on each row. Bump it when a default prompt or the
  * request around it changes; a prompt changed on the dashboard adds its own hash (`promptVersion`).
  */
-export const TODAY_PROMPT_VERSION = "today-9";
+export const TODAY_PROMPT_VERSION = "today-10";
 /** How many days a run writes at once. */
 const WIDTH = 4;
 /** The longest passage a topic day names or a reading runs, in verses. */

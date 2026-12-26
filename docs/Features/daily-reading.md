@@ -16,13 +16,16 @@ makes it stale.
   (the five days before today, today and tomorrow, Month to open the rest). In the app the strip
   scrolls back through the days before, seven in view. Future days are locked. Choosing a day shows its cover-led card below.
 - **Learn.** A short piece on the day: a paragraph that places the passage (where it sits in its
-  sura, what came before, who speaks and to whom), then a few paragraphs that teach what it says,
-  what it means and what it asks of the reader, with up to three verses between them, each the
-  reader's own verse card; and Read on, a row of sura covers, the day's own passage first and up
-  to three readings elsewhere, each with its range and a line on why, opening the reader there.
-  It opens on the day's painting as a band, and each verse the paragraphs name is a link (web
-  `AiText`, iOS `AiBlocks` with `CitationLinks`). Open before the cards, after, or on any past
-  day.
+  sura, what came before, who speaks and to whom), then two to five paragraphs that teach the
+  day's subject from its verses. The piece is built on the two or three things that matter most,
+  never a walk through the verses one by one, with the few words that carry a paragraph's point
+  in bold, a verse key in parentheses only where a point needs one, and up to three verses
+  between the paragraphs, each the reader's own verse card, led to by the paragraph before it.
+  Then Read on, a row of sura covers, the day's own passage first and up to three readings
+  elsewhere, each with its range and a line on why, opening the reader there. It opens on the
+  day's painting as a band, and each verse the paragraphs name is a link (web `AiText`, iOS
+  `AiBlocks` with `CitationLinks`, Android `AiBlocks`); all three draw the bold. Open before the
+  cards, after, or on any past day.
 - **The cards.** Six to ten cards on the day's subject, gone through in order: a question or
   prompt on the front, its answer on the back in a sentence or two, and the verses it rests on.
   A card may lead to up to two deeper cards, a question it raises answered from verses elsewhere
@@ -261,6 +264,13 @@ Notifications; the Daily verse on the Quran page.
 
 ## Decisions
 
+- 2026-12-25: With the owner's approval, a day's study takes the topic pages' form
+  (`today-10`): it teaches two or three things from the day's verses and no longer goes through
+  them one by one, sets few verse keys, in parentheses, and bolds the words that carry a
+  paragraph's point. Tried on three days against the stored ones, the keys in the prose fell
+  from 15, 27 and 20 to 4, 7 and 6 and every check passed. Only the study's prompts changed;
+  the cards, the checks and the screens stand. A day written before keeps its study until it is
+  asked for again by date.
 - 2026-12-23: At the owner's request, the painting on the day's card is settled under its words, on the site and
   both apps. A bright or busy one had shown through them, and stood apart from the page.
 - 2026-12-21: At the owner's request, the day's date under the title in both apps is the lede, as every

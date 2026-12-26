@@ -912,7 +912,7 @@ Deno.test("the default prompts name the numbers the checks hold to", () => {
   assert(rules.includes(`under ${MAX_HEADING} characters`));
   assert(rules.includes(`${REMINDER_LENGTH[0]} to ${REMINDER_LENGTH[1]} characters`));
   assert(rules.includes(`each ${PARAGRAPH_LENGTH[0]} to ${PARAGRAPH_LENGTH[1]} characters`));
-  assert(rules.includes(`up to ${STUDY_QUOTES} verses`));
+  assert(rules.includes(`up to ${STUDY_QUOTES} from the day's verses`));
   assert(rules.includes(`${CARDS[0]} to ${CARDS[1]} cards`));
   assert(rules.includes(`${FRONT_LENGTH[0]} to ${FRONT_LENGTH[1]} characters`));
   assert(rules.includes(`${BACK_LENGTH[0]} to ${BACK_LENGTH[1]} characters`));

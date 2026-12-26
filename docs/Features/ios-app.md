@@ -306,7 +306,7 @@ in its own room.
 - A row of works is drawn in the look most of its works take (`WorkLook`, as the site's
   `workLook`). A card says its title and the one line its shelf chose (`Work.words`); its long
   press is the system's context menu, what the card leaves out as its preview (`WorkGlance`)
-  over Share (`submission-library.md`, Cards). Its topics stand close under it, pills on one line
+  over Share (`submission-library.md`, Cards). Its topics stand at its foot, pills on one line
   that scrolls and fades (`WorkTopics`), read with the front's pictures.
 - A hosted PDF is read in place (`WorkPDF`, PDFKit, fetched once to the caches) at the page a
   citation names.

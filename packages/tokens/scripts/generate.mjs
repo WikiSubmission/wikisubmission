@@ -285,7 +285,7 @@ export function generateCss(t) {
     `  @media (hover: hover) { .swell:hover { --press-light: 0.35; scale: ${press["card-hover"]}; } .swell-within:hover > .swell-glass { --press-light: 0.35; scale: ${press["card-hover"]}; } ${lit}:hover ${pictures} { --press-light: 0.35; } }`,
   );
   const alone =
-    ":active:not(:has(:is(.press, .bar-float, .glass-float, .glass-prominent, .glass-tinted):active))";
+    ":active:not(:has(:is(.press, .choice, .bar-float, .glass-float, .glass-prominent, .glass-tinted):active))";
   css.push(
     `  .swell${alone}, .swell-within${alone} > .swell-glass { --press-light: 0.5; scale: ${press["card-press"]}; transition: ${swells("press")}; }`,
     `  ${lit}${alone} ${pictures} { --press-light: 0.5; }`,

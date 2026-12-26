@@ -12,14 +12,16 @@ import org.wikisubmission.tokens.color
 /**
  * Short words as a compact pill, as the iOS app's `TagPill` and the site's `Pill`: the caption at
  * a medium weight in the first ink on the fill, inline beside what it marks, as a voice still
- * being recorded carries "In progress".
+ * being recorded carries "In progress". On a tile's tone (`onTile`), where white is the only ink, it
+ * is white words on the white held back.
  */
 @Composable
-fun TagPill(tag: String, modifier: Modifier = Modifier) {
+fun TagPill(tag: String, modifier: Modifier = Modifier, onTile: Boolean = false) {
   RoleText(
     tag,
     WSTokens.Role.caption,
-    modifier.background(WSTokens.Color.fill.color, CircleShape).padding(horizontal = WSTokens.Space.sm, vertical = WSTokens.Space.xs / 2),
+    modifier.background(if (onTile) WSTokens.Color.accentInk.color.copy(alpha = 0.2f) else WSTokens.Color.fill.color, CircleShape).padding(horizontal = WSTokens.Space.sm, vertical = WSTokens.Space.xs / 2),
+    tone = if (onTile) WSTokens.Color.accentInk else WSTokens.Color.ink1,
     weight = FontWeight.Medium,
     maxLines = 1,
   )

@@ -24,11 +24,63 @@ export function Card({
   );
 }
 
+/**
+ * A card that opens something and holds links or buttons of its own at its foot (`foot` on CardLink
+ * and TileLink). A link cannot hold a link, so the card is laid out in two rows: the card's own link
+ * covers both, its words in the first, and the foot stands over it in the second. The card is what
+ * swells, so the foot moves with it. The link's words are one element.
+ */
+export function FootedLink({
+  as: Tag,
+  link,
+  foot,
+  behind,
+  className,
+  children,
+}: {
+  as: ElementType;
+  /** What the card's link takes: where it goes, its ref, its handlers. */
+  link: object;
+  foot: ReactNode;
+  /** What is drawn behind the words, a tile's geometry. */
+  behind?: ReactNode;
+  className?: string | undefined;
+  children: ReactNode;
+}) {
+  return (
+    <div
+      // Its two rows last: a caller arranges its words the same with a foot or without one.
+      className={cn(
+        "group swell relative isolate rounded-card",
+        className,
+        "grid grid-rows-[1fr_auto]",
+      )}
+    >
+      {behind}
+      <Tag
+        className={cn(
+          "relative col-start-1 row-span-2 row-start-1 grid min-w-0 grid-rows-subgrid rounded-card p-md",
+          focusRing,
+        )}
+        {...link}
+      >
+        {children}
+      </Tag>
+      {/* Only what the foot holds takes the pointer: around it the card opens. */}
+      <div className="pointer-events-none relative col-start-1 row-start-2 min-w-0 px-md pt-xs pb-md [&_:is(a,button)]:pointer-events-auto">
+        {foot}
+      </div>
+    </div>
+  );
+}
+
 export type CardLinkProps<T extends ElementType = "a"> = {
   /** The link element, where it is not the provider's router link, or a button. */
   as?: T;
   /** The page the reader is on: the stronger hairline at rest, and `aria-current`. */
   selected?: boolean;
+  /** Links or buttons of the card's own at its foot, outside its link (`FootedLink`). */
+  foot?: ReactNode;
   className?: string;
 } & Omit<ComponentProps<T>, "as" | "className">;
 
@@ -40,11 +92,23 @@ export type CardLinkProps<T extends ElementType = "a"> = {
 export function CardLink<T extends ElementType = "a">({
   as,
   selected,
+  foot,
   className,
   children,
   ...rest
 }: CardLinkProps<T>) {
   const Tag = (as ?? LinkElement) as ElementType;
+  if (foot)
+    return (
+      <FootedLink
+        as={Tag}
+        link={{ "aria-current": selected ? "page" : undefined, ...rest }}
+        foot={foot}
+        className={cn("card-surface card-link", selected && "border-hairline-2", className)}
+      >
+        {children}
+      </FootedLink>
+    );
   return (
     <Tag
       aria-current={selected ? "page" : undefined}

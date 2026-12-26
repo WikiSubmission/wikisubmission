@@ -14,7 +14,7 @@ import {
   useGlance,
   VStack,
 } from "@ws/ui";
-import { useId } from "react";
+import { type ReactNode, useId } from "react";
 import { librarySectionTone, type WorkLook, workMore, workWords } from "../../lib/library/labels";
 import { plainState, topicHref } from "../../lib/reader/href";
 
@@ -29,8 +29,10 @@ const hrefOf = (work: LibraryTile) => `/library/work/${work.slug}`;
  * about and the articles an issue lists, to a glance beside the card (`workMore`, shown as
  * `useGlance` shows one: a pointer at rest or the keyboard's focus, never a touch, which opens
  * the work). Every card is one link to the work's page, and none carries a glyph or a label for
- * its kind: what it is shows in its shape and its words. What it is about stands close under it, its
- * topics on one line that scrolls sideways, each the way to its page and outside the card's link.
+ * its kind: what it is shows in its shape and its words. What it is about stands at the card's foot,
+ * its topics on one line that scrolls sideways, each the way to its page and outside the card's link
+ * (`foot`), so a row's cards stand one height whether a work has topics or none. A recording's card
+ * has no ground, so there they close its words.
  */
 export function WorkCard({ work, look }: { work: LibraryTile; look: WorkLook }) {
   const { anchor, open, on } = useGlance<HTMLAnchorElement>();
@@ -45,27 +47,34 @@ export function WorkCard({ work, look }: { work: LibraryTile; look: WorkLook }) 
   };
   // The home page keeps the Library's rows for a day (`libraryFront`), so a row kept before the
   // topics were read with it has none.
-  const topics = work.topics ?? [];
+  const topics = work.topics?.length ? (
+    <Rail className="gap-xs" role="group" aria-label={`Topics of ${work.title ?? "this work"}`}>
+      {work.topics.map((t) => (
+        <ChipLink
+          key={t.slug}
+          size="small"
+          variant={look === "poster" ? "glass" : "bordered"}
+          href={topicHref(plainState, t.slug)}
+        >
+          {t.title}
+        </ChipLink>
+      ))}
+    </Rail>
+  ) : null;
   return (
-    <div className="grid min-w-0 grid-rows-[1fr_auto]">
+    <>
       {look === "poster" ? (
-        <WorkTile work={work} link={link} />
+        <WorkTile work={work} link={link} topics={topics} />
       ) : look === "video" ? (
-        <VideoCard work={work} link={link} />
+        <div className="grid min-w-0 grid-rows-[1fr_auto]">
+          <VideoCard work={work} link={link} />
+          {topics}
+        </div>
       ) : (
-        <CardLink {...link} className="flex flex-col">
+        <CardLink {...link} foot={topics} className="flex min-w-0 flex-col">
           <WorkWords work={work} font="heading" />
         </CardLink>
       )}
-      {topics.length ? (
-        <Rail className="gap-xs" role="group" aria-label={`Topics of ${work.title ?? "this work"}`}>
-          {topics.map((t) => (
-            <ChipLink key={t.slug} size="small" href={topicHref(plainState, t.slug)}>
-              {t.title}
-            </ChipLink>
-          ))}
-        </Rail>
-      ) : null}
       {more ? (
         <Popover anchor={anchor} open={open} id={id} role="tooltip" className="glance">
           <VStack padding="sm" spacing="xs" width="status" className="whitespace-normal">
@@ -87,7 +96,7 @@ export function WorkCard({ work, look }: { work: LibraryTile; look: WorkLook }) 
           </VStack>
         </Popover>
       ) : null}
-    </div>
+    </>
   );
 }
 
@@ -123,9 +132,17 @@ function WorkWords({ work, font }: { work: LibraryTile; font: "heading" | "label
 /**
  * Scripture as a poster on its section's tone with the drifting pixels behind its words
  * (`TileLink` with `field`): its title at the top leading corner with room for three lines, and
- * its line at the bottom trailing corner.
+ * its line at the bottom trailing corner, over its topics where it has any.
  */
-function WorkTile({ work, link }: { work: LibraryTile; link: WorkLink }) {
+function WorkTile({
+  work,
+  link,
+  topics,
+}: {
+  work: LibraryTile;
+  link: WorkLink;
+  topics: ReactNode;
+}) {
   const { line, title } = workWords(work);
   return (
     <TileLink
@@ -135,26 +152,29 @@ function WorkTile({ work, link }: { work: LibraryTile; link: WorkLink }) {
       intensity="fill"
       plain
       field
-      className="flex aspect-cover h-full flex-col justify-between gap-sm"
+      foot={topics}
+      className="aspect-cover h-full"
     >
-      <Text
-        as="span"
-        font="heading"
-        color="on-tile"
-        className="relative line-clamp-3 text-balance hyphens-none"
-      >
-        {title}
-      </Text>
-      {line ? (
+      <span className="relative flex min-w-0 flex-1 flex-col justify-between gap-sm">
         <Text
           as="span"
-          font="subhead"
+          font="heading"
           color="on-tile"
-          className="relative line-clamp-1 self-end text-right opacity-85"
+          className="line-clamp-3 text-balance hyphens-none"
         >
-          {line}
+          {title}
         </Text>
-      ) : null}
+        {line ? (
+          <Text
+            as="span"
+            font="subhead"
+            color="on-tile"
+            className="line-clamp-1 self-end text-right opacity-85"
+          >
+            {line}
+          </Text>
+        ) : null}
+      </span>
     </TileLink>
   );
 }

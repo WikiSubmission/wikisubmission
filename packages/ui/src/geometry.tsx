@@ -8,6 +8,7 @@ import {
   geometryFor,
 } from "./geometry-seed.ts";
 import { LinkElement } from "./link.tsx";
+import { FootedLink } from "./surfaces.tsx";
 import { TileField } from "./tile-field.tsx";
 
 /*
@@ -135,6 +136,8 @@ export type TileLinkProps<T extends ElementType = "a"> = {
   field?: boolean;
   /** Text below a separate artwork area, on a solid card surface. */
   caption?: ReactNode;
+  /** Links or buttons of the tile's own at its foot, outside its link (`FootedLink`); never with a `caption`. */
+  foot?: ReactNode;
   className?: string;
 } & Omit<ComponentProps<T>, "as" | "className">;
 
@@ -157,25 +160,42 @@ export function TileLink<T extends ElementType = "a">({
   soften = false,
   field = false,
   caption,
+  foot,
   className,
   children,
   ...rest
 }: TileLinkProps<T>) {
   const Tag = (as ?? LinkElement) as ElementType;
+  const geometry = (
+    <Geometry
+      seed={seed}
+      intensity={backdrop ? "fill" : intensity}
+      dots={dots}
+      plain={plain}
+      backdrop={backdrop}
+      letterboxed={letterboxed}
+      soften={soften}
+      field={field}
+      {...(kind ? { kind } : {})}
+      {...(tone ? { tone } : {})}
+    />
+  );
+  const ground = intensity === "fill" || backdrop ? "on-tile" : "tile-line";
+  if (foot)
+    return (
+      <FootedLink
+        as={Tag}
+        link={rest}
+        foot={foot}
+        behind={geometry}
+        className={cn("hyphens-auto break-words", ground, className)}
+      >
+        {children}
+      </FootedLink>
+    );
   const artwork = (
     <>
-      <Geometry
-        seed={seed}
-        intensity={backdrop ? "fill" : intensity}
-        dots={dots}
-        plain={plain}
-        backdrop={backdrop}
-        letterboxed={letterboxed}
-        soften={soften}
-        field={field}
-        {...(kind ? { kind } : {})}
-        {...(tone ? { tone } : {})}
-      />
+      {geometry}
       {children}
     </>
   );
@@ -186,7 +206,7 @@ export function TileLink<T extends ElementType = "a">({
         // the language allows, broken where it cannot be.
         "group swell relative isolate flex rounded-card hyphens-auto break-words",
         caption ? "flex-col overflow-hidden card-surface card-flat" : "p-md",
-        !caption && (intensity === "fill" || backdrop ? "on-tile" : "tile-line"),
+        !caption && ground,
         focusRing,
         className,
       )}

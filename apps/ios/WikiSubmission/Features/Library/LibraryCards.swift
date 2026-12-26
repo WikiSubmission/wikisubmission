@@ -40,7 +40,8 @@ enum WorkLook: CaseIterable {
 /// A shelf's works as a row that scrolls sideways, each drawn by the shelf's look (`WorkLook`),
 /// each opening its work; the cards rise in as they come. A long press shows what the card
 /// leaves out over what to do with the work (`WorkGlance`, `WorkMenu`). What a work is about stands
-/// close under its card (`WorkTopics`), as on the site.
+/// at its card's foot (`WorkTopics`), as on the site: the card leaves the line room, and the pills
+/// lie over it, since a button inside the card's own would never have the touch.
 struct WorkShelf: View {
   let works: [Work]
   let extras: WorkExtras
@@ -52,21 +53,26 @@ struct WorkShelf: View {
     Shelf(size: look.size, even: true) {
       ForEach(works) { work in
         let words = work.words(extras.line(for: work))
-        VStack(alignment: .leading, spacing: 0) {
-          Button { router.show(.work(work.slug)) } label: {
-            switch look {
-            case .poster: WorkTile(work: work, words: words, aspect: WSTokens.Aspect.cover)
-            case .video: VideoCard(words: words, picture: extras.covers[work.id])
-            case .story: StoryCard(words: words)
-            }
+        let topics = extras.topics[work.id] ?? []
+        Button { router.show(.work(work.slug)) } label: {
+          switch look {
+          case .poster: WorkTile(work: work, words: words, aspect: WSTokens.Aspect.cover, footed: !topics.isEmpty)
+          case .video: VideoCard(words: words, picture: extras.covers[work.id], footed: !topics.isEmpty)
+          case .story: StoryCard(words: words, footed: !topics.isEmpty)
           }
-          .cardLink()
-          .contextMenu {
-            WorkMenu(work: work)
-          } preview: {
-            WorkGlance(work: work, contents: extras.contents[work.id] ?? [])
+        }
+        .cardLink()
+        .contextMenu {
+          WorkMenu(work: work)
+        } preview: {
+          WorkGlance(work: work, contents: extras.contents[work.id] ?? [])
+        }
+        .overlay(alignment: .bottomLeading) {
+          if !topics.isEmpty {
+            // A recording's card has no ground, so its topics stand at its edge as its words do.
+            WorkTopics(topics: topics, onTile: look == .poster)
+              .padding(look == .video ? 0 : WSTokens.Space.md)
           }
-          if let topics = extras.topics[work.id] { WorkTopics(topics: topics) }
         }
         .shelfItem(look.size)
         .arrives()
@@ -75,10 +81,12 @@ struct WorkShelf: View {
   }
 }
 
-/// The topics a work is filed under, small pills on one line under its card, each opening its page:
-/// where they run past the card the line scrolls sideways and fades at its trailing edge.
+/// The topics a work is filed under, small pills on one line at its card's foot, each opening its
+/// page: where they run past the card the line scrolls sideways and fades at its trailing edge.
 struct WorkTopics: View {
   let topics: [LibraryAPI.WorkTopic]
+  /// On a tile's tone the pills are its white held back, as its line is.
+  var onTile = false
   @Environment(Router.self) private var router
   private static var fade: CGFloat { WSTokens.Space.lg }
 
@@ -108,7 +116,7 @@ struct WorkTopics: View {
       ForEach(topics) { topic in
         Button { router.show(.topic(topic.slug)) } label: {
           // The room around the pill is the finger's.
-          TagPill(tag: topic.title)
+          TagPill(tag: topic.title, onTile: onTile)
             .padding(.vertical, WSTokens.Space.xs)
             .contentShape(Rectangle())
         }
@@ -116,6 +124,11 @@ struct WorkTopics: View {
       }
     }
     .lineLimit(1)
+  }
+
+  /// The room a card leaves at its foot for the line: a pill's own height at the reader's text size.
+  static var room: some View {
+    TagPill(tag: " ").padding(.vertical, WSTokens.Space.xs).hidden()
   }
 }
 
@@ -150,6 +163,8 @@ typealias WorkWords = (line: String, title: String)
 /// tallest card (`Shelf`'s `even`).
 struct StoryCard: View {
   let words: WorkWords
+  /// Leaves room at the foot for the work's topics (`WorkTopics.room`).
+  var footed = false
 
   var body: some View {
     VStack(alignment: .leading, spacing: WSTokens.Space.sm) {
@@ -159,11 +174,17 @@ struct StoryCard: View {
         .lineLimit(3)
         .multilineTextAlignment(.leading)
       Spacer(minLength: 0)
-      if !words.line.isEmpty {
-        Text(words.line)
-          .role(WSTokens.Role.subhead)
-          .foregroundStyle(WSTokens.Color.ink3)
-          .lineLimit(1)
+      // The topics stand close under the line, with no step of the card's between them.
+      if footed || !words.line.isEmpty {
+        VStack(alignment: .leading, spacing: 0) {
+          if !words.line.isEmpty {
+            Text(words.line)
+              .role(WSTokens.Role.subhead)
+              .foregroundStyle(WSTokens.Color.ink3)
+              .lineLimit(1)
+          }
+          if footed { WorkTopics.room }
+        }
       }
     }
     .padding(WSTokens.Space.md)
@@ -182,6 +203,8 @@ struct WorkTile: View {
   let work: Work
   let words: WorkWords
   let aspect: CGFloat
+  /// Leaves room at the foot for the work's topics (`WorkTopics.room`), its line over them.
+  var footed = false
 
   private var tone: Color { LibrarySection.tone(for: work.sectionSlug ?? "") }
 
@@ -201,12 +224,15 @@ struct WorkTile: View {
       }
       .overlay(alignment: .bottomTrailing) {
         // The tile's white is its only ink, so its second is the white held back.
-        Text(words.line)
-          .role(WSTokens.Role.subhead)
-          .opacity(0.78)
-          .lineLimit(1)
-          .multilineTextAlignment(.trailing)
-          .padding(WSTokens.Space.md)
+        VStack(alignment: .trailing, spacing: 0) {
+          Text(words.line)
+            .role(WSTokens.Role.subhead)
+            .opacity(0.78)
+            .lineLimit(1)
+            .multilineTextAlignment(.trailing)
+          if footed { WorkTopics.room }
+        }
+        .padding(WSTokens.Space.md)
       }
       .foregroundStyle(WSTokens.Color.accentInk)
       .clipShape(shape)
@@ -222,6 +248,8 @@ struct WorkTile: View {
 struct VideoCard: View {
   let words: WorkWords
   let picture: URL?
+  /// Leaves room at the foot for the work's topics (`WorkTopics.room`).
+  var footed = false
 
   var body: some View {
     VStack(alignment: .leading, spacing: WSTokens.Space.sm) {
@@ -235,18 +263,21 @@ struct VideoCard: View {
           }
         }
         .clipShape(RoundedRectangle(cornerRadius: WSTokens.Radius.card, style: .continuous))
-      VStack(alignment: .leading, spacing: WSTokens.Space.xs) {
-        Text(words.title)
-          .role(WSTokens.Role.label)
-          .foregroundStyle(WSTokens.Color.ink1)
-          .lineLimit(3)
-          .multilineTextAlignment(.leading)
-        if !words.line.isEmpty {
-          Text(words.line)
-            .role(WSTokens.Role.subhead)
-            .foregroundStyle(WSTokens.Color.ink3)
-            .lineLimit(1)
+      VStack(alignment: .leading, spacing: 0) {
+        VStack(alignment: .leading, spacing: WSTokens.Space.xs) {
+          Text(words.title)
+            .role(WSTokens.Role.label)
+            .foregroundStyle(WSTokens.Color.ink1)
+            .lineLimit(3)
+            .multilineTextAlignment(.leading)
+          if !words.line.isEmpty {
+            Text(words.line)
+              .role(WSTokens.Role.subhead)
+              .foregroundStyle(WSTokens.Color.ink3)
+              .lineLimit(1)
+          }
         }
+        if footed { WorkTopics.room }
       }
     }
     .contentShape(Rectangle())

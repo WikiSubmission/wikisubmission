@@ -1945,14 +1945,16 @@ struct OnlineRow: View {
 /// (Explore's Communities) the capsule vanished and the words stood bare.
 struct TagPill: View {
   let tag: String
+  /// On a tile's tone, where white is the only ink: white words on the white held back.
+  var onTile = false
 
   var body: some View {
     Text(tag)
       .role(WSTokens.Role.caption, weight: .medium)
-      .foregroundStyle(WSTokens.Color.ink1)
+      .foregroundStyle(onTile ? WSTokens.Color.accentInk : WSTokens.Color.ink1)
       .padding(.horizontal, WSTokens.Space.sm)
       .padding(.vertical, 3)
-      .background(WSTokens.Color.fill, in: Capsule())
+      .background(onTile ? WSTokens.Color.accentInk.opacity(0.2) : WSTokens.Color.fill, in: Capsule())
   }
 }
 

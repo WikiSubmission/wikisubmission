@@ -187,7 +187,11 @@ The words are SwiftUI's wherever SwiftUI has one.
   its words: `.swell-within` on the card, `.swell-glass` on the layer); its title is a **CardTitle**, the
   primary ink that steps quieter while the card is hovered (a TileLink's too). With `as="button"`
   it is a button that opens something in place. `selected` marks the page the reader is on with
-  the stronger hairline at rest, as a tile in the navbar's panel does.
+  the stronger hairline at rest, as a tile in the navbar's panel does. `foot`, on a CardLink and a
+  TileLink, holds links or buttons of the card's own at its foot, inside the card and outside its
+  link (a Library card's topics); the words above it are one element. Chips in a tile's foot are
+  the `glass` ones. What belongs to a card stands in it, never under it, or a card without any
+  stands taller than its row.
 - **Geometry** is a line pattern from six (`star`, `rings`, `rays`, `petals`, `steps`, `waves`) in one of six tile tones, picked by a seed or named,
   behind a card's content. **TileLink** is a card that is one link with its geometry and no edge:
   `fill` is a colored tile with white words in `heading` (every ink inside it is white, so its

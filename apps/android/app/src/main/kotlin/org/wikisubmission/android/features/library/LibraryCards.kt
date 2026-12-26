@@ -111,7 +111,7 @@ enum class WorkLook {
 /**
  * A shelf's works as a row that scrolls sideways, each drawn by the shelf's look and opening its
  * work; held, a card raises its menu (`WorkMenu`), where the iOS app's opens its context menu. What a
- * work is about stands close under its card (`WorkTopics`).
+ * work is about stands at its card's foot (`WorkTopics`), over the room the card leaves the line.
  */
 @Composable
 fun WorkShelf(works: List<Work>, extras: WorkExtras, onWork: (Work) -> Unit) {
@@ -120,32 +120,35 @@ fun WorkShelf(works: List<Work>, extras: WorkExtras, onWork: (Work) -> Unit) {
     var held by remember { mutableStateOf(false) }
     val press = Modifier.fillMaxSize().rowPress(bleeds = false, onLongClick = { held = true }) { onWork(work) }
     val (line, title) = work.words(kindName(work.format), extras.line(work))
-    Column(modifier) {
-      Box(Modifier.fillMaxWidth().weight(1f)) {
-        when (look) {
-          WorkLook.Poster -> WorkTile(work, line, title, press)
-          WorkLook.Video -> VideoCard(line, title, extras.covers[work.id], press)
-          WorkLook.Story -> StoryCard(line, title, press)
-        }
-        WorkMenu(work, extras.contents[work.id].orEmpty(), held, onClose = { held = false })
+    val topics = if (LocalOpen.current == null) emptyList() else extras.topics[work.id].orEmpty()
+    val footed = topics.isNotEmpty()
+    Box(modifier) {
+      when (look) {
+        WorkLook.Poster -> WorkTile(work, line, title, press, footed)
+        WorkLook.Video -> VideoCard(line, title, extras.covers[work.id], press, footed)
+        WorkLook.Story -> StoryCard(line, title, press, footed)
       }
-      WorkTopics(extras.topics[work.id].orEmpty())
+      // A recording's card has no ground, so its topics stand at its edge as its words do.
+      if (footed) {
+        val inset = if (look == WorkLook.Video) Modifier else Modifier.padding(WSTokens.Space.md)
+        WorkTopics(topics, Modifier.align(Alignment.BottomStart).then(inset), onTile = look == WorkLook.Poster)
+      }
+      WorkMenu(work, extras.contents[work.id].orEmpty(), held, onClose = { held = false })
     }
   }
 }
 
 /**
- * The topics a work is filed under, small pills on one line under its card, each opening its page, as
- * the iOS app's `WorkTopics`: the line scrolls sideways and fades at an edge more lies past.
+ * The topics a work is filed under, small pills on one line at its card's foot, each opening its page,
+ * as the iOS app's `WorkTopics`: the line scrolls sideways and fades at an edge more lies past.
  */
 @Composable
-private fun WorkTopics(topics: List<WorkTopic>) {
-  val open = LocalOpen.current
-  if (topics.isEmpty() || open == null) return
+private fun WorkTopics(topics: List<WorkTopic>, modifier: Modifier = Modifier, onTile: Boolean = false) {
+  val open = LocalOpen.current ?: return
   val scroll = rememberScrollState()
   val named = stringResource(R.string.lib_topics)
   Row(
-    Modifier.fillMaxWidth()
+    modifier.fillMaxWidth()
       .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
       .drawWithContent {
         drawContent()
@@ -161,11 +164,15 @@ private fun WorkTopics(topics: List<WorkTopic>) {
     for (topic in topics) {
       // The room around the pill is the finger's.
       Box(Modifier.clickable(role = Role.Button, interactionSource = null, indication = null) { open(Route.Topic(topic.slug)) }.padding(vertical = WSTokens.Space.xs)) {
-        TagPill(topic.title)
+        TagPill(topic.title, onTile = onTile)
       }
     }
   }
 }
+
+/** The room a card leaves at its foot for its topics: a pill's own height at the reader's text size. */
+@Composable
+private fun TopicsRoom() = TagPill(" ", Modifier.alpha(0f).padding(vertical = WSTokens.Space.xs))
 
 /** A card's words read as one, and the card a button. */
 private fun Modifier.readAs(label: String): Modifier =
@@ -182,11 +189,17 @@ private fun heard(line: String, title: String): String = listOf(title, line).fil
  * line quiet at the card's foot, level across the row; a shelf set to the title alone has no line.
  */
 @Composable
-fun StoryCard(line: String, title: String, modifier: Modifier = Modifier) {
+fun StoryCard(line: String, title: String, modifier: Modifier = Modifier, footed: Boolean = false) {
   Column(modifier.glassSurface().padding(WSTokens.Space.md).readAs(heard(line, title)), verticalArrangement = Arrangement.spacedBy(WSTokens.Space.sm)) {
     RoleText(title, WSTokens.Role.heading, maxLines = 3)
     Spacer(Modifier.weight(1f))
-    if (line.isNotEmpty()) RoleText(line, WSTokens.Role.subhead, tone = WSTokens.Color.ink3, maxLines = 1)
+    // The topics stand close under the line, with no step of the card's between them.
+    if (footed || line.isNotEmpty()) {
+      Column {
+        if (line.isNotEmpty()) RoleText(line, WSTokens.Role.subhead, tone = WSTokens.Color.ink3, maxLines = 1)
+        if (footed) TopicsRoom()
+      }
+    }
   }
 }
 
@@ -195,13 +208,16 @@ fun StoryCard(line: String, title: String, modifier: Modifier = Modifier) {
  * the iOS app's `WorkTile`: its title at the top, and its line at the foot.
  */
 @Composable
-fun WorkTile(work: Work, line: String, title: String, modifier: Modifier = Modifier) {
+fun WorkTile(work: Work, line: String, title: String, modifier: Modifier = Modifier, footed: Boolean = false) {
   val shape = RoundedCornerShape(WSTokens.Radius.card)
   Box(modifier.aspectRatio(WSTokens.Aspect.cover).clip(shape).readAs(heard(line, title))) {
     TileField(LibrarySection.tone(work.sectionSlug.orEmpty()), work.id, Modifier.matchParentSize())
     RoleText(title, WSTokens.Role.heading, Modifier.padding(WSTokens.Space.md).padding(bottom = WSTokens.Space.lg), tone = WSTokens.Color.accentInk, maxLines = 3)
     // The tile's white is its only ink, so its second is the white held back.
-    RoleText(line, WSTokens.Role.subhead, Modifier.align(Alignment.BottomEnd).padding(WSTokens.Space.md).alpha(0.78f), tone = WSTokens.Color.accentInk, align = TextAlign.End, maxLines = 1)
+    Column(Modifier.align(Alignment.BottomEnd).padding(WSTokens.Space.md), horizontalAlignment = Alignment.End) {
+      RoleText(line, WSTokens.Role.subhead, Modifier.alpha(0.78f), tone = WSTokens.Color.accentInk, align = TextAlign.End, maxLines = 1)
+      if (footed) TopicsRoom()
+    }
   }
 }
 
@@ -210,7 +226,7 @@ fun WorkTile(work: Work, line: String, title: String, modifier: Modifier = Modif
  * title and its line right beneath.
  */
 @Composable
-fun VideoCard(line: String, title: String, picture: String?, modifier: Modifier = Modifier) {
+fun VideoCard(line: String, title: String, picture: String?, modifier: Modifier = Modifier, footed: Boolean = false) {
   val image by rememberRemoteImage(picture)
   Column(modifier.readAs(heard(line, title)), verticalArrangement = Arrangement.spacedBy(WSTokens.Space.sm)) {
     Box(Modifier.fillMaxWidth().aspectRatio(WSTokens.Aspect.video).clip(RoundedCornerShape(WSTokens.Radius.card)).background(WSTokens.Color.fill.color)) {
@@ -219,9 +235,12 @@ fun VideoCard(line: String, title: String, picture: String?, modifier: Modifier 
         if (shown is Remote.Loaded) Image(shown.image, contentDescription = null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
       }
     }
-    Column(verticalArrangement = Arrangement.spacedBy(WSTokens.Space.xs)) {
-      RoleText(title, WSTokens.Role.label, maxLines = 3)
-      if (line.isNotEmpty()) RoleText(line, WSTokens.Role.subhead, tone = WSTokens.Color.ink3, maxLines = 1)
+    Column {
+      Column(verticalArrangement = Arrangement.spacedBy(WSTokens.Space.xs)) {
+        RoleText(title, WSTokens.Role.label, maxLines = 3)
+        if (line.isNotEmpty()) RoleText(line, WSTokens.Role.subhead, tone = WSTokens.Color.ink3, maxLines = 1)
+      }
+      if (footed) TopicsRoom()
     }
   }
 }

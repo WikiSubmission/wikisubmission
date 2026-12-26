@@ -520,8 +520,8 @@
   .swell-glass { --swell-held: 1.015; }
   :is(.artwork, .artwork-edge)::after { transition: --press-light var(--duration-spring-release) var(--ease-spring-release); }
   @media (hover: hover) { .swell:hover { --press-light: 0.35; scale: 1.015; } .swell-within:hover > .swell-glass { --press-light: 0.35; scale: 1.015; } :is(.swell, .swell-within):hover :is(.artwork, .artwork-edge)::after { --press-light: 0.35; } }
-  .swell:active:not(:has(:is(.press, .bar-float, .glass-float, .glass-prominent, .glass-tinted):active)), .swell-within:active:not(:has(:is(.press, .bar-float, .glass-float, .glass-prominent, .glass-tinted):active)) > .swell-glass { --press-light: 0.5; scale: 1.03; transition: scale var(--duration-spring-press) var(--ease-spring-press), --press-light var(--duration-spring-press) var(--ease-spring-press), color var(--duration-fast), background-color var(--duration-fast), border-color var(--duration-fast); }
-  :is(.swell, .swell-within):active:not(:has(:is(.press, .bar-float, .glass-float, .glass-prominent, .glass-tinted):active)) :is(.artwork, .artwork-edge)::after { --press-light: 0.5; }
+  .swell:active:not(:has(:is(.press, .choice, .bar-float, .glass-float, .glass-prominent, .glass-tinted):active)), .swell-within:active:not(:has(:is(.press, .choice, .bar-float, .glass-float, .glass-prominent, .glass-tinted):active)) > .swell-glass { --press-light: 0.5; scale: 1.03; transition: scale var(--duration-spring-press) var(--ease-spring-press), --press-light var(--duration-spring-press) var(--ease-spring-press), color var(--duration-fast), background-color var(--duration-fast), border-color var(--duration-fast); }
+  :is(.swell, .swell-within):active:not(:has(:is(.press, .choice, .bar-float, .glass-float, .glass-prominent, .glass-tinted):active)) :is(.artwork, .artwork-edge)::after { --press-light: 0.5; }
   @media (prefers-reduced-motion: reduce) { .swell, .swell:hover, .swell:active, .swell-glass { scale: none !important; } }
   @media (hover: hover) { .hover-wash:hover { background-color: var(--color-hover); } }
   .duration-fast { transition-duration: var(--duration-fast); }

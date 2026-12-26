@@ -278,18 +278,13 @@
     align-items: center;
     gap: var(--spacing-xs);
   }
-  /*
-   * The back button at the bar's leading end steps out a little, so its glass sits near the
-   * name's inset. Set as a page, where the glyph stands bare, it steps out by all the room its
-   * round target keeps round the glyph and the chevron's own room inside the glyph (about a third
-   * of it), so the chevron's stroke meets the margin the bars above start at ("Scripture").
-   */
+  /* The back button at the bar's leading end steps out a little, so its glass sits near the
+     name's inset. Set as a page its glass stands on the margin the bars above start at. */
   .page-sheet-back {
     margin-inline-start: calc(-1 * var(--spacing-xs));
   }
   .page-sheet[data-presentation="page"] .page-sheet-back {
-    --page-sheet-back-room: calc((var(--spacing-hit-sm) - var(--spacing-icon-sm)) / 2);
-    margin-inline-start: calc(-1 * (var(--page-sheet-back-room) + var(--spacing-icon-sm) / 3));
+    margin-inline-start: 0;
   }
   /*
  * The second row is capsules end to end, so it stands off both sides by the same step the round
@@ -497,8 +492,8 @@
     transition-duration: var(--duration-settle);
   }
   .page-sheet[data-presentation="page"] .page-sheet-bar {
-    /* The bar wears its tone itself, beneath the layer that blurs: the glass its controls take
-       under the pointer is painted for the tone it stands on, which it reads from here. */
+    /* The bar wears its tone itself, beneath the layer that blurs: its controls' glass is painted
+       for the tone it stands on, which the engine reads from here. */
     background-color: var(--color-bar);
     transition: opacity var(--duration-settle) var(--ease-settle);
   }
@@ -1948,38 +1943,32 @@
     backdrop-filter: none;
   }
   /*
-   * A pushed page's bar keeps its controls bare, as the section bar's glyphs and picker are,
-   * rather than each in a capsule of glass of its own: the back chevron, the page's menu and play,
-   * the language and Show. The glass comes in behind one under the pointer, the focus or a press,
-   * lit where it is touched, and stays while what it opens is open. The modes keep their track,
-   * the one control whose state is its look. Here in the utilities layer, to beat the glass. A
-   * panel the bar opens (`.popover`, Show's) keeps its controls whole: stripped, its switches
-   * lost their knobs.
+   * A pushed page's bar stands each control in glass of its own, as the navbar's glyphs are a
+   * row above: the back, the language and Show, play and the menu. The name alone stands bare,
+   * the page's title more than a control. Glass comes in behind it under the pointer, the focus
+   * or a press, and stays while its list is open: it wears a fill then, which the engine paints
+   * as glass that swells and gives. It is two lines with no inset of its own, so it keeps a
+   * little room round them for that glass and steps out by as much: the words stay on the margin.
    */
-  .page-sheet[data-presentation="page"]
-    .page-sheet-bar
-    :is(.bar-float, .glass-edge):not(.segmented, .popover *) {
-    background: none;
-    box-shadow: none;
-  }
-  /*
-   * A bare control with words keeps the inset a bare glyph's circle gives its glyph, not its
-   * capsule's: kept, Show's chevron stood short of the menu's dots above it, and the language
-   * stood a capsule's breadth from Show with nothing drawn between them.
-   */
-  .page-sheet[data-presentation="page"]
-    .page-sheet-bar
-    .glass-edge:not(.segmented, .segmented *, .popover *) {
-    padding-inline: calc((var(--spacing-hit-sm) - var(--spacing-icon-sm)) / 2);
+  .page-sheet[data-presentation="page"] .page-sheet-bar .bar-bare {
+    margin: calc(var(--spacing-xs) / -2) calc(-1 * var(--spacing-xs));
+    padding: calc(var(--spacing-xs) / 2) var(--spacing-xs);
+    &:focus-visible,
+    &[aria-expanded="true"],
+    &:active {
+      background-color: var(--color-fill);
+    }
+    @media (hover: hover) {
+      &:hover {
+        background-color: var(--color-fill);
+      }
+    }
   }
   /* The group owns the glass. Light only the action under the pointer, including
      controls mounted through a toolbar slot or a menu trigger. */
   :is(.page-sheet-frame-head, .page-sheet-bar)
     .glass-group
-    :is(a, button).bar-float:not(:disabled, .glass-tinted, .segmented *, .popover *),
-  .page-sheet[data-presentation="page"]
-    .page-sheet-bar
-    :is(a, button):is(.bar-float, .glass-edge, .bar-bare):not(:disabled, .segmented *, .popover *) {
+    :is(a, button).bar-float:not(:disabled, .glass-tinted, .segmented *, .popover *) {
     background-image: none;
     position: relative;
     isolation: isolate;
@@ -2011,12 +2000,6 @@
         scale var(--duration-spring-release) var(--ease-spring-release),
         --press-light var(--duration-spring-release) var(--ease-spring-release);
     }
-    /* The name is two lines with no inset of its own, so it keeps a little room round them for
-       its glass and steps out by as much: the words stay where they were. */
-    &.bar-bare {
-      margin: calc(var(--spacing-xs) / -2) calc(-1 * var(--spacing-xs));
-      padding: calc(var(--spacing-xs) / 2) var(--spacing-xs);
-    }
     &:focus-visible::before,
     &[aria-expanded="true"]::before {
       opacity: 1;
@@ -2037,27 +2020,6 @@
     @media (prefers-reduced-motion: reduce) {
       &::before {
         scale: none !important;
-      }
-    }
-  }
-  /*
-   * Where the engine draws, the glass under the pointer is its own: the control wears the fill
-   * itself, which the engine paints as glass that swells and gives, in place of the layer above.
-   */
-  .page-sheet[data-presentation="page"]
-    .page-sheet-bar
-    :is(a, button)[data-glass-host]:not(:disabled, .segmented *, .popover *) {
-    &::before {
-      display: none;
-    }
-    &:focus-visible,
-    &[aria-expanded="true"],
-    &:active {
-      background-color: var(--color-fill);
-    }
-    @media (hover: hover) {
-      &:hover {
-        background-color: var(--color-fill);
       }
     }
   }

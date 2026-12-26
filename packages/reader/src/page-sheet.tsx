@@ -462,12 +462,13 @@ export function PageSheet({
               <span ref={setRowTrail} className="page-sheet-row-trail" />
               {/* Two capsules, as the app's toolbar groups its items: the page's (what the page adds,
                 play, then the sheet's menu, which stands last as the app's More does), then the
-                sheet's own (its size and close). */}
-              <div className="glass-group bar-float">
+                sheet's own (its size and close). Set as a page, each control is glass of its own
+                and these are only rows. */}
+              <div className={paged ? BAR_ROW : BAR_CAPSULE}>
                 <span ref={setSlot} className="contents" />
                 {actions}
               </div>
-              <div className="glass-group bar-float">
+              <div className={paged ? BAR_ROW : BAR_CAPSULE}>
                 {pageHref && !paged && !receded ? (
                   <GlyphLink
                     as="a"
@@ -527,6 +528,7 @@ export function PageSheet({
                 footer,
                 main,
                 inside: true,
+                paged,
               }}
             >
               <WaitContext.Provider value={hold}>
@@ -553,6 +555,12 @@ export function PageSheet({
   );
 }
 
+/* A sheet's bar groups its controls in one capsule of glass, which they lie in with none of their own. */
+const BAR_CAPSULE = "glass-group bar-float";
+/* A page's bar, under the navbar, stands each control in glass of its own, as the navbar's glyphs
+   are: the group is only their row, and one with nothing in it takes no room. */
+const BAR_ROW = "flex items-center gap-xs [&:not(:has(a,button))]:hidden";
+
 const SlotContext = createContext<{
   actions: HTMLElement | null;
   /** The bar's leading end, before the name: where a page pushed inside the sheet puts its back. */
@@ -566,6 +574,8 @@ const SlotContext = createContext<{
   /** Everything under the bar, which the scrolling page sits in: where every wait is centered. */
   main: HTMLElement | null;
   inside: boolean;
+  /** Set as a page under the navbar, where each of the bar's controls is glass of its own. */
+  paged: boolean;
 }>({
   actions: null,
   back: null,
@@ -575,6 +585,7 @@ const SlotContext = createContext<{
   footer: null,
   main: null,
   inside: false,
+  paged: false,
 });
 
 /**
@@ -599,6 +610,7 @@ export function PageSheetFrame({ title, children }: { title: string; children: R
         footer: null,
         main: null,
         inside: false,
+        paged: false,
       }}
     >
       <div className="page-sheet-frame">
@@ -691,9 +703,9 @@ export function PageSheetRow({ children, className, ...rest }: ComponentProps<"n
  * row hides its own copy then (`page-sheet-row-own`), so one set shows at a time.
  */
 export function PageSheetRowTrail({ children }: { children: ReactNode }) {
-  const { rowTrail } = useContext(SlotContext);
+  const { rowTrail, paged } = useContext(SlotContext);
   return rowTrail
-    ? createPortal(<div className="glass-group bar-float">{children}</div>, rowTrail)
+    ? createPortal(<div className={paged ? BAR_ROW : BAR_CAPSULE}>{children}</div>, rowTrail)
     : null;
 }
 

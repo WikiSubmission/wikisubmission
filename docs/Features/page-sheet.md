@@ -151,17 +151,16 @@ so a page does not know which it is in, and a section moves between the two by o
   own bar (`bars`), which the frame then keeps in view above every page.
 - Its bar is the next row down, drawn as the bars above it are (`bar-glass`: their tone, their
   sheen, their blur, a hairline beneath), its row held to the navbar's column, so the three read
-  as one bar. Under a section's bar the way back is that bar's, a round glass Back before its
-  trail, and this bar opens on the page's name, on the margin the bars above start at. With no
-  bar above, the leading end holds `back`, the chevron named for where it goes, its stroke on
-  that margin (`.page-sheet-back` steps out by the room round the glyph and inside it). Then the
-  page's name, its controls, and its second row, whose first control starts on that margin too.
-  Each control stands in glass of its own, as the navbar's glyphs do a row above, drawn by the
-  engine (`LiquidGlass`), so it swells and gives as they do: the groups a sheet's bar draws as
-  capsules are only rows here. For that the bar wears its tone itself, where the engine reads
-  the ground it paints for, and the layer beneath it only blurs. The name alone stands bare, the
-  page's title more than a control; glass comes in behind it under the pointer, the focus or a
-  press, and stays while its list is open. The modes keep their track. From the large width the
+  as one bar. The leading end holds `back`, the chevron named for where it goes, its stroke on the
+  margin the bars above start at (`.page-sheet-back` steps out by the room round the glyph and
+  inside it); then the page's name, its controls, and its second row, whose first control
+  starts on that margin too. The way back and the name stand bare, a title more than controls;
+  glass comes in behind either under the pointer, the focus or a press, and behind the name
+  while its list is open. Every other control stands in glass of its own, as the navbar's glyphs
+  do a row above, drawn by the engine (`LiquidGlass`), so it swells and gives as they do: the
+  groups a sheet's bar draws as capsules are only rows here. For that the bar wears its tone
+  itself, where the engine reads the ground it paints for, and the layer beneath it only blurs.
+  The modes keep their track. From the large width the
   second row stands between the name and the controls, one row; narrower, it wraps beneath. There
   is no size button, no lower button and no x: `back` is the way out.
 - It comes in as a navigation stack pushes a page. On a phone the page crosses the screen from
@@ -187,11 +186,12 @@ reports the sheet's place.
 
 ## Decisions
 
-- 2026-12-25: At the owner's request, the pushed page's Back moved up into the section's bar,
-  before the trail, as the dashboard's stands before its own, and the bar's controls stand in
-  glass of their own, as the navbar's glyphs do: bare, with a flat fill fading in under the
-  pointer, they read as ghosts a row beneath real glass. This turns back the bare controls of
-  2026-12-09. The sura's name stays bare, with glass under the pointer.
+- 2026-12-25: At the owner's request, the pushed page's bar stands its controls in glass of
+  their own, as the navbar's glyphs do: bare, with a flat fill fading in under the pointer, they
+  read as ghosts a row beneath real glass. This turns back the bare controls of 2026-12-09 for
+  the language, Show, play and the menu. The way back and the sura's name stay bare, with glass
+  under the pointer. Back was tried in the section's bar, before the trail, for an hour and
+  returned beside the name.
 - 2026-12-10: At the owner's request, the sheet's menu stands last in the bar, after what a page
   adds (a sura's play), as the app's More stands last; a page's second row starts at the leading
   end, in line with the name and the bars above, rather than centered (a topic's tabs); and a

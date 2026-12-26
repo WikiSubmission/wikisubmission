@@ -635,10 +635,10 @@ same change.
 - What a builder writes on a thing is a field with a sensible start, never a string it forces. A
   part that varies comes in styles, with None among them, never as a switch for one of them.
 - The way back is a round glass Back and the trail beside it, Music and then the name (`BarTrail`),
-  never a chevron alone. It leads the bar that holds the trail, never the row beneath it.
+  never a chevron alone.
 - A control in a bar stands in glass of its own, the engine's, as the navbar's glyphs do, with
   its swell and its give. Bare at rest it is a ghost beneath them. A page's own name in its bar
-  is the exception: bare, with glass under the pointer.
+  and the way back beside it are the exception: bare, with glass under the pointer.
 - What scrolls sideways beside a sidebar stops at its own column, never over the sidebar.
 - On a phone the trail over a record stands close under the bar; its row already brings room.
 - A section's header never drops out between two of its pages: it folds away and back.

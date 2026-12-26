@@ -12,7 +12,7 @@ export function HistoryBarButton() {
   const history = useHistory();
   return (
     <Tooltip label={HISTORY}>
-      <GlyphButton aria-label={HISTORY} onClick={() => history?.open()}>
+      <GlyphButton variant="glass" aria-label={HISTORY} onClick={() => history?.open()}>
         <HistoryGlyph aria-hidden />
       </GlyphButton>
     </Tooltip>

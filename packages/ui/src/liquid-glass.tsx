@@ -55,6 +55,12 @@ export function useLiquidGlass(): Kit | null {
  * sheet's bar is already glass, which its controls stand on.
  */
 const INSIDE_GLASS = ".glass-group, .page-sheet-bar";
+/*
+ * A page's own bar, under the navbar, is no capsule: its controls stand bare and each takes glass
+ * of its own under the pointer, which the engine draws once the control wears a fill. A panel
+ * the bar opens keeps the stylesheet's.
+ */
+const BARE_BAR = '.page-sheet[data-presentation="page"] .page-sheet-bar';
 
 /* A floating card's own optics, the kit's: the rim draws the page toward the middle, with a faint line inside. */
 const PANEL_OPTICS = {
@@ -154,7 +160,9 @@ export function LiquidGlass({
 
   useEffect(() => {
     const host = mark.current?.parentElement ?? held.current;
-    if (!glass || !host || host.parentElement?.closest(INSIDE_GLASS)) return;
+    if (!glass || !host) return;
+    const bare = host.closest(BARE_BAR) && !host.closest(".popover");
+    if (!bare && host.parentElement?.closest(INSIDE_GLASS)) return;
     // Over a picture, a fill it shows through: the stylesheet's blur is its glass.
     if (host.closest(".on-media") && !host.matches(SOLID)) return;
     held.current = host;

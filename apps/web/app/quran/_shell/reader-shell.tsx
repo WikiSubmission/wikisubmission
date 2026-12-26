@@ -24,7 +24,7 @@ import { useBookmarksOpener } from "../../../components/bookmarks/bookmarks";
 import { useHistoryOpener } from "../../../components/history/history";
 import { SheetMenu, SheetMenuProvider } from "../../../components/reader/sheet-menu";
 import { VerseSelection } from "../../../components/reader/verse-selection";
-import { SectionInside } from "../../../components/section-bar";
+import { SectionBackContext } from "../../../components/section-bar";
 import { releaseUnaskedSubject } from "../../../lib/ai/chat-session";
 import { entryIndex, previousPage } from "../../../lib/history-entries";
 import {
@@ -673,6 +673,9 @@ export function ReaderShell({
   // biome-ignore lint/correctness/useExhaustiveDependencies: the address is the settings' identity
   const noteLinks = useMemo(() => work.noteLinks(noteState), [work, work.readerHref(noteState)]);
 
+  const backLabel = cameFrom ? cameFrom.label : work.name;
+  const wayBack = useMemo(() => ({ label: backLabel, onBack: back }), [backLabel, back]);
+
   return (
     <DockHost>
       <RegisterContext.Provider value={register}>
@@ -680,11 +683,11 @@ export function ReaderShell({
           <NoteLinksContext.Provider value={noteLinks}>
             {/* Above every page pushed under it, the bar is the frame's own and stays put. */}
             {paged && sectionBar ? (
-              <SectionInside.Provider value={!atBase}>
+              <SectionBackContext.Provider value={atBase ? null : wayBack}>
                 <div className="contents" onClickCapture={home}>
                   {sectionBar}
                 </div>
-              </SectionInside.Provider>
+              </SectionBackContext.Provider>
             ) : null}
             <div
               ref={baseRef}
@@ -712,10 +715,9 @@ export function ReaderShell({
                 onDismiss={() => closeTab(currentId ?? HERE)}
                 presentation={work.presentation}
                 under={sectionBar ? "bars" : "bar"}
-                // There while the page comes and goes too, so the bar's name never shifts under it.
-                back={
-                  paged ? { label: cameFrom ? cameFrom.label : work.name, onBack: back } : undefined
-                }
+                // Under the section's bar the way back leads that bar, before the trail. With no
+                // bar above, it is here while the page comes and goes too, so the name never shifts.
+                back={paged && !sectionBar ? wayBack : undefined}
                 turn={paged ? way : undefined}
                 settled={!arriving}
                 label={title}

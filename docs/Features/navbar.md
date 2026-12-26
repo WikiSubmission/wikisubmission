@@ -19,8 +19,10 @@ the front page; the open page's own bar stands beneath it (`page-sheet.md`, Push
 - `apps/web/app/quran/_explore/scripture-bar.tsx`: the second row on the Quran, with its works menu.
 - `apps/web/components/section-bar.tsx`: a group's breadcrumb and picker beneath the bar, which
   the scripture bar and the legal pages' bar build on. On a page beneath the selected one
-  (`SectionInside`, set by the frame that keeps the bar) the selected page's name is a link to
-  it rather than the picker.
+  (`SectionBackContext`, set by the frame that keeps the bar) a round glass Back leads the bar,
+  before the trail, and the selected page's name is a link to it rather than the picker. On a
+  phone the row has room for that name alone beside Back, so the group's step stands down there.
+  What ends the bar (History, Bookmarks) is round glass, as the navbar's glyphs above it are.
 - `packages/site/src/index.ts`: every group, link, label and status it renders.
 
 ## How it works

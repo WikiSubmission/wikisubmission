@@ -68,7 +68,7 @@ export function BookmarksBarButton() {
   const bookmarks = useBookmarks();
   return (
     <Tooltip label={BOOKMARKS}>
-      <GlyphButton aria-label={BOOKMARKS} onClick={() => bookmarks?.open()}>
+      <GlyphButton variant="glass" aria-label={BOOKMARKS} onClick={() => bookmarks?.open()}>
         <BookmarkGlyph aria-hidden />
       </GlyphButton>
     </Tooltip>

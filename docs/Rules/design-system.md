@@ -635,7 +635,9 @@ same change.
 - What a builder writes on a thing is a field with a sensible start, never a string it forces. A
   part that varies comes in styles, with None among them, never as a switch for one of them.
 - The way back is a round glass Back and the trail beside it, Music and then the name (`BarTrail`),
-  never a chevron alone.
+  never a chevron alone. It leads the bar that holds the trail, never the row beneath it.
+- A control in a bar answers the pointer as glass does, the engine's, with its swell and its give.
+  A flat fill fading in behind one reads as a different site from the glyphs a row above.
 - What scrolls sideways beside a sidebar stops at its own column, never over the sidebar.
 - On a phone the trail over a record stands close under the bar; its row already brings room.
 - A section's header never drops out between two of its pages: it folds away and back.

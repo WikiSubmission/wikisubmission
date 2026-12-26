@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronGlyph, cn, focusRing, Menu, Text } from "@ws/ui";
+import { ChevronGlyph, cn, focusRing, LiquidGlass, Menu, Text } from "@ws/ui";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { DockProgress } from "./dock.tsx";
 import { PageSheetTitle } from "./page-sheet.tsx";
@@ -65,10 +65,11 @@ export function SheetTitlePicker({
           // Stretched, not start-aligned: a row of unbreakable text asks for its whole width as its
           // minimum, so only a row held to the button's width can truncate.
           className={cn(
-            "bar-bare swell-within flex min-w-0 flex-col items-stretch rounded-row text-start",
+            "bar-bare swell-within flex min-w-0 flex-col items-stretch rounded-control text-start",
             focusRing,
           )}
         >
+          <LiquidGlass />
           <span className="flex min-w-0 items-center gap-xs">
             <Text as="span" font="label" color="primary" className="truncate">
               {title}

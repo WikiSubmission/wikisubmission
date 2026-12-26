@@ -497,6 +497,9 @@
     transition-duration: var(--duration-settle);
   }
   .page-sheet[data-presentation="page"] .page-sheet-bar {
+    /* The bar wears its tone itself, beneath the layer that blurs: the glass its controls take
+       under the pointer is painted for the tone it stands on, which it reads from here. */
+    background-color: var(--color-bar);
     transition: opacity var(--duration-settle) var(--ease-settle);
   }
   .page-sheet[data-presentation="page"][data-open="false"] .page-sheet-bar {
@@ -509,6 +512,7 @@
    * the page's painting.
    */
   .page-sheet[data-presentation="page"] .page-sheet-bar::before {
+    background-color: transparent;
     background-image: linear-gradient(to bottom, var(--color-bar-sheen), transparent);
     box-shadow: inset 0 var(--spacing-hairline) 0 var(--color-bar-sheen);
     border-bottom: var(--spacing-hairline) solid var(--color-hairline-1);
@@ -2007,10 +2011,11 @@
         scale var(--duration-spring-release) var(--ease-spring-release),
         --press-light var(--duration-spring-release) var(--ease-spring-release);
     }
-    /* The name is two lines with no inset of its own, so its glass stands a little outside them. */
-    &.bar-bare::before {
-      inset: calc(var(--spacing-xs) / -2) calc(-1 * var(--spacing-xs));
-      border-radius: var(--radius-control);
+    /* The name is two lines with no inset of its own, so it keeps a little room round them for
+       its glass and steps out by as much: the words stay where they were. */
+    &.bar-bare {
+      margin: calc(var(--spacing-xs) / -2) calc(-1 * var(--spacing-xs));
+      padding: calc(var(--spacing-xs) / 2) var(--spacing-xs);
     }
     &:focus-visible::before,
     &[aria-expanded="true"]::before {
@@ -2032,6 +2037,27 @@
     @media (prefers-reduced-motion: reduce) {
       &::before {
         scale: none !important;
+      }
+    }
+  }
+  /*
+   * Where the engine draws, the glass under the pointer is its own: the control wears the fill
+   * itself, which the engine paints as glass that swells and gives, in place of the layer above.
+   */
+  .page-sheet[data-presentation="page"]
+    .page-sheet-bar
+    :is(a, button)[data-glass-host]:not(:disabled, .segmented *, .popover *) {
+    &::before {
+      display: none;
+    }
+    &:focus-visible,
+    &[aria-expanded="true"],
+    &:active {
+      background-color: var(--color-fill);
+    }
+    @media (hover: hover) {
+      &:hover {
+        background-color: var(--color-fill);
       }
     }
   }

@@ -476,9 +476,6 @@ struct WordsRow: View {
   @Environment(Player.self) private var player
   @Environment(Router.self) private var router
   @Environment(Session.self) private var session
-  /// The row's width, once laid out, which the columns are fitted to.
-  @State private var width: CGFloat = 0
-
   /// The narrowest a column may be, and the gap between columns.
   private static let narrowest = WSTokens.Space.hit + WSTokens.Space.lg
   private static let gap = WSTokens.Space.sm
@@ -489,18 +486,12 @@ struct WordsRow: View {
   /// That size as Dynamic Type scales it, for the room above its letters (`ArabicText.unusedAscent`).
   @ScaledMetric(relativeTo: .title3) private var arabicSize = WSTokens.Role.arabic.size * 0.8
 
-  /// As many columns as fit at the narrowest, four to a phone's verse card.
-  private var columns: [GridItem] {
-    let count = width > 0 ? max(2, Int((width + Self.gap) / (Self.narrowest + Self.gap))) : 4
-    return Array(repeating: GridItem(.flexible(), spacing: Self.gap, alignment: .top), count: count)
-  }
-
   var body: some View {
     // A regular grid, filled right to left as the verse reads: every row's columns stand where the
     // row above's do, so the edges line up without stretching the gaps, each word and its
     // gloss against its cell's right edge, the gloss wrapping rather than cut; the last row fills
     // from the right.
-    LazyVGrid(columns: columns, alignment: .trailing, spacing: WSTokens.Space.sm) {
+    WordColumns(narrowest: Self.narrowest, gap: Self.gap, lineSpacing: WSTokens.Space.sm) {
       ForEach(words) { word in
         Button { glance = word } label: {
           // Each word set against its cell's right edge (the leading edge, right to left), its
@@ -554,7 +545,6 @@ struct WordsRow: View {
     }
     .environment(\.layoutDirection, .rightToLeft)
     .frame(maxWidth: .infinity)
-    .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
     .onChange(of: glance) { _, word in onGlance(word?.gloss) }
     .sheet(item: $studying) { word in
       if let root = word.root {
@@ -563,6 +553,59 @@ struct WordsRow: View {
           .environment(\.layoutDirection, .leftToRight)
           .presentationDetents([.large])
       }
+    }
+  }
+}
+
+/// A verse's words in equal columns, as many as fit the width offered at the narrowest a column
+/// may be and never fewer than two, each line as tall as its tallest word, in the layout
+/// direction. Its height comes from the width it is offered alone, in one pass with every word
+/// measured: the reader's lazy column places a verse's card by the height it first gives, and a
+/// grid that built its words only as they came into view, with a count of columns it learned after
+/// its first layout, changed that height above the row at the top of the screen as the reader
+/// scrolled up, where the scroll holds its place, so the page would not move up.
+private struct WordColumns: Layout {
+  let narrowest: CGFloat
+  let gap: CGFloat
+  let lineSpacing: CGFloat
+
+  /// The columns and the width of each, at the width offered.
+  private func columns(in width: CGFloat) -> (count: Int, width: CGFloat) {
+    let count = max(2, Int((width + gap) / (narrowest + gap)))
+    return (count, max(0, (width - gap * CGFloat(count - 1)) / CGFloat(count)))
+  }
+
+  /// Each line's height: its tallest word, every word offered a column's width.
+  private func lines(_ subviews: Subviews, count: Int, column: CGFloat) -> [CGFloat] {
+    stride(from: 0, to: subviews.count, by: count).map { start in
+      subviews[start..<min(start + count, subviews.count)]
+        .map { $0.sizeThatFits(ProposedViewSize(width: column, height: nil)).height }
+        .max() ?? 0
+    }
+  }
+
+  func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+    // Offered no width, four columns at their narrowest, as a phone's verse card holds.
+    let width = proposal.width.flatMap { $0.isFinite ? $0 : nil } ?? (narrowest * 4 + gap * 3)
+    let (count, column) = columns(in: width)
+    let heights = lines(subviews, count: count, column: column)
+    return CGSize(width: width, height: heights.reduce(0, +) + lineSpacing * CGFloat(max(0, heights.count - 1)))
+  }
+
+  func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+    let (count, column) = columns(in: bounds.width)
+    let heights = lines(subviews, count: count, column: column)
+    var y = bounds.minY
+    for (line, height) in heights.enumerated() {
+      for place in 0..<count {
+        let index = line * count + place
+        guard index < subviews.count else { break }
+        subviews[index].place(
+          at: CGPoint(x: bounds.minX + CGFloat(place) * (column + gap), y: y),
+          proposal: ProposedViewSize(width: column, height: nil)
+        )
+      }
+      y += height + lineSpacing
     }
   }
 }

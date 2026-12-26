@@ -192,6 +192,10 @@ in its own room.
   set by TextKit (`Features/Quran/BookText.swift`) as the site's `.book-flow` is. Reading gathers
   verses into paragraphs by the site's rules (a subtitle starts one; one ends after a verse with
   notes past 60 words, or past 170).
+- A verse's card takes its height from its width in one pass, with nothing lazy inside it and no
+  size learned after its first layout: its words stand in `WordColumns`, every word measured. The
+  scroll holds the row at its top in place when a height above it changes, so a card that grew or
+  shrank as it was scrolled up into kept the page from moving up.
 - The open verse is its own object (`OpenVerse`), read only by the sheet's host and the rows it
   washes, so opening a sheet does not redraw the sura.
 - A verse landed on is first set just at the page's foot without animation, then glided the last
@@ -533,6 +537,9 @@ Not tried on a device:
 
 ## Decisions
 
+- 2026-12-25: A verse's words are set by a layout of their own (`WordColumns`), in the same equal
+  columns, in place of a lazy grid whose columns were counted after its first layout. A reader
+  reported that with word by word on, the page would not scroll up.
 - 2026-12-25: At the owner's request, a chat about a verse, a sura or a work sets its questions one to a line
   at the page's edge. Dealt into the day's wall they stood ragged, one row wider than the page.
 - 2026-12-24: Now Playing is the system's sheet on every iOS version. From iOS 18 it had zoomed out

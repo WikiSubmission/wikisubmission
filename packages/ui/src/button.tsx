@@ -174,11 +174,13 @@ export function TextLink({
 
 export type NavLinkProps<T extends ElementType = "a"> = TextProps<T> & {
   /**
-   * Where the reader already is: the accent, at rest and under the pointer alike, and
+   * Where the reader already is: the same color at rest and under the pointer, and
    * `aria-current="page"`. Pass `aria-current` to say otherwise (`"true"` for a group that holds
    * the page).
    */
   selected?: boolean;
+  /** Use primary when weight distinguishes the current link in a row of plain names. */
+  selectedColor?: "accent" | "primary";
 };
 
 /**
@@ -186,13 +188,14 @@ export type NavLinkProps<T extends ElementType = "a"> = TextProps<T> & {
  * first on hover, never underlined; one in the accent deepens to the pressed accent on hover, as
  * a text link does, rather than turning to the first ink. The navbar's menu, the footer's site map, a bar's picker and glyph
  * buttons all take it, through `as` when they are a button. It is inline, so the text alone is
- * the target and the empty run of a row is not. `selected` holds the accent, which hover leaves.
+ * the target and the empty run of a row is not. `selected` keeps its color on hover.
  */
 export function NavLink<T extends ElementType = "a">({
   as,
   font = "subhead",
   color = "secondary",
   selected = false,
+  selectedColor = "accent",
   className,
   ...rest
 }: NavLinkProps<T>) {
@@ -200,7 +203,7 @@ export function NavLink<T extends ElementType = "a">({
     <Text
       as={(as ?? LinkElement) as ElementType}
       font={font}
-      color={selected ? "accent" : color}
+      color={selected ? selectedColor : color}
       {...(selected ? { "aria-current": "page" } : {})}
       className={cn(
         "inline-flex items-center rounded-control",

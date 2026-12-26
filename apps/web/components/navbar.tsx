@@ -234,65 +234,72 @@ export function Navbar({ areas }: { areas: Promise<PanelRow[]> }) {
               <Mark size={24} priority />
               <span className="hidden sm:inline">{site.name}</span>
             </Text>
-            <ul className="mx-auto hidden items-center lg:flex">
-              {barItems.map((entry, index) => {
-                const within = current === index;
-                const panels = !onePage(entry.href, entry.links);
-                return (
-                  <li
-                    key={entry.id}
-                    className="flex items-center"
-                    onPointerEnter={(event) => {
-                      if (panels && event.pointerType === "mouse")
-                        hoverOpen(entry.id, event.currentTarget);
-                    }}
-                    onPointerLeave={(event) => {
-                      if (event.pointerType === "mouse") hoverClose();
-                    }}
-                  >
-                    <NavLink
-                      href={entry.href}
-                      font={within ? "label-sm" : "subhead"}
-                      selected={within}
-                      // The group holds the page; only its own address is the page itself.
-                      {...(within && path !== entry.href ? { "aria-current": "true" } : {})}
-                      onClick={pick}
-                      // Its panel opens under the pointer, and from the keyboard on the down arrow.
-                      onKeyDown={(event) => {
-                        if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey)
-                          return;
-                        const link = event.currentTarget;
-                        if (event.key === "ArrowDown" && panels) {
-                          event.preventDefault();
-                          if (active === entry.id) {
-                            hovered.current = false;
-                            clearTimeout(hoverTimer.current);
-                            panel.current?.querySelector("a")?.focus();
-                          } else toggle(entry.id, link);
-                          return;
-                        }
-                        if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
-                        event.preventDefault();
-                        const links = [...(link.closest("ul")?.querySelectorAll("a") ?? [])];
-                        const step = event.key === "ArrowRight" ? 1 : -1;
-                        closeAll();
-                        links[(links.indexOf(link) + step + links.length) % links.length]?.focus();
+            <VStack width="reading" className="mx-auto hidden flex-1 px-sm lg:flex">
+              <ul className="flex items-center justify-between">
+                {barItems.map((entry, index) => {
+                  const within = current === index;
+                  const panels = !onePage(entry.href, entry.links);
+                  return (
+                    <li
+                      key={entry.id}
+                      className="flex items-center"
+                      onPointerEnter={(event) => {
+                        if (panels && event.pointerType === "mouse")
+                          hoverOpen(entry.id, event.currentTarget);
                       }}
-                      {...(panels
-                        ? {
-                            "aria-controls": MENU,
-                            "aria-expanded": active === entry.id,
-                            "aria-keyshortcuts": "ArrowDown",
-                          }
-                        : {})}
-                      className="h-hit px-md transition-colors duration-fast motion-reduce:transition-none"
+                      onPointerLeave={(event) => {
+                        if (event.pointerType === "mouse") hoverClose();
+                      }}
                     >
-                      {entry.label}
-                    </NavLink>
-                  </li>
-                );
-              })}
-            </ul>
+                      <NavLink
+                        href={entry.href}
+                        font="caption"
+                        color="tertiary"
+                        weight={within ? "semibold" : "regular"}
+                        selectedColor="primary"
+                        selected={within}
+                        // The group holds the page; only its own address is the page itself.
+                        {...(within && path !== entry.href ? { "aria-current": "true" } : {})}
+                        onClick={pick}
+                        // Its panel opens under the pointer, and from the keyboard on the down arrow.
+                        onKeyDown={(event) => {
+                          if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey)
+                            return;
+                          const link = event.currentTarget;
+                          if (event.key === "ArrowDown" && panels) {
+                            event.preventDefault();
+                            if (active === entry.id) {
+                              hovered.current = false;
+                              clearTimeout(hoverTimer.current);
+                              panel.current?.querySelector("a")?.focus();
+                            } else toggle(entry.id, link);
+                            return;
+                          }
+                          if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
+                          event.preventDefault();
+                          const links = [...(link.closest("ul")?.querySelectorAll("a") ?? [])];
+                          const step = event.key === "ArrowRight" ? 1 : -1;
+                          closeAll();
+                          links[
+                            (links.indexOf(link) + step + links.length) % links.length
+                          ]?.focus();
+                        }}
+                        {...(panels
+                          ? {
+                              "aria-controls": MENU,
+                              "aria-expanded": active === entry.id,
+                              "aria-keyshortcuts": "ArrowDown",
+                            }
+                          : {})}
+                        className="h-hit px-sm transition-colors duration-fast motion-reduce:transition-none"
+                      >
+                        {entry.label}
+                      </NavLink>
+                    </li>
+                  );
+                })}
+              </ul>
+            </VStack>
             <span className="flex-1 lg:hidden" />
             <HStack spacing="xs">
               <Tooltip label="Search (/)">

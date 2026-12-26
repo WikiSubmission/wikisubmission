@@ -706,8 +706,9 @@ its twin for an action inside a line of copy (the chat's Clear chat): the same a
 underline, a button. **NavLink** is the
   one navigation link, for menus and the site map: the second ink at rest, the first on hover, never
   underlined, in `subhead` and the secondary ink by default. `selected` is where the reader already
-  is: the accent at rest and under the pointer alike, with `aria-current="page"` unless the caller
-  says otherwise, so no caller picks the ink or the attribute by hand. One set in the accent (a
+  is. It keeps its color on hover and sets `aria-current="page"` unless the caller says otherwise.
+  The default is the accent. The desktop navbar uses `selectedColor="primary"` with semibold
+  type to mark the current section. One set in the accent (a
   place's name, the way on to its page) deepens to the pressed accent on hover, as a TextLink does,
   never to the first ink. A bar's plain controls are NavLinks
   too, through `as`: the navbar's glyphs, the footer's marks, the account link. It is inline, so

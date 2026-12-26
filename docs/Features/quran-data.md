@@ -73,9 +73,10 @@ Three places, one for each kind of work:
       joined by the site from its verses' own MP3 frames, encoded again nowhere
       (`apps/web/lib/quran/mp3.ts`), one at a time on the server, and titled with its language.
       The collection is titled with its language and its reciter, and holds the suras by number.
-      A sura that cannot be joined is a row that names the file to blame, one that is no MP3 or of
-      another sample rate than most of the sura, with both rates; a lone one is replaced from there.
-      Try again is offered only where the files are not to blame.
+      A verse of another sample rate or number of channels than most of its sura is converted as it
+      is joined (`mp3-convert.ts`, with the server's ffmpeg), its own file left as it was sent. A
+      sura that cannot be joined is a row that says why; a file that is no MP3 is named and replaced
+      from there, and Try again is offered where no file is to blame.
       What each file was joined from is kept, so a sura whose verses have changed is made again at
       the same address, by the page the change was made on (`recitations/keep-up.ts`), or by the
       recitation's page when it is next open. Once there it is a row that opens its collection, with

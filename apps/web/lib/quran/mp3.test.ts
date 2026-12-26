@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { joinMp3, type Mp3Sound, mp3Sound } from "./mp3.ts";
+import { joinMp3, type Mp3Sound, mp3Sound, unlikeMost } from "./mp3.ts";
 
 type Bytes = Uint8Array<ArrayBuffer>;
 const glue = (...parts: (Uint8Array | number[])[]): Bytes => {
@@ -63,7 +63,6 @@ test("verses join in order under one tag and one frame that counts them", () => 
   const joined = joinMp3([sound(glue(frame(1), frame(2))), sound(glue(described(), frame(3)))], {
     TIT2: "Chapter 1, The Key",
   });
-  assert.ok("parts" in joined);
   const whole = glue(...joined.parts);
   assert.equal(whole.length, joined.bytes);
   assert.equal(String.fromCharCode(...whole.subarray(0, 3)), "ID3");
@@ -76,15 +75,23 @@ test("verses join in order under one tag and one frame that counts them", () => 
 });
 // A frame at 48000 is shorter for the same bitrate.
 const faster = () => sound(frame(1, 0x94).slice(0, 384));
-test("one of another sample rate is named by its place, with both rates", () => {
-  assert.deepEqual(joinMp3([sound(frame(1)), sound(frame(2)), faster()], {}), {
-    unlike: [2],
-    how: "48 kHz, the rest 44.1 kHz",
-  });
+test("one of another sample rate is told by its place, with the kind to make it", () => {
+  const sounds = [sound(frame(1)), sound(frame(2)), faster()];
+  assert.deepEqual(unlikeMost(sounds), { at: [2], as: { rate: 44100, mono: true, kbps: 128 } });
+  assert.throws(() => joinMp3(sounds, {}));
 });
-test("where the first is the odd one, it is named and not those after it", () => {
-  assert.deepEqual(joinMp3([sound(frame(1)), faster(), faster()], {}), {
-    unlike: [0],
-    how: "44.1 kHz, the rest 48 kHz",
+test("where the first is the odd one, it is told and not those after it", () => {
+  assert.deepEqual(unlikeMost([sound(frame(1)), faster(), faster()]), {
+    at: [0],
+    as: { rate: 48000, mono: true, kbps: 128 },
   });
+  assert.equal(unlikeMost([sound(frame(1)), sound(frame(2))]), null);
+});
+test("one whose frames vary is matched at a bitrate that holds their average", () => {
+  // The same kind at 160 kbps, which is 522 bytes a frame.
+  const fuller = new Uint8Array(522);
+  fuller.set([0xff, 0xfb, 0xa0, 0xc0]);
+  const varied = sound(glue(frame(1), fuller, frame(2), fuller));
+  assert.equal(varied.steady, false);
+  assert.equal(unlikeMost([varied, varied, faster()])?.as.kbps, 160);
 });

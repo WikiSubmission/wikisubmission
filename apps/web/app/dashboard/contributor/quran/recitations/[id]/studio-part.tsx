@@ -34,22 +34,13 @@ const STOPPED_AT = 3;
 
 type Failed = Following["failed"][number];
 
-/** How many of a sura's files to replace are named; the rest are named once these are. */
-const NAMED = 2;
-
-/** What of a sura is to be put right: its files by their verses, or the sura itself. */
-function subject({ sura, verses }: Failed): string {
-  if (!verses.length) return `Sura ${sura}`;
-  if (verses.length === 1)
-    return verses[0] === 0 ? `${sura}:0, its opening` : `${sura}:${verses[0]}`;
-  const named = verses.slice(0, NAMED).map((v) => `${sura}:${v}`);
-  const more = verses.length - named.length;
-  return more ? `${named.join(", ")} and ${count(more)} more` : named.join(" and ");
-}
+/** What of a sura is to be put right: a file by its verse, or the sura itself. */
+const subject = ({ sura, verse }: Failed) =>
+  verse === null ? `Sura ${sura}` : verse === 0 ? `${sura}:0, its opening` : `${sura}:${verse}`;
 
 /**
  * The suras that could not be joined, a row each that says which file is to blame and how, and
- * opens the sura. One file alone is replaced from its row, and the sura is then joined by itself;
+ * opens the sura. The file is replaced from its row, and the sura is then joined by itself;
  * Try again is there only where the files are not to blame.
  */
 function Unjoined({ recitation: r, failed }: { recitation: RecitationRead; failed: Failed[] }) {
@@ -81,7 +72,7 @@ function Unjoined({ recitation: r, failed }: { recitation: RecitationRead; faile
         <Text font="subhead" color="secondary">
           {`${plural(failed.length, "sura", "suras")} could not be joined.`}
         </Text>
-        {editable && failed.some((f) => !f.verses.length) ? (
+        {editable && failed.some((f) => f.verse === null) ? (
           <Button size="small" onClick={() => void follow(true)}>
             Try again
           </Button>
@@ -89,7 +80,7 @@ function Unjoined({ recitation: r, failed }: { recitation: RecitationRead; faile
       </HStack>
       <FlowRows>
         {failed.map((f) => {
-          const [verse, ...others] = f.verses;
+          const { verse } = f;
           return (
             <FlowRow
               key={f.sura}
@@ -98,7 +89,7 @@ function Unjoined({ recitation: r, failed }: { recitation: RecitationRead; faile
               title={subject(f)}
               note={f.why}
               actions={
-                editable && verse !== undefined && !others.length ? (
+                editable && verse !== null ? (
                   <Button
                     size="small"
                     disabled={busy !== null}
@@ -164,7 +155,7 @@ export function InStudio({
     (s) => !failed.some((f) => f.sura === s.number),
   );
   // Several failing in a row ends a run, and the rest wait for someone to try again.
-  const stopped = !follows?.on && failed.filter((f) => !f.verses.length).length >= STOPPED_AT;
+  const stopped = !follows?.on && failed.filter((f) => f.verse === null).length >= STOPPED_AT;
   const waiting = !stopped && behind.length > 0;
   // What a restart or a closed page left behind is taken up by whoever opens this one next.
   const left = editable && !!r.studio && waiting && !follows?.on;

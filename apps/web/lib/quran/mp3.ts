@@ -1,7 +1,7 @@
 /*
- * Verses' MP3 files joined into one, without encoding any of them again. An MP3 is a run of frames
+ * Verses' MP3 files joined into one, without encoding them again. An MP3 is a run of frames
  * that each say what they are, so joined frames play as one recording as long as they are all of one
- * kind. What each file carries besides (its tags, and a first frame that only describes that file's
+ * kind; the few of another kind are made alike first (`mp3-convert.ts`). What each file carries besides (its tags, and a first frame that only describes that file's
  * own length) is left behind, and one of each is written for the whole.
  */
 
@@ -158,44 +158,48 @@ export interface Joined {
   seconds: number;
 }
 
-/** The places of the sounds that differ from most of the others, and how. */
-export interface Unlike {
-  unlike: number[];
-  /** What they are and what the rest is: "44.1 kHz, the rest 48 kHz". */
-  how: string;
+/** What joined sounds have in common, and the bitrate one made to join them is given. */
+export interface Mp3Kind {
+  rate: number;
+  mono: boolean;
+  kbps: number;
 }
 
 const kindOf = ({ first }: Mp3Sound) => `${first.kind} ${first.mono}`;
 
+/** The bitrate a sound is held at, or for one whose frames vary, the nearest above their average. */
+function kbpsOf({ first, frames, bytes, steady }: Mp3Sound): number {
+  if (steady) return first.kbps;
+  const table = KBPS[first.version === 1 ? 1 : 2];
+  const average = (bytes.length * 8 * first.rate) / (frames * samplesOf(first.version) * 1000);
+  return table.find((kbps) => kbps >= average) ?? (table[table.length - 1] as number);
+}
+
 /**
- * The sounds of another kind than most (their sample rate, or stereo among mono), which a player
- * would stumble at. Most decide, not the first: a sura's opening alone may be the odd one.
+ * The places of the sounds of another kind than most (their sample rate, or stereo among mono), which
+ * a player would stumble at, and the kind to make them; null where all are alike. Most decide, not
+ * the first: one opening is often sent for every sura, and is then the odd one.
  */
-function oddOnes(sounds: readonly Mp3Sound[]): Unlike | null {
+export function unlikeMost(sounds: readonly Mp3Sound[]): { at: number[]; as: Mp3Kind } | null {
   const held = new Map<string, number>();
   for (const s of sounds) held.set(kindOf(s), (held.get(kindOf(s)) ?? 0) + 1);
   if (held.size < 2) return null;
   const [most] = [...held].reduce((a, b) => (b[1] > a[1] ? b : a));
-  const unlike = sounds.flatMap((s, i) => (kindOf(s) === most ? [] : [i]));
-  const rest = (sounds.find((s) => kindOf(s) === most) as Mp3Sound).first;
-  const odd = (sounds[unlike[0] as number] as Mp3Sound).first;
-  const rate = (h: Header) => `${h.rate / 1000} kHz`;
-  const both = (h: Header) => `${rate(h)} ${h.mono ? "mono" : "stereo"}`;
-  if (held.size > 2) return { unlike, how: `Of several kinds, the rest ${both(rest)}` };
-  if (odd.mono === rest.mono) return { unlike, how: `${rate(odd)}, the rest ${rate(rest)}` };
-  if (odd.rate !== rest.rate) return { unlike, how: `${both(odd)}, the rest ${both(rest)}` };
-  return { unlike, how: odd.mono ? "Mono, the rest stereo" : "Stereo, the rest mono" };
+  const one = sounds.find((s) => kindOf(s) === most) as Mp3Sound;
+  return {
+    at: sounds.flatMap((s, i) => (kindOf(s) === most ? [] : [i])),
+    as: { rate: one.first.rate, mono: one.first.mono, kbps: kbpsOf(one) },
+  };
 }
 
-/** The sounds as one recording, in their order, or those that keep them from being one. */
+/** The sounds as one recording, in their order. They are all of one kind (`unlikeMost`). */
 export function joinMp3(
   sounds: readonly Mp3Sound[],
   words: Readonly<Record<string, string>>,
-): Joined | Unlike {
+): Joined {
   const lead = sounds[0];
   if (!lead) throw new Error("Nothing to join");
-  const odd = oddOnes(sounds);
-  if (odd) return odd;
+  if (unlikeMost(sounds)) throw new Error("Sounds of several kinds");
   const frames = sounds.reduce((n, s) => n + s.frames, 0);
   const sum = sounds.reduce((n, s) => n + s.bytes.length, 0);
   const parts = [tag(words), described(sounds, frames, sum), ...sounds.map((s) => s.bytes)];

@@ -4,7 +4,8 @@ import { NOT_SAVED_SHORT } from "../../../../../content/errors";
 import { serverSupabaseEnv } from "../../../../../lib/auth/env";
 import { authClient } from "../../../../../lib/auth/server";
 import { NEWER_CHANGE } from "../../../../../lib/dashboard/refusals";
-import { joinMp3, type Mp3Sound, mp3Sound } from "../../../../../lib/quran/mp3";
+import { joinMp3, type Mp3Sound, mp3Sound, unlikeMost } from "../../../../../lib/quran/mp3";
+import { convertMp3 } from "../../../../../lib/quran/mp3-convert";
 import { languageLabel, recitationUrl, shortName } from "../../../../../lib/quran/recitations";
 import { BUCKET } from "../../../../../lib/studio";
 
@@ -16,8 +17,8 @@ import { BUCKET } from "../../../../../lib/studio";
 
 /** Why a sura could not be made. */
 export interface Trouble {
-  /** The verses whose files have to be replaced; none where trying again may do. */
-  verses: number[];
+  /** The verse whose file has to be replaced; null where trying again may do. */
+  verse: number | null;
   why: string;
 }
 
@@ -101,7 +102,7 @@ export async function followVerses(id: string, album: string, token: string, aga
         if (trouble) run.failed.set(s.chapter_number, { ...trouble, of: s.held_of });
         else run.failed.delete(s.chapter_number);
         if (!trouble) row = 0;
-        else if (!trouble.verses.length) row += 1;
+        else if (trouble.verse === null) row += 1;
         if (row >= ENOUGH) break;
       }
       run.now = null;
@@ -120,7 +121,7 @@ export async function followVerses(id: string, album: string, token: string, aga
  * verses are is read before they are, so one replaced meanwhile shows as changed since.
  */
 async function joinSura(id: string, chapter: number, token: string): Promise<Trouble | null> {
-  const again = (why: string): Trouble => ({ verses: [], why });
+  const again = (why: string): Trouble => ({ verse: null, why });
   const db = await authClient();
   const [reciter, suras, verses] = await Promise.all([
     db.from("quran_reciters").select("name,short_name,language").eq("id", id).maybeSingle(),
@@ -154,7 +155,7 @@ async function joinSura(id: string, chapter: number, token: string): Promise<Tro
           // Each is read as it comes, so a long sura never holds up the rest of the site.
           const sound = mp3Sound(new Uint8Array(await answer.arrayBuffer()));
           if (sound) sounds[next.i] = sound;
-          else trouble ??= { verses: [next.verse], why: "Not an MP3" };
+          else trouble ??= { verse: next.verse, why: "Not an MP3" };
         } catch (failed) {
           console.error(`recitation ${id} ${at}:`, failed);
           trouble ??= again(`${at} could not be read`);
@@ -163,14 +164,22 @@ async function joinSura(id: string, chapter: number, token: string): Promise<Tro
     }),
   );
   if (trouble) return trouble;
+  // Verses recorded apart may differ in their sample rate or channels, which is no fault of theirs.
+  const odd = unlikeMost(sounds);
+  for (const i of odd?.at ?? []) {
+    try {
+      sounds[i] = await convertMp3(sounds[i] as Mp3Sound, (odd as NonNullable<typeof odd>).as);
+    } catch (failed) {
+      console.error(`recitation ${id} ${chapter}:${numbers[i]}:`, failed);
+      return again(`${chapter}:${numbers[i]} could not be converted`);
+    }
+  }
   const joined = joinMp3(sounds, {
     TIT2: `Chapter ${chapter}, ${suras.data.title} (${languageLabel(reciter.data.language)})`,
     TPE1: shortName(reciter.data),
     TALB: `The Quran in ${languageLabel(reciter.data.language)}`,
     TRCK: `${chapter}/114`,
   });
-  if ("unlike" in joined)
-    return { verses: joined.unlike.map((i) => numbers[i] as number), why: joined.how };
 
   const { data: file, error: closed } = await db.rpc("start_quran_reciter_sura", {
     p_reciter: id,

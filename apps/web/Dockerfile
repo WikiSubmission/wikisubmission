@@ -51,6 +51,7 @@ ENV PORT=3000
 ENV HOSTNAME=0.0.0.0
 WORKDIR /app
 # Makes the video a track's or a clip's link plays, when a messenger asks for it (`lib/previews.ts`).
+# It also makes a verse's sound like the rest of its sura, where they are joined (`lib/quran/mp3-convert.ts`).
 RUN apk add --no-cache ffmpeg
 RUN addgroup -S ws && adduser -S ws -G ws
 # The server writes its image and page cache under .next/cache at run time, so the files belong

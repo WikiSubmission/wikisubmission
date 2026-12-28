@@ -1,15 +1,17 @@
 /**
  * Draws the land of the home page's map: which of its cells (`lib/communities/world.ts`) are land,
  * read from geo-tz's boundaries, whose zones at sea are Etc. Each run of land is one stroke, dashed
- * into dots where it is drawn. Run after the map's cells change:
+ * into dots where it is drawn, and every other row is set in by half a cell, so the dots fall as a
+ * halftone's do rather than in columns. Run after the map's cells change:
  * `node apps/web/scripts/world-land.mjs`.
  */
 import { writeFileSync } from "node:fs";
 import { find } from "geo-tz";
 import { fromMap, WORLD } from "../lib/communities/world.ts";
 
+const inset = (y) => (y % 2 ? 0.5 : 0);
 const land = (x, y) => {
-  const at = fromMap(x + 0.5, y + 0.5);
+  const at = fromMap(x + 0.5 + inset(y), y + 0.5);
   if (!at || at.latitude < -58) return false;
   const zone = find(at.latitude, at.longitude)[0] ?? "Etc";
   return !zone.startsWith("Etc") && !zone.startsWith("Antarctica");
@@ -21,7 +23,7 @@ for (let y = 0; y < WORLD.height; y++)
     if (!land(x, y)) continue;
     const from = x;
     while (x + 1 < WORLD.width && land(x + 1, y)) x++;
-    path += `M${from}.5 ${y}.5h${x - from || ".01"}`;
+    path += `M${from + 0.5 + inset(y)} ${y}.5h${x - from || ".01"}`;
   }
 writeFileSync(
   new URL("../lib/communities/world-land.gen.ts", import.meta.url),

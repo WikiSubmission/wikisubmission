@@ -48,7 +48,7 @@ const counted = (n: number, one: string, many: string) => `${n} ${n === 1 ? one 
 
 /**
  * Communities on the home page: the name, the way to all of them, how many there are and where,
- * then the places as a town over the world (`CommunitiesMap`). A read that fails leaves the
+ * then the places as points of light over the world (`CommunitiesMap`). A read that fails leaves the
  * heading and the way to the page.
  */
 export async function CommunitiesSection() {

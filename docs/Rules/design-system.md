@@ -405,7 +405,7 @@ Each of these was corrected more than once; check a screen against them before i
 - Content arrives whole, with the house fade, once it has loaded: no pieces popping in, no
   layout shift, no loader inside a loader, no raw id or loud placeholder shown first. A tap is
   answered at once. A picture's placeholder is the plain secondary fill, with no tone, glyph,
-  shade or words on it; a drawn stand-in is only for a thing with no picture, or whose picture
+  shade, rim, mark or words on it; a drawn stand-in is only for a thing with no picture, or whose picture
   failed.
 - A sheet or a card never changes state or size just before it dismisses, or when a control
   inside it is tapped.

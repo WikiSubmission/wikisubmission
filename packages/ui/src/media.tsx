@@ -318,9 +318,9 @@ export function MediaTile({
   const inner = (
     <>
       {mark ? (
-        <span className="relative flex flex-col">
+        <span className="marked-picture relative flex flex-col">
           {artwork}
-          <span className="on-media absolute end-xs bottom-xs flex">
+          <span className="picture-mark on-media absolute end-xs bottom-xs flex">
             <span className="bar-float inline-flex h-hit-xs min-w-hit-xs items-center justify-center gap-xs rounded-pill px-xs">
               {mark}
             </span>

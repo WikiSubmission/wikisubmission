@@ -63,10 +63,12 @@ function nameOf(p: ListedPlace<HomePlace, HomeVicinity>): Name {
   };
 }
 
-/** A community's side on the map, in its cells: a house with one window, as the town is drawn. */
-const HOUSE = 1.9;
+/** A community's reach from its middle, in the map's cells: a point, a little over the land's dots. */
+const POINT = 0.75;
+/** How far over an area's points its name stands, in cells. */
+const ABOVE = 3.8;
 
-/** The lines from a name down to its houses: to the first, then on to each it shares it with. */
+/** The lines from a name down to its points: to the first, then on to each it shares it with. */
 function leaders(from: number, members: readonly HomePlace[]) {
   const [first, ...rest] = members.flatMap((c) => c.at ?? []);
   if (!first) return "";
@@ -74,10 +76,10 @@ function leaders(from: number, members: readonly HomePlace[]) {
 }
 
 /**
- * The communities as a town over the world: the areas, the map, and the chosen area's places by
- * name beneath it. The communities that share a vicinity go by its one name, there and on the
- * map, each still a house where it stands. The area opens on the reader's own; its windows light
- * and the rest wait, and one name stands over it: the one pointed at in the names or on the map.
+ * The communities as points of light over the world: the areas, the map, and the chosen area's
+ * places by name beneath it. The communities that share a vicinity go by its one name, there and
+ * on the map, each still a point where it stands. The area opens on the reader's own; its points
+ * light and the rest wait, and one name stands over it: the one pointed at in the names or on the map.
  * While none is, the map wanders: it opens on the reader's own or the nearest, whose name fades
  * after a while for one elsewhere in the world, or in the area once one is chosen.
  */
@@ -95,7 +97,7 @@ export function CommunitiesMap({
   /** Some groups meet online, on a page of their own. */
   online: boolean;
   heading: ReactNode;
-  /** The world beneath the houses, drawn on the server. */
+  /** The world beneath the points, drawn on the server. */
   land: ReactNode;
 }) {
   const { here: kept, signedIn, own, country } = useViewpoint();
@@ -153,9 +155,9 @@ export function CommunitiesMap({
   // It stands there from the start, so it has only to leave.
   const fades = awake && resting ? (rest.turn ? "visit" : "leave") : undefined;
   const stands = named?.members.find((c) => c.at)?.at;
-  // A name stands over its whole area, so it covers none of the houses beside its own.
+  // A name stands over its whole area, so it covers none of the points beside its own.
   const top =
-    Math.min(...places.flatMap((c) => (c.area === shining && c.at ? c.at.y : []))) - 2 * HOUSE;
+    Math.min(...places.flatMap((c) => (c.area === shining && c.at ? c.at.y : []))) - ABOVE;
   const soonest = named?.members
     .flatMap((c) => c.meets ?? [])
     .sort((a, b) => a.starts - b.starts)[0];
@@ -254,7 +256,7 @@ export function CommunitiesMap({
             ) : null}
             {places.map((c) =>
               c.at ? (
-                // biome-ignore lint/a11y/noStaticElementInteractions: the names beneath are the way in; a house only answers the pointer
+                // biome-ignore lint/a11y/noStaticElementInteractions: the names beneath are the way in; a point only answers the pointer
                 <g
                   key={c.id}
                   className="home-world-light"
@@ -263,23 +265,14 @@ export function CommunitiesMap({
                   onPointerLeave={() => setPointed(null)}
                   onClick={() => choose(c.area)}
                 >
-                  <circle cx={c.at.x} cy={c.at.y} r="4" fill="url(#home-world-glow)" />
-                  <rect
-                    x={c.at.x - HOUSE / 2}
-                    y={c.at.y - HOUSE / 2}
-                    width={HOUSE}
-                    height={HOUSE}
-                    rx={HOUSE / 4}
-                    className="home-world-house"
+                  <circle
+                    cx={c.at.x}
+                    cy={c.at.y}
+                    r="4"
+                    fill="url(#home-world-glow)"
+                    className="home-world-halo"
                   />
-                  <rect
-                    x={c.at.x - HOUSE / 4}
-                    y={c.at.y - HOUSE / 4}
-                    width={HOUSE / 2}
-                    height={HOUSE / 2}
-                    rx={HOUSE / 8}
-                    className="home-world-window"
-                  />
+                  <circle cx={c.at.x} cy={c.at.y} r={POINT} className="home-world-point" />
                 </g>
               ) : null,
             )}

@@ -2,7 +2,7 @@
 @reference "../globals.css";
 
 /*
- * Communities as a town over the world: the heading, the areas in a line, the map and its names,
+ * Communities as points of light over the world: the heading, the areas in a line, the map and its names,
  * one under the other; on a wide page the areas stand under the heading with the map beside them.
  */
 .home-world {
@@ -44,7 +44,8 @@
   vector-effect: non-scaling-stroke;
   opacity: 0.35;
 }
-/* Each run of land a row of dots, a dot to a cell, as the halftone on the site's covers. */
+/* Each run of land a row of dots, a dot to a cell, every other row set in by half a cell, as the
+   halftone on the site's covers. */
 .home-world-land {
   fill: none;
   stroke: var(--color-hairline-2);
@@ -60,26 +61,28 @@
   stop-color: var(--color-accent);
   stop-opacity: 0;
 }
-/* A house and its window, as the town that opens the Communities page: the accent, lit amber. */
+/* A community as a point of light in the accent, solid, with a rim in the page's own tone, so two
+   that nearly meet stay two. The area in hand shines: its points brighten in a halo. */
 .home-world-light {
   cursor: pointer;
 }
 .home-world-light > * {
-  transition: opacity var(--duration-settle) var(--ease-settle);
+  transition:
+    opacity var(--duration-settle) var(--ease-settle),
+    fill var(--duration-settle) var(--ease-settle);
 }
-.home-world-house {
+.home-world-point {
   fill: var(--color-accent);
+  stroke: var(--color-page);
+  stroke-width: 0.35;
 }
-.home-world-window {
-  fill: oklch(from var(--color-tile-amber) 0.86 0.13 h);
+.home-world-light[data-shining] > .home-world-point {
+  fill: color-mix(in oklab, var(--color-accent) 45%, var(--color-ink-1));
 }
-.home-world-light:not([data-shining]) > :not(.home-world-house) {
+.home-world-light:not([data-shining]) > .home-world-halo {
   opacity: 0;
 }
-.home-world-light:not([data-shining]) > .home-world-house {
-  opacity: 0.5;
-}
-/* A hairline from the name down to its house. */
+/* A hairline from the name down to its point. */
 .home-world-leader {
   stroke: var(--color-accent);
   stroke-width: var(--spacing-hairline);
@@ -129,8 +132,8 @@
     opacity: 1;
   }
 }
-/* A phone's map is too low to hold a name of three lines over its houses: the name stands above
-   the map, in room kept for it, and the houses are drawn larger. */
+/* A phone's map is too low to hold a name of three lines over its points: the name stands above
+   the map, in room kept for it, and the points are drawn larger. */
 @variant max-md {
   .home-world-stand {
     position: relative;

@@ -127,3 +127,21 @@
     bottom: 8%;
   }
 }
+
+/* Until every picture is in, the banner is the plain fill with its words in the page's inks, as a
+   page's header waits on its own (`.header-picture`): no shade, no seams. The pictures and the
+   shade over them come in together. */
+.studio-panels > span,
+.studio-panels::after {
+  transition: opacity var(--duration-settle) var(--ease-settle);
+}
+@media (scripting: enabled) {
+  .studio-banner:has(.laid-picture:not([data-loaded])) {
+    --color-accent-ink: var(--page-ink);
+    background: var(--color-fill);
+  }
+  .studio-banner:has(.laid-picture:not([data-loaded])) .studio-panels > span,
+  .studio-banner:has(.laid-picture:not([data-loaded])) .studio-panels::after {
+    opacity: 0;
+  }
+}

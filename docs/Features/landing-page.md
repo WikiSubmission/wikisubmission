@@ -39,10 +39,10 @@ scriptures' own words, and the app.
 - **Communities** opens the directory from its heading. The line beneath counts the published
   communities and their countries. The areas are a
   list beside a map of the world in dots, over the hero's meridians laid flat, and each community
-  is a house on it with one window, from the town that opens the Communities page. Choose an area
-  and its windows light; its places stand beneath the map by name, each a link. Communities that
+  is a point of light on it in the accent, rimmed in the page's tone so near ones stay apart. Choose an area
+  and its points brighten in a halo; its places stand beneath the map by name, each a link. Communities that
   share a vicinity go by its one name (Greater Los Angeles), in the names and on the map, with a
-  line to each house; the vicinity opens its page, or its one community while it holds only one.
+  line to each point; the vicinity opens its page, or its one community while it holds only one.
   One name stands on the map with its cities and the gathering it holds next: the one pointed at or
   focused. While none is, the map wanders: it opens on the reader's own or the nearest, then every
   few seconds that name fades for one in another area, picked at random, or in the chosen area once
@@ -53,7 +53,7 @@ scriptures' own words, and the app.
   map's crop (the far south, the mid Pacific) goes by its name alone.
   The directory keeps its full layout and the apps keep their folding areas.
 - **Studio** appears on the site alone. The banner reads WikiSubmission Studio, on two lines on a phone and on one from a tablet up, both words in the same font at the same weight, Studio in the secondary ink. The same
-  icons as the Studio opening surround the name. Up to five pictures fill angled panels behind it.
+  icons as the Studio opening surround the name. Up to five pictures fill angled panels behind it; until all are in, the banner is the plain fill with its words in the page's inks.
   A line under the name says what Studio is for (`STUDIO_LINE`). The whole banner opens
   [Studio](studio.md). Beneath it are the newest works in a row that scrolls sideways, then Browse
   Studio and a glass button for each category that holds something. With no pictures, the next section takes its place.
@@ -112,6 +112,9 @@ chats, music favorites, and the communities with their nearness
 
 ## Decisions
 
+- 2026-12-27. At the owner's request the Communities map is points of light in place of houses with a window. The houses were
+  translucent, so near ones ran together, and their windows smeared at a phone's size. The land's dots fall as a halftone, every other row set in.
+- 2026-12-27. At the owner's request the Studio banner loads as the plain fill. Its shade had shown alone as a gray glow.
 - 2026-12-25. At the owner's request the Studio banner's name takes two lines on a phone. Held to one it was too small to lead.
 - 2026-12-24. At the owner's request WikiSubmission on the Studio banner is in the same font and weight as Studio, no longer light. The serif and the sans's wide cut were tried and were not right.
 - 2026-12-24: At the owner's request, the Communities map wanders between places while nobody points

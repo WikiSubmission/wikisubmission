@@ -15,6 +15,13 @@ the monitor's credit.
 - Web: `apps/web/components/footer.tsx`, rendered by the root layout through
   `apps/web/components/site-footer.tsx` (`SiteFooter`), which leaves it off the chat (`/chat`)
   alone, since the chat fills the window down to its composer.
+- On the Quran's routes the reader's frame places it instead (`footer` on `ReaderShell`, given by
+  `apps/web/app/quran/layout.tsx`), and `SiteFooter` stands aside. The front page ends on it, and
+  so does every page pushed over the front page (a sura, a document, search, the reader's lists):
+  such a page scrolls on its own with the front page hidden beneath, so it carries a footer of
+  its own (`foot` on `PageSheet`, `docs/Features/page-sheet.md`). The front page keeps its footer
+  under the page, hidden and inert with it, so the window's height and the place the front page
+  was left at do not change.
 - Copy and links: `packages/site` (`site.description`, `site.donate`,
   `site.appStore`, `site.discord`, `socials`, `calls`). Nothing in the footer names a link or a
   sentence on its own.
@@ -70,4 +77,6 @@ Nothing.
 
 ## Decisions
 
-None yet.
+- 2026-12-27: At the owner's request, a sura and every other page of the Quran ends on the
+  footer. Since the Quran's pages became pages pushed over the front page (2026-12-09) the footer
+  had stood only under the hidden front page, out of reach.

@@ -343,6 +343,21 @@
   .page-sheet-main:has(> .page-sheet-footer:not(:empty)) > .page-sheet-body {
     padding-bottom: var(--spacing-md);
   }
+  /*
+   * What ends a page pushed under the navbar (`foot`, the site's footer), at the window's width
+   * after the page's column. The page fills what shows under the bar first, so the footer starts
+   * below the fold however short the page is and never stands under a page still on its way. The
+   * footer keeps the dock's room itself, so the body's own goes.
+   */
+  .page-sheet-foot {
+    flex-shrink: 0;
+  }
+  .page-sheet-body:has(> .page-sheet-foot) {
+    padding-bottom: 0;
+  }
+  .page-sheet-body:has(> .page-sheet-foot) > .page-sheet-content:not([hidden]) {
+    min-height: 100%;
+  }
   .page-sheet-title {
     animation: ws-fade var(--duration-settle) var(--ease-settle) both;
   }

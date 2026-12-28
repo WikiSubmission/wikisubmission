@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Footer } from "../../components/footer";
 import { NowPlayingBar } from "../../components/music/now-playing-bar";
 import { RecitationProvider } from "../../components/reader/recitation";
 import { RecitationRow } from "../../components/reader/recitation-row";
@@ -60,6 +61,7 @@ export default async function QuranLayout({ children }: { children: ReactNode })
           chapters={chapters}
           appendices={appendices}
           bar={<ScriptureBar selected={BASE} />}
+          footer={<Footer />}
           base={
             <>
               <Explore

@@ -446,6 +446,9 @@ rows in light and dark appearances. For shared features, compare web, iOS and An
 
 ## Small things that get sent back
 
+- Every page ends on the site's footer but the chat's. A page that scrolls on its own over
+  another (a sura pushed over the Quran's front page) carries the footer inside its own scroller.
+
 - On recitation portraits, keep the language at the top right, English above the native name.
   The reciter's name stays at the bottom left even when the language is blank. Check stubble
   and short beards against each jaw. A change of palette leaves hair in natural tones.

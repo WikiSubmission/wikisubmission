@@ -130,6 +130,7 @@ export function ReaderShell({
   work: workId,
   base,
   bar: sectionBar,
+  footer,
   openers,
   chapters,
   appendices,
@@ -145,6 +146,12 @@ export function ReaderShell({
    * page's and steps back with it.
    */
   bar?: ReactNode;
+  /**
+   * The site's footer, which the frame places: at the end of the front page, and again at the
+   * end of a page pushed over it, which scrolls on its own with the front page hidden beneath.
+   * The root layout leaves it to the frame on the work's routes (`SiteFooter`).
+   */
+  footer?: ReactNode;
   /** The questions the chat opens with, the ones the front page shows. */
   openers: string[];
   /**
@@ -721,6 +728,9 @@ export function ReaderShell({
                   {base}
                 </ShownChapters.Provider>
               </ShownState.Provider>
+              {/* The front page's own, which stays under a page pushed over it: taken away, the
+                  window would grow shorter and the front page lose the place it was left at. */}
+              {footer}
             </div>
             <SheetMenuProvider>
               <PageSheet
@@ -736,6 +746,8 @@ export function ReaderShell({
                 }
                 turn={paged ? way : undefined}
                 settled={!arriving}
+                // The page's own while it is one, and while it leaves, so it never ends bare.
+                foot={paged && (open || !atBase) ? footer : undefined}
                 label={title}
                 title={bar.title}
                 caption={bar.caption}

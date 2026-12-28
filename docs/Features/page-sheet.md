@@ -188,6 +188,11 @@ so a page does not know which it is in, and a section moves between the two by o
   over it has no back button, as one over a front page has none.
 - A band (`panel-surface`) and a line tile inside it keep their page tones, not the inset tone a
   sheet's white asks of them.
+- `foot` ends the page: the site's footer, after the page's column and at the window's width,
+  inside the page's own scroller, since the footer of the page beneath is hidden with it. The
+  page's content fills what shows under the bar first, so the footer starts below the fold
+  however short the page is and never stands under a page still on its way. The body's room for
+  the dock goes, since the footer keeps that room itself. A sheet takes no `foot`.
 
 ## What it stores
 
@@ -200,6 +205,8 @@ reports the sheet's place.
 
 ## Decisions
 
+- 2026-12-27: At the owner's request, a pushed page ends on the site's footer (`foot`), which
+  the Quran's pages had been without since they were set as pages.
 - 2026-12-27: At the owner's request, the bar of a page on its way is no longer empty but for
   Back and the menu. It opens on the page's name, read from the address, at the height it will
   keep, and the page's controls fade into it. A sura's modes, language and Show are not drawn

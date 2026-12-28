@@ -183,6 +183,13 @@ interface PageSheetProps {
   turn?: "ahead" | "back" | undefined;
   /** False while `pageKey` names a page that has not arrived yet, so the turn waits for it. */
   settled?: boolean;
+  /**
+   * What ends a page pushed under the navbar: the site's footer, after the page's content and at
+   * the window's width. The page scrolls on its own over a base that is hidden, so the footer
+   * under that base is out of reach and the page ends on its own. A sheet has none: the page
+   * beneath it keeps its footer.
+   */
+  foot?: ReactNode;
   children: ReactNode;
 }
 
@@ -228,6 +235,7 @@ export function PageSheet({
   under = "bar",
   turn,
   settled = true,
+  foot,
   children,
 }: PageSheetProps) {
   // Only the first level is ever a page; what rises over it is a sheet.
@@ -584,6 +592,7 @@ export function PageSheet({
                 </Content>
               </WaitContext.Provider>
             </SlotContext.Provider>
+            {paged && foot ? <div className="page-sheet-foot">{foot}</div> : null}
           </div>
           <div ref={setFooter} className="page-sheet-footer" />
           {busy ? (

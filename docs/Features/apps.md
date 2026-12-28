@@ -23,9 +23,17 @@ there. Both are the stores' own artwork, black in both appearances. The Discord 
 
 ## How it works
 
-Each store or bot button sits a small step below its platform heading. The two store badges are one
-size: the App Store badge's frame is widened to Google Play's shape, its mark and words untouched. All three sit beside the device picture on a wide
-screen and above it on a phone. The home page and footer pair the store buttons
+One glass card holds both downloads and, below a hairline, the Discord bot. The store
+badges match in size. Apple's frame is widened to Google Play's shape, its mark and words
+untouched. On phones, each platform name sits beside its badge. From tablet width up,
+the two platforms sit side by side, each with a QR code between its name and badge.
+The iPad and iPhone picture sits below the card until there is room beside it on desktop.
+
+The codes are specific to this web page, where a visitor can scan one from another device.
+If a store address changes, regenerate its SVG in `apps/web/app/apps` from the same address
+and check that it scans to the badge link.
+
+The home page and footer pair the store buttons
 through `AppButtons`, the home page with an Apps link to this page beneath, in `apps/web/components/store-badges.tsx`. The bot's button opens Discord's
 authorization page in a new tab, with the permissions the bot asks for in its address.
 

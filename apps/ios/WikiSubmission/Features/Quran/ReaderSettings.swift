@@ -43,10 +43,6 @@ enum Translation: String, CaseIterable, Identifiable, Codable {
 
   var rightToLeft: Bool { Quotation.rightToLeft.contains(rawValue) }
 
-  /// How much larger a right to left translation is set than its role: at one size Geeza Pro's
-  /// letters stood well under the English and the Arabic around them.
-  static let naskhScale: CGFloat = 1.35
-
   /// The script's language, so the text is shaped and read in it.
   var locale: Locale {
     let code = switch self {

@@ -48,8 +48,6 @@ import org.wikisubmission.tokens.style
 import org.wikisubmission.tokens.color
 import androidx.compose.material3.Text
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.unit.TextUnitType
-import androidx.compose.ui.unit.TextUnit
 import org.wikisubmission.android.features.history.LocalVisits
 import org.wikisubmission.android.features.history.ReadingVisit
 import org.wikisubmission.android.features.history.Reach
@@ -653,12 +651,14 @@ private fun Opening(text: SuraText, modifier: Modifier = Modifier) {
     text.subtitles[0]?.let { SubtitleLine(it) }
     // Measured by its ink, so the space about it is the column's alone.
     BasmalahGlyph(Modifier.clearAndSetSemantics {})
-    Text(
-      basmalah.plain,
-      Modifier.fillMaxWidth().padding(horizontal = WSTokens.Space.lg),
-      color = WSTokens.Color.ink2.color,
-      style = bookSmall(caps = true, capitals = true).copy(letterSpacing = TextUnit(EPIGRAPH_TRACKING, TextUnitType.Em), textAlign = TextAlign.Center),
-    )
+    DirectedPrimary {
+      Text(
+        basmalah.plain,
+        Modifier.fillMaxWidth().padding(horizontal = WSTokens.Space.lg),
+        color = WSTokens.Color.ink2.color,
+        style = bookSmall(caps = true, capitals = true, tracking = EPIGRAPH_TRACKING).copy(textAlign = TextAlign.Center),
+      )
+    }
   }
 }
 

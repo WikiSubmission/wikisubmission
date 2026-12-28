@@ -214,9 +214,11 @@ in its own room.
   lets the page go (`Follow`): it stays where the reader put it, and a small capsule over the foot
   (`JumpToLive`) names the verse recited with an arrow toward it, until it is pressed or the verse
   comes back into view. iOS 17 follows as before.
-- Persian and Urdu are set in their own face and direction (`translationFace`, `directed`)
-  wherever a translation's words stand: the reader's cards, the Quran tab's verse of the day,
-  search results and Now Playing's lines. Left to the system they fell to a slanted Nastaliq
+- Persian and Urdu are set in Amiri, the Quran face's family, and in their own direction
+  (`translationFace`, `BookFace.naskh`, `directed`) wherever a translation's words stand: the
+  reader's cards, its Reading mode, the Quran tab's verse of the day and its widget, search results
+  and Now Playing's lines. From iOS 26 they keep the role's own line (`NaskhLine`); before it, the
+  face's, which is a little looser. Left to the system they fell to a slanted Nastaliq
   face, set from the left, its lines all but touching.
 - Recitation follows the site's: the Basmalah first where there is one, on into the next sura
   unless it repeats. A recitation still in progress (`in_progress`) pauses at a verse with no file
@@ -537,6 +539,9 @@ Not tried on a device:
 
 ## Decisions
 
+- 2026-12-27: At the owner's request, Persian and Urdu are set in Amiri in place of Geeza Pro, which
+  looked nothing like the Arabic beside it. The Verse of the day widget, a sura's subtitles, the
+  Basmalah's translation and Reading's notes, which had left them in the system's face, take it too.
 - 2026-12-27: At the owner's request, the mini player keeps a full row above the tab bar. The bar used to shrink on a
   scroll and take the player in beside it, where a verse's name was cut to three letters.
 - 2026-12-25: A verse's words are set by a layout of their own (`WordColumns`), in the same equal

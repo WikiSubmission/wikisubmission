@@ -30,8 +30,14 @@ val LocalQuranFace = staticCompositionLocalOf<FontFamily> { FontFamily.Serif }
 val LocalVoiceFace = staticCompositionLocalOf<FontFamily> { FontFamily.Serif }
 
 /**
- * Whether text here is a Persian or Urdu translation, which every role sets in the system's Naskh
- * a step over its size (`naskhScale`), upright, as the iOS app's `TranslationFace` does.
+ * The face Persian and Urdu are set in, Amiri, the Quran face's own family, which the app bundles
+ * and provides; the system's until it does.
+ */
+val LocalNaskhFace = staticCompositionLocalOf<FontFamily> { FontFamily.Default }
+
+/**
+ * Whether text here is a Persian or Urdu translation, which every role sets in `LocalNaskhFace` a
+ * step over its size (`naskhScale`), upright, as the iOS app's `TranslationFace` does.
  */
 val LocalNaskh = staticCompositionLocalOf { false }
 
@@ -44,19 +50,20 @@ val Tone.color: Color
  * The role as a text style. Sizes are scaled pixels, so they grow with the system's font size, as
  * a role grows with Dynamic Type on iOS. Below the narrow breakpoint a role takes its compact
  * metrics, as a phone takes them on the web. Arabic scripture is set in the Quran face and named
- * as Arabic, so the system shapes it and a screen reader says it as Arabic.
+ * as Arabic, so the system shapes it and a screen reader says it as Arabic. `naskh` is for a style
+ * made outside the text it is for (`LocalNaskh`).
  */
 @Composable
 @ReadOnlyComposable
-fun TextRole.style(): TextStyle {
+fun TextRole.style(naskh: Boolean = LocalNaskh.current): TextStyle {
   val width = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() }
   val role = if (width < WSTokens.Breakpoint.md) compact ?: this else this
   // Persian and Urdu in any role but the Quran's own Arabic, as the iOS app's `TranslationFace`.
-  val naskh = LocalNaskh.current && role.face != Face.Arabic
-  val scale = if (naskh) WSTokens.naskhScale / NOTO_OVER_GEEZA else 1f
+  val persian = naskh && role.face != Face.Arabic
+  val scale = if (persian) WSTokens.naskhScale else 1f
   return TextStyle(
     fontFamily =
-      if (naskh) FontFamily.Default
+      if (persian) LocalNaskhFace.current
       else when (role.face) {
         Face.Voice -> LocalVoiceFace.current
         Face.Instrument -> FontFamily.Monospace
@@ -68,17 +75,10 @@ fun TextRole.style(): TextStyle {
     // for the marks over its letters, and the role's line set its lines closer than iOS and the web.
     lineHeight = if (role.face == Face.Arabic) TextUnit.Unspecified else (role.lineHeight * scale).sp,
     fontWeight = role.weight,
-    fontStyle = if (role.italic && !naskh) FontStyle.Italic else FontStyle.Normal,
+    fontStyle = if (role.italic && !persian) FontStyle.Italic else FontStyle.Normal,
     // The manifest's tracking is points at 16, as the web's em is, so it grows with the size.
     letterSpacing = (role.tracking / 16f).em,
     lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None),
     localeList = if (role.face == Face.Arabic) LocaleList("ar") else null,
   )
 }
-
-/**
- * How much larger Android's Naskh, Noto Naskh Arabic, draws its letters than Apple's Geeza Pro at
- * one size, which `naskhScale` is set for: at the token's scale alone Persian and Urdu stood a
- * size over the English beside them.
- */
-private const val NOTO_OVER_GEEZA = 1.18f

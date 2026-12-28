@@ -273,8 +273,9 @@ private struct VerseWords: View {
   /// the size, and the role's leading adds the rest.
   private func words(_ role: WSTokens.TextRole) -> some View {
     Text(verbatim: Quotation.marks(text, rightToLeft: rightToLeft))
-      .font(Font(BookFace.font(role.size)))
-      .lineSpacing(max(0, role.lineHeight - role.size * 1.2))
+      .font(Font(rightToLeft ? BookFace.naskh(role.size) ?? BookFace.font(role.size) : BookFace.font(role.size)))
+      .lineSpacing(rightToLeft ? 0 : max(0, role.lineHeight - role.size * 1.2))
+      .modifier(NaskhLine(points: rightToLeft ? BookFace.naskhLine(role) : nil))
       .foregroundStyle(ink.primary)
       .multilineTextAlignment(.leading)
       .frame(maxWidth: .infinity, alignment: .leading)

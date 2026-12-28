@@ -18,17 +18,17 @@ enum Book {
     BookFace.font(size, weight: weight, smallCaps: smallCaps)
   }
 
-  /// Geeza Pro, Apple's Naskh, scaled with Dynamic Type, for Persian and Urdu: left to the language
-  /// the system chose a slanted Nastaliq face (`translationFace` in VerseViews).
-  static func naskh(_ size: CGFloat) -> UIFont? {
-    UIFont(name: "GeezaPro", size: size * Translation.naskhScale).map { UIFontMetrics(forTextStyle: .body).scaledFont(for: $0) }
-  }
+  /// Amiri, for Persian and Urdu (`BookFace.naskh`): left to the language the system chose a slanted
+  /// Nastaliq face (`translationFace` in VerseViews).
+  static func naskh(_ size: CGFloat) -> UIFont? { BookFace.naskh(size) }
 
   /// The voice at the subhead's size, as the site's book sets its smaller matter in its own face:
   /// in all small caps where `caps`, for a section's heading (`.book-heading`), or as it is for the
   /// notes (`.book-flow-note`). With `capitals`, small caps keep their capitals whole, as an
-  /// epigraph is set: the Basmalah's translation.
-  static func small(caps: Bool = false, capitals: Bool = false) -> UIFont {
+  /// epigraph is set: the Basmalah's translation. Persian and Urdu, which have no capitals, take
+  /// their own face at the size.
+  static func small(caps: Bool = false, capitals: Bool = false, in translation: Translation) -> UIFont {
+    if translation.rightToLeft, let naskh = naskh(WSTokens.Role.subhead.size) { return naskh }
     let base = UIFont.systemFont(ofSize: WSTokens.Role.subhead.size)
     let serif = base.fontDescriptor.withDesign(.serif) ?? base.fontDescriptor
     var features: [[UIFontDescriptor.FeatureKey: Int]] = [
@@ -89,7 +89,7 @@ enum Book {
       font,
       leading: arabic
         ? arabicLeading
-        : WSTokens.Role.reading.lineHeight * (translation.rightToLeft ? Translation.naskhScale : 1),
+        : WSTokens.Role.reading.lineHeight * (translation.rightToLeft ? WSTokens.naskhScale : 1),
       flush: flush, rightToLeft: arabic || translation.rightToLeft
     )
     return typeset(
@@ -216,7 +216,7 @@ enum Book {
   /// introduction a note names are links in the accent, as Verses sets them (`footnoteText`), which
   /// the text view hands to the screen's `openURL` (`CitationLinks`).
   static func note(_ key: VerseKey, _ note: String, in translation: Translation) -> NSAttributedString {
-    let font = small()
+    let font = small(in: translation)
     let accent = UIColor(WSTokens.Color.accent)
     let result = NSMutableAttributedString()
     for (index, part) in footnoteParagraphs(key, note).enumerated() {
@@ -235,7 +235,7 @@ enum Book {
     }
     result.addAttribute(
       .paragraphStyle,
-      value: paragraph(font, leading: WSTokens.Role.subhead.lineHeight, flush: true, rightToLeft: translation.rightToLeft, justified: false),
+      value: paragraph(font, leading: WSTokens.Role.subhead.lineHeight * (translation.rightToLeft ? WSTokens.naskhScale : 1), flush: true, rightToLeft: translation.rightToLeft, justified: false),
       range: NSRange(location: 0, length: result.length)
     )
     return result

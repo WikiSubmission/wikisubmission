@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.TextUnitType
 import org.wikisubmission.android.design.RoleText
+import org.wikisubmission.tokens.LocalNaskh
 import org.wikisubmission.tokens.LocalQuranFace
 import org.wikisubmission.tokens.WSTokens
 import org.wikisubmission.tokens.color
@@ -155,7 +156,7 @@ fun BookParagraph(
   val text = remember(paragraph, original, marked, accent, wash, dropping, notes) {
     setVerses(paragraph.verses, marked, accent, accent, wash, dropping) { if (original) it.arabic else if (notes) it.text else it.plain }
   }
-  val base = if (original) bookArabic() else WSTokens.Role.reading.style()
+  val base = if (original) bookArabic() else WSTokens.Role.reading.style(naskh = rightToLeft)
   // A phone, as the roles tell one (`TextRole.style`): below the site's narrow breakpoint.
   val phone = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() } < WSTokens.Breakpoint.md
   val style =
@@ -281,7 +282,7 @@ fun BookPair(paragraph: Paragraph, pair: Additional, marked: Set<Int>, onVerse: 
       }
     }
   }
-  val base = if (arabic) bookArabic() else WSTokens.Role.reading.style()
+  val base = if (arabic) bookArabic() else WSTokens.Role.reading.style(naskh = rightToLeft)
   val phone = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() } < WSTokens.Breakpoint.md
   val style =
     base.copy(
@@ -387,13 +388,15 @@ private const val RAISE = 0.55f
 /**
  * The book's small voice, as the iOS app's `Book.small`: the serif at the subhead's size, its
  * figures old style; in the face's small caps where `caps`, the capitals too unless `capitals`
- * keeps them whole.
+ * keeps them whole, and spaced by `tracking`. Persian and Urdu stand unspaced, since a space let
+ * in between their letters parts the ones that join.
  */
 @Composable
-fun bookSmall(caps: Boolean = false, capitals: Boolean = false): TextStyle =
+fun bookSmall(caps: Boolean = false, capitals: Boolean = false, tracking: Float = 0f): TextStyle =
   WSTokens.Role.subhead.style().copy(
     fontFamily = WSTokens.Role.reading.style().fontFamily,
     fontFeatureSettings = listOfNotNull("onum", "pnum", "smcp".takeIf { caps }, "c2sc".takeIf { caps && !capitals }).joinToString(", "),
+    letterSpacing = TextUnit(if (LocalNaskh.current) 0f else tracking, TextUnitType.Em),
   )
 
 /**
@@ -402,12 +405,14 @@ fun bookSmall(caps: Boolean = false, capitals: Boolean = false): TextStyle =
  */
 @Composable
 fun BookHeading(text: String, modifier: Modifier = Modifier) {
-  Text(
-    text,
-    modifier.fillMaxWidth().padding(top = WSTokens.Space.lg).semantics { heading() },
-    color = WSTokens.Color.ink2.color,
-    style = bookSmall(caps = true).copy(letterSpacing = TextUnit(HEADING_TRACKING, TextUnitType.Em), textAlign = TextAlign.Center),
-  )
+  DirectedPrimary {
+    Text(
+      text,
+      modifier.fillMaxWidth().padding(top = WSTokens.Space.lg).semantics { heading() },
+      color = WSTokens.Color.ink2.color,
+      style = bookSmall(caps = true, tracking = HEADING_TRACKING).copy(textAlign = TextAlign.Center),
+    )
+  }
 }
 
 private const val HEADING_TRACKING = 0.08f

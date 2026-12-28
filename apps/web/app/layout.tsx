@@ -47,6 +47,30 @@ const quran = localFont({
   preload: false,
 });
 
+/*
+ * Amiri, the same family with the Persian and Urdu letters Amiri Quran lacks, for translations in
+ * those languages, so they stand beside the scripture in one hand. Fetched only where they show.
+ */
+const persian = localFont({
+  src: "./fonts/Amiri-Regular.ttf",
+  weight: "400",
+  style: "normal",
+  variable: "--font-amiri",
+  display: "swap",
+  preload: false,
+  // The stack's own Naskh stands in while it loads, not the Arial Next would put before it.
+  adjustFontFallback: false,
+  // Its script, with the spaces and points between: Latin in a Persian column (a verse's key, a
+  // sura's facts) keeps the interface's face, last in the stack (`face.naskh`).
+  declarations: [
+    {
+      prop: "unicode-range",
+      value:
+        "U+0020-002F, U+003B-003F, U+005B-005D, U+00AB, U+00BB, U+0600-06FF, U+0750-077F, U+200B-200F, U+2010-2027, U+FB50-FDFF, U+FE70-FEFF",
+    },
+  ],
+});
+
 const DEFAULT_CARD = cardImage({ kind: "default" }, `${site.name}: ${site.tagline}`);
 
 export const metadata: Metadata = {
@@ -92,7 +116,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
     .catch(() => []);
   const [scopes, notices] = await Promise.all([siteScopes(), siteNotices()]);
   return (
-    <html lang="en" className={quran.variable} suppressHydrationWarning>
+    <html lang="en" className={`${quran.variable} ${persian.variable}`} suppressHydrationWarning>
       <head>
         {/* The AI service is a second origin: connected ahead, a search's first ask or the chat's
             first message does not wait on its handshake. Its asks send no cookies, hence

@@ -306,7 +306,7 @@
   --font-interface: -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, 'Segoe UI', Roboto, sans-serif;
   --font-instrument: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
   --font-arabic: var(--font-quran, 'SF Arabic'), 'SF Arabic', 'Geeza Pro', 'Noto Naskh Arabic', serif;
-  --font-naskh: 'Geeza Pro', 'SF Arabic', 'Noto Naskh Arabic', serif;
+  --font-naskh: var(--font-amiri, 'Geeza Pro'), 'Geeza Pro', 'SF Arabic', 'Noto Naskh Arabic', -apple-system, system-ui, sans-serif;
   --text-display: 5rem;
   --text-display--line-height: 5.25rem;
   --text-display--font-weight: 600;

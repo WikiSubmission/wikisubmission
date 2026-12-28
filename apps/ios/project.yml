@@ -44,9 +44,12 @@ targets:
       - WikiSubmission
       # What the app and the widget both compile: the prayer times and the place they share.
       - Shared
-      # The Quran face the site sets scripture in, from the web app's fonts, bundled here with its
-      # license, which the SIL Open Font License asks to travel with the font.
+      # The Quran face the site sets scripture in, and its family's face for Persian and Urdu, from
+      # the web app's fonts, bundled here with their license, which the SIL Open Font License asks to
+      # travel with them.
       - path: ../web/app/fonts/AmiriQuran-Regular.ttf
+        buildPhase: resources
+      - path: ../web/app/fonts/Amiri-Regular.ttf
         buildPhase: resources
       - path: ../web/app/fonts/Amiri-OFL.txt
         buildPhase: resources
@@ -137,7 +140,7 @@ targets:
         UILaunchScreen:
           UIColorName: ""
         UIBackgroundModes: [audio]
-        UIAppFonts: [AmiriQuran-Regular.ttf]
+        UIAppFonts: [AmiriQuran-Regular.ttf, Amiri-Regular.ttf]
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
           - UIInterfaceOrientationLandscapeLeft
@@ -170,6 +173,11 @@ targets:
     sources:
       - WikiSubmissionWidgets
       - Shared
+      # An extension reads no font of the app's, so the face for a verse in Persian or Urdu is its own.
+      - path: ../web/app/fonts/Amiri-Regular.ttf
+        buildPhase: resources
+      - path: ../web/app/fonts/Amiri-OFL.txt
+        buildPhase: resources
     dependencies:
       - package: WSTokens
       - package: Adhan
@@ -192,6 +200,7 @@ targets:
         CFBundleDisplayName: WikiSubmission
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UIAppFonts: [Amiri-Regular.ttf]
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
 

@@ -66,6 +66,9 @@ public enum WSTokens {
   public enum Face: String { case voice, interface, instrument, arabic, naskh }
   /// The Arabic scripture face's family name, bundled by the app (the web's --font-quran).
   public static let quranFace = "Amiri Quran"
+  /// The face Persian and Urdu are set in, bundled by the app, and how far over a role's size.
+  public static let naskhFace = "Amiri-Regular"
+  public static let naskhScale: CGFloat = 1.35
   /// A face's own line, ascent and descent with its leading, at a size: what SwiftUI sets a line
   /// in before any spacing. The Quran face's is 2.45 em, far past the system's 1.2, so a role's
   /// line height is measured against the face's own.

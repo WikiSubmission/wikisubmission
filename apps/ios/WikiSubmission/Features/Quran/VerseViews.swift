@@ -112,9 +112,10 @@ struct SubtitleLine: View {
   let text: String
   var body: some View {
     Text(text)
-      .role(WSTokens.Role.subhead, weight: .medium)
+      .translationFace(ReaderSettings.shared.primary, role: WSTokens.Role.subhead, weight: .medium)
       .foregroundStyle(WSTokens.Color.accent)
       .multilineTextAlignment(.center)
+      .spoken(ReaderSettings.shared.primary)
       .frame(maxWidth: .infinity)
       .padding(.top, WSTokens.Space.md)
       .accessibilityAddTraits(.isHeader)
@@ -411,11 +412,28 @@ extension View {
     if on { textSelection(.enabled).modifier(PlainSelection()) } else { self }
   }
 
-  /// A translation's text in its role, the right to left ones in the system's Naskh face by name.
+  /// A translation's text in its role, the right to left ones in Amiri, the Quran face's family.
   /// Left to the language tag, Persian and Urdu fell to a Nastaliq face, slanted, with letters
   /// standing small on tall and uneven lines; a named face is the same on every line.
-  func translationFace(_ translation: Translation, role: WSTokens.TextRole) -> some View {
-    modifier(TranslationFace(translation: translation, role: role))
+  func translationFace(_ translation: Translation, role: WSTokens.TextRole, weight: Font.Weight? = nil) -> some View {
+    modifier(TranslationFace(translation: translation, role: role, weight: weight))
+  }
+
+  /// The book's small voice in small caps, spaced, for a line centered on the page (`Book.small`).
+  /// Persian and Urdu take their own face unspaced, since a space let in between their letters
+  /// parts the ones that join.
+  func bookSmall(capitals: Bool = false, tracking: CGFloat, in translation: Translation) -> some View {
+    font(Font(Book.small(caps: true, capitals: capitals, in: translation)))
+      .tracking(translation.rightToLeft ? 0 : WSTokens.Role.subhead.size * tracking)
+      .modifier(NaskhLine(points: translation.rightToLeft ? BookFace.naskhLine(WSTokens.Role.subhead) : nil))
+      .spoken(translation)
+  }
+
+  /// Text in its translation's direction and language, wherever it stands: its stops fall at its
+  /// own end, and a screen reader says it in its language.
+  func spoken(_ translation: Translation) -> some View {
+    environment(\.layoutDirection, translation.rightToLeft ? .rightToLeft : .leftToRight)
+      .environment(\.locale, translation.textLocale)
   }
 
   /// Sets text in its translation's direction and language, every line against its reading edge:
@@ -428,30 +446,34 @@ extension View {
     self
       .multilineTextAlignment(.leading)
       .frame(maxWidth: .infinity, alignment: .leading)
-      .environment(\.layoutDirection, translation.rightToLeft ? .rightToLeft : .leftToRight)
-      .environment(\.locale, translation.textLocale)
+      .spoken(translation)
   }
 }
 
 /// See `translationFace`: the role's own style for a left to right language, and for a right to
-/// left one Geeza Pro, Apple's Naskh, a step over the role's size (`naskhScale`) and scaled with
-/// Dynamic Type.
+/// left one Amiri, a step over the role's size (`WSTokens.naskhScale`) on the role's line, both
+/// scaled with Dynamic Type.
 struct TranslationFace: ViewModifier {
   let translation: Translation
   let role: WSTokens.TextRole
+  let weight: Font.Weight?
   @ScaledMetric private var size: CGFloat
+  @ScaledMetric private var line: CGFloat
 
-  init(translation: Translation, role: WSTokens.TextRole) {
+  init(translation: Translation, role: WSTokens.TextRole, weight: Font.Weight? = nil) {
     self.translation = translation
     self.role = role
-    _size = ScaledMetric(wrappedValue: role.size, relativeTo: role.textStyle)
+    self.weight = weight
+    _size = ScaledMetric(wrappedValue: role.size * WSTokens.naskhScale, relativeTo: role.textStyle)
+    _line = ScaledMetric(wrappedValue: role.lineHeight * WSTokens.naskhScale, relativeTo: role.textStyle)
   }
 
   func body(content: Content) -> some View {
     if translation.rightToLeft {
-      content.font(.custom("GeezaPro", size: size * Translation.naskhScale))
+      // Fixed, since the size is scaled already.
+      content.font(.custom(WSTokens.naskhFace, fixedSize: size)).modifier(NaskhLine(points: line))
     } else {
-      content.role(role)
+      content.role(role, weight: weight)
     }
   }
 }

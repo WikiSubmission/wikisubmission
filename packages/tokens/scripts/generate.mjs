@@ -183,7 +183,11 @@ export function generateCss(t) {
   for (const [k, v] of values(t.breakpoint)) css.push(`  --breakpoint-${k}: ${rem(v)};`);
   // Tailwind's z-index namespace, so `z-sheet` is a utility and a stylesheet reads the same name.
   for (const [k, v] of values(t.layer)) css.push(`  --z-index-${k}: ${v};`);
-  for (const [k, v] of Object.entries(t.face)) css.push(`  --font-${k}: ${v.stack};`);
+  // A face the site loads comes first, by the variable that holds it, over the system's.
+  for (const [k, v] of Object.entries(t.face)) {
+    const loaded = v.loaded ? `var(${v.loaded}, ${v.stack.split(",")[0]}), ` : "";
+    css.push(`  --font-${k}: ${loaded}${v.stack};`);
+  }
   for (const [k, v] of Object.entries(t.type)) {
     css.push(`  --text-${k}: ${rem(v.size)};`);
     css.push(`  --text-${k}--line-height: ${rem(v.lineHeight)};`);
@@ -458,6 +462,11 @@ export function generateSwift(t) {
     `  /// The Arabic scripture face's family name, bundled by the app (the web's --font-quran).`,
   );
   sw.push(`  public static let quranFace = ${JSON.stringify(t.face.arabic.app)}`);
+  sw.push(
+    "  /// The face Persian and Urdu are set in, bundled by the app, and how far over a role's size.",
+  );
+  sw.push(`  public static let naskhFace = ${JSON.stringify(t.face.naskh.app)}`);
+  sw.push(`  public static let naskhScale: CGFloat = ${t.face.naskh.scale}`);
   sw.push(
     "  /// A face's own line, ascent and descent with its leading, at a size: what SwiftUI sets a line",
   );

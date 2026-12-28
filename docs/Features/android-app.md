@@ -335,6 +335,10 @@ geocoder and fused location, and Google's map where the build has its key (`ANDR
 
 ## Decisions
 
+- 2026-12-27: At the owner's request, as on the site and iOS, Persian and Urdu are set in Amiri
+  (`LocalNaskhFace`) at the token's own scale. Reading mode, the subtitles, the notes and the
+  Basmalah's translation take it too, where they had stood in the system's face, the last three set
+  from the left (`DirectedPrimary`).
 - 2026-12-25: As on iOS, a chat about a verse, a sura or a work sets its questions one to a line, and More in
   Now Playing offers what a track's row does.
 - 2026-12-22: At the owner's request, as on the site and iOS, a topic's Library asks for each statement
@@ -645,9 +649,8 @@ geocoder and fused location, and Google's map where the build has its key (`ANDR
   chose the line over the stacked glyph.
 - 2026-12-11: The book's voice is Source Serif 4, bundled (`res/font`), since the system's Noto Serif read unlike the
   iOS app; Sarim chose it over Literata. It carries true small capitals and old style
-  figures. Persian and Urdu are set in the system's Naskh a step over the role's size wherever a
-  translation is (`LocalNaskh`, which `Directed` provides), as the iOS app's `TranslationFace`:
-  the token's scale over how much larger Noto Naskh draws than Geeza Pro.
+  figures. Persian and Urdu are set a step over the role's size wherever a translation is
+  (`LocalNaskh`, which `Directed` provides), as the iOS app's `TranslationFace`.
 
 - 2026-12-11: History is the iOS app's (`docs/Features/history.md`): the same rules, the same
   functions and tables, a guest's kept in a file of its own (`history.json`) and sent up at a

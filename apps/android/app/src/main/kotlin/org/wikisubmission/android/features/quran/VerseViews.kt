@@ -97,14 +97,16 @@ fun footnoteText(key: VerseKey, note: String): AnnotatedString {
  */
 @Composable
 fun SubtitleLine(text: String, modifier: Modifier = Modifier) {
-  RoleText(
-    text,
-    WSTokens.Role.subhead,
-    modifier.fillMaxWidth().padding(vertical = WSTokens.Space.xs).semantics { heading() },
-    tone = WSTokens.Color.accent,
-    weight = FontWeight.Medium,
-    align = TextAlign.Center,
-  )
+  DirectedPrimary {
+    RoleText(
+      text,
+      WSTokens.Role.subhead,
+      modifier.fillMaxWidth().padding(vertical = WSTokens.Space.xs).semantics { heading() },
+      tone = WSTokens.Color.accent,
+      weight = FontWeight.Medium,
+      align = TextAlign.Center,
+    )
+  }
 }
 
 /**
@@ -239,8 +241,8 @@ fun highlighted(text: AnnotatedString, words: List<String>, phrase: String? = nu
 }
 
 /**
- * A translation's text set in its own direction and face: Persian and Urdu from the right, in the
- * system's Naskh a step over the role's size (`LocalNaskh`), as the iOS app's `directed` and
+ * A translation's text set in its own direction and face: Persian and Urdu from the right, in
+ * Amiri a step over the role's size (`LocalNaskh`), as the iOS app's `directed` and
  * `translationFace` set them.
  */
 @Composable
@@ -353,12 +355,24 @@ private fun RootGlance(word: Word, onDetails: () -> Unit) {
   }
 }
 
-/** A verse's footnotes, in the caption role and the second ink, italic as a note is. */
+/** What belongs to the translation read, a subtitle or a note, in its direction and face (`Directed`). */
+@Composable
+fun DirectedPrimary(content: @Composable () -> Unit) {
+  val choices by LocalReaderSettings.current.choices.collectAsState()
+  Directed(choices.primary, content)
+}
+
+/**
+ * A verse's footnotes, in the caption role and the second ink, italic as a note is; upright in
+ * Persian and Urdu, whose script does not slant.
+ */
 @Composable
 fun Footnotes(key: VerseKey, notes: List<String>, modifier: Modifier = Modifier) {
   Column(modifier, verticalArrangement = Arrangement.spacedBy(WSTokens.Space.sm)) {
     for (note in notes) {
-      RoleText(footnoteText(key, note), WSTokens.Role.caption, tone = WSTokens.Color.ink2, italic = true)
+      DirectedPrimary {
+        RoleText(footnoteText(key, note), WSTokens.Role.caption, Modifier.fillMaxWidth(), tone = WSTokens.Color.ink2, italic = !LocalNaskh.current)
+      }
     }
   }
 }

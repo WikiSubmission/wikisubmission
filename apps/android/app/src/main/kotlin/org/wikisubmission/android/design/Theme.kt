@@ -19,6 +19,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import org.wikisubmission.tokens.LocalDarkAppearance
+import org.wikisubmission.tokens.LocalNaskhFace
 import org.wikisubmission.tokens.LocalQuranFace
 import org.wikisubmission.tokens.WSTokens
 import org.wikisubmission.tokens.color
@@ -34,9 +35,11 @@ import org.wikisubmission.tokens.style
 fun WSTheme(content: @Composable () -> Unit) {
   val assets = LocalContext.current.assets
   val quran = remember(assets) { FontFamily(Font("AmiriQuran-Regular.ttf", assets)) }
+  val naskh = remember(assets) { FontFamily(Font("Amiri-Regular.ttf", assets)) }
   CompositionLocalProvider(
     LocalDarkAppearance provides isSystemInDarkTheme(),
     LocalQuranFace provides quran,
+    LocalNaskhFace provides naskh,
     LocalVoiceFace provides VOICE,
   ) {
     MaterialTheme(colorScheme = scheme(), typography = typography(), content = content)

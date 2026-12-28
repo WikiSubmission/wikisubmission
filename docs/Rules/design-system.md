@@ -94,10 +94,12 @@ Use the [review checklist](#screen-review) on the finished screen. The
   (the introduction and appendices are set in the interface face); the Verses and Words modes set the translation in the
   interface face at the same size (`verse`, 2026-10-01). Amiri
   Quran remains the Arabic scripture face, bundled in the app and loaded when needed. Persian and
-  Urdu, in any role, take the system's Naskh (`naskh`, Geeza Pro) about a third over the role's
-  size (1.35, raised from a quarter on 2026-12-10, at which it still read small beside the
-  English), upright, on the site and in the app, since left to the language tag the system set a
-  slanted Nastaliq that read small (2026-12-01). Link preview
+  Urdu, in any role, take Amiri (`naskh`), the same family with the letters Amiri Quran lacks, about
+  a third over the role's size (1.35) on the role's line, upright, on the site and in both apps, so
+  a translation and the scripture beside it read as one hand: its verses, subtitles, notes and the
+  Basmalah's translation alike, never slanted or letterspaced, which parts joined letters. Latin
+  among it keeps the interface's face on the site. Left to the language tag the system set a
+  slanted Nastaliq that read small. Link preview
   images, whose renderer cannot reach system fonts, set in Inter, scripture included, and use it
   nowhere else.
 - Geometry: controls are capsules. Cards 20, sheets 24, rows and focus shapes 10. Buttons and

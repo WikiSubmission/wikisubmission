@@ -501,6 +501,9 @@ overview, the accounts, the chat) and site search are its own parts, each with a
   neither the primary nor an addition. The sheet keeps one height, since it jumped between two
   rows and a list, and a line under the rows names every language offered. The Languages sheet
   shares the rows. Show's menu and the apps still say More translations.
+- 2026-12-27: At the owner's request, Persian and Urdu are set in Amiri on the site and in both
+  apps, in place of the system's Naskh, which looked nothing like the Arabic beside it. Amiri Quran
+  itself could not carry them: it lacks letters both need. The printed book keeps its own faces.
 - 2026-12-24: The proxy's matcher left out every path ending in an image, `txt` or `xml`
   extension, so a made-up one under `/quran` (`/quran/appendices/x.png`, `/quran/2/~/x.txt`)
   never met the proxy, reached the sura and appendix routes as it stood and was kept as a page.

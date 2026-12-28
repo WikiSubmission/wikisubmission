@@ -93,7 +93,7 @@ android {
     getByName("main") {
       // The design values, generated from packages/tokens/tokens.json, and what draws with them.
       kotlin.directories += "../../../packages/tokens/kotlin"
-      // The Quran face the site sets scripture in, from the web app's fonts, with its license,
+      // The Quran face the site sets scripture in and its family's for Persian and Urdu, from the web app's fonts, with their license,
       // which the SIL Open Font License asks to travel with the font.
       assets.directories += "../../web/app/fonts"
       // The painted covers the site and the iOS app draw, from their one folder in packages/ui.

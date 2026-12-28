@@ -402,8 +402,7 @@ struct ReaderView: View {
       VStack(alignment: .leading, spacing: WSTokens.Space.sm) {
         if !original, settings.subtitles, let subtitle = paragraph.subtitle {
           Text(subtitle)
-            .font(Font(Book.small(caps: true)))
-            .tracking(WSTokens.Role.subhead.size * 0.08)
+            .bookSmall(tracking: 0.08, in: settings.primary)
             .foregroundStyle(WSTokens.Color.ink2)
             .multilineTextAlignment(.center)
             .frame(maxWidth: .infinity)
@@ -897,8 +896,7 @@ private struct Opening: View {
           // held in from the sides, so it reads as a quiet line under the Basmalah rather than a
           // label across the page.
           Text(Marks.plain(basmalah.text(settings.primary)))
-            .font(Font(Book.small(caps: true, capitals: true)))
-            .tracking(WSTokens.Role.subhead.size * 0.06)
+            .bookSmall(capitals: true, tracking: 0.06, in: settings.primary)
             .breathing(recited, ink: WSTokens.Color.ink2)
             .multilineTextAlignment(.center)
             .padding(.horizontal, WSTokens.Space.lg)

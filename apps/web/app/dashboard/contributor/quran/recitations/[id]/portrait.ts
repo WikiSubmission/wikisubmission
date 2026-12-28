@@ -1,5 +1,6 @@
 import { TRANSLATIONS, type Translation } from "@ws/quran";
 import { designTokens } from "@ws/tokens";
+import { languageLabel } from "../../../../../../lib/quran/recitations.ts";
 
 type Tone = "clay" | "indigo" | "teal" | "sage" | "amber" | "rose" | "plum";
 
@@ -66,9 +67,10 @@ export interface Portrait {
   skin: keyof typeof skins;
   paper: Paper;
   /** What is written at the upper right, or nothing. */
-  words: string;
+  english: string;
+  native: string;
   /** The reciter’s name sits over the shoulder at the lower left. */
-  second: string;
+  reciter: string;
 }
 
 /** The most that fits the corner at a size still read on a small card. */
@@ -78,6 +80,23 @@ export const NAME_LENGTH = 30;
 /** A language in its own script: what a new portrait says until an editor writes something else. */
 export const inscription = (language: string) =>
   language === "arabic" ? "العربية" : (TRANSLATIONS[language as Translation]?.native ?? "");
+
+export function languageLines(language: string) {
+  const english = languageLabel(language);
+  const native = inscription(language);
+  return { english, native: native === english ? "" : native };
+}
+
+/** Keep any line the editor changed when the recitation changes language. */
+export function changeLanguage(p: Portrait, from: string, to: string): Portrait {
+  const before = languageLines(from);
+  const after = languageLines(to);
+  return {
+    ...p,
+    english: p.english === before.english ? after.english : p.english,
+    native: p.native === before.native ? after.native : p.native,
+  };
+}
 
 /** Whether words are written right to left, in the Arabic or the Hebrew script. */
 export const arabicScript = (words: string) =>
@@ -92,8 +111,8 @@ export const firstPortrait = (voice: Voice, language: string, name = ""): Portra
   face: "Oval",
   skin: "Tonal",
   paper: "Clay",
-  words: inscription(language),
-  second: name,
+  ...languageLines(language),
+  reciter: name,
 });
 
 /** A portrait as another voice: the hair that voice has, and no beard on a woman. */
@@ -131,9 +150,11 @@ function lettering(c: CanvasRenderingContext2D, p: Portrait) {
   const [figure, ground, sound, night] = papers[p.paper];
   const title = night ? ink(ground, 0.96) : ink(figure, -0.65);
   const name = ink(sound, 0.79);
+  let top = 20;
   for (const [text, color, alignment, width] of [
-    [p.words, title, "right", 145],
-    [p.second, name, "left", 175],
+    [p.english, title, "right", 145],
+    [p.native, title, "right", 145],
+    [p.reciter, name, "left", 175],
   ] as const) {
     c.textAlign = alignment;
     const line = text.trim();
@@ -152,7 +173,8 @@ function lettering(c: CanvasRenderingContext2D, p: Portrait) {
       )
         continue;
       if (alignment === "right") {
-        c.fillText(line, 340 - m.actualBoundingBoxRight, 20 + m.actualBoundingBoxAscent);
+        c.fillText(line, 340 - m.actualBoundingBoxRight, top + m.actualBoundingBoxAscent);
+        top += height + 7;
       } else {
         c.fillText(line, 20 + m.actualBoundingBoxLeft, 340 - m.actualBoundingBoxDescent);
       }
@@ -288,7 +310,7 @@ export function drawPortrait(canvas: HTMLCanvasElement, p: Portrait, view?: Deta
     cut(lens, dark, "evenodd");
     cut("M170 123 L105 139 L110 143 L170 129Z", dark);
   }
-  // A folded collar and a second cut for the lit shoulder.
+  // A folded collar and a reciter cut for the lit shoulder.
   cut("M-15 360 Q-10 282 78 241 L149 263 Q225 285 250 360Z", dark);
   cut("M-15 360 Q-6 287 77 248 Q140 295 152 360Z", ink(figure, -0.29));
   cut("M75 244 L79 219 L154 255 L163 276Z", ink(figure, 0.09));
@@ -326,14 +348,17 @@ const b64 = {
 // built. The words go last, encoded, since a file's name takes few characters as they are. The
 // version keeps a revised drawing from reusing a cached file.
 export function portraitPath(id: string, p: Portrait) {
-  const words = p.second.trim() ? `${p.words.trim()}\n${p.second.trim()}` : p.words.trim();
+  const words = [p.english, p.native, p.reciter]
+    .map((line) => line.trim())
+    .join("\n")
+    .trimEnd();
   const parts = [p.voice, p.hair, p.beard, p.glasses ? "glasses" : "bare", p.face, p.skin, p.paper];
-  return `${id}/portrait-v3-${parts.join("-")}${words ? `-${b64.to(words)}` : ""}.jpg`;
+  return `${id}/portrait-v4-${parts.join("-")}${words ? `-${b64.to(words)}` : ""}.jpg`;
 }
 
-export function savedPortrait(path: string, name = ""): Portrait | null {
+export function savedPortrait(path: string, name = "", language = ""): Portrait | null {
   const match =
-    /\/portrait-v([123])-(female|male)-([A-Za-z]+)-([A-Za-z]+)-(glasses|bare)-([A-Za-z]+)-([A-Za-z]+)-([A-Za-z]+)(?:-([\w-]+))?\.jpg$/.exec(
+    /\/portrait-v([1234])-(female|male)-([A-Za-z]+)-([A-Za-z]+)-(glasses|bare)-([A-Za-z]+)-([A-Za-z]+)-([A-Za-z]+)(?:-([\w-]+))?\.jpg$/.exec(
       path,
     );
   if (!match) return null;
@@ -352,11 +377,23 @@ export function savedPortrait(path: string, name = ""): Portrait | null {
     !Object.hasOwn(papers, paper)
   )
     return null;
-  let words = "";
-  let second = name;
+  let english = "";
+  let native = "";
+  let reciter = "";
   try {
-    words = code ? b64.from(code) : "";
-    if (version !== "1") [words = "", second = ""] = words.split("\n");
+    const lines = code ? b64.from(code).split("\n") : [];
+    if (version === "4") {
+      [english = "", native = "", reciter = ""] = lines;
+    } else {
+      // Older portraits had one language line. Keep custom words and intentional blanks.
+      const original = lines[0] ?? "";
+      if (original && original === inscription(language)) {
+        ({ english, native } = languageLines(language));
+      } else {
+        english = original;
+      }
+      reciter = version === "1" ? name : (lines[1] ?? "");
+    }
   } catch {
     return null;
   }
@@ -368,7 +405,8 @@ export function savedPortrait(path: string, name = ""): Portrait | null {
     face: face as keyof typeof faces,
     skin: skin as keyof typeof skins,
     paper: paper as Paper,
-    words,
-    second,
+    english,
+    native,
+    reciter,
   };
 }

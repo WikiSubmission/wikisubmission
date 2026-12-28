@@ -23,11 +23,11 @@ import {
   arabicScript,
   type Beard,
   beards,
+  changeLanguage,
   drawPortrait,
   faces,
   firstPortrait,
   hairs,
-  inscription,
   NAME_LENGTH,
   type Portrait,
   papers,
@@ -55,12 +55,13 @@ function Print({ portrait, group }: { portrait: Portrait; group?: Group }) {
  * wrote are left as written.
  */
 export async function changeVoice(r: RecitationRead, key: "gender" | "language", value: string) {
-  const kept = savedPortrait(r.picture_path);
+  const kept = savedPortrait(r.picture_path, shortName(r), r.language);
   const save = () => setRecitation(r.id, key, value);
   if (!kept) return save();
   if (key === "gender") return keepPortrait(r.id, voiced(kept, value as Voice), save);
-  if (kept.words !== inscription(r.language)) return save();
-  return keepPortrait(r.id, { ...kept, words: inscription(value) }, save);
+  const next = changeLanguage(kept, r.language, value);
+  if (next.english === kept.english && next.native === kept.native) return save();
+  return keepPortrait(r.id, next, save);
 }
 
 async function keepPortrait(id: string, p: Portrait, before?: () => Promise<string | null>) {
@@ -125,7 +126,9 @@ export function PortraitSheet({
   const [group, setGroup] = useState<Group>("Color");
   const [chosen, set] = useState<Portrait>(() => {
     const name = shortName(r);
-    return savedPortrait(r.picture_path, name) ?? firstPortrait(voice, r.language, name);
+    return (
+      savedPortrait(r.picture_path, name, r.language) ?? firstPortrait(voice, r.language, name)
+    );
   });
   const [busy, setBusy] = useState(false);
   // The voice belongs to the recitation, so a change to it is never left behind here.
@@ -162,15 +165,21 @@ export function PortraitSheet({
             <Print portrait={p} />
           </div>
           <VStack spacing="sm" className="w-full min-w-0 md:flex-1">
-            {(["words", "second"] as const).map((key) => (
+            {(
+              [
+                ["english", "Language in English"],
+                ["native", "Native name"],
+                ["reciter", "Reciter’s name"],
+              ] as const
+            ).map(([key, label]) => (
               <VStack key={key} spacing="xs">
                 <Text as="label" htmlFor={words + key} font="subhead" color="secondary">
-                  {key === "words" ? "Language" : "Reciter’s name"}
+                  {label}
                 </Text>
                 <Input
                   id={words + key}
                   value={chosen[key]}
-                  maxLength={key === "words" ? WORDS : NAME_LENGTH}
+                  maxLength={key === "reciter" ? NAME_LENGTH : WORDS}
                   placeholder="Optional"
                   dir="auto"
                   lang={

@@ -47,11 +47,12 @@ Three places, one for each kind of work:
       its parts, each chosen by its picture: color, face, skin, hair, facial hair for a man's voice,
       and glasses. The voice sets which hair is offered, so it is asked for first. Tonal matches
       the skin to the paper. Color shows the whole drawing. The other choices show the part up close.
-      The language appears in its own script at the top right. The reciter's name from the
-      player appears at the bottom left in a second color, just as bold. Either line can be changed or cleared.
-      The first takes 24 characters and the name takes 30. Each shrinks only as needed to fit.
+      The top right shows the language in English, with its native name below when different.
+      The reciter's name from the player appears at the bottom left in a second color, just as bold.
+      Each language line takes 24 characters and the name takes 30. Each can be changed or cleared
+      and shrinks only as needed to fit.
       Use portrait at the sheet's foot keeps it, with Undo in the toast. A change of voice redraws the figure,
-      and a change of language updates only a first line that still names the old language.
+      and a change of language updates the language lines that still have their default wording.
       The browser draws the square once and uploads a JPEG to the same bucket as a photo. The file's
       name records every choice and the words, so the same portrait is the same file and a kept one
       opens as it was built. Studio, the reader and both apps use the finished file. See

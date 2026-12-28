@@ -4,10 +4,12 @@ import { TRANSLATIONS } from "@ws/quran";
 import {
   type Beard,
   beards,
+  changeLanguage,
   faces,
   firstPortrait,
   hairs,
   inscription,
+  languageLines,
   NAME_LENGTH,
   type Paper,
   type Portrait,
@@ -25,7 +27,7 @@ test("a portrait starts with the language in its own script, and takes any words
   assert.equal(inscription("arabic"), "العربية");
   assert.equal(inscription(""), "");
   for (const [id, t] of Object.entries(TRANSLATIONS)) assert.equal(inscription(id), t.native);
-  assert.equal(firstPortrait("female", "persian").words, "فارسی");
+  assert.equal(firstPortrait("female", "persian").native, "فارسی");
 });
 
 test("each choice has its own reusable file and leaves photos alone", () => {
@@ -51,13 +53,14 @@ test("each choice has its own reusable file and leaves photos alone", () => {
                 face,
                 skin,
                 paper: "Clay",
-                words: "",
-                second: "",
+                english: "",
+                native: "",
+                reciter: "",
               });
   // Words in any script, with spaces and marks, come back as written.
   for (const paper of Object.keys(papers) as Paper[])
     for (const words of ["English", "فارسی", "Sura by sura", "தமிழ் - 1/2?", "x".repeat(WORDS)])
-      keep({ ...firstPortrait("male", "english"), paper, words });
+      keep({ ...firstPortrait("male", "english"), paper, english: words });
   for (const path of [
     "english-check/photo.jpg",
     "",
@@ -75,24 +78,49 @@ test("another voice takes its own hair and loses a beard", () => {
   assert.equal(voiced({ ...man, hair: "Curls" }, "female").hair, "Curls");
 });
 
-test("older prints take the reciter’s name and a saved second line can stay blank", () => {
-  const p = firstPortrait("male", "arabic");
-  const old = "arabic-check/portrait-v1-male-Short-None-bare-Oval-Tonal-Clay-QXJhYmlj.jpg";
-  assert.deepEqual(savedPortrait(old), { ...p, words: "Arabic" });
-  assert.equal(firstPortrait("male", "arabic", "Samir").second, "Samir");
-  assert.equal(savedPortrait(old, "Samir")?.second, "Samir");
-  assert.notEqual(portraitPath("arabic-check", { ...p, words: "Arabic" }), old);
-  const files = new Set<string>();
-  for (const words of ["", "العربية", "語".repeat(WORDS)]) {
-    for (const second of ["", "Samir", "語".repeat(NAME_LENGTH)]) {
-      const print = { ...p, words, second };
-      const path = portraitPath("arabic-check", print);
-      assert.match(path, /portrait-v3-/);
-      assert.deepEqual(savedPortrait(path.replace("portrait-v3-", "portrait-v2-")), print);
-      assert.ok(path.length <= 300);
-      assert.deepEqual(savedPortrait(path, "Another name"), print);
-      files.add(path);
-    }
+test("English comes first and the native line is optional", () => {
+  assert.deepEqual(languageLines("arabic"), { english: "Arabic", native: "العربية" });
+  for (const [id, t] of Object.entries(TRANSLATIONS)) {
+    assert.deepEqual(languageLines(id), {
+      english: t.label,
+      native: t.native === t.label ? "" : t.native,
+    });
   }
-  assert.equal(files.size, 9);
+  const p = firstPortrait("male", "english", "Samir");
+  const arabic = firstPortrait("male", "arabic", "Samir");
+  assert.deepEqual(changeLanguage(p, "english", "arabic"), arabic);
+  assert.deepEqual(changeLanguage({ ...arabic, english: "Custom" }, "arabic", "english"), {
+    ...p,
+    english: "Custom",
+  });
+});
+
+test("older portraits keep custom labels and add English above the default native name", () => {
+  const prefix = "arabic-check/portrait-v";
+  const parts = "-male-Short-None-bare-Oval-Tonal-Clay";
+  const p = firstPortrait("male", "arabic", "Samir");
+  assert.deepEqual(savedPortrait(`${prefix}1${parts}-QXJhYmlj.jpg`, "Samir", "arabic"), {
+    ...p,
+    native: "",
+  });
+  const encoded = Buffer.from("العربية\nSamir").toString("base64url");
+  for (const v of [2, 3]) {
+    assert.deepEqual(savedPortrait(`${prefix + v + parts}-${encoded}.jpg`, "", "arabic"), p);
+    assert.equal(savedPortrait(`${prefix + v + parts}.jpg`, "Samir", "arabic")?.english, "");
+  }
+});
+
+test("each corner and each language line can be cleared independently", () => {
+  const files = new Set<string>();
+  for (const english of ["", "Arabic"])
+    for (const native of ["", "العربية", "語".repeat(WORDS)])
+      for (const reciter of ["", "Samir", "語".repeat(NAME_LENGTH)]) {
+        const print = { ...firstPortrait("male", "arabic"), english, native, reciter };
+        const path = portraitPath("arabic-check", print);
+        assert.match(path, /portrait-v4-/);
+        assert.ok(path.length <= 300);
+        assert.deepEqual(savedPortrait(path, "Another name", "arabic"), print);
+        files.add(path);
+      }
+  assert.equal(files.size, 18);
 });

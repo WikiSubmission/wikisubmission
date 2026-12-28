@@ -17,7 +17,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { browserAuth } from "../../../../../../lib/auth/client";
 import { PICTURE_BUCKET, shortName } from "../../../../../../lib/quran/recitations";
 import { useFlow } from "../../../../_frame/flow";
-import { setRecitation, setRecitationPicture } from "../../actions";
+import { setRecitation, setRecitationPicture, setRecitationPublished } from "../../actions";
 import type { RecitationRead } from "../../reads";
 import {
   arabicScript,
@@ -49,6 +49,29 @@ function Print({ portrait, group }: { portrait: Portrait; group?: Group }) {
   return <canvas aria-hidden ref={ref} className="size-full" width={side} height={side} />;
 }
 
+function defaultPortrait(r: RecitationRead, voice: Voice) {
+  return firstPortrait(voice, r.language, shortName(r));
+}
+
+export function DefaultPortrait({ recitation: r }: { recitation: RecitationRead }) {
+  if (r.gender !== "female" && r.gender !== "male") return null;
+  return (
+    <div className="aspect-square overflow-hidden rounded-card">
+      <Print portrait={defaultPortrait(r, r.gender)} />
+    </div>
+  );
+}
+
+// Older drafts may already have a voice but no portrait.
+export async function publishWithPortrait(r: RecitationRead) {
+  if (!savedPortrait(r.picture_path)) {
+    if (r.gender !== "female" && r.gender !== "male") return "Say whose voice it is first.";
+    const why = await keepPortrait(r.id, defaultPortrait(r, r.gender));
+    if (why) return why;
+  }
+  return setRecitationPublished(r.id, true);
+}
+
 /**
  * A change to whose voice it is or its language, which a built portrait follows: the figure becomes
  * the other voice's, and words that only named the language name the new one. Words an editor
@@ -57,8 +80,10 @@ function Print({ portrait, group }: { portrait: Portrait; group?: Group }) {
 export async function changeVoice(r: RecitationRead, key: "gender" | "language", value: string) {
   const kept = savedPortrait(r.picture_path, shortName(r), r.language);
   const save = () => setRecitation(r.id, key, value);
-  if (!kept) return save();
-  if (key === "gender") return keepPortrait(r.id, voiced(kept, value as Voice), save);
+  if (key === "gender" && (value === "female" || value === "male")) {
+    return keepPortrait(r.id, kept ? voiced(kept, value) : defaultPortrait(r, value), save);
+  }
+  if (!kept || key !== "language") return save();
   const next = changeLanguage(kept, r.language, value);
   if (next.english === kept.english && next.native === kept.native) return save();
   return keepPortrait(r.id, next, save);
@@ -136,8 +161,11 @@ export function PortraitSheet({
   const groups = GROUPS.filter((g) => g !== "Facial hair" || voice === "male");
   const use = async () => {
     setBusy(true);
-    const kept = await run(keepPortrait(r.id, p), "The picture is changed", () =>
-      setRecitationPicture(r.id, r.picture_path),
+    const previous = savedPortrait(r.picture_path, shortName(r), r.language);
+    const kept = await run(
+      keepPortrait(r.id, p),
+      "The portrait is changed",
+      previous ? () => keepPortrait(r.id, previous) : undefined,
     );
     setBusy(false);
     if (kept) onClose();

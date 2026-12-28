@@ -42,8 +42,8 @@ Three places, one for each kind of work:
     man's or a woman's, the name players show and whether readers hear it as it is recorded or once every verse is in. A button each
     says whether it is live, the default and in Studio, and changes it; the first has Delete last
     in its menu. The default is changed by choosing another, so there is always one.
-    - Press the picture for its choices: Build portrait, Add picture, the pictures drawn before
-      and Plain. Build portrait opens a sheet with the picture as it will be, the words on it and
+    - Choosing a voice makes the first portrait. A draft needs its voice before it goes live.
+      Press the picture to open the portrait builder directly. The sheet shows the picture, its words and
       its parts, each chosen by its picture: color, face, skin, hair, facial hair for a man's voice,
       and glasses. The voice sets which hair is offered, so it is asked for first. Tonal matches
       the skin to the paper. Color shows the whole drawing. The other choices show the part up close.
@@ -51,9 +51,9 @@ Three places, one for each kind of work:
       The reciter's name from the player appears at the bottom left in a second color, just as bold.
       Each language line takes 24 characters and the name takes 30. Each can be changed or cleared
       and shrinks only as needed to fit.
-      Use portrait at the sheet's foot keeps it, with Undo in the toast. A change of voice redraws the figure,
+      Use portrait keeps it, with Undo when replacing a portrait. A change of voice redraws the figure,
       and a change of language updates the language lines that still have their default wording.
-      The browser draws the square once and uploads a JPEG to the same bucket as a photo. The file's
+      The browser draws the square and uploads a JPEG. Only portraits can be chosen. The file's
       name records every choice and the words, so the same portrait is the same file and a kept one
       opens as it was built. Studio, the reader and both apps use the finished file. See
       [Artwork](../Rules/artwork.md).
@@ -315,9 +315,8 @@ is why correcting what is stored lives in Developer and growing it lives in Cont
   dashboard alone shows it, and the portrait follows it), `is_default` (the one heard until a reader chooses) and
   `picture_path` (its picture in the public `quran-reciters` bucket). It is content: production holds the rows,
   `pnpm db sync` copies them, and the change log watches them.
-- `quran_reciter_pictures` keeps the pictures the studio once drew. An unused one can still be
-  removed with `remove_quran_reciter_picture`. None is added now: nothing asks for a drawing, and
-  the queue has no job for one.
+- `quran_reciter_pictures` keeps the pictures the studio once drew. The dashboard no longer lists
+  them or accepts custom pictures. Older files stay in storage.
 - `quran_editions`: `key` (the edition's key, a wire value the site's address and the app
   spell), `storage_path` and `file_hash` (the file in the `library` bucket, under its hash),
   `size_bytes`, and `built_from` (the hash of what it was built from). Anyone reads it; only the
@@ -346,6 +345,10 @@ Tap the return control to follow again. Scroll away and start another recitation
 recitation should take you to its verse.
 
 ## Decisions
+
+- 2026-12-28: A portrait is the only artwork offered for a recitation. The editor chooses the
+  voice first. Stubble and short beards follow each face, and the palette colors the paper,
+  clothes and sound while hair keeps its natural color.
 
 - 2026-12-28: The language and reciter’s name sit in opposite corners with equal weight.
   The new drawings have their own filenames. Opening an older portrait brings its choices into

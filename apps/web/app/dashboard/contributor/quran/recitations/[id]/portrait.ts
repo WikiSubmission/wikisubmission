@@ -6,17 +6,17 @@ type Tone = "clay" | "indigo" | "teal" | "sage" | "amber" | "rose" | "plum";
 
 // Each print pairs a dark silhouette with a contrasting voice and a light or dark ground.
 export const papers = {
-  Clay: ["plum", "amber", "clay", false],
+  Clay: ["amber", "clay", "clay", false],
   Denim: ["indigo", "indigo", "amber", true],
   Olive: ["sage", "sage", "clay", false],
-  Berry: ["plum", "rose", "rose", false],
+  Berry: ["rose", "rose", "plum", false],
   Lagoon: ["teal", "teal", "amber", true],
   Honey: ["amber", "amber", "rose", false],
-  Iris: ["indigo", "plum", "rose", false],
+  Iris: ["plum", "plum", "indigo", false],
   Pine: ["sage", "sage", "amber", true],
   Cherry: ["rose", "rose", "clay", true],
   Violet: ["plum", "plum", "rose", true],
-  Copper: ["amber", "clay", "teal", false],
+  Copper: ["teal", "amber", "clay", false],
   Ocean: ["teal", "indigo", "teal", false],
 } as const satisfies Record<string, readonly [Tone, Tone, Tone, boolean]>;
 
@@ -44,13 +44,15 @@ export type Voice = "female" | "male";
 
 // The hair a voice is offered, the first being the one a new portrait starts with.
 export const hairs = {
-  female: ["Long", "Bun", "Bob", "Curls"],
-  male: ["Short", "Curls", "Long", "Shaved"],
+  female: ["Long", "Waves", "Bun", "Bob", "Ponytail", "Curls", "Pixie"],
+  male: ["Short", "Crew", "Parted", "Waves", "Curls", "Receding", "Long", "Shaved", "Bald"],
 } as const satisfies Record<Voice, readonly string[]>;
 // What grows on a man's face, by what an editor calls it.
 export const beards = {
   None: "None",
   Stubble: "Stubble",
+  Light: "Light beard",
+  Trimmed: "Trimmed",
   Mustache: "Mustache",
   Goatee: "Goatee",
   Full: "Beard",
@@ -60,7 +62,7 @@ export type Beard = keyof typeof beards;
 
 export interface Portrait {
   voice: Voice;
-  hair: string;
+  hair: (typeof hairs)[Voice][number];
   beard: Beard;
   glasses: boolean;
   face: keyof typeof faces;
@@ -184,17 +186,68 @@ function lettering(c: CanvasRenderingContext2D, p: Portrait) {
 }
 
 const SHAPES = {
-  jaw: "M112 144 C132 182 142 196 177 191 Q204 186 201 203 Q210 228 184 239 C135 232 108 200 112 144Z",
-  longJaw:
-    "M112 144 C130 185 147 197 175 192 Q204 183 203 206 C205 222 219 252 190 274 Q114 247 112 144Z",
-  mustache: "M159 183 C170 174 171 161 193 162 Q201 168 198 175 C182 171 175 184 159 183Z",
-  goatee: "M164 193 Q179 188 195 194 Q209 223 181 235 Q166 227 164 193Z",
+  crew: "M75 203 C48 170 34 126 51 92 C69 51 125 35 164 65 L172 81 Q127 72 122 99 L119 150 L98 149Z",
+  parted:
+    "M75 202 C30 152 32 88 76 66 Q103 45 122 54 C151 39 185 62 184 83 Q155 92 124 73 Q115 93 121 111 L117 150 L99 147Z",
+  waves:
+    "M75 205 C42 192 33 159 41 133 Q25 104 53 86 Q56 56 92 54 C119 28 166 66 180 42 C192 72 167 96 131 88 Q139 111 122 124 L118 151 L98 146Z",
+  receding: "M75 202 Q35 150 49 103 C58 69 93 50 133 60 Q102 75 111 102 L116 148 L98 147Z",
+  pixie:
+    "M76 203 C59 180 33 163 44 118 L33 126 Q37 83 71 67 C111 37 162 54 181 97 Q158 93 143 79 Q151 104 124 117 L117 153 L96 143Z",
   short:
-    "M74 203 C23 166 29 76 83 56 C116 43 146 61 176 37 Q180 48 174 57 L188 51 Q185 86 141 89 C126 94 146 106 124 127 L119 156 L96 149Z",
+    "M74 203 C23 149 42 79 83 58 C117 40 150 58 173 48 Q186 80 144 85 C121 88 138 111 122 126 L119 151 L96 149Z",
   curls:
     "M75 203 Q50 194 49 170 Q26 163 36 139 Q17 115 39 99 Q29 76 59 68 Q59 45 89 49 Q106 26 131 43 Q153 27 166 46 Q194 45 183 73 Q180 90 147 91 Q150 113 126 124 L119 154 L97 146Z",
   swept: "M171 78 C158 120 114 122 86 166 L75 205 C22 174 24 65 101 50 Q147 40 171 78Z",
 };
+
+// The short styles sit on the face itself. Only a grown beard changes the silhouette.
+function facialHair(c: CanvasRenderingContext2D, beard: Beard, face: Path2D, hair: string) {
+  if (beard === "None") return;
+  const stubble = beard === "Stubble";
+  const light = beard === "Light";
+  const grown = beard === "Full" || beard === "Long";
+  const jaw = new Path2D(
+    "M115 150 Q120 146 121 151 C127 175 143 188 164 190 Q179 191 184 186 L204 190 L207 233 L153 234 Q108 213 115 150Z",
+  );
+  const mustache = new Path2D("M166 179 Q174 164 196 164 L199 172 Q183 171 166 179Z");
+  c.save();
+  c.fillStyle = hair;
+  if (grown) {
+    c.fill(
+      new Path2D(
+        beard === "Long"
+          ? "M115 150 Q120 146 121 151 C126 182 152 195 184 186 Q209 185 203 207 Q211 244 185 259 C130 245 111 199 115 150Z"
+          : "M115 150 Q120 146 121 151 C126 182 152 195 184 186 Q205 185 202 201 Q209 233 183 234 Q110 222 115 150Z",
+      ),
+    );
+  }
+  c.clip(face);
+  c.globalAlpha = stubble ? 0.14 : light ? 0.42 : 0.82;
+  c.fill(mustache);
+  if (beard === "Goatee") {
+    c.fill(new Path2D("M161 221 Q163 190 180 191 L203 189 L205 228Z"));
+  } else if (!grown && beard !== "Mustache") {
+    c.fill(jaw);
+    if (stubble || light) {
+      // Small scattered marks follow the cut of the cheek without a shadow or a hard outer edge.
+      jaw.addPath(mustache);
+      c.clip(jaw);
+      c.globalAlpha = stubble ? 0.28 : 0.31;
+      let seed = 43;
+      const random = () => {
+        seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+        return seed / 4294967296;
+      };
+      for (let y = 145; y < 228; y += 3) {
+        for (let x = 112; x < 204; x += 3) {
+          c.fillRect(x + random() * 2, y + random() * 2, 0.9, light ? 1.5 : 1);
+        }
+      }
+    }
+  }
+  c.restore();
+}
 
 // The small choices show the part being changed, clear of the lettering and the circular crop.
 export type Detail = "Face" | "Skin" | "Hair" | "Facial hair" | "Glasses";
@@ -215,7 +268,10 @@ export function drawPortrait(canvas: HTMLCanvasElement, p: Portrait, view?: Deta
   c.setTransform(scale, 0, 0, scale, (width / 2 - x) * scale, (width / 2 - y) * scale);
   const [figure, ground, sound, night] = papers[p.paper];
   const dark = ink(figure, -0.65);
-  const hairInk = ink(figure, -0.44);
+  // Keep one warm charcoal across the set. The clothes and paper carry the palette.
+  const hairInk = ink(SKIN, p.skin === "Deep" ? -0.85 : -0.76);
+  const highlight = ink(SKIN, p.skin === "Deep" ? -0.65 : -0.55);
+  const hairShadow = ink(SKIN, -0.86);
   const cut = (path: Path2D | string, color: string, rule: CanvasFillRule = "nonzero") => {
     const shape = typeof path === "string" ? new Path2D(path) : path;
     c.shadowOffsetX = -scale;
@@ -226,7 +282,10 @@ export function drawPortrait(canvas: HTMLCanvasElement, p: Portrait, view?: Deta
     c.fill(shape, rule);
     c.shadowColor = "transparent";
   };
-  c.fillStyle = ink(ground, night ? -0.23 : 0.8);
+  // Give the outline room to read at both ends of the skin range.
+  const darkPaper = p.skin === "Deep" || p.skin === "Brown" ? 0.04 : -0.23;
+  const lightPaper = p.skin === "Fair" ? 0.94 : 0.8;
+  c.fillStyle = ink(ground, night ? darkPaper : lightPaper);
   c.fillRect(-40, -40, 440, 440);
   const sun = new Path2D();
   sun.arc(60, 190, 110, 0, Math.PI * 2);
@@ -248,57 +307,72 @@ export function drawPortrait(canvas: HTMLCanvasElement, p: Portrait, view?: Deta
   const female = p.voice === "female";
   const look = `${p.voice} ${p.hair}`;
   // What falls behind the head goes down first.
-  if (look === "female Bun") cut("M76 82 C76 39 18 38 15 76 C11 122 67 121 76 82Z", dark);
+  if (look === "female Bun") cut("M76 82 C76 39 18 38 15 76 C11 122 67 121 76 82Z", hairShadow);
   if (look === "female Long")
-    cut("M50 118 C39 162 63 185 30 241 Q-3 300 35 348 L133 283 L123 123Z", dark);
-  if (look === "female Bob") cut("M50 112 C30 170 40 222 70 240 L126 238 L123 123Z", dark);
+    cut("M50 118 C39 162 63 185 30 241 Q-3 300 35 348 L133 283 L123 123Z", hairShadow);
+  if (look === "female Bob") cut("M50 112 C30 170 40 222 70 240 L126 238 L123 123Z", hairShadow);
   if (look === "female Curls")
     cut(
       "M60 100 Q22 120 34 160 Q12 188 34 214 Q26 248 62 256 Q84 272 108 252 L128 236 L123 123Z",
-      dark,
+      hairShadow,
     );
-  if (look === "male Long") cut("M52 112 C32 170 38 226 72 252 L128 246 L123 123Z", dark);
+  if (look === "male Long") cut("M52 112 C32 170 38 226 72 252 L128 246 L123 123Z", hairShadow);
+
+  if (look === "female Ponytail") {
+    cut("M61 100 C-8 59 26 190 9 244 Q63 219 49 156 Q43 125 67 127Z", hairShadow);
+  }
+  if (look === "female Waves") {
+    cut("M63 92 C14 144 70 163 27 218 Q4 253 40 290 Q34 262 75 248 Q118 224 96 150Z", hairShadow);
+  }
 
   const complexion = skins[p.skin] ?? (night ? 0.63 : 0.48);
   const skinInk = (shade: number) => ink(SKIN, complexion - shade);
-  cut(
-    `M76 243 C90 209 48 180 48 129 C44 47 146 29 174 83 ${faces[p.face]} Q147 230 149 264 L113 288Z`,
-    skinInk(0),
-  );
+  const profile = `M76 243 C90 209 48 180 48 129 C44 47 146 29 174 83 ${faces[p.face]}`;
+  cut(`${profile} Q147 230 149 264 L113 288Z`, skinInk(0));
   cut("M153 218 Q122 211 108 196 Q124 221 148 238Z", skinInk(0.14));
   cut("M184 182 L196 178 L194 183Z", dark);
 
+  if (!female) {
+    const face = new Path2D(`${profile} Q122 211 108 196 L74 171Z`);
+    facialHair(c, p.beard, face, hairInk);
+  }
   const covered = p.hair === "Bob" || (!female && p.hair === "Long");
   if (p.hair === "Curls") {
     cut(SHAPES.curls, hairInk);
     cut(
       "M43 121 Q50 99 67 107 Q71 79 94 90 Q112 66 136 81 Q116 77 99 103 Q78 93 74 119 Q54 111 43 121Z",
-      ink(figure, -0.2),
+      highlight,
     );
   } else if (p.hair === "Short") {
     cut(SHAPES.short, hairInk);
-    cut("M50 118 C69 50 129 92 174 57 C141 104 86 64 50 118Z", ink(figure, -0.16));
+    cut("M50 118 C69 50 129 92 168 57 C141 96 86 64 50 118Z", highlight);
+  } else if (p.hair === "Crew") {
+    cut(SHAPES.crew, hairInk);
+    cut("M75 201 Q46 160 45 125 Q70 100 120 104 L117 150 L98 148Z", highlight);
+  } else if (p.hair === "Parted") {
+    cut(SHAPES.parted, hairInk);
+    cut("M65 101 Q76 73 119 62 Q151 80 177 78 Q151 87 119 69 Q85 80 65 101Z", highlight);
+  } else if (p.hair === "Waves") {
+    cut(SHAPES.waves, hairInk);
+    cut("M54 117 C78 42 142 103 176 58 C147 114 87 55 54 117Z", highlight);
+  } else if (p.hair === "Receding") {
+    cut(SHAPES.receding, hairInk);
+  } else if (p.hair === "Pixie") {
+    cut(SHAPES.pixie, hairInk);
   } else if (p.hair === "Shaved") {
     cut("M74 201 C25 125 56 44 144 65 Q95 65 88 139Z", skinInk(0.11));
-  } else if (p.hair === "Bun") {
+  } else if (p.hair === "Bun" || p.hair === "Ponytail") {
     cut(SHAPES.swept, hairInk);
-    cut("M44 128 Q110 124 157 68 Q141 114 44 137Z", dark);
+    cut("M44 128 Q110 124 157 68 Q141 114 44 137Z", hairShadow);
   } else if (covered) {
     cut(
       "M173 81 C147 91 131 113 132 154 Q133 207 116 240 Q80 252 43 226 C63 179 10 95 74 59 Q131 25 173 81Z",
       hairInk,
     );
-    cut("M64 222 Q96 193 83 137 Q75 85 150 68 Q95 88 99 141 Q108 197 64 222Z", ink(figure, -0.24));
-  } else {
+    cut("M64 222 Q96 193 83 137 Q75 85 150 68 Q95 88 99 141 Q108 197 64 222Z", highlight);
+  } else if (p.hair === "Long") {
     cut(SHAPES.swept, hairInk);
-    cut("M165 71 Q146 90 96 104 Q135 101 165 71Z", ink(figure, -0.2));
-  }
-  if (!female) {
-    const beardInk = p.beard === "Stubble" ? skinInk(0.2) : hairInk;
-    if (p.beard === "Long") cut(SHAPES.longJaw, beardInk);
-    if (p.beard === "Full" || p.beard === "Stubble") cut(SHAPES.jaw, beardInk);
-    if (p.beard === "Goatee") cut(SHAPES.goatee, beardInk);
-    if (p.beard !== "None") cut(SHAPES.mustache, beardInk);
+    cut("M165 71 Q146 90 96 104 Q135 101 165 71Z", highlight);
   }
   if (!covered) cut("M119 153 C102 121 78 146 99 170 Q105 179 117 175", skinInk(0));
   if (p.glasses) {
@@ -307,14 +381,15 @@ export function drawPortrait(canvas: HTMLCanvasElement, p: Portrait, view?: Deta
     lens.ellipse(181, 130, 13, 17, 0, 0, Math.PI * 2);
     lens.moveTo(190, 130);
     lens.ellipse(181, 130, 9, 13, 0, 0, Math.PI * 2);
-    cut(lens, dark, "evenodd");
-    cut("M170 123 L105 139 L110 143 L170 129Z", dark);
+    const frame = complexion < 0 ? ink("amber", 0.57) : hairShadow;
+    cut(lens, frame, "evenodd");
+    cut("M170 123 L105 139 L110 143 L170 129Z", frame);
   }
-  // A folded collar and a reciter cut for the lit shoulder.
+  // A folded collar and a second cut for the lit shoulder.
   cut("M-15 360 Q-10 282 78 241 L149 263 Q225 285 250 360Z", dark);
   cut("M-15 360 Q-6 287 77 248 Q140 295 152 360Z", ink(figure, -0.29));
   cut("M75 244 L79 219 L154 255 L163 276Z", ink(figure, 0.09));
-  cut("M75 244 L163 276 L134 276Z", hairInk);
+  cut("M75 244 L163 276 L134 276Z", dark);
   if (look === "female Long") cut("M55 156 C83 244 9 257 26 350 C45 267 129 257 86 166Z", hairInk);
   c.restore();
   if (!view) lettering(c, p);
@@ -353,12 +428,12 @@ export function portraitPath(id: string, p: Portrait) {
     .join("\n")
     .trimEnd();
   const parts = [p.voice, p.hair, p.beard, p.glasses ? "glasses" : "bare", p.face, p.skin, p.paper];
-  return `${id}/portrait-v4-${parts.join("-")}${words ? `-${b64.to(words)}` : ""}.jpg`;
+  return `${id}/portrait-v5-${parts.join("-")}${words ? `-${b64.to(words)}` : ""}.jpg`;
 }
 
 export function savedPortrait(path: string, name = "", language = ""): Portrait | null {
   const match =
-    /\/portrait-v([1234])-(female|male)-([A-Za-z]+)-([A-Za-z]+)-(glasses|bare)-([A-Za-z]+)-([A-Za-z]+)-([A-Za-z]+)(?:-([\w-]+))?\.jpg$/.exec(
+    /\/portrait-v([12345])-(female|male)-([A-Za-z]+)-([A-Za-z]+)-(glasses|bare)-([A-Za-z]+)-([A-Za-z]+)-([A-Za-z]+)(?:-([\w-]+))?\.jpg$/.exec(
       path,
     );
   if (!match) return null;
@@ -382,7 +457,7 @@ export function savedPortrait(path: string, name = "", language = ""): Portrait 
   let reciter = "";
   try {
     const lines = code ? b64.from(code).split("\n") : [];
-    if (version === "4") {
+    if (version === "4" || version === "5") {
       [english = "", native = "", reciter = ""] = lines;
     } else {
       // Older portraits had one language line. Keep custom words and intentional blanks.
@@ -399,7 +474,7 @@ export function savedPortrait(path: string, name = "", language = ""): Portrait 
   }
   return {
     voice: voice as Voice,
-    hair,
+    hair: hair as Portrait["hair"],
     beard: beard as Beard,
     glasses: glasses === "glasses",
     face: face as keyof typeof faces,
@@ -409,4 +484,12 @@ export function savedPortrait(path: string, name = "", language = ""): Portrait 
     native,
     reciter,
   };
+}
+
+// The dashboard accepts only the builder's own filename in this reciter's folder.
+export function isPortraitPath(id: string, path: string) {
+  if (path.length > 300 || !path.startsWith(`${id}/portrait-v`)) return false;
+  const p = savedPortrait(path);
+  if (!p || (p.voice === "female" && p.beard !== "None")) return false;
+  return portraitPath(id, p) === path;
 }

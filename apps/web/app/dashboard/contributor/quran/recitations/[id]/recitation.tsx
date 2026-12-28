@@ -1,12 +1,11 @@
 "use client";
 
-import { Artwork, Button, PauseGlyph, PickAdd, PlayGlyph } from "@ws/ui";
+import { Artwork, Button, PauseGlyph, PlayGlyph } from "@ws/ui";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { count, plural } from "../../../../../../lib/format";
 import {
   languageLabel,
-  PICTURE_BUCKET,
   RECITATION_LANGUAGES,
   shortName,
 } from "../../../../../../lib/quran/recitations";
@@ -25,21 +24,18 @@ import {
 } from "../../../../_frame/flow";
 import type { UploadHandle } from "../../../../_frame/flow/upload-card";
 import { PublicPage } from "../../../../_frame/public-page";
-import { type Drawn, DrawnPictures } from "../../../music/drawn-pictures";
 import {
   removeRecitation,
-  removeRecitationPicture,
   setDefaultRecitation,
   setRecitation,
   setRecitationInProgress,
-  setRecitationPicture,
   setRecitationPublished,
 } from "../../actions";
 import { recitationSuraHref, recitationsHome } from "../../links";
 import type { RecitationRead } from "../../reads";
 import { useStudioPlace } from "../studio-place";
 import { AddVerses } from "./add-verses";
-import { changeVoice, PortraitSheet } from "./portraits";
+import { changeVoice, DefaultPortrait, PortraitSheet, publishWithPortrait } from "./portraits";
 import { RemoveFiles } from "./remove-files";
 import { InStudio } from "./studio-part";
 import { SuraFiles } from "./sura-files";
@@ -48,8 +44,6 @@ import { removeFiles } from "./verse-storage";
 interface Props {
   recitation: RecitationRead;
   picture: string | null;
-  /** The pictures drawn for it, the newest first. */
-  drawn: Drawn[];
   /** Its first verse, to hear who it is. */
   src: string | null;
   /** Whether the viewer may add to Studio, and whether they have asked to. */
@@ -63,28 +57,15 @@ const VOICES: Record<string, string> = { female: "a woman's voice", male: "a man
  * change saves as it is made.
  */
 export function RecitationPage(props: Props) {
-  const [picturing, setPicturing] = useState(false);
   return (
     <Flow>
-      <Page {...props} picturing={picturing} setPicturing={setPicturing} />
+      <Page {...props} />
     </Flow>
   );
 }
 
-function Page({
-  recitation: r,
-  picture,
-  drawn,
-  src,
-  studio,
-  picturing,
-  setPicturing,
-}: Props & { picturing: boolean; setPicturing: (on: boolean) => void }) {
-  const { editable, need, run, say, open, close } = useFlow();
-  // One thing is open at a time: a word's choices put the pictures away.
-  useEffect(() => {
-    if (open) setPicturing(false);
-  }, [open, setPicturing]);
+function Page({ recitation: r, picture, src, studio }: Props) {
+  const { editable, need, run, say, close } = useFlow();
   const router = useRouter();
   const [building, setBuilding] = useState(false);
   const upload = useRef<UploadHandle>(null);
@@ -149,7 +130,7 @@ function Page({
   ];
   const publish = (next: boolean) =>
     void run(
-      setRecitationPublished(r.id, next),
+      next ? publishWithPortrait(r) : setRecitationPublished(r.id, false),
       next ? `Readers hear ${shortName(r)}` : `Readers no longer hear ${shortName(r)}`,
       () => setRecitationPublished(r.id, !next),
     );
@@ -159,6 +140,7 @@ function Page({
       return upload.current?.choose();
     }
     if (!whole && !r.in_progress) return need("when");
+    if (!r.gender) return need("voice");
     publish(true);
   };
   return (
@@ -167,14 +149,22 @@ function Page({
         compact
         picture={
           <FlowPicture
-            label={picture ? "Change the picture" : "Add a picture"}
-            open={picturing}
+            label="Edit portrait"
+            open={building}
             onPress={() => {
+              if (!r.gender) {
+                say("Say whose voice it is first.");
+                return need("voice");
+              }
               close();
-              setPicturing(!picturing);
+              setBuilding(true);
             }}
           >
-            <Artwork src={picture} seed={r.id} size="fill" />
+            {!picture && r.gender ? (
+              <DefaultPortrait recitation={r} />
+            ) : (
+              <Artwork src={picture} seed={r.id} size="fill" />
+            )}
           </FlowPicture>
         }
         name={
@@ -264,39 +254,8 @@ function Page({
           </>
         }
       />
-      {picturing ? (
-        <>
-          <DrawnPictures
-            a="picture"
-            drawn={drawn}
-            worn={r.picture_path}
-            src={picture}
-            plain={{ seed: r.id }}
-            folder={r.id}
-            bucket={PICTURE_BUCKET}
-            wear={(path) => setRecitationPicture(r.id, path)}
-            remove={removeRecitationPicture}
-            lead={
-              editable ? (
-                <PickAdd
-                  label="Build portrait"
-                  onSelect={() => {
-                    // The figure is a man or a woman by the voice, which is never guessed.
-                    if (r.gender) return setBuilding(true);
-                    say("Say whose voice it is first.");
-                    need("voice");
-                  }}
-                />
-              ) : undefined
-            }
-          />
-          <PortraitSheet
-            key={JSON.stringify([r.picture_path, r.language, shortName(r)])}
-            recitation={r}
-            open={building}
-            onClose={() => setBuilding(false)}
-          />
-        </>
+      {building && editable ? (
+        <PortraitSheet recitation={r} open={building} onClose={() => setBuilding(false)} />
       ) : null}
       {place.dialogs}
       {editable ? <AddVerses ref={upload} reciter={r.id} /> : null}

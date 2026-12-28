@@ -9,6 +9,7 @@ import {
   firstPortrait,
   hairs,
   inscription,
+  isPortraitPath,
   languageLines,
   NAME_LENGTH,
   type Paper,
@@ -35,6 +36,7 @@ test("each choice has its own reusable file and leaves photos alone", () => {
   const keep = (portrait: Portrait) => {
     const path = portraitPath("english-check", portrait);
     assert.match(path, /^english-check\/[\w-]+\.jpg$/, "a name Storage takes");
+    assert.equal(isPortraitPath("english-check", path), true);
     assert.deepEqual(savedPortrait(path), portrait);
     assert.ok(!paths.has(path), path);
     paths.add(path);
@@ -117,10 +119,29 @@ test("each corner and each language line can be cleared independently", () => {
       for (const reciter of ["", "Samir", "語".repeat(NAME_LENGTH)]) {
         const print = { ...firstPortrait("male", "arabic"), english, native, reciter };
         const path = portraitPath("arabic-check", print);
-        assert.match(path, /portrait-v4-/);
+        assert.match(path, /portrait-v5-/);
         assert.ok(path.length <= 300);
         assert.deepEqual(savedPortrait(path, "Another name", "arabic"), print);
         files.add(path);
       }
   assert.equal(files.size, 18);
+});
+
+test("the picture action accepts only a current portrait in this reciter's folder", () => {
+  const id = "english-check";
+  const p = firstPortrait("male", "english", "John");
+  const path = portraitPath(id, p);
+  assert.equal(isPortraitPath(id, path), true);
+  for (const rejected of [
+    "",
+    `${id}/photo.jpg`,
+    `${id}/portrait-v5-photo.jpg`,
+    portraitPath("other-id", p),
+    path.replace("v5", "v4"),
+    path.replace("Short", "Unknown"),
+    path.replace(".jpg", ".png"),
+    portraitPath(id, { ...p, reciter: "x".repeat(300) }),
+  ]) {
+    assert.equal(isPortraitPath(id, rejected), false, rejected);
+  }
 });

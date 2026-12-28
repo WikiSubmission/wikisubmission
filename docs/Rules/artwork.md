@@ -130,7 +130,9 @@ Track covers are photographs. The rule against faces for illustrations does not 
   its native name just below. Set the reciter's name in a second color at the lower left over
   the shoulder. Keep all three lines bold with no badge.
   Set Arabic script in naskh.
-  A photo can be uploaded separately. The parts are in
+  Keep hair and facial hair in natural tones across palettes. Stubble and light beards follow
+  the chin without adding length. The builder is the only source of new reciter pictures.
+  The parts are in
   `apps/web/app/dashboard/contributor/quran/recitations/[id]/portrait.ts`.
 
 ## Where assets live

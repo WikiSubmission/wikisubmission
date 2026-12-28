@@ -1,6 +1,5 @@
 "use server";
 
-import { isUuid } from "@ws/db";
 import { editionOf, TRANSLATIONS } from "@ws/quran";
 import { revalidatePath, revalidateTag } from "next/cache";
 import { NOT_SAVED_SHORT } from "../../../../content/errors";
@@ -15,18 +14,13 @@ import {
 import { tabById, toolById } from "../../../../lib/dashboard/tools";
 import { LIBRARY_TAG } from "../../../../lib/library";
 import { CACHE_TAG } from "../../../../lib/quran";
-import {
-  PICTURE_BUCKET,
-  RECITATION_LANGUAGES,
-  RECITER_ID,
-  reciterId,
-} from "../../../../lib/quran/recitations";
+import { RECITATION_LANGUAGES, RECITER_ID, reciterId } from "../../../../lib/quran/recitations";
 import { recitationHref } from "./links";
+import { isPortraitPath } from "./recitations/[id]/portrait";
 
 /** The database's refusals, in the dashboard's words. */
 const REFUSALS: ReadonlyArray<Refusal> = [
   ["once every verse", "Every verse needs its file before readers hear it."],
-  ["the picture a reciter wears", "Choose another picture first."],
   ["readers start with", "Readers start with this one. Make another the default first."],
   NOT_YOURS,
   GONE,
@@ -149,32 +143,22 @@ export async function orderRecitations(ids: string[]): Promise<string | null> {
   return null;
 }
 
-/** A reciter's picture, by where it was sent, or none. */
+/** Only a portrait built for this recitation can be selected. */
 export async function setRecitationPicture(id: string, path: string): Promise<string | null> {
   await requireViewer(toolById("quran-recitations").minimum);
-  if (!RECITER_ID.test(id) || typeof path !== "string") return NOT_SAVED_SHORT;
+  if (
+    typeof id !== "string" ||
+    !RECITER_ID.test(id) ||
+    typeof path !== "string" ||
+    !isPortraitPath(id, path)
+  )
+    return NOT_SAVED_SHORT;
   const { error } = await (await authClient()).rpc("set_quran_reciter_picture", {
     p_id: id,
     p_path: path,
   });
   if (error) return said(error);
   refresh();
-  return null;
-}
-
-/** A picture drawn for a reciter and not worn, removed with its file. */
-export async function removeRecitationPicture(picture: string): Promise<string | null> {
-  await requireViewer(toolById("quran-recitations").minimum);
-  if (!isUuid(picture)) return NOT_SAVED_SHORT;
-  const db = await authClient();
-  const { data: path, error } = await db.rpc("remove_quran_reciter_picture", {
-    p_picture: picture,
-  });
-  if (error) return said(error);
-  const { error: left } = await db.storage.from(PICTURE_BUCKET).remove([path]);
-  // One left behind is only space.
-  if (left) console.error(`recitations: ${path} not removed`, left);
-  revalidatePath(tabById("quran").href, "layout");
   return null;
 }
 

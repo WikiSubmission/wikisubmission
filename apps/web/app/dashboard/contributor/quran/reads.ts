@@ -167,17 +167,12 @@ export interface SuraRead {
 /** One recitation, its suras, and its collection in Studio where it has one. */
 export async function recitation(id: string) {
   const db = await authClient();
-  const [row, suras, into, pictures] = await Promise.all([
+  const [row, suras, into] = await Promise.all([
     db.from("quran_reciters").select("*").eq("id", id).maybeSingle(),
     db.rpc("quran_reciter_suras", { p_reciter: id }),
     db.from("quran_reciter_albums").select("album").eq("reciter", id).maybeSingle(),
-    db
-      .from("quran_reciter_pictures")
-      .select("id, path")
-      .eq("reciter", id)
-      .order("created_at", { ascending: false }),
   ]);
-  for (const { error } of [row, suras, into, pictures]) if (error) throw error;
+  for (const { error } of [row, suras, into]) if (error) throw error;
   if (!row.data) return null;
   const album = into.data
     ? await db.rpc("studio_collections", {}).eq("id", into.data.album).maybeSingle()
@@ -198,7 +193,6 @@ export async function recitation(id: string) {
   }));
   return {
     ...row.data,
-    pictures: pictures.data ?? [],
     suras: read,
     held: read.reduce((sum, s) => sum + s.held, 0),
     verses: read.reduce((sum, s) => sum + s.verses, 0),

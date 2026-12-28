@@ -1,7 +1,8 @@
 import { ASSISTANT } from "../../content/assistant.ts";
 import { BOOKMARKS } from "../../content/bookmarks.ts";
+import { DAILY } from "../../content/daily.ts";
 import { HISTORY } from "../../content/history.ts";
-import { type AppendixSummary, type ChapterSummary, DOCUMENTS } from "./href.ts";
+import { type AppendixSummary, type ChapterSummary, DOCUMENTS, type ReaderRoute } from "./href.ts";
 import type { Overlay } from "./params.ts";
 import type { TabPlace } from "./tabs.ts";
 import type { Work } from "./work.ts";
@@ -105,5 +106,48 @@ export const sheetBarOf = (
       return { title: BOOKMARKS };
     case "history":
       return { title: HISTORY };
+  }
+};
+
+/**
+ * What the bar holds for a page still on its way, from its address alone: the name and caption
+ * that stand in it once the page is in, so the bar opens on them and they stay where they are as
+ * the page arrives. A sura and a document are named as their sheets are, which is how their own
+ * pickers name them. `row` says the page fills the bar's second row (a sura's modes), for the bar
+ * to keep that row's room meanwhile. A search is named by its query, which the path does not
+ * hold, so it waits for its page.
+ */
+export const barAheadOf = (
+  work: Work,
+  route: ReaderRoute | null,
+  lists: SheetLists = {},
+): { title?: string; caption?: string | undefined; row?: boolean } => {
+  switch (route?.kind) {
+    case "chapter":
+      return { ...sheetBarOf(work, { kind: "sura", chapter: route.chapter }, lists), row: true };
+    case "introduction":
+      return sheetBarOf(work, { kind: "document", number: 0 }, lists);
+    case "appendix":
+      return sheetBarOf(work, { kind: "document", number: route.appendix }, lists);
+    case "chapters":
+      return {
+        title: work.labels.chapters,
+        ...(lists.chapters?.length
+          ? { caption: count(lists.chapters.length, ...work.labels.counted) }
+          : {}),
+      };
+    case "appendices":
+      return {
+        title: DOCUMENTS.appendices,
+        ...(lists.appendices?.length ? { caption: `${lists.appendices.length} appendices` } : {}),
+      };
+    case "bookmarks":
+      return { title: BOOKMARKS };
+    case "history":
+      return { title: HISTORY };
+    case "daily":
+      return { title: DAILY.title };
+    default:
+      return {};
   }
 };

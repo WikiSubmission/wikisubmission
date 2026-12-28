@@ -25,6 +25,7 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  useSyncExternalStore,
 } from "react";
 import { createPortal } from "react-dom";
 import { useHoldWait, useWaits, WaitContext } from "./dock.tsx";
@@ -35,6 +36,18 @@ import { holdOpen, inFullscreen, useExpanded } from "./sheet-screen.ts";
  * reads the same pair, so the two sheets lower alike.
  */
 const { share: DISMISS_SHARE, speed: DISMISS_SPEED } = designTokens.motion.pull;
+/** How long the house fade takes, which what a page brings into a waiting bar comes in with. */
+const SETTLE_MS = designTokens.motion.duration.settle.ms;
+
+/**
+ * The bar's height written to the sheet as the browser first reads the bar, in a page the server
+ * drew: the room the page keeps beneath the bar is right in the first paint, where the sheet's
+ * own measure comes only once the scripts have loaded and would move the page then.
+ */
+const MEASURE_BAR =
+  '(function(s){var b=s.previousElementSibling,h=b&&b.offsetHeight;if(h)s.parentElement.style.setProperty("--page-sheet-bar",h+"px")})(document.currentScript)';
+/** Nothing changes it: it only tells a page the server drew from one drawn in the browser. */
+const never = () => () => {};
 
 interface ContentProps {
   open: boolean;
@@ -110,6 +123,11 @@ interface PageSheetProps {
   caption?: ReactNode;
   /** A glyph before the title, naming the kind of page: the sparkle for a conversation. */
   icon?: ReactNode;
+  /**
+   * The page on its way fills the bar's second row (`PageSheetRow`): the bar keeps that row's
+   * room while it is empty, so it stands at one height as the page comes in.
+   */
+  rowAhead?: boolean | undefined;
   /**
    * 0 for a sheet over the page, 1 and up for sheets stacked over it. Every level is the same
    * size; while one is over it, pass `receded` so the one beneath steps back. A level stacks over
@@ -196,6 +214,7 @@ export function PageSheet({
   title,
   caption,
   icon,
+  rowAhead = false,
   level = 0,
   receded = false,
   depth = 0,
@@ -237,6 +256,28 @@ export function PageSheet({
   const own = useWaits();
   const hold = outer ?? own.hold;
   useHoldWait(hold, open && busy);
+
+  // A bar that stood without its page's controls while the page was on its way: what the page
+  // then puts in it comes in with the house fade, as the page does. A page that takes another's
+  // place in one step finds the last one's controls there and swaps its own for them, with no
+  // fade to blink the bar.
+  // True on the server and while its page is taken over, then false: the measure's script is
+  // part of a page the server drew, and never of one drawn in the browser, where it would not run.
+  const served = useSyncExternalStore(
+    never,
+    () => false,
+    () => true,
+  );
+  const [bare, setBare] = useState(!settled);
+  useLayoutEffect(() => {
+    if (settled) return;
+    setBare(![row, rowTrail, slot, titleSlot].some((el) => el?.hasChildNodes()));
+  }, [settled, row, rowTrail, slot, titleSlot]);
+  useEffect(() => {
+    if (!settled || !bare) return;
+    const done = window.setTimeout(() => setBare(false), SETTLE_MS);
+    return () => window.clearTimeout(done);
+  }, [settled, bare]);
 
   // A new page starts at its top. A verse link then scrolls on from there.
   // biome-ignore lint/correctness/useExhaustiveDependencies: the page key is the trigger
@@ -405,6 +446,8 @@ export function PageSheet({
         // technology alike: only the top sheet, the bar and the dock take focus.
         inert={!open || receded}
         tabIndex={-1}
+        // The measure's script has written the bar's height to the style before this is taken over.
+        suppressHydrationWarning
         className="page-sheet outline-none"
         data-open={open}
         data-dragging={dragging}
@@ -417,7 +460,7 @@ export function PageSheet({
         data-expanded={expanded && !onExpand && !paged}
         style={{ "--page-sheet-drag": `${drag}px`, "--page-sheet-depth": depth } as CSSProperties}
       >
-        <div ref={bar} className="page-sheet-bar">
+        <div ref={bar} className="page-sheet-bar" data-bare={bare}>
           <div className="page-sheet-bar-main">
             <div className="page-sheet-lead">
               {back ? (
@@ -455,7 +498,7 @@ export function PageSheet({
             </div>
             {/* The page's second row (`PageSheetRow`): beneath the name, or on a wide page, between
                 the name and the controls, as one row. */}
-            <div ref={setRow} className="page-sheet-subbar" />
+            <div ref={setRow} className="page-sheet-subbar" data-ahead={rowAhead || undefined} />
             <div className="page-sheet-trail">
               {/* Where the second row's trailing controls stand once it shares the bar's one row
                   (`PageSheetRowTrail`), as their own capsule before the page's. */}
@@ -465,7 +508,7 @@ export function PageSheet({
                 sheet's own (its size and close). Set as a page, each control is glass of its own
                 and these are only rows. */}
               <div className={paged ? BAR_ROW : BAR_CAPSULE}>
-                <span ref={setSlot} className="contents" />
+                <span ref={setSlot} className="page-sheet-slot contents" />
                 {actions}
               </div>
               <div className={paged ? BAR_ROW : BAR_CAPSULE}>
@@ -516,6 +559,10 @@ export function PageSheet({
             </div>
           </div>
         </div>
+        {served ? (
+          // biome-ignore lint/security/noDangerouslySetInnerHtml: a constant of this module, run as the bar is first read
+          <script dangerouslySetInnerHTML={{ __html: MEASURE_BAR }} />
+        ) : null}
         <div ref={setMain} className="page-sheet-main">
           <div ref={body} className="page-sheet-body" data-sheet-body="">
             <SlotContext.Provider

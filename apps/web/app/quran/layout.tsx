@@ -57,6 +57,8 @@ export default async function QuranLayout({ children }: { children: ReactNode })
         <ReaderShell
           work="quran"
           openers={openers}
+          chapters={chapters}
+          appendices={appendices}
           bar={<ScriptureBar selected={BASE} />}
           base={
             <>

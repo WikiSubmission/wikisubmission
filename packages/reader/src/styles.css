@@ -313,6 +313,12 @@
   .page-sheet-subbar:empty {
     display: none;
   }
+  /* A page on its way that fills the row (`rowAhead`): the bar keeps the row's room, at the
+     height the row's own controls stand at, so the bar is one height as they come in. */
+  .page-sheet-subbar[data-ahead="true"]:empty {
+    display: block;
+    min-height: var(--spacing-hit);
+  }
   /* Shown only where the row shares the bar's one row, on a wide page; the row's own copy otherwise. */
   .page-sheet-row-trail {
     display: none;
@@ -359,8 +365,29 @@
   :has(> .page-sheet-title-slot:not(:empty)) > .page-sheet-named {
     display: none;
   }
+  /*
+   * What a page puts in a bar that stood without it while the page was on its way (`data-bare`)
+   * comes in with the house fade, as the page does: its second row, the controls at the bar's
+   * trailing end, and its name where the bar had none to open on.
+   */
+  .page-sheet-bar[data-bare="true"]
+    :is(
+      .page-sheet-subbar > nav,
+      .page-sheet-row-trail > *,
+      .page-sheet-slot > *,
+      .page-sheet-named:empty ~ .page-sheet-title-slot > *
+    ) {
+    animation: ws-fade var(--duration-settle) var(--ease-settle) backwards;
+  }
   @media (prefers-reduced-motion: reduce) {
-    .page-sheet-title {
+    .page-sheet-title,
+    .page-sheet-bar[data-bare="true"]
+      :is(
+        .page-sheet-subbar > nav,
+        .page-sheet-row-trail > *,
+        .page-sheet-slot > *,
+        .page-sheet-title-slot > *
+      ) {
       animation: none;
     }
   }

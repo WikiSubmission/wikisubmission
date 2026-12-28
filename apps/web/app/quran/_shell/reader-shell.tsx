@@ -46,7 +46,7 @@ import {
   useAddressSearch,
 } from "../../../lib/reader/overlay";
 import { MAX_SHEETS, quranQuery, type Settings } from "../../../lib/reader/params";
-import { barOf, sheetBarOf, titleOf } from "../../../lib/reader/places";
+import { barAheadOf, barOf, sheetBarOf, titleOf } from "../../../lib/reader/places";
 import { ShownChapters, ShownState } from "../../../lib/reader/shown-chapters";
 import {
   CHAT_KEY,
@@ -131,6 +131,8 @@ export function ReaderShell({
   base,
   bar: sectionBar,
   openers,
+  chapters,
+  appendices,
   children,
 }: {
   /** The work, by its id: a server layout cannot hand a client the descriptor's functions. */
@@ -145,6 +147,12 @@ export function ReaderShell({
   bar?: ReactNode;
   /** The questions the chat opens with, the ones the front page shows. */
   openers: string[];
+  /**
+   * The suras and the appendices as the front page names them, in English: what a page on its
+   * way is named from, in the bar, until a page has handed the frame the lists in its language.
+   */
+  chapters: readonly ChapterSummary[];
+  appendices: readonly AppendixSummary[];
   children: ReactNode;
 }) {
   const work = WORKS[workId];
@@ -163,7 +171,8 @@ export function ReaderShell({
   const pathname = usePathname();
   const [page, setPage] = useState<ReaderPage | null>(null);
   const [pending, startTransition] = useTransition();
-  const [opening, setOpening] = useState(false);
+  // The path of a page raised from the front page, from the press until the address is its own.
+  const [opening, setOpening] = useState<string | null>(null);
   const [lowering, setLowering] = useState(false);
   const [mounted, setMounted] = useState(false);
   // A verse's sheet or a root's, over the page, as the address names it.
@@ -200,10 +209,10 @@ export function ReaderShell({
   });
   // What each page seen on this visit is called, and how far down it was left, by its tab key.
   const seen = useRef(new Map<string, { label?: string; scroll: number }>());
-  const open = opening || (!atBase && !lowering);
+  const open = opening !== null || (!atBase && !lowering);
   // The sheet is up but its page has not arrived: raised from the front page and still loading, or
   // at a new address whose page is still streaming. The dock and the bar wait visibly meanwhile.
-  const arriving = open && (opening || page?.path !== pathname);
+  const arriving = open && (opening !== null || page?.path !== pathname);
 
   const hereKey = !arriving && page?.href ? tabKey(page.href) : null;
   // The page in the sheet is a kept tab when it was opened from one, or is the same page as one.
@@ -267,7 +276,7 @@ export function ReaderShell({
   // lowering still waiting to change the address (the back button pressed in the settle) is moot.
   useEffect(() => {
     callOff(lowerTimer);
-    setOpening(false);
+    setOpening(null);
     setLowering(false);
     // Back at the front page, no tab is in the sheet.
     if (pathname === work.base) setActiveId(null);
@@ -361,7 +370,7 @@ export function ReaderShell({
   // A navigation that ended without leaving the front page lowers the sheet it raised.
   useEffect(() => {
     if (!pending && atBase) {
-      setOpening(false);
+      setOpening(null);
       raising.current = null;
     }
   }, [pending, atBase]);
@@ -392,7 +401,7 @@ export function ReaderShell({
       // Lowered and on the way already; a second lowering in the settle only changes where to.
       if (latest.current.lowering && lowerTimer.current === null) return;
       callOff(lowerTimer);
-      setOpening(false);
+      setOpening(null);
       setLowering(true);
       // Nothing is in the sheet once it lowers, so a page chosen in the settle is not taken for
       // the tab just kept there and written over it.
@@ -500,7 +509,7 @@ export function ReaderShell({
       // Raised from the front page with nothing lowering: the entry this makes stands over it.
       raising.current = latest.current.atBase ? here() : null;
       raised.current = null;
-      if (latest.current.atBase) setOpening(true);
+      if (latest.current.atBase) setOpening(url.pathname);
       push(href);
     },
     [push, lower, work],
@@ -623,7 +632,16 @@ export function ReaderShell({
   );
 
   const title = titleOf(work, page?.place);
-  const bar = arriving ? {} : barOf(work, page?.place);
+  // A page on its way is named from its address, as it will be named once it is in, with the
+  // room its second row takes kept: the bar opens as it will stand, and the page's controls come
+  // into it. The names are the last page's lists', in the reader's language, else the front page's.
+  const ahead = arriving
+    ? barAheadOf(work, work.routeOf(opening ?? pathname), {
+        chapters: page?.chapters ?? chapters,
+        appendices: page?.appendices ?? appendices,
+      })
+    : null;
+  const bar = ahead ?? barOf(work, page?.place);
   // A new search or set of passages is a new page at the same address, so it starts at its top
   // too, as does another page of a page's own (a topic's statements, `?page=2`). Elsewhere the
   // path alone decides: a sura read in another language keeps its place.
@@ -721,6 +739,7 @@ export function ReaderShell({
                 label={title}
                 title={bar.title}
                 caption={bar.caption}
+                rowAhead={ahead?.row}
                 receded={stack.length > 0}
                 busy={pending && open}
                 pageKey={sheetKey}

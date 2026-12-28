@@ -67,6 +67,20 @@ page, below.
   rather than one under every capsule (eight on a sura's bar before).
 - It is one persistent element. Pages change inside it without it moving; `pageKey` changing
   scrolls it back to the top.
+- A page on its way finds the bar as it will stand. What a page puts in the bar (its name's
+  picker, its second row, its controls) reaches it only once the page is in and the scripts have
+  taken it over, so the caller names the page ahead with `title` and `caption` and says with
+  `rowAhead` that it fills the second row, whose room the bar then keeps. The reader's frame reads
+  all three from the address (`barAheadOf` in `apps/web/lib/reader/places.ts`): a sura, a
+  document and the reader's lists are named as their pages name them, in the language of the
+  last page seen, or in English on a first paint, where the frame has only the front page's
+  names. The name stays where it is as the page's own takes its place. While `settled` is false
+  and the bar holds none of a page's controls, what the page then brings comes in with the house
+  fade; a page that takes another's place in one step swaps its controls for the last one's with
+  no fade.
+- In a page the server drew, a script beside the bar writes the bar's height to the sheet as the
+  browser first reads it, so the room the page keeps under the bar is right in the first paint.
+  The sheet's own measure takes over from there.
 - It rises with `@starting-style`, so a sheet that is open on first paint (a shared link) rises
   too. Lowering is a transition out, then hidden.
 - When the page inside is taken away while the sheet is lowering (a back button), a copy of the
@@ -186,6 +200,11 @@ reports the sheet's place.
 
 ## Decisions
 
+- 2026-12-27: At the owner's request, the bar of a page on its way is no longer empty but for
+  Back and the menu. It opens on the page's name, read from the address, at the height it will
+  keep, and the page's controls fade into it. A sura's modes, language and Show are not drawn
+  ahead: the mode a bare address opens in is the reader's kept one, which the frame cannot read
+  on the server, and the first paint is never a guess to correct.
 - 2026-12-25: At the owner's request, the pushed page's bar stands its controls in glass of
   their own, as the navbar's glyphs do: bare, with a flat fill fading in under the pointer, they
   read as ghosts a row beneath real glass. This turns back the bare controls of 2026-12-09 for

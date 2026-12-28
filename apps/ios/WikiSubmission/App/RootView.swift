@@ -340,8 +340,8 @@ private struct NoticesButton: View {
   }
 }
 
-/// The tab bar: on iOS 26 it shrinks as the page scrolls and carries the player above it, as
-/// Music and Podcasts do; before it the player floats over the bar. Now Playing is the system's
+/// The tab bar: on iOS 26 it carries the player on a row of its own above it, and never shrinks as
+/// the page scrolls; before it the player floats over the bar. Now Playing is the system's
 /// sheet, so a pull down carries it under the finger, a flick lowers it, and a list inside it
 /// scrolls to its top first.
 private struct TabChrome: ViewModifier {
@@ -370,9 +370,9 @@ private struct TabChrome: ViewModifier {
   private func bar(_ content: Content) -> some View {
     if #available(iOS 26.1, *) {
       content
-        // The bar stays whole, shrinking on a scroll down only while the mini player is up, which
-        // then rides beside the tab; Search keeps it whole always, since its field lives there.
-        .tabBarMinimizeBehavior(player.current != nil && router.room != .search ? .onScrollDown : .never)
+        // The bar stays whole, so the mini player keeps the full row above it: shrunk on a scroll,
+        // the bar took the player in beside the tab, where its words had no room.
+        .tabBarMinimizeBehavior(.never)
         // The system hosts the accessory outside this view's tree, so it takes the player itself.
         .tabViewBottomAccessory(isEnabled: player.current != nil) { MiniPlayer().environment(player) }
     } else {

@@ -86,8 +86,8 @@ It is the chrome of the Quran reader and is built to be the chrome of any reader
   (`focus.width`), and the open field never does. The glyph buttons change color on hover and
   never scale.
 - While a player is all its accessory holds (a recitation, the music: a `DockMiniPlayer` inside a
-  `DockAccessory`, which the `DockHost` counts), the player takes the capsule's own row, as the
-  app's mini player sits beside its tab bar drawn in. Closed, the capsule is a round button at
+  `DockAccessory`, which the `DockHost` counts), the player takes the capsule's own row.
+  Closed, the capsule is a round button at
   the trailing end, its status reduced to the magnifier where the status names a place
   (`searchHint`) and to its glyph otherwise, and the player fills the row up to it, at a status's
   width on a desk and from margin to margin on a phone, as tall as the capsule. A press widens

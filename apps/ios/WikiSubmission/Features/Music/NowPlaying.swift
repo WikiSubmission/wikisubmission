@@ -497,9 +497,7 @@ struct NowPlaying: View {
   /// Who recites, chosen from the voices grouped by language, the language's letters boxed as
   /// the site's `dock-mark`.
   private func reciterMenu(_ key: VerseKey) -> some View {
-    Menu {
-      ReciterChoices { restart(key) }
-    } label: {
+    ReciterMenu { restart(key) } label: {
       HStack(spacing: WSTokens.Space.xs) {
         if let reciter = catalog.reciter(settings.reciter) {
           LanguageMark(language: reciter.language)
@@ -511,9 +509,8 @@ struct NowPlaying: View {
       .foregroundStyle(WSTokens.Color.ink2)
       .frame(minHeight: WSTokens.Space.hit)
     }
-    .menuOrder(.fixed)
+    .buttonStyle(.plain)
     .disabled(catalog.reciters.isEmpty)
-    .accessibilityLabel("Reciter")
   }
 
   // MARK: Lyrics and the queue
@@ -688,43 +685,94 @@ private struct AirPlayButton: UIViewRepresentable {
 
 #Preview { NowPlaying().previewEnvironment() }
 
-/// The voices in a menu, each language a section of its own under its name ("English", "Arabic"),
-/// in the order the catalog keeps, the chosen voice checked. Each voice is a toggle in its
-/// language's section: an inline picker there makes a section of its own, which drops the name.
-/// A voice still being recorded says "In progress" beneath its name, the menu's own second line: a
-/// glyph there stands before the name, whatever side it was given. That place is the reciter's
-/// own picture's, where the dashboard gave one. `chosen` runs after a new voice is taken, set
-/// here rather than watched, so only the menu used restarts the verse and a new default never
-/// does. Each menu that holds these keeps `.menuOrder(.fixed)`, since the system turns the order
-/// over in one that opens upward.
-struct ReciterChoices: View {
+/// The way to another voice: whatever names the one heard, opening the voices over the page where
+/// it stands (`ReciterList`). `chosen` runs after a new voice is taken, set here rather than
+/// watched, so only the menu used restarts the verse and a new default never does.
+struct ReciterMenu<Label: View>: View {
+  let chosen: () -> Void
+  @ViewBuilder var label: Label
+  @State private var open = false
+
+  var body: some View {
+    Button { open = true } label: { label.contentShape(Rectangle()) }
+      .accessibilityLabel("Reciter")
+      .popover(isPresented: $open) {
+        ReciterList {
+          open = false
+          chosen()
+        }
+      }
+  }
+}
+
+/// The voices under their languages ("English", "Arabic"), in the order the catalog keeps, the
+/// chosen one checked, each with the picture the dashboard gave it. A voice still being recorded
+/// carries a compact "In progress" pill beside its name, as the site's and Android's menus set it.
+/// A popover of the app's own (as `ChoiceList` is), since the system's menu takes only text and an
+/// image that stands before the name: the words fell to a second line there.
+struct ReciterList: View {
+  /// Told once a new voice is taken; the one already chosen only closes the list.
   let chosen: () -> Void
   private let catalog = Catalog.shared
   private let settings = ReaderSettings.shared
+  @Environment(\.dismiss) private var dismiss
 
   var body: some View {
-    ForEach(languages, id: \.self) { language in
-      Section(NowPlaying.languageLabel(language)) {
-        ForEach(catalog.reciters.filter { $0.language == language }) { r in
-          Toggle(isOn: choice(r)) {
-            if let picture = r.picture.flatMap({ catalog.reciterPictures[$0] }) { Image(uiImage: picture) }
-            Text(r.shown)
-            if r.isInProgress { Text("In progress") }
-          }
-        }
-      }
+    // As tall as its voices, and scrolling only where the screen has no room for them all.
+    ViewThatFits(in: .vertical) {
+      voices
+      ScrollView { voices }
     }
+    .frame(width: 260) // tokens-allow: a menu's width, as the system's own
+    .presentationCompactAdaptation(.popover)
   }
 
-  private func choice(_ r: Reciter) -> Binding<Bool> {
-    Binding(
-      get: { settings.reciter == r.id },
-      set: { on in
-        guard on, settings.reciter != r.id else { return }
-        settings.choose(r)
-        chosen()
+  private var voices: some View {
+    VStack(alignment: .leading, spacing: 0) {
+      ForEach(languages, id: \.self) { language in
+        if language != languages.first {
+          Divider().padding(.horizontal, WSTokens.Space.md).padding(.vertical, WSTokens.Space.xs)
+        }
+        Text(NowPlaying.languageLabel(language))
+          .role(WSTokens.Role.caption)
+          .foregroundStyle(WSTokens.Color.ink3)
+          .padding(.horizontal, WSTokens.Space.md)
+          .padding(.top, WSTokens.Space.xs)
+          .accessibilityAddTraits(.isHeader)
+        ForEach(catalog.reciters.filter { $0.language == language }) { row($0) }
       }
-    )
+    }
+    .padding(.vertical, WSTokens.Space.sm)
+  }
+
+  private func row(_ r: Reciter) -> some View {
+    let on = settings.reciter == r.id
+    return Button { take(r) } label: {
+      HStack(spacing: WSTokens.Space.sm) {
+        if let picture = r.picture.flatMap({ catalog.reciterPictures[$0] }) { Image(uiImage: picture) }
+        HStack(spacing: WSTokens.Space.xs) {
+          Text(r.shown).role(WSTokens.Role.body).foregroundStyle(WSTokens.Color.ink1).lineLimit(1)
+          if r.isInProgress { TagPill(tag: String(localized: "In progress")).fixedSize() }
+        }
+        Spacer(minLength: 0)
+        if on {
+          Image(systemName: "checkmark").font(.body.weight(.semibold)).foregroundStyle(WSTokens.Color.ink1)
+        }
+      }
+      .padding(.horizontal, WSTokens.Space.md)
+      .frame(minHeight: WSTokens.Space.hit)
+      // The whole row answers a tap, its blank middle too, as a menu's row does.
+      .contentShape(Rectangle())
+    }
+    .buttonStyle(.plain)
+    .accessibilityLabel(r.isInProgress ? Text("\(r.shown), in progress") : Text(r.shown))
+    .accessibilityAddTraits(on ? .isSelected : [])
+  }
+
+  private func take(_ r: Reciter) {
+    guard settings.reciter != r.id else { return dismiss() }
+    settings.choose(r)
+    chosen()
   }
 
   private var languages: [String] {

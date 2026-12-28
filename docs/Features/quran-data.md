@@ -182,8 +182,8 @@ is why correcting what is stored lives in Developer and growing it lives in Cont
     one), with Play all and a row a sura, each playing only the
     recorded verses from there on through every recorded sura after it, and opening the reader
     at the verse it starts with, so the page follows from there; the full player, if up, stays
-    up. The reciter menu marks it In progress: a pill beside the name on the site and Android, a second
-    line under it in the iOS app. Clearing the flag requires every verse before it can stay
+    up. The reciter menu marks it In progress: a pill beside the name on the site and in
+    both apps, which the iOS app sets in a list of its own (`ReciterList`). Clearing the flag requires every verse before it can stay
     live. A recitation made outside the repository can be published file by file to its folder
     with the service role, as the bucket's persian-tina folder is, cached for a minute.
   - `pnpm db quran:audio <dir>` uploads a directory of folders with the service role, twelve at
@@ -344,6 +344,9 @@ recitation should take you to its verse.
 
 ## Decisions
 
+- 2026-12-27: At the owner's request, In progress is a pill beside the reciter's name in the iOS app again, as on the
+  site and Android. The system's menu cannot set one after a name, so the voices open as a list of the app's own
+  (`ReciterList`), from the mini player, Now Playing and the reader's menu.
 - 2026-12-25: At the owner's request, a reciter's picture is built on the dashboard from parts
   kept in the code, and no image model draws it. The side view and the voice follow Selami's
   picture, without the book. Color, face, skin, hair, facial hair and glasses are chosen apart, so

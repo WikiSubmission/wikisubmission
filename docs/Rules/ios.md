@@ -31,7 +31,8 @@ for a sheet about one thing.
   stands, scrolled to the one read and checked, as a menu of chapters is. What follows the content stands at its foot as quiet buttons at the ends (the sura
   before at the leading end, the sura after at the trailing end), as a book's chapters step.
 - Nothing floats over content but the system's own bars and the mini player, which rides the
-  tab bar. The tab bar stays and shrinks as one scrolls; a reader never hides it.
+  tab bar. The tab bar stays whole as one scrolls, so the player keeps a full row of
+  its own above it; a reader never hides it.
 - A study is a sheet with detents, inline title, Close at the leading end, steps at the trailing.
   A conversation is not a study: the chat is a screen pushed on the room's stack, so the way
   back is the bar's, and what it opens (a verse's sheet, a document) stands over or after it.

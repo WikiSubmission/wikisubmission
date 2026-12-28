@@ -278,7 +278,7 @@ in its own room.
 ### Music and the player
 
 - One `Player` for the app, with the lock screen's controls. On iOS 26.1 the mini player rides the
-  tab bar as its bottom accessory; before that it floats above. A ring in the accent round its
+  tab bar as its bottom accessory, on a full row above it, since the bar never shrinks; before that it floats above. A ring in the accent round its
   artwork (`PlayRing`) shows how far it has played: a recitation over its whole queue, anything
   else over the one item. While a verse plays, a reciter menu stands before play or pause and
   changes the voice from the verse playing (`quran-data.md`). The reciters' pictures, their order and
@@ -537,6 +537,8 @@ Not tried on a device:
 
 ## Decisions
 
+- 2026-12-27: At the owner's request, the mini player keeps a full row above the tab bar. The bar used to shrink on a
+  scroll and take the player in beside it, where a verse's name was cut to three letters.
 - 2026-12-25: A verse's words are set by a layout of their own (`WordColumns`), in the same equal
   columns, in place of a lazy grid whose columns were counted after its first layout. A reader
   reported that with word by word on, the page would not scroll up.

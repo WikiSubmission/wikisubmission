@@ -18,6 +18,8 @@ struct ReaderMenu: View {
   @Environment(Router.self) private var router
   /// The bookmarks, raised over the page once one is added here.
   @State private var bookmarking = false
+  /// The voices, opened over the page from the menu's own button.
+  @State private var voicing = false
   /// The edition raised as a book over the reader, once Book is chosen.
   @State private var book: BookEdition?
   private let settings = ReaderSettings.shared
@@ -112,22 +114,25 @@ struct ReaderMenu: View {
       }
       if !catalog.reciters.isEmpty {
         Section("Recitation") {
-          // A menu of the voices under their languages, the one chosen beneath its title.
-          Menu {
-            ReciterChoices { restart() }
-          } label: {
+          // The voice heard, as the row's own name. It closes the menu, since the voices open as a
+          // list of their own from the same button (`ReciterList`).
+          Button { voicing = true } label: {
             if let reciter = catalog.reciter(settings.reciter) {
               Label("\(reciter.shown), \(NowPlaying.languageLabel(reciter.language))", systemImage: "person.wave.2")
             } else {
               Label("Reciter", systemImage: "person.wave.2")
             }
           }
-          .menuOrder(.fixed)
         }
-        .menuActionDismissBehavior(.disabled)
       }
     } label: {
       Label("More", systemImage: "ellipsis.circle")
+    }
+    .popover(isPresented: $voicing) {
+      ReciterList {
+        voicing = false
+        restart()
+      }
     }
     .bookmarksSheet(isPresented: $bookmarking)
     .sheet(item: $book) { EditionSheet(edition: $0) }

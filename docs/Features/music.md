@@ -135,7 +135,7 @@ Outside the Quran the mini player rides in the site's dock, which stays up as th
 (the Dock's `bare`) while a track is in the player; on a page that rests a search the player
 takes the search's row, the search drawn in to a round button at its trailing end
 (`site-search.tsx`, the Dock's `yields`). Inside the Quran it rides in the reader's dock the
-same way, as the app's mini player sits beside its tab bar. While a
+same way; the apps keep it on a full row above their tab bar. While a
 sheet is up the mini player steps aside and the music plays on. The hairline and the scrubber
 read the player every frame while it plays (`usePlayhead`); the seconds in are kept apart from
 the rest of what `useMusic` gives, so only the playhead's readers follow them. The recitation's

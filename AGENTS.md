@@ -11,12 +11,13 @@ shelves, a nightly task) and `notify` (the always-on worker). Add no other serve
 
 ## Project stage
 
-The iOS app is public: builds from 4.0 on are on the App Store, and 4.0 is the oldest that must
-keep working. Refactor internal APIs, names and paths directly, updating every caller and every
-document in the same change; never add a compatibility alias for a hypothetical client. A table,
-column, RPC or wire value a shipped build reads is not internal: check what 4.0 uses before
-renaming or removing one, and prefer additive steps. The Android app is not public yet: it holds
-one reading flow, and `docs/Features/android-app.md` lists what it has and what it lacks.
+Both apps are public. iOS builds from 4.0 on are on the App Store and Android builds from 1.0 on
+are on Google Play, and 4.0 and 1.0 are the oldest that must keep working. Refactor internal
+APIs, names and paths directly, updating every caller and every document in the same change;
+never add a compatibility alias for a hypothetical client. A table, column, RPC or wire value a
+shipped build of either app reads is not internal: check what iOS 4.0 and Android 1.0 use before
+renaming or removing one, and prefer additive steps. `docs/Features/android-app.md` lists what
+the Android app has against the iOS app and what it lacks.
 Preserve the Quran, editorial content, media, configuration and useful development data; a
 cleanup never deletes them. Schema changes use migrations and are proved locally, and a migration
 reaches a database before the code that reads it.

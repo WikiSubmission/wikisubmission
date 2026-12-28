@@ -17,6 +17,7 @@ What this repository builds and runs:
   redirect there, but still serve the association file, the app's API paths and the email
   unsubscribe link themselves;
 - the iOS app, WikiSubmission on the App Store;
+- the Android app, WikiSubmission on Google Play;
 - the Supabase stack at `api.wikisubmission.org`: the database, Auth, Storage and its API;
 - the AI service at `ai.wikisubmission.org`;
 - the notifications worker, `notify`, which sends reminders to browsers and phones, and the

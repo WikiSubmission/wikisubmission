@@ -5,22 +5,21 @@ file in the same change that makes it stale.
 
 ## What it is
 
-A Kotlin and Jetpack Compose app for Android 8 and later. It is not published. It holds one
+A Kotlin and Jetpack Compose app for Android 8 and later. It is public on Google Play as
+`org.wikisubmission.app`, and 1.0 is the oldest build that must keep working: what a shipped
+build reads from the database is not internal (`AGENTS.md`, Project stage). It began as one
 reading flow, whole: a verse link opens the sura at the verse with no account, a tap on a verse
 raises its sheet, Bookmark keeps the verse on the phone, and Bookmarks lists it after the app is
 closed and opened again. The Quran's front opens as the iOS app's does, the day's verse and the
 sura being read on its cover, then every sura on a shelf, and opens the same reader; the
 system's Back returns to where the reader came from. The rooms stand behind the iOS app's tab
-bar, Explore first; Explore, the Quran, Search and Music are built, and the others show that
-they are not on Android yet.
+bar, Explore first, and all five are built.
 
 It is to hold everything the iOS app holds, sign-in included, with the iOS app's look and
 experience built natively, so that the platforms stay one product and a feature needs no
 handling of its own on each. The iOS app is the model for what a person sees and can do, the
 site and the feature documents for what a thing means and is called, and Android for what the
-system itself owns. How a screen is decided is `docs/Rules/android.md`. What stands today is
-groundwork: the flow works, and its look is being brought to the iOS app's piece by piece, the
-frame and the cards first.
+system itself owns. How a screen is decided is `docs/Rules/android.md`.
 
 What it has, against the iOS app:
 
@@ -335,6 +334,9 @@ geocoder and fused location, and Google's map where the build has its key (`ANDR
 
 ## Decisions
 
+- 2026-12-27: The app is in production on Google Play, so the rules treat its shipped builds as
+  they treat the iOS app's: a table, column, RPC or wire value a build from 1.0 on reads is
+  changed in additive steps, never renamed or removed under it (`AGENTS.md`, Project stage).
 - 2026-12-27: At the owner's request, as on the site and iOS, Persian and Urdu are set in Amiri
   (`LocalNaskhFace`) at the token's own scale. Reading mode, the subtitles, the notes and the
   Basmalah's translation take it too, where they had stood in the system's face, the last three set

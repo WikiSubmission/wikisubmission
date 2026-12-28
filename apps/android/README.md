@@ -2,8 +2,9 @@
 
 The native app, in Kotlin and Jetpack Compose, for Android 8 and later. It reads the same
 Supabase backend as the site and the iOS app and takes its design values from the Kotlin tokens
-(`packages/tokens/kotlin`). It is not published; `docs/Features/android-app.md` says what it
-holds and what it lacks, and `docs/Rules/android.md` how a screen is decided. `HANDOFF.md`
+(`packages/tokens/kotlin`). It is on Google Play as `org.wikisubmission.app`, and 1.0 is the
+oldest build that must keep working; `docs/Features/android-app.md` says what it holds and what
+it lacks, and `docs/Rules/android.md` how a screen is decided. `HANDOFF.md`
 beside this file says where the work stands and what is ahead.
 
 ```bash

@@ -1,6 +1,6 @@
 "use client";
 
-import { BrandGlyph, Button, KeyGlyph, ThinkingStar, VStack } from "@ws/ui";
+import { BrandGlyph, Button, Text, TextButton, ThinkingStar, VStack } from "@ws/ui";
 import { useEffect, useState } from "react";
 import { Failure } from "../../components/failure";
 import { browserAuth } from "../../lib/auth/client";
@@ -14,11 +14,11 @@ const PROVIDERS: Provider[] = ["apple", "google"];
 const PASSKEY_HOW = "A passkey is added in Settings, after signing in with Apple or Google.";
 
 /**
- * The ways in, stacked at one width with the glyph beside the label, as the providers draw their
- * own. Apple and Google send the person to the provider and back to /auth/callback, then on to
- * `next` by way of the welcome. A passkey, offered where the browser can use one, runs the
- * browser's own prompt here and lands on the welcome with the session already in the cookies. Errors appear beneath the buttons
- * only when there is something to report.
+ * The ways in. Apple and Google are stacked at one width with the glyph beside the label, as the
+ * providers draw their own; they send the person to the provider and back to /auth/callback, then
+ * on to `next` by way of the welcome. A passkey, offered where the browser can use one, is a line
+ * beneath them: it runs the browser's own prompt here and lands on the welcome with the session
+ * already in the cookies. Errors appear beneath the ways in only when there is something to report.
  */
 export function SignInButtons({
   next,
@@ -95,18 +95,16 @@ export function SignInButtons({
             {busy === p ? `Connecting to ${NAME[p]}` : `Continue with ${NAME[p]}`}
           </Button>
         ))}
-        {passkeys ? (
-          <Button
-            size="large"
-            onClick={passkey}
-            disabled={busy !== null}
-            aria-busy={busy === "passkey"}
-          >
-            {busy === "passkey" ? <ThinkingStar className="text-current" /> : <KeyGlyph />}
-            {busy === "passkey" ? "Waiting for the passkey" : "Continue with a passkey"}
-          </Button>
-        ) : null}
       </VStack>
+      {/* The way in for the few who added one, so it stands as a line beneath the two that make an
+        account rather than as a third button beside them. */}
+      {passkeys ? (
+        <Text font="caption" color="secondary" aria-busy={busy === "passkey"}>
+          <TextButton font="caption" onClick={passkey} disabled={busy !== null}>
+            {busy === "passkey" ? "Waiting for the passkey" : "Continue with a passkey"}
+          </TextButton>
+        </Text>
+      ) : null}
       <Failure why={error} />
     </VStack>
   );

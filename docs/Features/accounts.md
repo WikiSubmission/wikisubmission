@@ -92,8 +92,9 @@ ordered set. The dashboard at `/dashboard` shows each person the tools their rol
 ## Sign-in
 
 Sign-in is one card: the mark, the title, one line, the ways in, and the policy links. The ways
-in are Apple, Google, and, where the browser can use one, a passkey, which runs the browser's
-own prompt on the page. Backing out of that prompt, which is also what a browser with no passkey
+in are Apple and Google, each a large button, and, where the browser can use one, a passkey: a
+text button in the caption beneath them, since an account starts with one of the two. It runs
+the browser's own prompt on the page. Backing out of that prompt, which is also what a browser with no passkey
 for the site reports, says that a passkey is added in Settings after signing in with Apple or
 Google. The card carries no explainer about what an account stores.
 
@@ -240,4 +241,5 @@ The navbar (account glyph), the root layout (viewer provider), `packages/site` (
 
 ## Decisions
 
-None yet.
+- 2026-12-27: the passkey on the sign-in card went from a third large button to a text button
+  beneath Apple and Google, at the owner's word that it should be quieter.

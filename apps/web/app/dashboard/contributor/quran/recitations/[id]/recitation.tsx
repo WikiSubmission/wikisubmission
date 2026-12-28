@@ -27,7 +27,6 @@ import { PublicPage } from "../../../../_frame/public-page";
 import {
   removeRecitation,
   setDefaultRecitation,
-  setRecitation,
   setRecitationInProgress,
   setRecitationPublished,
 } from "../../actions";
@@ -35,7 +34,7 @@ import { recitationSuraHref, recitationsHome } from "../../links";
 import type { RecitationRead } from "../../reads";
 import { useStudioPlace } from "../studio-place";
 import { AddVerses } from "./add-verses";
-import { changeVoice, DefaultPortrait, PortraitSheet, publishWithPortrait } from "./portraits";
+import { changeReciter, DefaultPortrait, PortraitSheet, publishWithPortrait } from "./portraits";
 import { RemoveFiles } from "./remove-files";
 import { InStudio } from "./studio-part";
 import { SuraFiles } from "./sura-files";
@@ -82,13 +81,13 @@ function Page({ recitation: r, picture, src, studio }: Props) {
     text: languageLabel(r.language),
     value: r.language,
     choices: RECITATION_LANGUAGES.map((l) => ({ value: l.id, label: l.label })),
-    save: (v) => changeVoice(r, "language", v),
+    save: (v) => changeReciter(r, "language", v),
   };
   const short: FlowWord = {
     key: "short",
     text: shortName(r),
     ask: { prompt: "What should the player call them? At most 30 letters", value: shortName(r) },
-    save: (v) => setRecitation(r.id, "short_name", v === r.name ? "" : v),
+    save: (v) => changeReciter(r, "short_name", v === r.name ? "" : v),
   };
   // Said by a person, never guessed from the name. A synthetic voice is as it sounds.
   const voice: FlowWord = {
@@ -100,7 +99,7 @@ function Page({ recitation: r, picture, src, studio }: Props) {
       { value: "female", label: "A woman's voice" },
       { value: "male", label: "A man's voice" },
     ],
-    save: (v) => changeVoice(r, "gender", v),
+    save: (v) => changeReciter(r, "gender", v),
   };
   const when: FlowWord = {
     key: "when",
@@ -167,9 +166,7 @@ function Page({ recitation: r, picture, src, studio }: Props) {
             )}
           </FlowPicture>
         }
-        name={
-          <FlowName label="Reciter" value={r.name} save={(v) => setRecitation(r.id, "name", v)} />
-        }
+        name={<FlowName label="Reciter" value={r.name} save={(v) => changeReciter(r, "name", v)} />}
         parts={parts}
         acts={
           <>

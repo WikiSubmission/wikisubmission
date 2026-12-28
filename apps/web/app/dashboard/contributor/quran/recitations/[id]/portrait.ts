@@ -1,6 +1,6 @@
 import { TRANSLATIONS, type Translation } from "@ws/quran";
 import { designTokens } from "@ws/tokens";
-import { languageLabel } from "../../../../../../lib/quran/recitations.ts";
+import { languageLabel, shortName } from "../../../../../../lib/quran/recitations.ts";
 
 type Tone = "clay" | "indigo" | "teal" | "sage" | "amber" | "rose" | "plum";
 
@@ -98,6 +98,31 @@ export function changeLanguage(p: Portrait, from: string, to: string): Portrait 
     english: p.english === before.english ? after.english : p.english,
     native: p.native === before.native ? after.native : p.native,
   };
+}
+
+/** A custom credit, including a blank one, belongs to the portrait alone. */
+export function changeCredit(
+  p: Portrait,
+  reciter: Parameters<typeof shortName>[0],
+  key: "name" | "short_name",
+  value: string,
+): Portrait {
+  if (p.reciter !== shortName(reciter)) return p;
+  const next = shortName({ ...reciter, [key]: value.trim() });
+  return next === p.reciter ? p : { ...p, reciter: next };
+}
+
+// The picker shows the drawing without lettering. Typing changes only the full print.
+export function sameDrawing(a: Portrait, b: Portrait) {
+  return (
+    a.voice === b.voice &&
+    a.paper === b.paper &&
+    a.face === b.face &&
+    a.skin === b.skin &&
+    a.hair === b.hair &&
+    a.beard === b.beard &&
+    a.glasses === b.glasses
+  );
 }
 
 /** Whether words are written right to left, in the Arabic or the Hebrew script. */

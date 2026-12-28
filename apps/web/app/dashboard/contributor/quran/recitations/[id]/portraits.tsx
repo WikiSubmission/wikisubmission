@@ -13,7 +13,7 @@ import {
   Text,
   VStack,
 } from "@ws/ui";
-import { useEffect, useId, useRef, useState } from "react";
+import { memo, useEffect, useId, useRef, useState } from "react";
 import { browserAuth } from "../../../../../../lib/auth/client";
 import { PICTURE_BUCKET, shortName } from "../../../../../../lib/quran/recitations";
 import { useFlow } from "../../../../_frame/flow";
@@ -23,6 +23,7 @@ import {
   arabicScript,
   type Beard,
   beards,
+  changeCredit,
   changeLanguage,
   drawPortrait,
   faces,
@@ -32,6 +33,7 @@ import {
   type Portrait,
   papers,
   portraitPath,
+  sameDrawing,
   savedPortrait,
   skins,
   type Voice,
@@ -48,6 +50,11 @@ function Print({ portrait, group }: { portrait: Portrait; group?: Group }) {
   const side = group ? 240 : 600;
   return <canvas aria-hidden ref={ref} className="size-full" width={side} height={side} />;
 }
+
+const Thumbnail = memo(
+  Print,
+  (before, after) => before.group === after.group && sameDrawing(before.portrait, after.portrait),
+);
 
 function defaultPortrait(r: RecitationRead, voice: Voice) {
   return firstPortrait(voice, r.language, shortName(r));
@@ -72,18 +79,22 @@ export async function publishWithPortrait(r: RecitationRead) {
   return setRecitationPublished(r.id, true);
 }
 
-/**
- * A change to whose voice it is or its language, which a built portrait follows: the figure becomes
- * the other voice's, and words that only named the language name the new one. Words an editor
- * wrote are left as written.
- */
-export async function changeVoice(r: RecitationRead, key: "gender" | "language", value: string) {
+/** Redraw only when a change to the recitation affects the portrait. */
+export async function changeReciter(
+  r: RecitationRead,
+  key: "gender" | "language" | "name" | "short_name",
+  value: string,
+) {
   const kept = savedPortrait(r.picture_path, shortName(r), r.language);
   const save = () => setRecitation(r.id, key, value);
   if (key === "gender" && (value === "female" || value === "male")) {
     return keepPortrait(r.id, kept ? voiced(kept, value) : defaultPortrait(r, value), save);
   }
-  if (!kept || key !== "language") return save();
+  if (!kept || key === "gender") return save();
+  if (key === "name" || key === "short_name") {
+    const next = changeCredit(kept, r, key, value);
+    return next === kept ? save() : keepPortrait(r.id, next, save);
+  }
   const next = changeLanguage(kept, r.language, value);
   if (next.english === kept.english && next.native === kept.native) return save();
   return keepPortrait(r.id, next, save);
@@ -104,7 +115,7 @@ async function keepPortrait(id: string, p: Portrait, before?: () => Promise<stri
     .upload(path, file, { contentType: file.type, cacheControl: "31536000" });
   // An earlier choice already has the same immutable file.
   if (error && !taken(error)) return "Could not upload the picture. Try again.";
-  // Finish uploading before changing the voice, so a failed upload leaves both as they were.
+  // Finish uploading before changing the recitation so a failed upload leaves both as they were.
   const why = await before?.();
   return why ?? setRecitationPicture(id, path);
 }
@@ -233,8 +244,8 @@ export function PortraitSheet({
             <PickTile
               key={label}
               label={label}
-              selected={portraitPath(r.id, choice) === portraitPath(r.id, p)}
-              picture={<Print portrait={choice} group={group} />}
+              selected={sameDrawing(choice, p)}
+              picture={<Thumbnail portrait={choice} group={group} />}
               onSelect={() => set(choice)}
             />
           ))}

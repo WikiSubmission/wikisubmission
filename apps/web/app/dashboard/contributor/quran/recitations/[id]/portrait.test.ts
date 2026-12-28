@@ -4,6 +4,7 @@ import { TRANSLATIONS } from "@ws/quran";
 import {
   type Beard,
   beards,
+  changeCredit,
   changeLanguage,
   faces,
   firstPortrait,
@@ -16,6 +17,7 @@ import {
   type Portrait,
   papers,
   portraitPath,
+  sameDrawing,
   savedPortrait,
   skins,
   type Voice,
@@ -144,4 +146,33 @@ test("the picture action accepts only a current portrait in this reciter's folde
   ]) {
     assert.equal(isPortraitPath(id, rejected), false, rejected);
   }
+});
+
+test("the portrait follows the player name until its credit is edited or cleared", () => {
+  const r = { name: "Omar Ali", short_name: "Omar" };
+  const p = firstPortrait("male", "arabic", "Omar");
+  assert.equal(changeCredit(p, r, "name", "Omar A."), p);
+  assert.equal(changeCredit(p, r, "short_name", "").reciter, r.name);
+  assert.equal(changeCredit(p, r, "short_name", " O. Ali ").reciter, "O. Ali");
+  const full = { ...p, reciter: r.name };
+  assert.equal(changeCredit(full, { ...r, short_name: "" }, "name", "Omar A.").reciter, "Omar A.");
+  for (const reciter of ["", "Custom"]) {
+    const custom = { ...p, reciter };
+    assert.equal(changeCredit(custom, r, "short_name", "O. Ali"), custom);
+  }
+});
+
+test("thumbnail selection follows every drawing choice and ignores all three labels", () => {
+  const p = firstPortrait("male", "arabic", "Omar");
+  assert.ok(sameDrawing(p, firstPortrait("male", "persian", "Ali")));
+  const changes: Partial<Portrait>[] = [
+    { voice: "female" },
+    { hair: "Crew" },
+    { beard: "Light" },
+    { face: "Angular" },
+    { skin: "Tan" },
+    { paper: "Olive" },
+    { glasses: true },
+  ];
+  for (const change of changes) assert.equal(sameDrawing(p, { ...p, ...change }), false);
 });

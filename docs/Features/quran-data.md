@@ -53,6 +53,7 @@ Three places, one for each kind of work:
       and shrinks only as needed to fit.
       Use portrait keeps it, with Undo when replacing a portrait. A change of voice redraws the figure,
       and a change of language updates the language lines that still have their default wording.
+      The portrait follows the name in the player until the editor changes or clears it on the picture.
       The browser draws the square and uploads a JPEG. Only portraits can be chosen. The file's
       name records every choice and the words, so the same portrait is the same file and a kept one
       opens as it was built. Studio, the reader and both apps use the finished file. See

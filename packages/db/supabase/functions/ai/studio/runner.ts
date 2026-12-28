@@ -14,16 +14,8 @@ import {
 import type { Db, Row } from "../../_shared/db.ts";
 import { json } from "../../_shared/db.ts";
 import { warn } from "../../_shared/log.ts";
-import { type Painter, paintScene, sceneFor } from "../artwork.ts";
-import {
-  compose,
-  hear,
-  MUSIC_MODEL,
-  PICTURE_MODEL,
-  type Picture,
-  type Recording,
-  Refused,
-} from "../elevenlabs.ts";
+import { type Painter, PICTURE_MODEL, type Picture, paintScene, sceneFor } from "../artwork.ts";
+import { compose, hear, MUSIC_MODEL, type Recording, Refused } from "../elevenlabs.ts";
 import { Tally } from "../write/common.ts";
 import {
   asRecorded,
@@ -621,11 +613,11 @@ export function studioIn(db: Db): Studio {
       };
     },
     async cover(track) {
-      const [found, covers] = await Promise.all([
+      const [found, covers, recent] = await Promise.all([
         db
           .from("music_tracks")
           .select(
-            "title, piece:music_pieces(brief, score, passage_from, passage_to, sound:music_sounds(id, look))",
+            "title, lyrics, piece:music_pieces(words, brief, score, passage_from, passage_to, sound:music_sounds(id, look))",
           )
           .eq("id", track)
           .single(),
@@ -635,6 +627,13 @@ export function studioIn(db: Db): Studio {
           .eq("track_id", track)
           .order("created_at", { ascending: false })
           .limit(6),
+        db
+          .from("music_covers")
+          .select("subject")
+          .neq("track_id", track)
+          .eq("model", PICTURE_MODEL)
+          .order("created_at", { ascending: false })
+          .limit(12),
       ]);
       const t = must("the track", found);
       const p = t.piece;
@@ -644,6 +643,7 @@ export function studioIn(db: Db): Studio {
       return {
         about: [
           `The cover of a track of music, "${t.title}"`,
+          (t.lyrics || p?.words) && `Lyrics: ${t.lyrics || p?.words}`,
           p?.brief && `Brief: ${p.brief}`,
           idea && `Its idea: ${idea}`,
           verses && `The verses it begins from:\n${verses.slice(0, 6000)}`,
@@ -651,7 +651,9 @@ export function studioIn(db: Db): Studio {
           .filter(Boolean)
           .join("\n"),
         look: p?.sound?.look ?? "",
-        drawn: must("the covers", covers).map((c) => c.subject),
+        drawn: [...must("the covers", covers), ...must("recent covers", recent)].map(
+          (c) => c.subject,
+        ),
         beside: p?.sound ? await drawnIn(p.sound.id, track) : null,
       };
     },

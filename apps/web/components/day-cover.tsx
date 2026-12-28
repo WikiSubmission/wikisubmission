@@ -30,8 +30,8 @@ export function DayCover({
   chapter: number | null;
   /** A picture of its own where no sura's cover stands, filling the card (a track's artwork). */
   art?: ReactNode;
-  /** The Daily reading's card, or one that fills the row it stands in (the Quran front's). */
-  size?: "large" | "fill";
+  /** The Daily reading's card, a full row height or a square for album artwork. */
+  size?: "large" | "fill" | "square";
   /** It fades in as it is drawn: a card that stands only once its day is read. */
   enter?: boolean;
   /** How wide the card stands, as an image hint for the browser. */
@@ -51,7 +51,7 @@ export function DayCover({
   return (
     <article
       // The one that fills its row opens something, so it swells as every such card does.
-      className={cn("day-cover on-media appearance-dark", size === "fill" && "swell")}
+      className={cn("day-cover on-media appearance-dark", size !== "large" && "swell")}
       data-size={size}
       data-enter={enter || undefined}
       data-shade={shade ? undefined : "none"}

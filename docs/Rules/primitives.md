@@ -468,7 +468,7 @@ The dashboard's frame for it is `apps/web/app/dashboard/_frame/flow/`
   goes round it then and each time it takes up another question or part; with `asking` the page also dims
   behind it, since the press may be far from it, and a press on the page lets go as Escape does (`sheet` is the same row in a sheet's
   footer, over its actions, for what the sheet shows); `about` names the part it
-  speaks of, `whenEmpty` what sending nothing does and `icon` the glyph before its button's words. At the head the field is a wash two lines deep in the `statement` role, with
+  speaks of, `whenEmpty` what sending nothing does and `icon` the glyph before its button's words. Use `submitLabel` to keep a paid action named while typing. At the head the field is a wash two lines deep in the `statement` role, with
   `name` over it as a heading (Prompt), so what is typed is still told from the rows of the Setup beneath. Enter sends, Shift Enter starts a line,
   except in `lines`, a deep field for text of many lines that its button sends; `modes` across from the name are the ways it may be filled (Inspire, Provide lyrics);
   Escape lets go. A page or a sheet shows one Line; words that must be exact stand in its Setup.

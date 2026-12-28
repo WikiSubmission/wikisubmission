@@ -36,10 +36,12 @@ export const drawingLine = ({
       ? "A cover is being drawn"
       : drawn.length
         ? "Describe another cover"
-        : "What should the picture show?",
+        : "Describe the cover (optional)",
   about: { label: "The cover", onClear },
   // A cover is described once there are some, since a press on its own read as the way to choose
   // one, and drew another.
+  submitLabel: drawing ? "Drawing…" : "Draw a cover",
+  pending: drawing,
   whenEmpty: drawing || drawn.length ? undefined : "Draw a cover",
   icon: <PhotoGlyph aria-hidden />,
   send,

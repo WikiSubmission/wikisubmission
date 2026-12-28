@@ -16,6 +16,7 @@ import {
   HStack,
   InPlaceText,
   Line,
+  PhotoGlyph,
   Pill,
   PlusGlyph,
   RefreshGlyph,
@@ -435,7 +436,7 @@ function Head({
 }) {
   const { track } = props;
   const { piece } = track;
-  const { editable, run, need, open, close, say } = useFlow();
+  const { editable, run, need, open, close, say, focusLine } = useFlow();
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const gap = gapOf({
@@ -472,6 +473,20 @@ function Head({
     setBusy(false);
     return kept;
   };
+  const draw =
+    editable && !covers && !drawing ? (
+      <Button
+        variant="glass"
+        onClick={() => {
+          close();
+          setPointed("cover");
+          focusLine();
+        }}
+      >
+        <PhotoGlyph aria-hidden />
+        Draw a cover
+      </Button>
+    ) : null;
   const standing = (
     <FlowStanding
       value={track.live ? "live" : "unlisted"}
@@ -530,6 +545,7 @@ function Head({
               {editable ? (
                 <>
                   {standing}
+                  {draw}
                   <FlowFeatured
                     featured={track.featured}
                     says="It leads Music's front"
@@ -546,7 +562,10 @@ function Head({
               </div>
             </>
           ) : (
-            standing
+            <>
+              {standing}
+              {draw}
+            </>
           )
         }
       />

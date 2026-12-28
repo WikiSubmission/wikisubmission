@@ -1,9 +1,8 @@
 // The one client for ElevenLabs: a plan in and a recording out, a recording in and what is heard in
-// it out, or words in and a picture out. It
+// it out. It
 // knows nothing of what either is for. The key is ELEVENLABS_API_KEY; without it nothing here is
 // asked (studio/runner.ts).
 
-import { encodeBase64 } from "@std/encoding/base64";
 import { env } from "../_shared/env.ts";
 import { warn } from "../_shared/log.ts";
 import type { Plan } from "./studio/score.ts";
@@ -162,68 +161,4 @@ export async function hear(
       plan: answer.composition_plan ?? null,
     };
   }
-}
-
-/** Always named, as with the music. It draws from reference pictures, which keeps a set alike. */
-export const PICTURE_MODEL = "gemini-3.1-flash-image";
-/** A picture takes seconds, a busy one a few minutes; past this it is not coming. */
-const PICTURE_LIMIT_MS = 300_000;
-
-export interface Picture {
-  bytes: Uint8Array;
-  type: string;
-}
-
-/** Draws one picture from words, and beside another where one is given. */
-export async function paint(
-  { prompt, aspect, beside }: { prompt: string; aspect: string; beside?: Picture | null },
-  { send = fetch, wait = 3000 }: { send?: typeof fetch; wait?: number } = {},
-): Promise<Picture> {
-  const url = "https://api.elevenlabs.io/v1/flows/image";
-  const headers = { "xi-api-key": elevenLabsKey() ?? "", "content-type": "application/json" };
-  const until = Date.now() + PICTURE_LIMIT_MS;
-  const ask = async (address: string, init: RequestInit) => {
-    for (let attempt = 0; ; attempt++) {
-      const res = await send(address, { ...init, headers, signal: AbortSignal.timeout(60_000) });
-      if (res.ok) return (await res.json()) as Record<string, string | undefined>;
-      const body = await res.text();
-      if (res.status !== 429 || attempt >= 3) throw new Refused(refusalIn(res.status, body));
-      await pause(wait * 2 ** attempt);
-    }
-  };
-  let made = await ask(url, {
-    method: "POST",
-    body: JSON.stringify({
-      model_id: PICTURE_MODEL,
-      prompt,
-      aspect_ratio: aspect,
-      resolution: "1K",
-      ...(beside
-        ? {
-            images: [
-              {
-                type: "inline_base64",
-                content_base64: encodeBase64(beside.bytes),
-                mime_type: beside.type,
-              },
-            ],
-          }
-        : {}),
-    }),
-  });
-  while (made.status === "pending" || made.status === "generating") {
-    if (Date.now() > until) throw new Error("ElevenLabs did not finish the picture in time.");
-    await pause(wait);
-    made = await ask(`${url}/${made.id}`, { method: "GET" });
-  }
-  if (made.status !== "completed" || !made.content_url)
-    throw new Refused(
-      `ElevenLabs drew nothing: ${made.error_message ?? made.failure_reason ?? made.status}`,
-    );
-  const file = await send(made.content_url, { signal: AbortSignal.timeout(60_000) });
-  if (!file.ok) throw new Error(`The picture could not be fetched: status ${file.status}`);
-  return {
-    bytes: new Uint8Array(await file.arrayBuffer()),
-    type: made.content_mime_type ?? "image/png",
-  };
 }

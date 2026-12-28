@@ -1,11 +1,55 @@
-// Pictures made for what WikiSubmission shows, in the one house look (docs/Rules/artwork.md). Claude
-// chooses the scene, by the `artwork-subject` prompt; the look is the `artwork-look` prompt, sent to
-// the image model word for word. It knows nothing of what a picture is for: a caller says, and may
-// add a palette of its own and a picture the new one should stand beside.
-
-import { type Picture, paint } from "./elevenlabs.ts";
-import { trimmed } from "./finish-picture.ts";
+import { decodeBase64 } from "@std/encoding/base64";
+import { env } from "../_shared/env.ts";
 import { ask, readJson, type Tally, WRITER } from "./write/common.ts";
+
+export const PICTURE_MODEL = "gpt-image-2.6-sunburst";
+
+export interface Picture {
+  bytes: Uint8Array;
+  type: string;
+}
+
+export async function paint(
+  { prompt, beside }: { prompt: string; beside?: Picture | null },
+  send = fetch,
+): Promise<Picture> {
+  const headers = new Headers({ authorization: `Bearer ${env("OPENAI_API_KEY")}` });
+  const options = {
+    model: PICTURE_MODEL,
+    prompt,
+    size: "1024x1024",
+    quality: "high",
+    output_format: "jpeg",
+  };
+  let body: BodyInit;
+  if (beside) {
+    const form = new FormData();
+    for (const [key, value] of Object.entries(options)) form.set(key, value);
+    form.set(
+      "image[]",
+      new Blob([new Uint8Array(beside.bytes)], { type: beside.type }),
+      `reference.${beside.type.split("/")[1]}`,
+    );
+    body = form;
+  } else {
+    headers.set("content-type", "application/json");
+    body = JSON.stringify(options);
+  }
+  const response = await send(
+    `https://api.openai.com/v1/images/${beside ? "edits" : "generations"}`,
+    {
+      method: "POST",
+      headers,
+      body,
+      signal: AbortSignal.timeout(300_000),
+    },
+  );
+  if (!response.ok) throw new Error(`OpenAI could not draw the cover (status ${response.status}).`);
+  const result = await response.json();
+  const image = result.data?.[0]?.b64_json;
+  if (!image) throw new Error("OpenAI returned no cover.");
+  return { bytes: decodeBase64(image), type: "image/jpeg" };
+}
 
 export type Painter = typeof paint;
 
@@ -51,29 +95,19 @@ export async function sceneFor(
   return scene.slice(0, 1200);
 }
 
-/** What the image model is asked: the scene, the house look, the set's own, and its neighbor. */
-export const picturePrompt = (scene: string, look: string, own: string, beside: boolean) =>
-  [
+export const paintScene = (
+  scene: string,
+  { look, own, beside }: { look: string; own: string; beside: Picture | null },
+  painter: Painter = paint,
+): Promise<Picture> => {
+  const prompt = [
     scene,
     look,
-    own && `The palette, light and materials of this set: ${own}`,
+    own && `Use these details only where they fit the film's colors and lighting: ${own}`,
     beside &&
-      "The reference picture is from the same set. Match its hand, materials, palette and light, and paint an entirely different scene.",
+      "Keep the same person's face if the reference shows the chosen character. Change the setting, action, clothing and camera angle. Ignore any illustrated style.",
   ]
     .filter(Boolean)
     .join("\n\n");
-
-/** A scene painted in the house look, square unless another shape is asked for. */
-export const paintScene = async (
-  scene: string,
-  {
-    look,
-    own = "",
-    beside = null,
-    aspect = "1:1",
-  }: { look: string; own?: string; beside?: Picture | null; aspect?: string },
-  painter: Painter = paint,
-): Promise<Picture> =>
-  trimmed(
-    await painter({ prompt: picturePrompt(scene, look, own, beside !== null), aspect, beside }),
-  );
+  return painter({ prompt, beside });
+};

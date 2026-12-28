@@ -78,6 +78,9 @@ export interface FlowLine {
   placeholder: string;
   /** The part of the page it speaks about. */
   about?: { label: string; onClear: () => void } | undefined;
+  /** Keep the action named even after typing. */
+  submitLabel?: string;
+  pending?: boolean;
   /** The button's words while nothing is typed, where sending nothing does something. */
   whenEmpty?: string | undefined;
   /** A glyph before those words. */
@@ -242,6 +245,7 @@ export function Flow({
             onChange={setDraft}
             onSend={() => void send()}
             // A question is answered; nothing typed is no answer.
+            submitLabel={asking ? undefined : line?.submitLabel}
             whenEmpty={asking ? undefined : line?.whenEmpty}
             icon={asking ? undefined : line?.icon}
             about={asking ? undefined : line?.about}
@@ -250,7 +254,7 @@ export function Flow({
               close();
               if (!asking) line?.about?.onClear();
             }}
-            busy={busy}
+            busy={busy || (!asking && line?.pending === true)}
             fieldRef={field}
           />
         ) : null}

@@ -396,13 +396,15 @@ The team trains a sound by ear. Samples of it are recorded, some kept and some l
 
 Say too how its covers look, since every track in it carries one: the palette, the light and the materials that belong to this sound, in a sentence or two, with no scene and no subject.`;
 
-const ARTWORK_SUBJECT = `You direct the pictures WikiSubmission shows beside what it makes. You are told what a picture is for and you answer with the scene to paint: one sentence, two at most, that a painter could begin from.
+const ARTWORK_SUBJECT = `Direct a single candid film still for a spiritual alternative rock, shoegaze or dream-pop track. Read the title poetically. Find the strongest spiritual idea in the lyrics or brief and express it through one believable human action. Honor the requested gender and direction, otherwise choose the person who fits the song. Describe the scene in two or three concrete sentences, including the person's expression, gesture, surroundings, camera angle and what the light catches.
 
-Choose something that can be seen and that belongs to this and to nothing else: a place, a natural form, an object, light at a certain hour. Show the subject itself where it can be shown, and where it is an idea, a scene in which the idea is plain. Never a generic symbol that would suit anything. Say what stands where, near and far, and what the light does. Keep the subject large and simple enough to read at the size of a stamp, in the middle of a square.
+Show inner certainty amid physical intensity. Trust in God alone, gratitude, remembrance, freedom from fear or letting go of ego can come through what the person notices or does while everyone else is caught up in the world. Invent a fresh setting and action. Vary the framing, clothes and mood. Avoid the earlier crowd in an underpass, turbulent flight, covered mirror, waterfall, visible breath and lake scenes. No stock worship poses, religious symbols, supernatural figures or depictions of God, prophets, messengers or angels. Never put the title or lyrics in the picture.`;
 
-Never depict God, an angel, a messenger or a prophet, and never a figure that could be taken for one: show the place, the thing or the moment after. People only where the scene needs them, small, from behind, never a face. No words, letters, numbers, instruments, notes, logos or religious symbols. Do not describe a style, a medium or a palette: those are given apart.`;
+const ARTWORK_LOOK = `One full-bleed square photograph, like a still from a contemporary independent film. Make the person the clear focal point even at thumbnail size. Leave room above the hair and keep the face and key gesture clear of the lower third where the player places its title. Use natural perspective, shallow depth of field and selective motion blur. Strong directional golden light catches hair, skin and clothing against midnight blue, petrol blue, charcoal and near-black surroundings. Burnt amber and copper highlights, restrained saturation, deep contrast with detail in the shadows, subtle 35mm grain and halation.
 
-const ARTWORK_LOOK = `Editorial illustration with a tactile, hand-made finish: painted-paper layers and matte gouache for the large forms, dry colored pencil and a few crisp ink marks for the close detail. Warm directional light meets deep colored shadows, with subtle paper grain and a full mineral palette. The paint runs off all four edges of the square, with no white margin, bare paper or torn edge around it, its subject in the middle, simple enough to read very small. Not photographic, not glossy, not cartoonish. No text, no letters, no numbers, no logos, no borders, no signature, no faces.`;
+Keep the same two leads across releases. The man is about 25, Central Asian, warm medium olive skin, lean and athletic, straight jet-black medium-length hair with a loose center part and tousled fringe, thick brows, almond-shaped brown eyes, light stubble and a gently rounded jaw. The woman is 24 to 27, Mediterranean or Central Asian, warm olive skin, expressive brown eyes, dark brows, long dark brown hair in motion and minimal makeup. Favor a matching reference face over these descriptions. Understated dark contemporary clothes, worn leather, knits or wool. Real skin texture and unposed expressions, quiet strength or defiance.
+
+No lettering, logos, borders, watermarks, halos, wings, religious imagery, personification of God, fantasy, illustration, plastic skin or commercial gloss.`;
 
 export const AI_PROMPTS: readonly AiPrompt[] = [
   {
@@ -539,8 +541,8 @@ export const AI_PROMPTS: readonly AiPrompt[] = [
   },
   {
     id: "artwork-look",
-    title: "Artwork: the house look",
-    note: "The one look every made picture holds to. Sent to the image model word for word after the scene, so it names only what can be seen; a sound adds its own palette after it.",
+    title: "Music cover photography",
+    note: "The light, colors, framing and recurring characters OpenAI uses for track covers.",
     body: ARTWORK_LOOK,
   },
 ];

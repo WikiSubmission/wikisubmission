@@ -116,7 +116,8 @@ struct FeaturedCard: View {
     .opacity(waiting ? 0 : 1)
     .padding(WSTokens.Space.md + WSTokens.Space.xs)
     .frame(maxWidth: .infinity, alignment: .bottomLeading)
-    .frame(height: WSTokens.Figure.hero, alignment: .bottomLeading)
+    .frame(maxHeight: .infinity, alignment: .bottomLeading)
+    .aspectRatio(WSTokens.Aspect.artwork, contentMode: .fit)
     .background { art(waiting: waiting) }
     .animation(.easeOut(duration: WSTokens.Motion.settle), value: waiting)
     .overlay(alignment: .topTrailing) {

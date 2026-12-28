@@ -532,7 +532,7 @@ private fun FeaturedCard(track: Track, list: List<Track>, modifier: Modifier) {
   val shown = arrival(picture)
   CompositionLocalProvider(LocalDarkAppearance provides true) {
     Box(
-      modifier.height(WSTokens.Figure.hero).clip(shape)
+      modifier.aspectRatio(WSTokens.Aspect.artwork).clip(shape)
         .combinedClickable(role = Role.Button, onLongClick = { menu = true }, onClick = { music.play(track, list) }),
     ) {
       MediaArt(track.artwork, track.id, Modifier.matchParentSize(), picture = picture)

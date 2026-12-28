@@ -114,16 +114,11 @@ There is no recurring figure.
 
 ### Track covers and reciters' pictures
 
-A track's cover is a variant of the one house look, made on the dashboard as the track is
-(`docs/Features/music.md`), so the catalog reads as one set however many people add to it.
+Track covers are photographs. The rule against faces for illustrations does not apply to them.
 
-- **The look is one prompt**, `artwork-look`, sent to the image model word for word. A sound adds
-  its palette, light and materials after it and nothing else, so a sound's covers are a family
-  within the house. `artwork-subject` directs the scene. Both are edited on the dashboard.
-- **The scene is chosen for the track**, one plain subject in the middle of a filled square, simple
-  enough to read at 44. It is told the scenes already drawn for that sound, so no two repeat.
-- **The first live track in a sound is its reference**: its cover is given to the image model for
-  the ones after, to match the hand, palette and light of, never the scene.
+- **The scene** comes from the title, lyrics and direction. Show trust in God through a candid moment in an adult's life. Vary the place, gesture and camera angle. Never depict God, a messenger, a prophet or an angel.
+- **The photograph** fills the square. Warm light catches the person against deep blue shadows. Keep the face and gesture above the title area. No lettering, logos or borders. Keep the whole frame in Featured on the site and both apps.
+- **The prompts** are editable on the dashboard. `artwork-subject` guides Claude and `artwork-look` guides OpenAI. A generated cover from the sound's first live track can guide the person's appearance. The request lives in `packages/db/supabase/functions/ai/artwork.ts`.
 - **Without a picture** a track wears its sound's line drawing (`Artwork`'s `drawing`) on the
   dashboard and the usual stand-in for listeners. A cover is never needed to go live.
 - **A reciter's picture** comes from the dashboard's portrait builder. A cut paper profile faces
@@ -135,12 +130,6 @@ A track's cover is a variant of the one house look, made on the dashboard as the
   bold with no badge: the only words a picture carries. Arabic script is set in the naskh face.
   A photo can be uploaded separately. The parts are in
   `apps/web/app/dashboard/contributor/quran/recitations/[id]/portrait.ts`.
-- **Track covers are trimmed.** The service cuts away the white margin the image model leaves.
-- Everything under What the generated set holds to applies: no words, no faces, nothing about God,
-  a messenger, a prophet or an angel depicted.
-- The model and its request are in `packages/db/supabase/functions/ai/elevenlabs.ts`, the scene in
-  `packages/db/supabase/functions/ai/artwork.ts`. Neither knows of music, so another section's
-  pictures are asked for the same way.
 
 ## Where assets live
 

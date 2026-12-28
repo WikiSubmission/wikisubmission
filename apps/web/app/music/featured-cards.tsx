@@ -90,7 +90,7 @@ function FeaturedCard({ track, list }: { track: Track; list: ReadonlyArray<Track
       art={
         <Artwork src={track.artwork} seed={track.id} size="fill" glyph={false} className="h-full" />
       }
-      size="fill"
+      size="square"
       sizes="(min-width: 1280px) 400px, (min-width: 768px) 33vw, 66vw" // tokens-allow: a responsive image hint for the browser, not a visual value
       label={track.title}
       shade={Boolean(track.artwork)}

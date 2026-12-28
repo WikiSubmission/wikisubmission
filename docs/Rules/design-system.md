@@ -444,6 +444,7 @@ rows in light and dark appearances. For shared features, compare web, iOS and An
 
 ## Small things that get sent back
 
+- Keep square music artwork square in Featured so the card never cuts off the top or bottom of the picture.
 - On Home, keep the book's actions together as glass buttons under the shelf. Continue belongs
   on its illustrated card on the Quran page, alongside Daily reading and the verse of the day.
 

@@ -2,10 +2,9 @@
 // the plan made of it, what a job counts when it fails, how a cover is asked for, and what
 // ElevenLabs' refusals read as.
 import { assert, assertEquals, assertRejects } from "@std/assert";
-import { decode, encode } from "fast-png";
 import { type AiPromptId, changedParts, loudnessOf } from "../../_shared/contract/index.ts";
-import { compose, hear, paint, Refused, refusalIn } from "../elevenlabs.ts";
-import { trimmed } from "../finish-picture.ts";
+import { PICTURE_MODEL, paint } from "../artwork.ts";
+import { compose, hear, Refused, refusalIn } from "../elevenlabs.ts";
 import type { Tally } from "../write/common.ts";
 import { learnedOf, type MusicJob, runJob, type Studio, workStudio } from "./runner.ts";
 import {
@@ -816,61 +815,39 @@ Deno.test("a cover is its scene in the house look, beside the sound's own, and k
   const [picture] = asked;
   assert(picture?.prompt.startsWith("A stone well at dusk\n\nHouse rules: artwork-look."));
   assert(picture?.prompt.includes("Ochre and dusk"));
-  assertEquals([picture?.aspect, picture?.beside?.type], ["1:1", "image/png"]);
+  assertEquals(picture?.beside?.type, "image/png");
+  assertEquals((end.made as { model: string }).model, PICTURE_MODEL);
   assert([...files][0]?.match(/^tracks\/track\/[0-9a-f-]+\.jpg$/));
   assertEquals((end.made as { subject: string }).subject, "A stone well at dusk");
 });
 
-/** A picture in gray, dark to light from the top, with a white margin around it. */
-const gray = (size = 64, margin = 4) => {
-  const data = new Uint8Array(size * size * 3).fill(255);
-  for (let y = margin; y < size - margin; y++)
-    for (let x = margin; x < size - margin; x++)
-      data.fill(30 + Math.round((y / size) * 170), (y * size + x) * 3, (y * size + x) * 3 + 3);
-  return { bytes: encode({ width: size, height: size, channels: 3, data }), type: "image/png" };
-};
-
-Deno.test("a picture loses the white around it", () => {
-  const cut = trimmed(gray());
-  const { width, height, data } = decode(cut.bytes);
-  assertEquals([width, height], [54, 54]);
-  assert(Math.max(...data) < 236);
-  // One with no margin, white all through, or not a PNG is left as it came.
-  for (const whole of [gray(64, 0), gray(64, 20), { bytes: new Uint8Array(1), type: "image/jpeg" }])
-    assertEquals(trimmed(whole), whole);
-});
-
-Deno.test("a picture is asked for, waited on and fetched without the key; a refusal says why", async () => {
-  const seen: Array<[string, boolean]> = [];
-  const over = (answers: Response[]) =>
-    ((url: string, init: RequestInit) => {
-      seen.push([url, JSON.stringify(init.headers ?? {}).includes("xi-api-key")]);
-      return Promise.resolve(answers.shift());
-    }) as unknown as typeof fetch;
-  const of = { prompt: "A well", aspect: "1:1" };
-  const got = await paint(of, {
-    wait: 0,
-    send: over([
-      Response.json({ id: "a", status: "pending" }),
-      Response.json({ id: "a", status: "generating" }),
-      Response.json({
-        id: "a",
-        status: "completed",
-        content_url: "https://files.test/a",
-        content_mime_type: "image/webp",
-      }),
-      new Response(new Uint8Array(4)),
-    ]),
-  });
-  assertEquals([got.bytes.length, got.type], [4, "image/webp"]);
-  assertEquals(seen.at(-1), ["https://files.test/a", false]);
-  assertEquals(seen[1], ["https://api.elevenlabs.io/v1/flows/image/a", true]);
-  const refused = Response.json({
-    id: "a",
-    status: "failed",
-    error_message: "Moderated.",
-  });
-  await assertRejects(() => paint(of, { wait: 0, send: over([refused]) }), Refused, "Moderated.");
+Deno.test("OpenAI draws a square cover with or without a reference", async () => {
+  Deno.env.set("OPENAI_API_KEY", "test");
+  const send: typeof fetch = async (url, init) => {
+    const request = new Request(url, init);
+    assertEquals(request.headers.get("authorization"), "Bearer test");
+    if (request.url.endsWith("/edits")) {
+      const form = await request.formData();
+      assert(form.get("image[]") instanceof File);
+      assertEquals(form.get("prompt"), "A well");
+    } else {
+      assertEquals(request.url, "https://api.openai.com/v1/images/generations");
+      const body = await request.json();
+      assertEquals(
+        [body.model, body.size, body.output_format],
+        [PICTURE_MODEL, "1024x1024", "jpeg"],
+      );
+    }
+    return Response.json({ data: [{ b64_json: "AQID" }] });
+  };
+  const beside = await paint({ prompt: "A well" }, send);
+  assertEquals(beside, { bytes: new Uint8Array([1, 2, 3]), type: "image/jpeg" });
+  await paint({ prompt: "A well", beside }, send);
+  await assertRejects(
+    () => paint({ prompt: "A well" }, () => Promise.resolve(new Response(null, { status: 429 }))),
+    Error,
+    "429",
+  );
 });
 
 Deno.test("a new piece is held to the fullest half minute of the kept sample", () => {

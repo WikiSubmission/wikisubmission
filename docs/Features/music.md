@@ -14,7 +14,7 @@ sign in.
 
 ## Where it lives
 
-- /music: set as the Quran's front is. At its head, under the title Featured, the featured tracks as a row of cards that
+- /music: set as the Quran's front is. At its head, under the title Featured, the featured tracks as a row of square cards that
   swipes, three or four across a wide screen and nearly a phone's width in the app,
   at a card row's own gap, each its artwork in the day card's frame (`DayCover`), or without
   artwork its tone unshaded with a note at its top trailing corner, the card itself the press that
@@ -297,7 +297,7 @@ The pages are One flow's (`docs/Features/dashboard.md`), for contributors with t
   line for anything else to change; what comes of it is a draft, and the take stays. It is for another version
   of the whole track: lyrics already sung are changed in the parts, and are asked for here only where there are none. Where only the lyrics changed, line
   for line, the draft is the same score with them and nothing is written again. While something is
-  made the page says which step it is at, for how long, and with what. The cover opens Add picture, the covers drawn and
+  made the page says which step it is at, for how long, and with what. Draw a cover opens the cover choices and focuses the Line. The first cover can use the title alone. The cover also opens Add picture, the covers drawn and
   a plain one, a bin on each the track does not wear (`remove_music_cover`), asked first. Another is drawn only
   once it is described in the Line: with covers there to choose from, an empty Line draws nothing. Lyrics follow
   the full width of the page, to be read against
@@ -356,10 +356,9 @@ The page says preset; the code and the tables say sound (`music_sounds`).
 The `ai` service runs the queue (`music_jobs`) wherever `ELEVENLABS_API_KEY` is
 set; without the key a track says it waits, and after two minutes that the studio may not be running. The jobs: `read` fills in what the line left open,
 `score` writes a plan of sections and asks for nothing after it, since a person reads it first, `take` records it with ElevenLabs and measures how loud it is,
-`cover` paints one, `sound` drafts a sound's traits and asks for two
+`cover` uses OpenAI to draw a square photograph, `sound` drafts a sound's traits and asks for two
 samples, `sample` makes one, and `hear` has ElevenLabs listen to a recording brought to a sound and
-asks for the draft. Two recordings at most are made at once. Music and covers have no limit of ours: ElevenLabs' plan is the
-ceiling, and its refusal is what the track's page says. What Claude writes for them is held to a
+asks for the draft. Two recordings at most are made at once. ElevenLabs limits recordings and OpenAI limits covers. What Claude writes for them is held to a
 month's dollars (`music_studio`, $20), held as a job is claimed. No page shows or changes that limit;
 a developer changes it with `save_music_studio`. A track removed still counts, since it was paid for.
 
@@ -400,8 +399,7 @@ keeps its sample when it is made again, unless the sample is let go or the prese
 
 A draft reads what was kept, let go, brought and asked to change (`learnedOf` in `runner.ts`). A sound
 with nothing kept holds its tracks by its words alone, and its tile plays its latest sample. This is
-not ElevenLabs' own training of a model (its Finetunes), which this does not use. A cover is drawn
-beside that of the sound's first live track.
+not ElevenLabs' own training of a model (its Finetunes), which this does not use. Claude chooses a fresh scene from the title, lyrics, brief, verses and the editor's note. OpenAI draws one high quality 1024 by 1024 JPEG with the service's existing `OPENAI_API_KEY`. A generated cover from the sound's first live track serves as a reference when available.
 
 Whose work a sound follows (`music_sounds.artist` and `work`, and `picture_path`, a file in the
 private `music-takes` bucket) is for the team and for Claude, which
@@ -459,6 +457,8 @@ site's search dock; the site map, whose Music link it makes live; the sitemaps a
 **Unlisted** (a track taken off) is off every list, search and sitemap and opens by its link, unindexed, for anyone. It holds only for what has been live once (`was_live`): a draft never published stays private. A request names what its link names in the `x-ws-link` header (`createWsClient`, `link_opens` in the database), so no list reads it. The iOS and Android apps open a track's link the same way (`Music.unlisted`, `MusicCatalog.unlisted`): it plays alone, and a build from before this does not open it.
 
 ## Decisions
+
+- 2026-12-28. Draw a cover opens the editor before a paid request. Featured keeps the whole square on all three platforms. New covers use cinematic photography.
 
 - 2026-12-25: At the owner's request, More in the apps' Now Playing offers what a track's row does. iOS had
   only the artist and Share there, Android only Share. The site has the artist, the heart and Share on the
@@ -564,8 +564,7 @@ site's search dock; the site map, whose Music link it makes live; the sitemaps a
 - 2026-12-22: The owner found the first music studio, six tools of tables and forms, too
   complicated and its ways of making a track scattered. It was replaced before it shipped by one
   flow on one page, of new primitives other sections can take.
-- 2026-12-22: A new series is made with ElevenLabs beside the present catalog, which stays. Its
-  covers share the site's one painted look.
+- 2026-12-22: A new series is made with ElevenLabs beside the present catalog, which stays. Its original covers used the site's painted look.
 - 2026-12-17: At the owner's request, the featured cards at the head of Music stand under the
   title Featured, set as the sections' titles are, on the site and in both apps.
 - 2026-12-17: At the owner's request, the apps' search is a button in the bar whose field stays as

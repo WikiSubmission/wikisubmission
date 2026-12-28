@@ -28,7 +28,12 @@
 .day-row .shelf-row > * {
   min-height: calc(var(--spacing-xl) * 7);
 }
-/* In a row of cards: as tall as the row, which its other cards set. */
+/* Keep the whole artwork in view, including the top of a portrait. */
+.day-cover[data-size="square"] {
+  align-self: flex-start;
+  min-height: 0;
+  aspect-ratio: var(--aspect-artwork);
+}
 .day-cover[data-size="fill"] {
   align-self: stretch;
   min-height: 0;

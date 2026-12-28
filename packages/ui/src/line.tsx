@@ -42,6 +42,8 @@ export interface LineProps {
   action?: string;
   /** A glyph before the words on its button: at the head its `action`, at the foot `whenEmpty`. */
   icon?: ReactNode;
+  /** Keep the action named even after typing. */
+  submitLabel?: string | undefined;
   /** What sending does while nothing is typed, as the button's words: "Another take". */
   whenEmpty?: string | undefined;
   /** What the line speaks about while it is not the whole page: a part pointed at. */
@@ -88,6 +90,7 @@ export function Line({
   onSend,
   action = UI_COPY.send,
   icon,
+  submitLabel,
   whenEmpty,
   about,
   asking = false,
@@ -116,7 +119,7 @@ export function Line({
   const typed = value.trim() !== "";
   const open = !busy && (typed || whenEmpty !== undefined);
   // A page's own act leads it, so at its foot the line is glass without the accent.
-  const words = typed || whenEmpty === undefined ? null : whenEmpty;
+  const words = submitLabel ?? (typed ? null : whenEmpty);
   const send = foot ? (
     <button
       type="submit"

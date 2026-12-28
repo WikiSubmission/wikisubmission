@@ -291,7 +291,7 @@ function Page({
             }
           />
           <PortraitSheet
-            key={r.picture_path}
+            key={JSON.stringify([r.picture_path, r.language, shortName(r)])}
             recitation={r}
             open={building}
             onClose={() => setBuilding(false)}

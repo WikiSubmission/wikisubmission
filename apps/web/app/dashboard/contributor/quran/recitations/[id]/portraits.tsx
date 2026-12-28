@@ -15,7 +15,7 @@ import {
 } from "@ws/ui";
 import { useEffect, useId, useRef, useState } from "react";
 import { browserAuth } from "../../../../../../lib/auth/client";
-import { PICTURE_BUCKET } from "../../../../../../lib/quran/recitations";
+import { PICTURE_BUCKET, shortName } from "../../../../../../lib/quran/recitations";
 import { useFlow } from "../../../../_frame/flow";
 import { setRecitation, setRecitationPicture } from "../../actions";
 import type { RecitationRead } from "../../reads";
@@ -28,6 +28,7 @@ import {
   firstPortrait,
   hairs,
   inscription,
+  NAME_LENGTH,
   type Portrait,
   papers,
   portraitPath,
@@ -39,12 +40,12 @@ import {
 } from "./portrait";
 import { taken } from "./verse-storage";
 
-function Print({ portrait, large = false }: { portrait: Portrait; large?: boolean }) {
+function Print({ portrait, group }: { portrait: Portrait; group?: Group }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
-    if (ref.current) drawPortrait(ref.current, portrait);
-  }, [portrait]);
-  const side = large ? 600 : 240;
+    if (ref.current) drawPortrait(ref.current, portrait, group);
+  }, [portrait, group]);
+  const side = group ? 240 : 600;
   return <canvas aria-hidden ref={ref} className="size-full" width={side} height={side} />;
 }
 
@@ -63,6 +64,8 @@ export async function changeVoice(r: RecitationRead, key: "gender" | "language",
 }
 
 async function keepPortrait(id: string, p: Portrait, before?: () => Promise<string | null>) {
+  const path = portraitPath(id, p);
+  if (path.length > 300) return "Shorten the words on the picture and try again.";
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = 1080;
   drawPortrait(canvas, p);
@@ -70,7 +73,6 @@ async function keepPortrait(id: string, p: Portrait, before?: () => Promise<stri
     canvas.toBlob(resolve, "image/jpeg", 0.94),
   );
   if (!file) return "Could not make the picture.";
-  const path = portraitPath(id, p);
   const { error } = await browserAuth()
     .storage.from(PICTURE_BUCKET)
     .upload(path, file, { contentType: file.type, cacheControl: "31536000" });
@@ -121,9 +123,10 @@ export function PortraitSheet({
   const words = useId();
   const voice: Voice = r.gender === "female" ? "female" : "male";
   const [group, setGroup] = useState<Group>("Color");
-  const [chosen, set] = useState<Portrait>(
-    () => savedPortrait(r.picture_path) ?? firstPortrait(voice, r.language),
-  );
+  const [chosen, set] = useState<Portrait>(() => {
+    const name = shortName(r);
+    return savedPortrait(r.picture_path, name) ?? firstPortrait(voice, r.language, name);
+  });
   const [busy, setBusy] = useState(false);
   // The voice belongs to the recitation, so a change to it is never left behind here.
   const p = voiced(chosen, voice);
@@ -154,28 +157,31 @@ export function PortraitSheet({
       }
     >
       <VStack spacing="md">
-        <HStack spacing="md" className="items-start">
+        <HStack spacing="md" className="flex-col items-center md:flex-row">
           <div className="size-figure-section shrink-0 overflow-hidden rounded-card">
-            <Print portrait={p} large />
+            <Print portrait={p} />
           </div>
-          <VStack spacing="xs" className="min-w-0 flex-1">
-            <Text as="label" htmlFor={words} font="subhead" color="secondary">
-              Words on the picture
-            </Text>
-            <Input
-              id={words}
-              value={chosen.words}
-              maxLength={WORDS}
-              placeholder="None"
-              dir="auto"
-              // Persian and Urdu take their own face, where the system's sets them thin and slanted.
-              lang={
-                arabicScript(chosen.words)
-                  ? TRANSLATIONS[r.language as Translation]?.lang
-                  : undefined
-              }
-              onChange={(e) => set({ ...chosen, words: e.target.value })}
-            />
+          <VStack spacing="sm" className="w-full min-w-0 md:flex-1">
+            {(["words", "second"] as const).map((key) => (
+              <VStack key={key} spacing="xs">
+                <Text as="label" htmlFor={words + key} font="subhead" color="secondary">
+                  {key === "words" ? "First line" : "Reciter’s name"}
+                </Text>
+                <Input
+                  id={words + key}
+                  value={chosen[key]}
+                  maxLength={key === "words" ? WORDS : NAME_LENGTH}
+                  placeholder="Optional"
+                  dir="auto"
+                  lang={
+                    arabicScript(chosen[key])
+                      ? TRANSLATIONS[r.language as Translation]?.lang
+                      : undefined
+                  }
+                  onChange={(e) => set({ ...chosen, [key]: e.target.value })}
+                />
+              </VStack>
+            ))}
           </VStack>
         </HStack>
         <Segmented aria-label="Parts of the portrait" className="self-start">
@@ -191,7 +197,7 @@ export function PortraitSheet({
               key={label}
               label={label}
               selected={portraitPath(r.id, choice) === portraitPath(r.id, p)}
-              picture={<Print portrait={choice} />}
+              picture={<Print portrait={choice} group={group} />}
               onSelect={() => set(choice)}
             />
           ))}

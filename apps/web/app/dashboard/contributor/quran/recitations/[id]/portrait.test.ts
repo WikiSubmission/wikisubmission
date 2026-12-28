@@ -8,6 +8,7 @@ import {
   firstPortrait,
   hairs,
   inscription,
+  NAME_LENGTH,
   type Paper,
   type Portrait,
   papers,
@@ -42,7 +43,17 @@ test("each choice has its own reusable file and leaves photos alone", () => {
         for (const glasses of [false, true])
           for (const face of Object.keys(faces) as Portrait["face"][])
             for (const skin of Object.keys(skins) as Portrait["skin"][])
-              keep({ voice, hair, beard, glasses, face, skin, paper: "Clay", words: "" });
+              keep({
+                voice,
+                hair,
+                beard,
+                glasses,
+                face,
+                skin,
+                paper: "Clay",
+                words: "",
+                second: "",
+              });
   // Words in any script, with spaces and marks, come back as written.
   for (const paper of Object.keys(papers) as Paper[])
     for (const words of ["English", "فارسی", "Sura by sura", "தமிழ் - 1/2?", "x".repeat(WORDS)])
@@ -62,4 +73,24 @@ test("another voice takes its own hair and loses a beard", () => {
   assert.deepEqual([woman.voice, woman.hair, woman.beard], ["female", "Long", "None"]);
   // Hair both voices have is kept.
   assert.equal(voiced({ ...man, hair: "Curls" }, "female").hair, "Curls");
+});
+
+test("older prints take the reciter’s name and a saved second line can stay blank", () => {
+  const p = firstPortrait("male", "arabic");
+  const old = "arabic-check/portrait-v1-male-Short-None-bare-Oval-Tonal-Clay-QXJhYmlj.jpg";
+  assert.deepEqual(savedPortrait(old), { ...p, words: "Arabic" });
+  assert.equal(firstPortrait("male", "arabic", "Samir").second, "Samir");
+  assert.equal(savedPortrait(old, "Samir")?.second, "Samir");
+  assert.notEqual(portraitPath("arabic-check", { ...p, words: "Arabic" }), old);
+  const files = new Set<string>();
+  for (const words of ["", "العربية", "語".repeat(WORDS)]) {
+    for (const second of ["", "Samir", "語".repeat(NAME_LENGTH)]) {
+      const print = { ...p, words, second };
+      const path = portraitPath("arabic-check", print);
+      assert.ok(path.length <= 300);
+      assert.deepEqual(savedPortrait(path, "Another name"), print);
+      files.add(path);
+    }
+  }
+  assert.equal(files.size, 9);
 });

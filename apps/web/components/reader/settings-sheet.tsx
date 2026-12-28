@@ -15,7 +15,12 @@ import {
 } from "@ws/ui";
 import { useEffect, useRef, useState } from "react";
 import { type Place, type ReaderState, readerHref, withSettings } from "../../lib/reader/href";
-import { readsPaired } from "../../lib/reader/params";
+import {
+  pairTranslations,
+  placeBeside,
+  type ReaderMode,
+  readsPaired,
+} from "../../lib/reader/params";
 import type { SettingsScreen } from "../../lib/reader/settings";
 import { LanguagesPreview } from "./languages-preview";
 
@@ -65,15 +70,32 @@ export const languageNames = (
         ...(translit ? ["Transliteration"] : []),
       ];
 
-type Screen = SettingsScreen;
+/** The sheet's screens: the two it opens on, and the list a row of either opens. */
+type Screen = SettingsScreen | "primary" | "addition";
 
-const TITLES: Record<Screen, string> = {
-  settings: "Languages",
-  translation: "Translation",
-  more: "More translations",
-};
+/** The languages read with the primary, by their place after it. */
+const ORDINALS = [
+  "second",
+  "third",
+  "fourth",
+  "fifth",
+  "sixth",
+  "seventh",
+  "eighth",
+  "ninth",
+  "tenth",
+  "eleventh",
+  "twelfth",
+];
+const ordinal = (at: number) => ORDINALS[at] ?? "next";
+const capital = (word: string) => `${word.charAt(0).toUpperCase()}${word.slice(1)}`;
 
-/** A list's heading: the way back to the settings. */
+/** Every language offered, as one line under the rows that choose among them. */
+const AVAILABLE = `Available in ${new Intl.ListFormat("en-US", { type: "conjunction" }).format(
+  entries.map(([, t]) => t.label),
+)}.`;
+
+/** A list's heading: the way back to the screen that opened it. */
 function Back({ title, onBack }: { title: string; onBack: () => void }) {
   return (
     <NavLink
@@ -93,21 +115,26 @@ function Back({ title, onBack }: { title: string; onBack: () => void }) {
 
 /**
  * The reader's languages, as the app's reader holds them in its one menu: titled sections of rows,
- * each choice applying at once. A sura's languages menu opens it on a list (Translation or More
- * translations); a results sheet's menu opens it whole. Translation, a list of the twelve with
- * their native names, and where verses stand as cards (not in Reading, which sets the primary
- * alone) More translations, a list to add and remove, each adding its verse text beneath the
- * primary in the order chosen. With each verse: Arabic, with Word by word beneath it while it is
- * on, Transliteration, Subtitles and Footnotes as switches. Then a Preview, one verse as the
- * reader draws it in these settings (`LanguagesPreview`). The recitation's
- * own choices are the player's (`RecitationSheet`). Every choice is one navigation that keeps the
- * place on the page.
+ * each choice applying at once. The languages are rows by their place: Primary, the one read, then
+ * Second, Third and on for each read with it, and a last row that adds the next, so the set grows
+ * a language at a time and none is listed until its row is opened. Each row opens one list, the
+ * languages with their native names, one choice, with None on a row already filled to give the
+ * place up; in Reading the primary's list leads with the original Arabic, which stands alone. A
+ * language read with the primary sets its verse text beneath it, or raised from a sura in
+ * Reading, beside each paragraph. A sura's language button opens the sheet on these rows alone,
+ * with a line under them naming every language offered; a results sheet's menu opens it whole,
+ * the rows over With each verse: Arabic, with Word by word beneath it while it is on,
+ * Transliteration, Subtitles and Footnotes as switches. Then a Preview, one verse as the reader
+ * draws it in these settings (`LanguagesPreview`). The recitation's own choices are the player's
+ * (`RecitationSheet`). Every choice is one navigation that keeps the place on the page. The
+ * sheet stands at one height through its screens, so nothing moves as a list opens.
  */
 export function SettingsSheet({
   state,
   place,
   open,
   start = "settings",
+  mode,
   onClose,
   onApply,
 }: {
@@ -115,42 +142,52 @@ export function SettingsSheet({
   /** Where the reader is: Reading sets the primary language alone. */
   place: Place | { kind: "chat" };
   open: boolean;
-  /** The screen it opens on. A list opened alone (from a sura's row) has no way back to the settings. */
-  start?: Screen;
+  /** The screen it opens on, where its lists lead back. */
+  start?: SettingsScreen;
+  /** How the sura whose row raised it is laid out; otherwise the place says. */
+  mode?: ReaderMode | undefined;
   onClose: () => void;
   /** Navigates to the applied state, so the frame can show it in flight. */
   onApply: (href: string) => void;
 }) {
   const [screen, setScreen] = useState<Screen>(start);
+  // The place among the languages read with the primary whose list is open.
+  const [slot, setSlot] = useState(0);
   // Every opening starts on the screen asked for. Decided while rendering, so the sheet never
   // paints the last screen it showed first.
   const [opened, setOpened] = useState(open);
+  // The layout it was raised for, kept while it closes so its rows stay as they were.
+  const [raised, setRaised] = useState(mode);
   if (opened !== open) {
     setOpened(open);
-    if (open) setScreen(start);
+    if (open) {
+      setScreen(start);
+      setRaised(mode);
+    }
   }
 
   // Moving between screens inside the dialog takes the focus along: into a list, its choice (or
-  // the way back); back on the settings, the row that opened the list.
+  // the way back); back from a list, the row that opened it.
   const body = useRef<HTMLDivElement>(null);
-  const left = useRef<Screen | null>(null);
-  const show = (next: Screen) => {
-    left.current = screen;
+  const left = useRef<string | null>(null);
+  const show = (next: Screen, at = 0) => {
+    left.current = screen === "addition" ? `addition-${slot}` : screen;
     setScreen(next);
+    setSlot(at);
   };
+  // biome-ignore lint/correctness/useExhaustiveDependencies: it runs when the screen changes, reading where it came from through the ref
   useEffect(() => {
     const from = left.current;
     left.current = null;
     if (!from || !body.current) return;
     const target =
-      screen === "settings"
-        ? body.current.querySelector(`[data-opens="${from}"]`)
-        : (body.current.querySelector('[aria-pressed="true"]') ??
-          body.current.querySelector("button"));
+      body.current.querySelector(`[data-opens="${from}"]`) ??
+      body.current.querySelector('[aria-pressed="true"]') ??
+      body.current.querySelector("button");
     if (target instanceof HTMLElement) target.focus();
   }, [screen]);
 
-  const reading = isReading(place);
+  const reading = raised ? raised === "reading" : isReading(place);
 
   // The address on screen in the new settings, so the sheets over the page and a results page's
   // extra rows stay as they were.
@@ -167,40 +204,64 @@ export function SettingsSheet({
     go({ ...state, original: true });
     onClose();
   };
-  const toggleAlso = (id: Translation) =>
-    go({
-      ...state,
-      also: state.also.includes(id) ? state.also.filter((x) => x !== id) : [...state.also, id],
-    });
-
-  const more = state.also.map((id) => TRANSLATIONS[id].label).join(", ") || "None";
+  // The others read with the primary: under each verse, or in Reading beside each paragraph.
+  const chosen = reading ? pairTranslations(state.pairs) : state.also;
   const others = entries.filter(([id]) => id !== state.primary);
-  // A list opened alone closes once chosen from, as its way back would lead nowhere it came from.
-  const back = () => (start === "settings" ? show("settings") : onClose());
+  // One more may be added, or a place given another language or given up, and the rows show it.
+  const chooseAddition = (id: Translation | null) => {
+    go(placeBeside(state, slot, id, reading ? "reading" : "verses"));
+    show(start);
+  };
+  // Reading may be in the original Arabic, which stands alone: nothing reads with it.
+  const original = reading && state.original;
+  // The one read and the ones read with it, each a row naming what it holds and opening its list.
+  const primaryRow = (
+    <Option
+      title="Primary"
+      value={original ? "Arabic" : TRANSLATIONS[state.primary].label}
+      opens
+      data-opens="primary"
+      onClick={() => show("primary")}
+    />
+  );
+  const additionRows = (
+    <>
+      {chosen.map((id, at) => (
+        <Option
+          // A row is its place, whatever language holds it, so the focus stays when that changes.
+          key={ordinal(at)}
+          title={capital(ordinal(at))}
+          value={TRANSLATIONS[id].label}
+          opens
+          data-opens={`addition-${at}`}
+          onClick={() => show("addition", at)}
+        />
+      ))}
+      {chosen.length < others.length ? (
+        <Option
+          title={`Add ${ordinal(chosen.length)} language`}
+          opens
+          data-opens={`addition-${chosen.length}`}
+          onClick={() => show("addition", chosen.length)}
+        />
+      ) : null}
+    </>
+  );
+  const additionTitle = `${capital(ordinal(slot))} language`;
+  const title =
+    screen === "primary" ? "Primary language" : screen === "addition" ? additionTitle : "Languages";
+  // A list's way back leads to the screen the sheet opened on.
+  const back = () => show(start);
 
   return (
-    <Sheet open={open} onClose={onClose} title={TITLES[screen]}>
+    <Sheet open={open} onClose={onClose} title={title} fill>
       <div ref={body} className="contents">
         {screen === "settings" ? (
           <>
             <OptionList>
               <OptionGroup heading="Translations">
-                <Option
-                  title="Translation"
-                  value={TRANSLATIONS[state.primary].label}
-                  opens
-                  data-opens="translation"
-                  onClick={() => show("translation")}
-                />
-                {reading ? null : (
-                  <Option
-                    title="More translations"
-                    value={more}
-                    opens
-                    data-opens="more"
-                    onClick={() => show("more")}
-                  />
-                )}
+                {primaryRow}
+                {reading ? null : additionRows}
               </OptionGroup>
               {reading ? null : (
                 <OptionGroup heading="With each verse">
@@ -248,15 +309,26 @@ export function SettingsSheet({
               </section>
             )}
           </>
-        ) : screen === "translation" ? (
+        ) : screen === "translations" ? (
           <>
-            {start === "settings" ? <Back title={TITLES.translation} onBack={back} /> : null}
-            <OptionList role="group" aria-label="Translation">
+            <OptionList>
+              {primaryRow}
+              {original ? null : additionRows}
+            </OptionList>
+            {/* Under the panel at the rows' inset, as a section's footer stands. */}
+            <Text font="caption" className="mt-sm px-md">
+              {AVAILABLE}
+            </Text>
+          </>
+        ) : screen === "primary" ? (
+          <>
+            <Back title={title} onBack={back} />
+            <OptionList role="group" aria-label={title}>
               {reading ? (
                 <Option
                   title="Arabic"
                   subtitle="The original"
-                  selected={state.original}
+                  selected={original}
                   onClick={chooseOriginal}
                 />
               ) : null}
@@ -265,7 +337,7 @@ export function SettingsSheet({
                   key={id}
                   title={t.label}
                   subtitle={native(t)}
-                  selected={!(reading && state.original) && id === state.primary}
+                  selected={!original && id === state.primary}
                   onClick={() => choosePrimary(id)}
                 />
               ))}
@@ -273,18 +345,23 @@ export function SettingsSheet({
           </>
         ) : (
           <>
-            {start === "settings" ? <Back title={TITLES.more} onBack={back} /> : null}
-            <OptionList role="group" aria-label="More translations">
-              {others.map(([id, t]) => (
-                <Option
-                  key={id}
-                  title={t.label}
-                  subtitle={native(t)}
-                  selected={state.also.includes(id)}
-                  multiple
-                  onClick={() => toggleAlso(id)}
-                />
-              ))}
+            <Back title={title} onBack={back} />
+            <OptionList role="group" aria-label={title}>
+              {/* A place already filled may be given up. */}
+              {slot < chosen.length ? (
+                <Option title="None" onClick={() => chooseAddition(null)} />
+              ) : null}
+              {others
+                .filter(([id]) => chosen[slot] === id || !chosen.includes(id))
+                .map(([id, t]) => (
+                  <Option
+                    key={id}
+                    title={t.label}
+                    subtitle={native(t)}
+                    selected={chosen[slot] === id}
+                    onClick={() => chooseAddition(id)}
+                  />
+                ))}
             </OptionList>
           </>
         )}

@@ -231,7 +231,18 @@ ending on the selection mark, a ring that fills once chosen, so it reads as seve
 site's `SelectionMark` through Option's `multiple`, the app's `SelectionMark`); With each verse,
 Arabic, Word by word, Transliteration, Subtitles and Footnotes as switches; then a Preview, 2:20 (which carries a
 subtitle and a footnote) drawn as the reader's card in the settings chosen
-(`components/reader/languages-preview.tsx`), as the app's sheet shows it. In the reader the dock applies them; over any other page the site's sheets do
+(`components/reader/languages-preview.tsx`), as the app's sheet shows it. On the site the
+translations are rows by their place: Primary, then Second, Third and on for each read with it,
+and a last row that adds the next (Add second language), so the set grows a language at a time
+and no list is laid out until its row is opened. A row opens one list with one choice, and None
+on a row already filled to give the place up; choosing the primary closes the sheet, any other
+choice leads back to the rows. A sura's language button raises the sheet on these rows alone,
+with a line under them naming every language offered. The button says how its sura is laid out,
+so in Reading the primary's list leads with the original Arabic and the others join the set
+beside each paragraph, on a page and in a sheet alike; read in the original, only Primary is
+shown. The sheet stands at one height through its screens. Show's menu still lists More
+translations to add and remove, and the apps keep Translation and More translations.
+In the reader the dock applies them; over any other page the site's sheets do
 (`components/site-verse-sheets.tsx`), so a sura raised over the home page reads in the languages
 chosen there too. The recitation's choices are the player's own (`quran-data.md`).
 
@@ -484,6 +495,12 @@ overview, the accounts, the chat) and site search are its own parts, each with a
 
 ## Decisions
 
+- 2026-12-27: At the owner's request, a sura's language button raises the languages as rows
+  rather than the list of translations: Primary, each language read with it by its place, and
+  Add second language (then third, and on), in place of a More translations row, which read as
+  neither the primary nor an addition. The sheet keeps one height, since it jumped between two
+  rows and a list, and a line under the rows names every language offered. The Languages sheet
+  shares the rows. Show's menu and the apps still say More translations.
 - 2026-12-24: The proxy's matcher left out every path ending in an image, `txt` or `xml`
   extension, so a made-up one under `/quran` (`/quran/appendices/x.png`, `/quran/2/~/x.txt`)
   never met the proxy, reached the sura and appendix routes as it stood and was kept as a page.

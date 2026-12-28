@@ -1,11 +1,24 @@
 import type { ReaderState } from "./href";
+import type { ReaderMode } from "./params";
 
-/** The settings sheet's screens: the settings, and the lists a row opens. */
-export type SettingsScreen = "settings" | "translation" | "more";
+/**
+ * What the settings sheet opens on: the settings whole, or the translations alone, the one read
+ * and the ones read with it as rows.
+ */
+export type SettingsScreen = "settings" | "translations";
+
+/**
+ * One raising of the settings sheet: the screen it opens on and, raised from a sura's row, how
+ * that sura is laid out, which a sheet's sura chooses apart from the page beneath it.
+ */
+export interface SettingsOpening {
+  screen: SettingsScreen;
+  mode?: ReaderMode;
+}
 
 interface ReaderSettings {
   /** Raises the settings sheet on a screen. */
-  open: (screen: SettingsScreen) => void;
+  open: (opening: SettingsOpening) => void;
   /** Reads the page again in other settings, keeping its place and the sheets over it. */
   apply: (next: ReaderState) => void;
 }
@@ -18,7 +31,8 @@ interface ReaderSettings {
  */
 let provided: ReaderSettings | null = null;
 
-export const openSettings = (screen: SettingsScreen) => provided?.open(screen);
+export const openSettings = (screen: SettingsScreen, mode?: ReaderMode) =>
+  provided?.open(mode ? { screen, mode } : { screen });
 
 export const applySettings = (next: ReaderState) => provided?.apply(next);
 

@@ -581,3 +581,35 @@ export const translationsBeside = (
   mode: ReaderMode,
 ): Translation[] =>
   mode === "reading" ? (readsPaired(s) ? pairTranslations(s.pairs) : []) : s.also;
+
+/**
+ * The settings with a translation added to the ones a sura is read in besides the primary, or
+ * taken from them, by its layout: Verses' set, or what Reading sets beside each paragraph.
+ */
+export const toggleBeside = <S extends Pick<Settings, "also" | "pairs">>(
+  s: S,
+  id: Translation,
+  mode: ReaderMode,
+): S =>
+  mode === "reading"
+    ? { ...s, pairs: s.pairs.includes(id) ? s.pairs.filter((p) => p !== id) : [...s.pairs, id] }
+    : { ...s, also: s.also.includes(id) ? s.also.filter((t) => t !== id) : [...s.also, id] };
+
+/**
+ * The settings with one place among the translations a sura is read in besides the primary set
+ * anew, by its layout: another language in it, one more at the end (the place after the last),
+ * or with `null` the place given up. A language stands once, in the place last given it.
+ */
+export const placeBeside = <S extends Pick<Settings, "also" | "pairs">>(
+  s: S,
+  at: number,
+  id: Translation | null,
+  mode: ReaderMode,
+): S => {
+  const now = mode === "reading" ? pairTranslations(s.pairs) : s.also;
+  const next = now.flatMap((t, i) => (i === at ? (id ? [id] : []) : t === id ? [] : [t]));
+  if (id && at >= now.length) next.push(id);
+  return mode === "reading"
+    ? { ...s, pairs: [...s.pairs.filter((p) => !isTranslation(p)), ...next] }
+    : { ...s, also: next };
+};

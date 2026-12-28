@@ -19,6 +19,7 @@ import {
   MAX_QUERY,
   MAX_SEARCH_ROWS,
   MAX_SHEETS,
+  placeBeside,
   type QuranQuery,
   quranQuery,
   rowsFrom,
@@ -26,6 +27,7 @@ import {
   samePage,
   settingsFrom,
   settingsParams,
+  toggleBeside,
   writeParams,
 } from "./params.ts";
 import { keep, MAX_TABS, type ReaderTab, tabHref, tabKey } from "./tabs.ts";
@@ -249,6 +251,30 @@ describe("settings", () => {
     );
     assert.deepEqual(s.pairs, ["arabic", "translit", "turkish"]);
     assert.equal(settingsParams(s).get("with"), "arabic,translit,turkish");
+  });
+
+  test("another translation joins the set of the layout read, and leaves it", () => {
+    const s = settingsFrom(quranQuery({ also: "french", with: "arabic" }));
+    const verses = toggleBeside(s, "turkish", "verses");
+    assert.deepEqual(verses.also, ["french", "turkish"]);
+    assert.deepEqual(verses.pairs, ["arabic"]);
+    assert.deepEqual(toggleBeside(verses, "french", "verses").also, ["turkish"]);
+    const reading = toggleBeside(s, "turkish", "reading");
+    assert.deepEqual(reading.pairs, ["arabic", "turkish"]);
+    assert.deepEqual(reading.also, ["french"]);
+    assert.deepEqual(toggleBeside(reading, "turkish", "reading").pairs, ["arabic"]);
+  });
+
+  test("a place among the translations beside takes another, one more, or none", () => {
+    const s = settingsFrom(quranQuery({ also: "french,german", with: "arabic,turkish" }));
+    assert.deepEqual(placeBeside(s, 2, "turkish", "verses").also, ["french", "german", "turkish"]);
+    assert.deepEqual(placeBeside(s, 0, "spanish", "verses").also, ["spanish", "german"]);
+    assert.deepEqual(placeBeside(s, 0, "german", "verses").also, ["german"]);
+    assert.deepEqual(placeBeside(s, 0, null, "verses").also, ["german"]);
+    assert.deepEqual(placeBeside(s, 0, null, "verses").pairs, ["arabic", "turkish"]);
+    assert.deepEqual(placeBeside(s, 1, "french", "reading").pairs, ["arabic", "turkish", "french"]);
+    assert.deepEqual(placeBeside(s, 0, null, "reading").pairs, ["arabic"]);
+    assert.deepEqual(placeBeside(s, 0, null, "reading").also, ["french", "german"]);
   });
 
   test("English alone is a bare address", () => {

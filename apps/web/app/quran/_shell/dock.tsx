@@ -58,7 +58,7 @@ import { DOCUMENTS, type ReaderState, readerHref, withSettings } from "../../../
 import { useOverlay, useTabsHeld } from "../../../lib/reader/overlay";
 import type { Overlay } from "../../../lib/reader/params";
 import { barOf, sheetBarOf, titleOf } from "../../../lib/reader/places";
-import { provideSettings, type SettingsScreen } from "../../../lib/reader/settings";
+import { provideSettings, type SettingsOpening } from "../../../lib/reader/settings";
 import { suggestionsFor } from "../../../lib/reader/suggestions";
 import type { TabPlace } from "../../../lib/reader/tabs";
 import { useWide } from "../../../lib/reader/wide";
@@ -274,7 +274,7 @@ export function ReaderDock({
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [marked, setMarked] = useState(0);
-  const [settings, setSettings] = useState<SettingsScreen | null>(null);
+  const [settings, setSettings] = useState<SettingsOpening | null>(null);
   const [tray, setTray] = useState(false);
   // Kept pages are a wider screen's: a phone reads one page at a time, with no tabs to switch.
   const keepsTabs = useWide() && tabs.length > 0;
@@ -640,7 +640,8 @@ export function ReaderDock({
         state={state}
         place={page.place}
         open={settings !== null}
-        start={settings ?? "settings"}
+        start={settings?.screen ?? "settings"}
+        mode={settings?.mode}
         onClose={() => setSettings(null)}
         onApply={navigate}
       />

@@ -16,7 +16,7 @@ import {
 } from "../lib/reader/overlay";
 import { MAX_SHEETS, quranQuery } from "../lib/reader/params";
 import { sheetBarOf } from "../lib/reader/places";
-import { provideSettings, type SettingsScreen } from "../lib/reader/settings";
+import { provideSettings, type SettingsOpening } from "../lib/reader/settings";
 import { resultSheetHref, verseSheetHref } from "../lib/reader/verse-link";
 import { inWork, quranWork } from "../lib/reader/work";
 import { claimSearch } from "../lib/search/open";
@@ -79,7 +79,7 @@ export function SiteVerseSheets({
 
   // The languages a sheet offers, applied to this page's address so the sheets stay as they are.
   // In the reader its dock holds them.
-  const [settings, setSettings] = useState<SettingsScreen | null>(null);
+  const [settings, setSettings] = useState<SettingsOpening | null>(null);
   const apply = (href: string) => router.push(href, { scroll: false });
   // biome-ignore lint/correctness/useExhaustiveDependencies: the router is stable; the state is read through its ref
   useEffect(
@@ -180,7 +180,8 @@ export function SiteVerseSheets({
           state={state}
           place={{ kind: "chat" }}
           open={settings !== null}
-          start={settings ?? "settings"}
+          start={settings?.screen ?? "settings"}
+          mode={settings?.mode}
           onClose={() => setSettings(null)}
           onApply={apply}
         />

@@ -16,7 +16,7 @@ import {
 } from "@ws/ui";
 import { useRef, useState } from "react";
 import type { ReaderState } from "../../lib/reader/href";
-import type { ReaderMode, ReadingPair } from "../../lib/reader/params";
+import { type ReaderMode, type ReadingPair, toggleBeside } from "../../lib/reader/params";
 import { applySettings, openSettings } from "../../lib/reader/settings";
 import { ModeSwitch } from "./mode-switch";
 import { entries, native } from "./settings-sheet";
@@ -46,7 +46,7 @@ export function SuraRow({
 }) {
   const settings = (
     <>
-      <LanguageButton state={state} original={mode === "reading" && state.original} />
+      <LanguageButton state={state} mode={mode} />
       {mode === "reading" ? (
         state.original ? null : (
           <ShowMenu state={state} reading />
@@ -85,10 +85,12 @@ export function SuraRow({
 
 /**
  * The language the verses are read in: the globe, then its name on a desk or its code on a phone,
- * and a press opens the list of translations to choose from, Reading's with the original Arabic
- * first.
+ * and a press opens the translations: the primary and the ones read with it, each a row that
+ * opens its list, Reading's primary with the original Arabic first. The sheet is told the sura's
+ * layout, which says what the lists offer and which set the others join.
  */
-function LanguageButton({ state, original }: { state: ReaderState; original: boolean }) {
+function LanguageButton({ state, mode }: { state: ReaderState; mode: ReaderMode }) {
+  const original = mode === "reading" && state.original;
   const language = original ? { label: "Arabic", lang: "ar" } : TRANSLATIONS[state.primary];
   return (
     <span className="inline-flex min-w-0">
@@ -98,7 +100,7 @@ function LanguageButton({ state, original }: { state: ReaderState; original: boo
         title="Language"
         aria-haspopup="dialog"
         className="min-w-0"
-        onClick={() => openSettings("translation")}
+        onClick={() => openSettings("translations", mode)}
       >
         <GlobeGlyph aria-hidden />
         <span className="truncate uppercase md:hidden">{language.lang}</span>
@@ -134,12 +136,7 @@ function ShowMenu({ state, reading = false }: { state: ReaderState; reading?: bo
     ? state.pairs.filter((p) => p !== "arabic" && p !== "translit")
     : state.also;
   const toggleAlso = (id: Translation) =>
-    reading
-      ? pair(id, !state.pairs.includes(id))
-      : applySettings({
-          ...state,
-          also: state.also.includes(id) ? state.also.filter((x) => x !== id) : [...state.also, id],
-        });
+    applySettings(toggleBeside(state, id, reading ? "reading" : "verses"));
   const arabic = reading ? state.pairs.includes("arabic") : state.arabic;
   const translit = reading ? state.pairs.includes("translit") : state.translit;
   const more = others.map((id) => TRANSLATIONS[id].label).join(", ") || "None";

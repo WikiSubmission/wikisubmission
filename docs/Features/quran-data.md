@@ -47,8 +47,8 @@ Three places, one for each kind of work:
       its parts, each chosen by its picture: color, face, skin, hair, facial hair for a man's voice,
       and glasses. The voice sets which hair is offered, so it is asked for first. Tonal matches
       the skin to the paper. Color shows the whole drawing. The other choices show the part up close.
-      The first line starts with the language in its own script. Beneath it, the reciter's name
-      from the player appears in a second color, just as bold. Either line can be changed or cleared.
+      The language appears in its own script at the top right. The reciter's name from the
+      player appears at the bottom left in a second color, just as bold. Either line can be changed or cleared.
       The first takes 24 characters and the name takes 30. Each shrinks only as needed to fit.
       Use portrait at the sheet's foot keeps it, with Undo in the toast. A change of voice redraws the figure,
       and a change of language updates only a first line that still names the old language.
@@ -346,9 +346,9 @@ recitation should take you to its verse.
 
 ## Decisions
 
-- 2026-12-28: The second line has the same weight as the first so two names can stand together.
+- 2026-12-28: The language and reciter’s name sit in opposite corners with equal weight.
   The new drawings have their own filenames. Opening an older portrait brings its choices into
-  the new drawing with the reciter's name on the second line. The old file stays in place.
+  the new drawing with the reciter's name at the lower left. The old file stays in place.
 
 - 2026-12-27: At the owner's request, In progress is a pill beside the reciter's name in the iOS app again, as on the
   site and Android. The system's menu cannot set one after a name, so the voices open as a list of the app's own

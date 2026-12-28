@@ -67,6 +67,7 @@ export interface Portrait {
   paper: Paper;
   /** What is written at the upper right, or nothing. */
   words: string;
+  /** The reciter’s name sits over the shoulder at the lower left. */
   second: string;
 }
 
@@ -129,13 +130,12 @@ function ink(tone: Tone | Rgb, light: number) {
 function lettering(c: CanvasRenderingContext2D, p: Portrait) {
   const [figure, ground, sound, night] = papers[p.paper];
   const title = night ? ink(ground, 0.96) : ink(figure, -0.65);
-  const name = ink(sound, night ? 0.76 : -0.28);
-  c.textAlign = "right";
-  let y = 20;
-  for (const [text, color] of [
-    [p.words, title],
-    [p.second, name],
+  const name = ink(sound, 0.79);
+  for (const [text, color, alignment, width] of [
+    [p.words, title, "right", 145],
+    [p.second, name, "left", 175],
   ] as const) {
+    c.textAlign = alignment;
     const line = text.trim();
     if (!line) continue;
     const rtl = arabicScript(line);
@@ -146,9 +146,16 @@ function lettering(c: CanvasRenderingContext2D, p: Portrait) {
       c.font = `800 ${size}px ${face.stack}`;
       const m = c.measureText(line);
       const height = m.actualBoundingBoxAscent + m.actualBoundingBoxDescent;
-      if (Math.max(m.width, m.actualBoundingBoxLeft) > 145 || height > 37) continue;
-      c.fillText(line, 340, y + m.actualBoundingBoxAscent);
-      y += height + 7;
+      if (
+        Math.max(m.width, m.actualBoundingBoxLeft + m.actualBoundingBoxRight) > width ||
+        height > 37
+      )
+        continue;
+      if (alignment === "right") {
+        c.fillText(line, 340 - m.actualBoundingBoxRight, 20 + m.actualBoundingBoxAscent);
+      } else {
+        c.fillText(line, 20 + m.actualBoundingBoxLeft, 340 - m.actualBoundingBoxDescent);
+      }
       break;
     }
   }
@@ -282,10 +289,10 @@ export function drawPortrait(canvas: HTMLCanvasElement, p: Portrait, view?: Deta
     cut("M170 123 L105 139 L110 143 L170 129Z", dark);
   }
   // A folded collar and a second cut for the lit shoulder.
-  cut("M-15 360 Q3 288 78 241 L149 263 Q208 292 240 360Z", dark);
-  cut("M-15 360 Q15 278 77 248 Q140 295 152 360Z", ink(figure, -0.14));
-  cut("M75 244 L79 219 L154 255 L168 292Z", ink(figure, 0.09));
-  cut("M75 244 L168 292 L139 292Z", hairInk);
+  cut("M-15 360 Q-10 282 78 241 L149 263 Q225 285 250 360Z", dark);
+  cut("M-15 360 Q-6 287 77 248 Q140 295 152 360Z", ink(figure, -0.29));
+  cut("M75 244 L79 219 L154 255 L163 276Z", ink(figure, 0.09));
+  cut("M75 244 L163 276 L134 276Z", hairInk);
   if (look === "female Long") cut("M55 156 C83 244 9 257 26 350 C45 267 129 257 86 166Z", hairInk);
   c.restore();
   if (!view) lettering(c, p);
@@ -321,12 +328,12 @@ const b64 = {
 export function portraitPath(id: string, p: Portrait) {
   const words = p.second.trim() ? `${p.words.trim()}\n${p.second.trim()}` : p.words.trim();
   const parts = [p.voice, p.hair, p.beard, p.glasses ? "glasses" : "bare", p.face, p.skin, p.paper];
-  return `${id}/portrait-v2-${parts.join("-")}${words ? `-${b64.to(words)}` : ""}.jpg`;
+  return `${id}/portrait-v3-${parts.join("-")}${words ? `-${b64.to(words)}` : ""}.jpg`;
 }
 
 export function savedPortrait(path: string, name = ""): Portrait | null {
   const match =
-    /\/portrait-v([12])-(female|male)-([A-Za-z]+)-([A-Za-z]+)-(glasses|bare)-([A-Za-z]+)-([A-Za-z]+)-([A-Za-z]+)(?:-([\w-]+))?\.jpg$/.exec(
+    /\/portrait-v([123])-(female|male)-([A-Za-z]+)-([A-Za-z]+)-(glasses|bare)-([A-Za-z]+)-([A-Za-z]+)-([A-Za-z]+)(?:-([\w-]+))?\.jpg$/.exec(
       path,
     );
   if (!match) return null;
@@ -349,7 +356,7 @@ export function savedPortrait(path: string, name = ""): Portrait | null {
   let second = name;
   try {
     words = code ? b64.from(code) : "";
-    if (version === "2") [words = "", second = ""] = words.split("\n");
+    if (version !== "1") [words = "", second = ""] = words.split("\n");
   } catch {
     return null;
   }

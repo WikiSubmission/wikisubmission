@@ -87,6 +87,8 @@ test("older prints take the reciter’s name and a saved second line can stay bl
     for (const second of ["", "Samir", "語".repeat(NAME_LENGTH)]) {
       const print = { ...p, words, second };
       const path = portraitPath("arabic-check", print);
+      assert.match(path, /portrait-v3-/);
+      assert.deepEqual(savedPortrait(path.replace("portrait-v3-", "portrait-v2-")), print);
       assert.ok(path.length <= 300);
       assert.deepEqual(savedPortrait(path, "Another name"), print);
       files.add(path);

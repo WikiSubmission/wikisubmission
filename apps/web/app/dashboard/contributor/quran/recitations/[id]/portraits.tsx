@@ -165,7 +165,7 @@ export function PortraitSheet({
             {(["words", "second"] as const).map((key) => (
               <VStack key={key} spacing="xs">
                 <Text as="label" htmlFor={words + key} font="subhead" color="secondary">
-                  {key === "words" ? "First line" : "Reciter’s name"}
+                  {key === "words" ? "Language" : "Reciter’s name"}
                 </Text>
                 <Input
                   id={words + key}

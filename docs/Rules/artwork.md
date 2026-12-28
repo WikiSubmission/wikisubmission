@@ -126,8 +126,8 @@ Track covers are photographs. The rule against faces for illustrations does not 
   ground all the way to the edge. Vary the brow, nose, lips and chin along the outline, keeping
   the hairline, mouth opening and neck aligned, so any hair, facial hair or glasses sits on any
   face. A part comes in styles, never as one switch. Skin tone can follow the palette or be chosen
-  separately. No books or props. Leave the upper right clear for two optional lines, one close
-  below the other, both bold with no badge. Use the second color for the reciter's name.
+  separately. No books or props. Keep the language at the upper right and the reciter's name
+  in a second color at the lower left over the shoulder. Both are bold with no badge.
   Set Arabic script in naskh.
   A photo can be uploaded separately. The parts are in
   `apps/web/app/dashboard/contributor/quran/recitations/[id]/portrait.ts`.

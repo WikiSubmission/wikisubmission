@@ -687,11 +687,3 @@ repository.
   where the first nine do, in both apps; the site's lists hang their markers already.
 - 2026-12-15: The apps' Usage told a guest that signing in gives more and offered no way to do
   it. It ends on the app's Sign in action, as the other guest footers do.
-- 2026-12-14: A signed-in reader's answer is kept in their conversation before the stream says it
-  is done, one quick call once its words are all out; one that could not be kept is done with
-  `unsaved: true`, which installed apps ignore, rather than read as kept, so a reload or a
-  question asked at once no longer finds the thread without it. The library index clears a
-  document's hash as a rewrite begins and writes it last, and both searches leave out a document
-  with no hash, so a run that fails halfway never serves old passages beside new ones nor marks
-  the half-written document finished. A deep answer may take 240 seconds, longer than the ai
-  service's stop grace of 130, so a deploy can still cut one short: the grace is Sarim's to set.

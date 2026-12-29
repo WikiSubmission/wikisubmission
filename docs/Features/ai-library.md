@@ -95,7 +95,10 @@ same works.
     source no longer has is removed. A row version (`ROW_VERSION` in `indexer.ts`) joins the
     fingerprint, so a column added to the passages is taken by every document without a vector
     bought again. A document's fingerprint, hash and embedding model are written last, so a run
-    that dies halfway is finished by the next.
+    that dies halfway is finished by the next. Its hash is cleared as the rewrite begins, and both
+    searches leave out a document with no hash (`search_ai_library`, `search_library`), so a
+    document part written never answers with old passages beside new ones. The search check
+    (`packages/db/scripts/sql/check-search.sql`) holds both searches to it.
   - After the sources, the run embeds the approved positions whose statement is new or changed,
     and a full run writes the accounts still missing.
   - Records and failures: every run is a row in `ai_runs`, begun as it starts and finished as
@@ -217,4 +220,9 @@ Anthropic for answers, outside this repository.
 
 ## Decisions
 
-None yet.
+- 2026-12-29: The assistant's search leaves out a document with no hash again
+  (`packages/db/supabase/migrations/20261229190000_ai_search_whole_documents_again.sql`). The
+  condition was added on 2026-12-14 and went three days later, when `search_ai_library` was
+  written out whole from the text before it, so a chat could read a document a run had left
+  part written. The search check now holds both searches to it with a document of its own,
+  which would have caught the loss.

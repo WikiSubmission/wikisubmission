@@ -191,7 +191,16 @@ begin
     end if;
   end loop;
 
-  raise notice 'the library''s words find a passage by its subject, not by a question built around it';
+  -- The indexer clears a document's hash as it begins to rewrite its passages and stamps it last,
+  -- so one with no hash is part old and part new, and the search leaves it out.
+  update public.ai_documents set content_hash = '' where source_id = 'check-search';
+  select array_agg(passage_id) into hits
+  from public.search_ai_library('mercy', null, 8, array['check-search']);
+  if hits is not null then
+    raise exception 'the library''s search answers % from a document with no hash', hits;
+  end if;
+
+  raise notice 'the library''s words find a passage by its subject, not by a question built around it, and never in a document being written';
 end
 $$;
 
@@ -280,7 +289,15 @@ begin
     raise exception 'the reader''s search answers % for "mercy patience" holding every word first, not both', keys;
   end if;
 
-  raise notice 'the reader''s search wants any word, ranks all of them first and says which hold them, puts those holding every word first when asked, excludes what it is told to, and gives each document once with its places';
+  -- A document with no hash is being written, or was left part written, and is left out.
+  update public.ai_documents set content_hash = '' where source_id = 'check-reader' and key = 'one';
+  select array_agg(document_key) into keys
+    from public.search_library('patience', null, array['check-reader'], 10, 3);
+  if keys is distinct from array['both'] then
+    raise exception 'the reader''s search answers % for "patience" with one document unfinished, not both alone', keys;
+  end if;
+
+  raise notice 'the reader''s search wants any word, ranks all of them first and says which hold them, puts those holding every word first when asked, excludes what it is told to, gives each document once with its places, and leaves out one being written';
 end
 $$;
 

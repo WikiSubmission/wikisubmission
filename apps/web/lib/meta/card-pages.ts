@@ -68,6 +68,7 @@ export const CARD_PAGES = {
   terms: { title: "Terms of service", line: described(site.terms), area: "nonprofit" },
   rights: { title: "Rights and credits", line: described(site.rights), area: "nonprofit" },
   listings: { title: "Listing standard", line: described(site.listings), area: "nonprofit" },
+  brand: { title: "Brand", line: described(site.brand), area: "nonprofit" },
   donate: { title: "Donate", area: "nonprofit" },
   chat: { title: ASSISTANT, area: "ai" },
 } as const satisfies Record<string, CardPageEntry>;

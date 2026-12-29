@@ -1,21 +1,23 @@
-// What every chapter of the brand page is built with: the chapters' list and heading, a
-// specimen and a row of them, and the sample lines.
+// What every chapter of the brand page is built with: the chapters' list, a chapter, a specimen
+// and a row of them, and the sample lines.
+import { site } from "@ws/site";
 import { designTokens } from "@ws/tokens";
-import { Grid, Lede, Text, VStack } from "@ws/ui";
+import { Band, Grid, Lede, Text, VStack } from "@ws/ui";
 import type { ReactNode } from "react";
 
 export const t = designTokens;
 
 /*
- * The gallery's chapters, in the order a screen is composed: what it stands on, the words it
- * shares, then each group of primitives. Every chapter is a section the contents can reach.
+ * The page's chapters, in the order a visitor meets them: who we are and what we look like, the
+ * words the primitives share, then each group of primitives. A chapter's place here is its
+ * stripe of the page.
  */
 export const CHAPTERS = [
-  { id: "foundations", title: "Foundations" },
-  { id: "grammar", title: "Grammar" },
+  { id: "mark", title: site.name },
   { id: "color", title: "Color" },
   { id: "type", title: "Type" },
   { id: "space", title: "Space and motion" },
+  { id: "grammar", title: "Grammar" },
   { id: "controls", title: "Controls" },
   { id: "links", title: "Links and marks" },
   { id: "surfaces", title: "Surfaces" },
@@ -25,60 +27,74 @@ export const CHAPTERS = [
   { id: "overlays", title: "Overlays" },
   { id: "layout", title: "Layout" },
   { id: "people", title: "People" },
-  { id: "figures", title: "Figures" },
 ] as const;
 
-/** A chapter's heading: the title, and its one line, at the head of its section. */
-export function Chapter({ id, note }: { id: (typeof CHAPTERS)[number]["id"]; note: string }) {
-  const chapter = CHAPTERS.find((c) => c.id === id);
+/**
+ * A chapter: one stripe of the page under a title at full strength, with the one line that says
+ * what holds for everything shown beneath it. The details are that line's to allude to; the
+ * rules document holds them.
+ */
+export function Chapter({
+  id,
+  lede,
+  children,
+}: {
+  id: (typeof CHAPTERS)[number]["id"];
+  lede: ReactNode;
+  children: ReactNode;
+}) {
+  const index = CHAPTERS.findIndex((c) => c.id === id);
   return (
-    <VStack spacing="xs" className="mb-lg">
-      <Text as="h2" font="title" id={`${id}-title`}>
-        {chapter?.title}
-      </Text>
-      <Lede>{note}</Lede>
-    </VStack>
+    <Band index={index}>
+      <VStack
+        as="section"
+        spacing="lg"
+        id={id}
+        aria-labelledby={`${id}-title`}
+        className="scroll-mt-bars"
+      >
+        <VStack spacing="xs">
+          <Text as="h2" font="title" id={`${id}-title`}>
+            {CHAPTERS[index]?.title}
+          </Text>
+          <Lede>{lede}</Lede>
+        </VStack>
+        {children}
+      </VStack>
+    </Band>
   );
 }
 
 /**
- * One primitive shown: its name, the line a call site writes, the specimen, and what to notice.
- * The usage line is the whole of the documentation a reader needs at a glance; the rules hold
- * the rest.
+ * One primitive shown: its name, then the specimen with the room to be looked at. A note is for
+ * the few a name does not explain.
  */
 export function Specimen({
   name,
-  usage,
   note,
   children,
 }: {
   name: string;
-  usage?: string;
   note?: string;
-  children?: ReactNode;
+  children: ReactNode;
 }) {
   return (
-    <VStack spacing="sm" alignment="leading" className="min-w-0">
+    <VStack spacing="md" alignment="leading" className="min-w-0">
       <VStack spacing="xs">
-        <Text as="h3" font="label" color="primary">
+        <Text as="h3" font="heading">
           {name}
         </Text>
-        {usage ? (
-          <Text as="code" font="caption" color="tertiary" className="whitespace-pre-wrap">
-            {usage}
-          </Text>
-        ) : null}
+        {note ? <Text width="reading">{note}</Text> : null}
       </VStack>
-      {children ? <div className="w-full min-w-0">{children}</div> : null}
-      {note ? <Text font="caption">{note}</Text> : null}
+      <div className="w-full min-w-0">{children}</div>
     </VStack>
   );
 }
 
-/** A few specimens side by side, from the narrow breakpoint. */
-export function Specimens({ cols = 2, children }: { cols?: 2 | 3; children: ReactNode }) {
+/** Two specimens side by side, from the narrow breakpoint. */
+export function Specimens({ children }: { children: ReactNode }) {
   return (
-    <Grid cols={cols} spacing="xl" alignment="top">
+    <Grid cols={2} spacing="xl" alignment="top">
       {children}
     </Grid>
   );

@@ -775,7 +775,8 @@ underline, a button. **NavLink** is the
 1. Two features need it, or it is a missing member of a group above.
 2. It takes tokens only and carries `focusRing`. `pnpm lint` passes.
 3. It has a doc comment saying what it is and the rule it enforces.
-4. It appears in the gallery (`apps/web/app/brand/page.tsx`, a chapter under `apps/web/app/brand/_chapters/`) and in this file.
+4. It appears in the gallery, which is the Brand page (`apps/web/app/brand/page.tsx`, a chapter
+   under `apps/web/app/brand/_chapters/`), and in this file.
 5. It has a Swift counterpart planned or written in `packages/tokens/swift` when it will
    appear on iOS.
 

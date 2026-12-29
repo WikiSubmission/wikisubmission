@@ -1,16 +1,15 @@
 // The Space and motion chapter of the brand page.
-import { Grid, HStack, Section, Text, VStack } from "@ws/ui";
+import { Grid, HStack, Text, VStack } from "@ws/ui";
 import { Chapter, Specimen, t } from "./parts";
 
 export function SpaceChapter() {
   return (
-    <Section id="space" aria-labelledby="space-title">
-      <Chapter
-        id="space"
-        note="Four UI radii, one hairline, three icon sizes, and a spacing scale named by size. Motion is six durations and two springs; Reduce Motion removes all of it."
-      />
-      <Grid cols={3} spacing="xl" alignment="top">
-        <Specimen name="Spacing" usage='<VStack spacing="md" padding="lg">'>
+    <Chapter
+      id="space"
+      lede="A spacing scale named by size, four radii, one hairline and three icon sizes. Reduce Motion removes every movement."
+    >
+      <Grid cols={2} spacing="xl" alignment="top">
+        <Specimen name="Spacing">
           <VStack as="ul" spacing="xs">
             {(["xs", "sm", "md", "lg", "xl"] as const).map((name) => (
               <HStack as="li" key={name}>
@@ -55,7 +54,11 @@ export function SpaceChapter() {
           <VStack as="ul" spacing="xs">
             {Object.entries(t.motion.duration).map(([name, d]) => (
               <HStack as="li" alignment="baseline" key={name}>
-                <Text as="span" font="subhead" className="min-w-hit whitespace-nowrap tabular-nums">
+                <Text
+                  as="span"
+                  font="subhead"
+                  className="min-w-hit shrink-0 whitespace-nowrap tabular-nums"
+                >
                   {d.ms} ms
                 </Text>
                 <Text as="span" font="caption">
@@ -66,6 +69,6 @@ export function SpaceChapter() {
           </VStack>
         </Specimen>
       </Grid>
-    </Section>
+    </Chapter>
   );
 }

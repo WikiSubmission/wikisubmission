@@ -1,14 +1,13 @@
 // The Grammar chapter of the brand page.
-import { Fact, Facts, Section } from "@ws/ui";
+import { Fact, Facts } from "@ws/ui";
 import { Chapter } from "./parts";
 
 export function GrammarChapter() {
   return (
-    <Section id="grammar" treatment="band" aria-labelledby="grammar-title">
-      <Chapter
-        id="grammar"
-        note="One vocabulary across every primitive, named as SwiftUI names it, so a prop learned on one is known on all. The default is never written."
-      />
+    <Chapter
+      id="grammar"
+      lede="One vocabulary across every primitive, named as SwiftUI names it, so a prop learned on one is known on all. The default is never written."
+    >
       <Facts label="Grammar">
         <Fact name="Size">
           small, regular (the default), large; extraLarge where a primitive is not a control
@@ -34,6 +33,6 @@ export function GrammarChapter() {
           fails on a written default, a raw role or ink in an app, a max-width, and as=Link
         </Fact>
       </Facts>
-    </Section>
+    </Chapter>
   );
 }

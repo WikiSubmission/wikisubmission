@@ -17,7 +17,6 @@ import {
 import {
   ArabicInline,
   Artwork,
-  Bars,
   BookGlyph,
   Breadcrumbs,
   Button,
@@ -72,7 +71,7 @@ import {
   VStack,
   Waveform,
 } from "@ws/ui";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { timeOfDay } from "../../lib/format";
 
 export function Sheet() {
@@ -123,7 +122,7 @@ export function Sheet() {
 /** One value changed in the centered card: the field, Cancel and Save. */
 export function FieldDialogDemo() {
   const [open, setOpen] = useState(false);
-  const [name, setName] = useState("Rashad Khalifa");
+  const [name, setName] = useState("Grace Miller");
   const [draft, setDraft] = useState(name);
   return (
     <>
@@ -254,23 +253,31 @@ export function FieldsDemo() {
         aria-label="Search"
       />
       <Input placeholder="Name" aria-label="Name" />
-      <Input defaultValue="Rashad Khalifa" aria-label="Name" />
+      <Input defaultValue="Grace Miller" aria-label="Name" />
       <Input placeholder="Unavailable offline" disabled aria-label="Name" />
       <TextArea placeholder="A note for the reviewer" aria-label="Note" rows={3} />
     </VStack>
   );
 }
 
-/** Every wait: the star in a glyph's slot and in the middle of a surface, with messages. */
+const WAIT_MESSAGES = ["Reading the verses", "Checking the appendices", "Writing the overview"];
+
+/**
+ * Every wait: the star in a glyph's slot and in the middle of a surface, with messages. The star
+ * picks its messages on the client, so the large one takes them once the page has mounted, as a
+ * star of its own.
+ */
 export function WaitsDemo() {
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
   return (
     <HStack spacing="lg" alignment="top">
       <ThinkingStar label="Loading" />
-      <ThinkingStar
-        label="Writing"
-        size="large"
-        messages={["Reading the verses", "Checking the appendices", "Writing the overview"]}
-      />
+      {mounted ? (
+        <ThinkingStar key="mounted" label="Writing" size="large" messages={WAIT_MESSAGES} />
+      ) : (
+        <ThinkingStar label="Writing" size="large" />
+      )}
     </HStack>
   );
 }
@@ -478,7 +485,6 @@ export function TableDemo() {
         { key: "result", header: "Result" },
         { key: "cards", header: "Cards", kind: "mono", alignment: "trailing" },
         { key: "took", header: "Took", kind: "mono", alignment: "trailing", wide: true },
-        { key: "model", header: "Model", wide: true },
         { key: "on", header: "Shown", kind: "control", alignment: "trailing" },
       ]}
       footer="3 of 3 runs"
@@ -491,7 +497,6 @@ export function TableDemo() {
           result: "Published",
           cards: 41,
           took: "13s",
-          model: "claude-sonnet-5",
           on: <Switch aria-label="Shown" checked={on} onChange={setOn} />,
         }}
         detail={<Text font="subhead">41 cards read back. Cache refreshed.</Text>}
@@ -504,7 +509,6 @@ export function TableDemo() {
           result: "Failed",
           cards: 0,
           took: "9s",
-          model: "claude-sonnet-5",
         }}
         detail={<Text font="subhead">Two cards cited a verse that does not exist.</Text>}
       />
@@ -516,7 +520,6 @@ export function TableDemo() {
           result: "Published",
           cards: 38,
           took: "12s",
-          model: "claude-sonnet-5",
         }}
       />
     </Table>
@@ -569,25 +572,6 @@ export function OptionsDemo() {
   );
 }
 
-/** The bars with a day to point at, as the AI tab draws a provider's bill. */
-export function BarsDemo() {
-  const days = [3, 8, 0, 12, 7, 15, 4, 9, 11, 2, 6, 14];
-  return (
-    <Bars
-      label="Bars demo"
-      bars={days.map((v, i) => ({
-        key: String(i),
-        value: v,
-        text: `$${v.toFixed(2)}`,
-        label: `Day ${i + 1}`,
-        detail: v ? `${v * 40} requests` : "Nothing",
-        tone: i === 2 ? "quiet" : i === 9 ? "danger" : "accent",
-      }))}
-      caption="A demo bill. Red, a day with a fault."
-    />
-  );
-}
-
 /** The trail of places: as a line, and as a panel's head with the place's name as its title. */
 export function BreadcrumbsDemo({ heading = false }: { heading?: boolean }) {
   return (
@@ -603,12 +587,17 @@ export function BreadcrumbsDemo({ heading = false }: { heading?: boolean }) {
   );
 }
 
-/** A reading that says when it was taken, with the refresh that shows once it has stood. */
+/**
+ * A reading that says when it was taken, with the refresh that shows once it has stood. The time
+ * is the reader's own, so it is read once the page has mounted: the server's clock and zone are
+ * another's.
+ */
 export function RefreshDemo() {
-  const [at, setAt] = useState(() => new Date());
+  const [at, setAt] = useState<Date | null>(null);
+  useEffect(() => setAt(new Date()), []);
   return (
     <Text font="caption">
-      Updated {timeOfDay(at)}
+      {at ? `Updated ${timeOfDay(at)}` : "Updated"}
       <RefreshButton onRefresh={() => setAt(new Date())} />
     </Text>
   );
@@ -759,7 +748,7 @@ export function StatementDemo() {
     <Statement
       parts={[
         "By ",
-        { key: "by", text: "Yusuf" },
+        { key: "by", text: "Daniel" },
         ", from ",
         { key: "from", text: "Sura 12:4-20" },
         ". Filed under ",
@@ -804,7 +793,10 @@ export function InPlaceDemo() {
   );
 }
 
-const PEAKS = Array.from({ length: 120 }, (_, i) => 30 + 60 * Math.abs(Math.sin(i / 13)));
+// Whole numbers, so the server and the browser draw the same line.
+const PEAKS = Array.from({ length: 120 }, (_, i) =>
+  Math.round(30 + 60 * Math.abs(Math.sin(i / 13))),
+);
 
 /** A recording's parts, one of them pointed at. */
 export function WaveformDemo() {

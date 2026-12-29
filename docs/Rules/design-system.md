@@ -12,7 +12,9 @@ Use the [review checklist](#screen-review) on the finished screen. The
   accessible and examinable.
 - Owner: WikiSubmission, a nonprofit.
 - Direction: Quiet library, chosen 2026-09-13 from three boards. The text is the object.
-- Identity in one line: "A quiet library for the message of God." Settled 2026-09-13 with the design handoff.
+- Identity in one line: the mission (`site.mission` in `packages/site`), which the Brand page
+  opens on. "A quiet library for the message of God", settled 2026-09-13 with the design handoff,
+  was retired at the owner's request on 2026-12-29.
 - Philosophy: Apple and Robinhood inspired, with clear headings, generous cards, compact controls,
   and calm rows. One system sans carries the interface; serif belongs to scripture. Sheets and
   the floating dock keep the reader's place. Dynamic Type and Reduce Motion are honored.
@@ -127,7 +129,8 @@ Use the [review checklist](#screen-review) on the finished screen. The
   keeps room for it outside its cards instead, since a tile's tone would hide it.
 - Art direction: the crescent-and-tree mark, grayscale pencil illustration, used as a mark and
   never as a backdrop. A set of fifteen warm monochrome figures on transparent ground, in
-  `packages/ui/assets/figures`, each assigned to a surface by meaning (see the Brand page). One
+  `packages/ui/assets/figures`, each assigned to a surface by meaning (`apps/web/components/figures.tsx`); no page draws one
+  today, and the Brand page stopped listing them on 2026-12-29. One
   figure per surface, at a manifest size (hero 320, section 200, card 96), on the page, never
   cropped, never a backdrop. Their ochre is artwork, not a UI color. No photography.
   Generated paintings are a separate set: a card backdrop sits behind a tile's words, and a
@@ -746,6 +749,10 @@ same change.
   server is sent with them; elsewhere the verse is read before its card is shown.
 - Controls for the whole page stand with the header. They do not get a strip of their own under
   it.
+- A sample person in the gallery or a demo has a plain invented name (Grace Miller, Daniel Reed),
+  never a member's and never Rashad Khalifa's.
+- Where the mark is shown for its own sake, it stands in both drawings, each on its ground, and
+  once with no ground.
 
 - Text that scrolls inside a sheet fades at both ends and shows no bar. A line is never cut hard.
 - A title has the width of its sheet. What acts on the whole sheet stands in its bar, not beside

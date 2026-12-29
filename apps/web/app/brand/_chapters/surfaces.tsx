@@ -8,7 +8,6 @@ import {
   GEOMETRY_TONES,
   Grid,
   Meter,
-  Section,
   Shelf,
   Text,
   TileLink,
@@ -19,18 +18,13 @@ import { Chapter, Specimen, Specimens } from "./parts";
 
 export function SurfacesChapter() {
   return (
-    <Section id="surfaces" treatment="band" aria-labelledby="surfaces-title">
-      <Chapter
-        id="surfaces"
-        note="One container: glass over the content behind it, with a hairline edge. A tile is a card whose geometry or tone is its surface, and whose words pass no color."
-      />
+    <Chapter
+      id="surfaces"
+      lede="One container: a card of frosted glass, edged by light. A tile is a card whose geometry or tone is its surface, and whose words pass no color."
+    >
       <VStack spacing="xl">
-        <Specimens cols={3}>
-          <Specimen
-            name="Card"
-            usage='<Card padding="lg">'
-            note="Corners 20, a hairline, a gloss. Never a drop shadow. Inside a white panel it takes the inset tone."
-          >
+        <Specimens>
+          <Specimen name="Card">
             <Card padding="lg">
               <VStack spacing="xs">
                 <Text as="span" font="caption">
@@ -45,11 +39,7 @@ export function SurfacesChapter() {
               </VStack>
             </Card>
           </Specimen>
-          <Specimen
-            name="CardLink and CardTitle"
-            usage="<CardLink href><CardTitle>"
-            note="The whole card is the link. Hover darkens the edge and quiets the name a step; it never scales."
-          >
+          <Specimen name="CardLink and CardTitle">
             <CardLink href="/quran/2" className="flex items-baseline gap-sm">
               <Text as="span" font="subhead" color="tertiary" className="ordinal-column">
                 2
@@ -65,11 +55,7 @@ export function SurfacesChapter() {
               </Text>
             </CardLink>
           </Specimen>
-          <Specimen
-            name="ToneBanner and Meter"
-            usage='<ToneBanner tone="teal" label>  <Meter label value max>'
-            note="A record's own page opens in the tone its card wore. The meter is a balance on a tile."
-          >
+          <Specimen name="ToneBanner and Meter">
             <ToneBanner tone="teal" label="of 40 today">
               <Text as="span" font="numeral">
                 28
@@ -81,11 +67,7 @@ export function SurfacesChapter() {
             </ToneBanner>
           </Specimen>
         </Specimens>
-        <Specimen
-          name="TileLink"
-          usage='<TileLink seed href intensity="fill">  <TileLink seed href plain>  <TileLink seed href dots>  <TileLink seed href caption={...}>'
-          note="A card that is one link with its geometry behind the words and no edge. A fill tile inks its words white; a line tile keeps the card's fill; plain is the tone alone, for a set of doors. The seed picks the pattern, the tone and the corner."
-        >
+        <Specimen name="TileLink">
           <VStack>
             <Grid cols={4} base={2} spacing="sm">
               <TileLink
@@ -157,11 +139,7 @@ export function SurfacesChapter() {
             </Grid>
           </VStack>
         </Specimen>
-        <Specimen
-          name="Geometry and Shelf"
-          usage='<Shelf label size="large">  <Geometry seed kind tone intensity="fill">'
-          note="Six patterns from nineteen, in six tones. A shelf is one row of cards that scrolls sideways, with a glass arrow at each end on a desk."
-        >
+        <Specimen name="Geometry and Shelf">
           <Shelf label="Geometry">
             {GEOMETRY_KINDS.map((kind, i) => (
               <TileLink
@@ -181,6 +159,6 @@ export function SurfacesChapter() {
           </Shelf>
         </Specimen>
       </VStack>
-    </Section>
+    </Chapter>
   );
 }

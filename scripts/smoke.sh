@@ -170,6 +170,7 @@ expect 405 /auth/signout
 expect 308 /legal
 expect 200 /bylaws
 expect 200 /listing-standard
+expect 200 /brand
 expect 308 /legal/bylaws
 expect 308 /legal/listings
 expect 308 /legal/transparency
@@ -274,8 +275,6 @@ expect 404 "/api/verse?day=nope"
 # Sections not yet built are text in the site map, not pages.
 expect 404 /bible
 expect 404 /newsletters
-# The component gallery is for developers.
-expect 307 /brand
 # The cache refresh is closed to strangers and open to the secret.
 expect 403 /revalidate -X POST -H "Authorization: Bearer wrong"
 case "$(curl -s -X POST -H "Authorization: Bearer $SECRET" "$BASE/revalidate")" in

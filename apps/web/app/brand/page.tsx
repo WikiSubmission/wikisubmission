@@ -1,18 +1,16 @@
 import { site } from "@ws/site";
-import { ChipLink, HStack, PageHeader, Section, Shell } from "@ws/ui";
-import { Mark } from "../../components/mark";
-import { requireViewer } from "../../lib/auth/server";
-import { pageMeta } from "../../lib/meta/page-meta";
+import { Bands, Page, PageHeader } from "@ws/ui";
+import { legalGroup, legalTrail } from "../../lib/legal";
+import { JsonLd } from "../../lib/meta/json-ld";
+import { type PageMeta, pageMeta } from "../../lib/meta/page-meta";
 import { ColorChapter } from "./_chapters/color";
 import { ControlsChapter } from "./_chapters/controls";
-import { FiguresChapter } from "./_chapters/figures";
 import { FlowChapter } from "./_chapters/flow";
-import { FoundationsChapter } from "./_chapters/foundations";
 import { GrammarChapter } from "./_chapters/grammar";
 import { LayoutChapter } from "./_chapters/layout";
 import { LinksChapter } from "./_chapters/links";
+import { MarkChapter } from "./_chapters/mark";
 import { OverlaysChapter } from "./_chapters/overlays";
-import { CHAPTERS, t } from "./_chapters/parts";
 import { PeopleChapter } from "./_chapters/people";
 import { PresentedChapter } from "./_chapters/presented";
 import { RecordsChapter } from "./_chapters/records";
@@ -20,54 +18,53 @@ import { SpaceChapter } from "./_chapters/space";
 import { SurfacesChapter } from "./_chapters/surfaces";
 import { TypeChapter } from "./_chapters/type";
 
-export const metadata = pageMeta({
+const TITLE = "Brand";
+
+const meta: PageMeta = {
   kind: "page",
-  title: "Brand",
-  description:
-    "The WikiSubmission design system: the grammar, colors, type, and every primitive, rendered from the manifest.",
-  path: "/brand",
-  index: false,
-});
+  title: TITLE,
+  shareTitle: `The ${site.name} brand`,
+  description: `${site.name}'s mark, colors, and type, and every part its site and apps are built from, drawn live from the open-source design system.`,
+  path: site.brand,
+  image: { kind: "page", p: "brand" },
+  breadcrumbs: legalTrail(TITLE, site.brand),
+};
+export const metadata = pageMeta(meta);
 
 /**
- * Everything visual, rendered from the manifest and the primitives that ship, each beside the line
- * that calls it. If it is not here, it is not part of the brand. The team's gallery, open to
- * developers.
+ * How we look, for anyone: the name, the mission and the mark, then everything visual, drawn from
+ * the manifest and the primitives that ship. One of Nonprofit's pages. Each chapter is a stripe
+ * under a title at full strength and one line; the specimens have the page's width, and the
+ * rules document (`docs/Rules/primitives.md`) holds what each is called with and why.
  */
-export default async function Brand() {
-  await requireViewer("developer");
+export default function Brand() {
   return (
-    <main id="content" className="flex-1 pb-section-md">
-      <div className="py-section-sm md:pt-section-md">
-        <Shell>
-          <PageHeader title={site.name} lede={t.identity.line} aside={<Mark size={64} />} />
-        </Shell>
-      </div>
-
-      <Section padding="sm">
-        <HStack as="nav" aria-label="Chapters" spacing="xs" wrap>
-          {CHAPTERS.map((c) => (
-            <ChipLink key={c.id} href={`#${c.id}`} size="small">
-              {c.title}
-            </ChipLink>
-          ))}
-        </HStack>
-      </Section>
-      <FoundationsChapter />
-      <GrammarChapter />
-      <ColorChapter />
-      <TypeChapter />
-      <SpaceChapter />
-      <ControlsChapter />
-      <LinksChapter />
-      <SurfacesChapter />
-      <RecordsChapter />
-      <FlowChapter />
-      <PresentedChapter />
-      <OverlaysChapter />
-      <LayoutChapter />
-      <PeopleChapter />
-      <FiguresChapter />
-    </main>
+    <Page
+      header={
+        <PageHeader
+          title={TITLE}
+          lede={legalGroup.links.find((link) => link.href === site.brand)?.description}
+        />
+      }
+      backdrop="meridians"
+    >
+      <JsonLd page={meta} />
+      <Bands>
+        <MarkChapter />
+        <ColorChapter />
+        <TypeChapter />
+        <SpaceChapter />
+        <GrammarChapter />
+        <ControlsChapter />
+        <LinksChapter />
+        <SurfacesChapter />
+        <RecordsChapter />
+        <FlowChapter />
+        <PresentedChapter />
+        <OverlaysChapter />
+        <LayoutChapter />
+        <PeopleChapter />
+      </Bands>
+    </Page>
   );
 }

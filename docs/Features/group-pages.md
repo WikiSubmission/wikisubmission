@@ -12,6 +12,14 @@ what we make, that it is free, and who answers for the work. Then everything in 
 compact cards, each with a name and description. The particulars
 (status and EIN) stand in the footer, on Transparency and on Donate. Donate and Contact are also listed in Nonprofit, after Bylaws, and then the policies
 of the footer's Legal group, which is part of it (`partOf`, `partLinks`).
+Brand at `/brand` is one of Nonprofit's pages, after the Listing standard, and open to everyone.
+It opens on the name with the mission beneath it and the mark on a light ground, on a dark one
+and with none; then the colors, the type and the primitives that ship, drawn from the manifest.
+Each chapter is a stripe of the page under a title at `title` size and one line (`Lede`) that
+alludes to what holds for it; a specimen is its name and the thing itself, with no small print.
+It is also the gallery `docs/Rules/primitives.md` asks a new primitive to appear in, and that
+document holds what each is called with. The apps do not list Nonprofit's pages, so it is the
+site's alone.
 
 ## Where it lives
 
@@ -22,6 +30,9 @@ of the footer's Legal group, which is part of it (`partOf`, `partLinks`).
 - `apps/web/lib/site-groups.ts`: `homedGroup`, a group by id with its page, which fails the build
   when the site map loses either. Scripture, Nonprofit and the scripture bar read it.
 - `apps/web/lib/legal.ts`: `LEGAL_INDEX`, Nonprofit's page, which the documents' trails open on.
+- `apps/web/app/brand/page.tsx`: the Brand page; a chapter is a file under
+  `apps/web/app/brand/_chapters`, listed in `CHAPTERS` (`parts.tsx`), and the demos that hold
+  state are in `apps/web/app/brand/demos.tsx`.
 - `apps/web/next.config.ts`: `/legal` redirects to `/nonprofit`.
 
 ## How it works
@@ -67,6 +78,17 @@ The navbar, the footer, the section bar, the pages-sitemap, and the legal docume
 
 ## Decisions
 
+- 2026-12-29: At the owner's request, the brand page is open to everyone and listed in Nonprofit.
+  It was the developers' gallery, behind a sign-in and out of the index. Its header names the
+  place and its chapters are the page's stripes, each under a strong title and one line, in place
+  of a row of chips. A first pass set it as a document, with the contents beside a narrow column
+  of specimens under small titles, each with its code line and a caption; the owner found that
+  cramped and wordy, so the code lines and captions are gone and the specimens have the page's
+  width. The mark shows on a light ground, on a dark one and transparent. Also gone: the line "A
+  quiet library for the message of God" and the philosophy beneath it (the mission stands
+  there), the chapter of figures no page draws, the Bars specimen, and Rashad Khalifa's name on
+  a sample account; the sample people carry plain invented names. `Bars` still draws the AI
+  panel's two charts, and the figures' files stay.
 - 2026-12-18: At the owner's request, Nonprofit's cards are compact, carry no date and no pixels, and its
   organization section is gone; who we are is the header's lede, in place of the group's
   description.

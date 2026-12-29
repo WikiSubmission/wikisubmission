@@ -18,6 +18,7 @@ const OWN: string[] = [
   site.transparency,
   site.bylaws,
   site.listings,
+  site.brand,
 ];
 
 test("Nonprofit links live under /legal or are one of its own pages", () => {

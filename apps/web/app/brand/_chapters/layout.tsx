@@ -8,65 +8,46 @@ import {
   Contents,
   cn,
   Feature,
+  Geometry,
   Grid,
   PageHeader,
-  Section,
   Text,
   VStack,
 } from "@ws/ui";
-import { Figure } from "../../../components/figures";
-import { Chapter, Specimen, Specimens } from "./parts";
+import { Chapter, Specimen } from "./parts";
 
 export function LayoutChapter() {
   return (
-    <Section id="layout" treatment="band" aria-labelledby="layout-title">
-      <Chapter
-        id="layout"
-        note="One page frame, one alignment authority, and sections that separate by alternating the page and the band. Nothing else separates them."
-      />
+    <Chapter
+      id="layout"
+      lede="One page frame, one alignment authority, and sections that alternate the page and the band."
+    >
       <VStack spacing="xl">
-        <Specimens>
-          <Specimen
-            name="Section"
-            usage='<Section>  <Section treatment="band" padding="lg" reveal>'
-            note="Two treatments only. The band is flat: no hairline, no sheen, no highlight."
-          >
-            <Grid cols={2} base={2} spacing="sm">
-              <Text
-                as="div"
-                font="caption"
-                className="flex h-hit items-center justify-center rounded-card border border-dashed border-hairline-2"
-              >
-                page
-              </Text>
-              <Text
-                as="div"
-                font="caption"
-                className="panel-surface flex h-hit items-center justify-center rounded-card"
-              >
-                band
-              </Text>
-            </Grid>
-          </Specimen>
-          <Specimen
-            name="PageHeader"
-            usage='<PageHeader title lede aside>  <PageHeader size="small" alignment="center">'
-            note="The page's opening on the band: the title, its aside beside it, then the lede. Small names a place the reader is already inside."
-          >
-            <VStack spacing="lg">
-              <PageHeader
-                title="Communities"
-                lede="Where Submitters gather, in person and online."
-              />
-              <PageHeader size="small" title="Sura 2" lede="The Heifer" />
-            </VStack>
-          </Specimen>
-        </Specimens>
-        <Specimen
-          name="Backdrop"
-          usage='<Section backdrop="meridians" fade>  <Backdrop kind="lattice" place="scene">'
-          note="Hairlines on the page ground behind an opening section, once per page. Meridians, lattice, or dots."
-        >
+        <Specimen name="Section">
+          <Grid cols={2} base={2} spacing="sm">
+            <Text
+              as="div"
+              font="caption"
+              className="flex h-hit items-center justify-center rounded-card border border-dashed border-hairline-2"
+            >
+              page
+            </Text>
+            <Text
+              as="div"
+              font="caption"
+              className="panel-surface flex h-hit items-center justify-center rounded-card"
+            >
+              band
+            </Text>
+          </Grid>
+        </Specimen>
+        <Specimen name="PageHeader">
+          <VStack spacing="lg">
+            <PageHeader title="Communities" lede="Where Submitters gather, in person and online." />
+            <PageHeader size="small" title="Sura 2" lede="The Heifer" />
+          </VStack>
+        </Specimen>
+        <Specimen name="Backdrop">
           <Grid cols={3} spacing="sm">
             {(["meridians", "lattice", "dots"] as const satisfies readonly BackdropKind[]).map(
               (kind) => (
@@ -86,11 +67,7 @@ export function LayoutChapter() {
             )}
           </Grid>
         </Specimen>
-        <Specimen
-          name="Article and Contents"
-          usage="<Article aside={<Contents items selected>}><ArticleSection id title>"
-          note="A document on the page: sections two thirds wide, the aside a third, keeping its place beneath the bar. The aside comes first on a phone."
-        >
+        <Specimen name="Article and Contents">
           <Article
             aside={
               <VStack spacing="md">
@@ -115,12 +92,15 @@ export function LayoutChapter() {
             </ArticleSection>
           </Article>
         </Specimen>
-        <Specimen
-          name="Feature"
-          usage='<Feature figure picture="trailing">'
-          note="A thing shown beside what it is: the picture in one half, the words in the other, the picture first on a phone. Pictures alternate sides down a page."
-        >
-          <Feature figure={<Figure name="community-table" />} picture="trailing">
+        <Specimen name="Feature">
+          <Feature
+            figure={
+              <span className="relative isolate aspect-tile w-full overflow-hidden rounded-card">
+                <Geometry seed="feature" tone="indigo" intensity="fill" />
+              </span>
+            }
+            picture="trailing"
+          >
             <Text as="h4" font="title">
               Open source, and no account required.
             </Text>
@@ -130,6 +110,6 @@ export function LayoutChapter() {
           </Feature>
         </Specimen>
       </VStack>
-    </Section>
+    </Chapter>
   );
 }

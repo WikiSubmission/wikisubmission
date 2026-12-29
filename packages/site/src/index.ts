@@ -143,6 +143,8 @@ export const site = {
   rights: "/legal/rights",
   /** The Nonprofit group's own documents, at the site's root as its other pages are. */
   listings: "/listing-standard",
+  /** How we look: the name, the mark, and every part a screen is built from. */
+  brand: "/brand",
   transparency: "/transparency",
   bylaws: "/bylaws",
   discord: "https://discord.gg/ArTXN6cwtk",
@@ -367,6 +369,12 @@ const groups: SiteGroup[] = [
         label: "Listing standard",
         href: site.listings,
         description: "What every community listing is held to, and how one is decided.",
+        status: "live",
+      },
+      {
+        label: "Brand",
+        href: site.brand,
+        description: "Our mark, colors, and type, and the parts every screen is made of.",
         status: "live",
       },
       donate,

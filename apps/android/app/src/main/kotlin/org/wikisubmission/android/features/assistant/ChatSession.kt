@@ -8,6 +8,7 @@ import java.io.IOException
 import java.util.UUID
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -54,6 +55,8 @@ class ChatSession(
   private val client: AssistantClient,
   private val scope: CoroutineScope,
   private val preferences: ChatPreferences,
+  /** The kept conversations, read for an answer the stream never brought. */
+  private val reads: Conversations? = null,
 ) {
   val messages = mutableStateListOf<ChatMessage>()
   var answering by mutableStateOf(false)
@@ -220,49 +223,94 @@ class ChatSession(
           update { it.copy(text = it.text + words) }
           shown = System.currentTimeMillis()
         }
+        val began = System.currentTimeMillis()
+        val saved = if (signedIn) conversation else null
+        // The send as its conversation keeps it; null for a guest's, or where it could not be read.
+        suspend fun held(): Conversations.Kept? {
+          if (saved == null || reads == null) return null
+          return try {
+            reads.kept(saved, request)
+          } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
+          } catch (failed: Exception) {
+            null
+          }
+        }
         try {
-          client.chat(question, turns, chosenScope, work = aboutWork?.id, deep = deep, conversation = if (signedIn) conversation else null, request = request, seed = seed.takeIf { signedIn }).collect { part ->
-            when (part) {
-              is AssistantClient.Part.Text -> {
-                buffer.append(part.text)
-                flush()
-              }
-              AssistantClient.Part.Reset -> {
-                buffer.clear()
-                update { it.copy(text = "") }
-              }
-              is AssistantClient.Part.Done -> {
-                buffer.clear()
-                update { it.copy(text = part.text, sources = part.sources, sealed = part.sealed) }
-                // The service keeps the overview with the first answer.
-                seed = null
-                felt.tryEmit(Feel.Success)
-                // The field is free now; the follow-ups may still come.
-                letGo()
-              }
-              is AssistantClient.Part.FollowUps -> update { it.copy(followUps = part.questions) }
-              is AssistantClient.Part.Refused -> {
-                buffer.clear()
-                if (part.refusal.deepSpent && deep) {
-                  // The day's deeper answers are spent: the chat turns to Fast and asks again
-                  // itself, the answer saying so above it.
-                  preferences.deep = false
-                  val at = messages.indexOfFirst { it.id == id }
-                  asking = null
-                  answering = false
-                  inFlight = null
-                  if (at >= 1) {
-                    messages.removeRange(at - 1, messages.size)
-                    ask(question, request, deep = false, signedIn = signedIn, fellBack = true)
-                  }
-                  return@collect
+          while (true) {
+            // Why this send ended without an answer, where it did.
+            var ended: AssistantClient.Refusal? = null
+            client.chat(question, turns, chosenScope, work = aboutWork?.id, deep = deep, conversation = saved, request = request, seed = seed.takeIf { signedIn }).collect { part ->
+              when (part) {
+                is AssistantClient.Part.Text -> {
+                  buffer.append(part.text)
+                  flush()
                 }
-                update { it.copy(text = "", refusal = part.refusal, failed = true) }
+                AssistantClient.Part.Reset -> {
+                  buffer.clear()
+                  update { it.copy(text = "") }
+                }
+                is AssistantClient.Part.Done -> {
+                  buffer.clear()
+                  update { it.copy(text = part.text, sources = part.sources, sealed = part.sealed) }
+                  // The service keeps the overview with the first answer.
+                  seed = null
+                  felt.tryEmit(Feel.Success)
+                  // The field is free now; the follow-ups may still come.
+                  letGo()
+                }
+                is AssistantClient.Part.FollowUps -> update { it.copy(followUps = part.questions) }
+                is AssistantClient.Part.Refused -> {
+                  buffer.clear()
+                  if (part.refusal.deepSpent && deep) {
+                    // The day's deeper answers are spent: the chat turns to Fast and asks again
+                    // itself, the answer saying so above it.
+                    preferences.deep = false
+                    val at = messages.indexOfFirst { it.id == id }
+                    asking = null
+                    answering = false
+                    inFlight = null
+                    if (at >= 1) {
+                      messages.removeRange(at - 1, messages.size)
+                      ask(question, request, deep = false, signedIn = signedIn, fellBack = true)
+                    }
+                    return@collect
+                  }
+                  ended = part.refusal
+                }
+              }
+            }
+            flush(force = true)
+            val refusal = ended ?: break
+            // The service writes on after a connection is lost and keeps what it wrote, so a kept
+            // conversation is read for the answer, and looked at again while it is being written.
+            fun waited() = System.currentTimeMillis() - began
+            val recoverable = refusal.reason == "busy" || refusal == AssistantClient.Refusal.unanswered || refusal.error == "input"
+            var step = next(refusal, if (recoverable) held() else null, waited(), deep)
+            while (step == Next.Look) {
+              delay(LOOK_MS)
+              step = next(refusal, held(), waited(), deep)
+            }
+            when (step) {
+              is Next.Show -> {
+                val answer = step.answer
+                update { it.copy(text = if (answer.withheld) "" else answer.text, sources = answer.sources, cutShort = answer.status != "done", withheld = answer.withheld) }
+                if (answer.status == "done") {
+                  seed = null
+                  felt.tryEmit(Feel.Success)
+                }
+                break
+              }
+              // The service says how long to wait; the send goes again once it has, the dots still
+              // going, rather than the reader being told to wait and press.
+              is Next.Again -> delay(step.afterMs)
+              else -> {
+                update { it.copy(text = "", refusal = refusal, failed = true) }
                 felt.tryEmit(Feel.Failure)
+                break
               }
             }
           }
-          flush(force = true)
         } finally {
           letGo()
         }
@@ -285,10 +333,50 @@ class ChatSession(
     ask(question, request, deep, signedIn)
   }
 
+  /** What a send that ended without an answer does next (`next`). */
+  sealed interface Next {
+    /** The answer the conversation keeps stands in its place. */
+    data class Show(val answer: Conversations.Stored) : Next
+
+    /** The service is still writing it: the conversation is read again shortly. */
+    data object Look : Next
+
+    /** The reader is held by an answer still being written: the send goes again after the service's wait. */
+    data class Again(val afterMs: Long) : Next
+
+    /** Nothing more is waited for: the refusal stands, with Try again where asking again helps. */
+    data object Stand : Next
+  }
+
   companion object {
     const val USER = "user"
     const val ASSISTANT = "assistant"
     private const val FLUSH_MS = 80L
+
+    /** How often a conversation is read again for an answer still being written. */
+    private const val LOOK_MS = 2_000L
+
+    /**
+     * What a send does once it ends without an answer, as the iOS app's `ask` decides it. The
+     * service admits a reader one answer at a time and writes on after a connection is lost, so
+     * a send refused as `busy`, or one whose stream broke, is most often waiting on its own first
+     * answer: a kept conversation is read for it, and a held send goes again once the service's
+     * wait has passed. `kept` is the send as its conversation holds it, null for a guest's or
+     * where it could not be read; `waitedMs` runs from the send, and nothing is waited for past
+     * the longest the service holds a reader (`reserve_ai_chat`).
+     */
+    fun next(refusal: AssistantClient.Refusal, kept: Conversations.Kept?, waitedMs: Long, deep: Boolean): Next {
+      val held = refusal.reason == "busy"
+      val lost = refusal == AssistantClient.Refusal.unanswered
+      val inTime = waitedMs < if (deep) 300_000L else 150_000L
+      val answer = kept?.answer
+      // Whole, it is the answer. Cut short, it stands as it is unless the reader is waiting on a
+      // send of their own, which goes again and replaces it.
+      if (answer != null && (answer.status == "done" || !held)) return Next.Show(answer)
+      if ((held || lost) && kept != null && kept.asked && answer == null && inTime) return Next.Look
+      if (held && inTime) return Next.Again((maxOf(1.0, refusal.retryAfter ?: 2.0) * 1000).toLong())
+      return Next.Stand
+    }
 
     /** The verse's or the sura's words a first question is sent with where it does not name it. */
     fun naming(question: String, verse: VerseKey?, sura: Int?, first: Boolean, verseLead: (String) -> String, suraLead: (String) -> String): String {
@@ -336,7 +424,12 @@ class ChatPreferences(private val store: LocalStore) {
  * while it is still answering takes it up again, and any other new chat takes its place, ending
  * any answer the old one had on its way.
  */
-class Chats(val client: AssistantClient, private val scope: CoroutineScope, val preferences: ChatPreferences) {
+class Chats(
+  val client: AssistantClient,
+  private val scope: CoroutineScope,
+  val preferences: ChatPreferences,
+  private val reads: Conversations? = null,
+) {
   var current: ChatSession? = null
     private set
 
@@ -350,7 +443,7 @@ class Chats(val client: AssistantClient, private val scope: CoroutineScope, val 
   fun session(id: String, stoppedWords: String): ChatSession {
     current?.let { if (it.id == id) return it }
     current?.stop(stoppedWords)
-    return ChatSession(id, client, scope, preferences).also { current = it }
+    return ChatSession(id, client, scope, preferences, reads).also { current = it }
   }
 
   /** The id a newly opened chat takes: the current one's where it opens plainly while that is answering. */

@@ -22,6 +22,49 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 
 class AssistantTest {
+  @Test fun aSendThatEndsWithoutAnAnswerWaitsForTheOneBeingWritten() {
+    val busy = AssistantClient.Refusal(error = "limit", reason = "busy", retryAfter = 2.0)
+    val lost = AssistantClient.Refusal.unanswered
+    val answered = AssistantClient.Refusal(error = "input", message = "That message has its answer already.")
+    fun stored(status: String) = Conversations.Stored(3, ChatSession.ASSISTANT, "The answer", emptyList(), status, false)
+    val whole = Conversations.Kept(asked = true, answer = stored("done"))
+    val cut = Conversations.Kept(asked = true, answer = stored("stopped"))
+    val writing = Conversations.Kept(asked = true, answer = null)
+    val never = Conversations.Kept(asked = false, answer = null)
+    val next = ChatSession::next
+
+    // A guest's send, or a conversation that could not be read: held, it goes again after the
+    // service's wait; lost, it stands with Try again.
+    assertEquals(ChatSession.Next.Again(2_000), next(busy, null, 0, false))
+    assertEquals(ChatSession.Next.Again(1_000), next(busy.copy(retryAfter = 0.2), null, 0, false))
+    assertEquals(ChatSession.Next.Stand, next(lost, null, 0, false))
+
+    // Its own first answer still being written: looked for again, whichever way the send ended.
+    assertEquals(ChatSession.Next.Look, next(busy, writing, 10_000, false))
+    assertEquals(ChatSession.Next.Look, next(lost, writing, 10_000, false))
+
+    // The answer kept whole stands, also for a send told it is answered already.
+    assertEquals(ChatSession.Next.Show(whole.answer!!), next(busy, whole, 10_000, false))
+    assertEquals(ChatSession.Next.Show(whole.answer!!), next(lost, whole, 10_000, false))
+    assertEquals(ChatSession.Next.Show(whole.answer!!), next(answered, whole, 10_000, false))
+
+    // Cut short, it stands for a lost connection, and is asked again where the reader is waiting on a send.
+    assertEquals(ChatSession.Next.Show(cut.answer!!), next(lost, cut, 10_000, false))
+    assertEquals(ChatSession.Next.Again(2_000), next(busy, cut, 10_000, false))
+
+    // A question that never arrived is held by another answer: it goes again, and a lost one stands.
+    assertEquals(ChatSession.Next.Again(2_000), next(busy, never, 10_000, false))
+    assertEquals(ChatSession.Next.Stand, next(lost, never, 10_000, false))
+
+    // Nothing is waited for past the longest the service holds a reader, which a deeper answer doubles.
+    assertEquals(ChatSession.Next.Stand, next(busy, writing, 150_000, false))
+    assertEquals(ChatSession.Next.Look, next(busy, writing, 150_000, true))
+    assertEquals(ChatSession.Next.Stand, next(lost, writing, 300_000, true))
+
+    // Any other refusal stands as it is.
+    assertEquals(ChatSession.Next.Stand, next(AssistantClient.Refusal(error = "limit", reason = "member_daily"), null, 0, false))
+  }
+
   @Test fun aSourceNumberAloneDoesNotMakeAVerseItsFootnote() {
     val reply = AssistantClient.part("""{"type":"done","text":"Answer","sources":[{"kind":"verse","label":"2:1","chapter":2,"verse":1,"footnote":1},{"kind":"verse","label":"2:1","chapter":2,"verse":1,"footnote":2,"note":true}]}""") as Part.Done
     assertEquals(listOf(false, true), reply.sources.map { it.isVerseNote })

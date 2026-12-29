@@ -318,6 +318,16 @@ SubmissionAI, a name kept in one place (`apps/web/content/assistant.ts`). The us
     refused. A conversation is held while an answer is written (a 150-second lease, 300 for a
     deeper answer), so two devices cannot write it at once. A send refused while held is a
     `busy` wait with the lease's time left.
+    A reader is admitted one answer at a time as well (`reserve_ai_chat`), and the service
+    writes on when a connection is lost without its knowing, as a phone's is once its app is
+    suspended. So a send that ends `busy`, or whose stream broke, is most often waiting on its
+    own first answer. Both apps wait it out with the dots still going: a kept conversation is
+    read for that answer every two seconds and shown once the service has kept it, and a held
+    send goes again after the service's wait, for no longer than the lease. The iOS app also
+    asks the system for background time while an answer is on its way, which Android's process
+    does not need. The site says an answer is being written, offers Try again once the wait
+    has passed, and reads the conversation again when the send is told it is answered
+    (`readAnswered`).
   - An answer written with a private Library passage among those it was given (`drewOnPrivate`)
     is marked protected: once the account loses that role it is left out of the context and
     withheld where it is read (`ai_conversation_messages`).
@@ -550,6 +560,11 @@ The Quran search page, the chat, the dock, the AI library. Anthropic and OpenAI,
 repository.
 
 ## Decisions
+
+- 2026-12-29: The apps wait out a `busy` send and read a kept answer back. Leaving the iOS app
+  while an answer was written suspended it within seconds; the connection was lost while the
+  service wrote on, and the send asked again was refused as busy, then as answered, with the
+  answer never shown. The site already read the answer back and is left as it is.
 
 - 2026-12-29: Give the verse reader's notes the same numbers as search. In the 313 open
   traces of 3f and 3f-search, 124 had at least one note without a numbered counterpart.

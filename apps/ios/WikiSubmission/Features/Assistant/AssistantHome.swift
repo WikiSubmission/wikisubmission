@@ -952,6 +952,26 @@ struct AssistantHome: View {
   }
 }
 
+/// The system's leave for an answer on its way to go on once the app is no longer in front: about
+/// half a minute, which most answers finish within. Without it the app is suspended in seconds and
+/// the connection the answer comes over is lost, while the service writes on.
+@MainActor private final class BackgroundTime {
+  private var task = UIBackgroundTaskIdentifier.invalid
+
+  init() {
+    task = UIApplication.shared.beginBackgroundTask(withName: "SubmissionAI answer") { [weak self] in
+      // Out of time: handed back, or the system ends the app.
+      MainActor.assumeIsolated { self?.end() }
+    }
+  }
+
+  func end() {
+    guard task != .invalid else { return }
+    UIApplication.shared.endBackgroundTask(task)
+    task = .invalid
+  }
+}
+
 /// A conversation held apart from the screen that shows it, so an answer on its way goes on when
 /// the chat is popped or covered by a screen pushed over it, and stands written when the chat is
 /// opened again: what was said, the answer on its way, and what the conversation is about.
@@ -1026,6 +1046,9 @@ struct AssistantHome: View {
         inFlight = nil
       }
       defer { if !Task.isCancelled { letGo() } }
+      // A look at another app does not cut the answer off.
+      let away = BackgroundTime()
+      defer { away.end() }
       // Tokens are gathered and shown a few times a second, so a long answer is not set again
       // on every word.
       let buffer = unshown
@@ -1040,61 +1063,123 @@ struct AssistantHome: View {
         buffer.text = ""
         shown = .now
       }
-      do {
-        for try await part in AssistantClient.chat(message: question, turns: turns, scope: chosenScope, work: aboutWork?.id, deep: deep, translation: ReaderSettings.shared.primary, conversation: conversation, request: request, seed: seed) {
-          if Task.isCancelled { break }
-          guard let i = messages.firstIndex(where: { $0.id == id }) else { break }
-          switch part {
-          case .text(let text):
-            buffer.text += text
-            flush()
-          case .reset:
-            buffer.text = ""
-            messages[i].text = ""
-          case .done(let text, let sources, let sealed):
-            buffer.text = ""
-            messages[i].text = text
-            messages[i].blocks = AiBlockText.set(text, sources: sources, cards: .whole)
-            messages[i].sources = sources
-            messages[i].sealed = sealed
-            // The conversation is kept with its opening now; later messages carry none.
-            seed = nil
-            Haptics.play(.success)
-            // The field is free now; the follow-ups may still come.
-            letGo()
-          case .followUps(let questions):
-            messages[i].followUps = questions
-          case .refused(let refusal) where refusal.deepSpent && deep:
-            // The day's deeper answers are spent: the chat turns to Fast and asks again itself,
-            // once this send has let go of the field, the answer saying so above it.
-            buffer.text = ""
-            UserDefaults.standard.set(false, forKey: AssistantClient.deepKey)
-            let turn = messages.count - 2
-            Task { [self] in
-              guard !answering, messages.indices.contains(turn + 1), messages[turn + 1].id == id else { return }
-              messages.removeSubrange(turn...)
-              ask(question, request: request, deep: false, signedIn: signedIn, fellBack: true)
-            }
-            return
-          case .refused(let refusal):
-            buffer.text = ""
-            messages[i].text = refusal.words
-            messages[i].refusal = refusal
-            messages[i].failed = true
-            Haptics.play(.failure)
-          }
+      // The answer as the conversation keeps it, set where the stream never brought it.
+      @MainActor func show(_ turn: Conversations.Stored) {
+        guard let i = messages.firstIndex(where: { $0.id == id }) else { return }
+        buffer.text = ""
+        let withheld = turn.withheld == true
+        messages[i].text = withheld ? "" : turn.text
+        messages[i].sources = turn.sources ?? []
+        messages[i].blocks = AiBlockText.set(messages[i].text, sources: messages[i].sources, cards: .whole)
+        messages[i].withheld = withheld
+        messages[i].cutShort = turn.status != "done"
+        if turn.status == "done" {
+          seed = nil
+          Haptics.play(.success)
         }
-        if !Task.isCancelled { flush(force: true) }
-      } catch {
-        guard !Task.isCancelled else { return }
+      }
+      // The longest the service holds a reader for one answer (`reserve_ai_chat`), past which
+      // nothing more is waited for.
+      let began = Date.now
+      let lease: TimeInterval = deep ? 300 : 150
+      sending: while !Task.isCancelled {
+        // Why this send ended without an answer, where it did.
+        var ended: AssistantClient.Refusal?
+        do {
+          for try await part in AssistantClient.chat(message: question, turns: turns, scope: chosenScope, work: aboutWork?.id, deep: deep, translation: ReaderSettings.shared.primary, conversation: conversation, request: request, seed: seed) {
+            if Task.isCancelled { break }
+            guard let i = messages.firstIndex(where: { $0.id == id }) else { break }
+            switch part {
+            case .text(let text):
+              buffer.text += text
+              flush()
+            case .reset:
+              buffer.text = ""
+              messages[i].text = ""
+            case .done(let text, let sources, let sealed):
+              buffer.text = ""
+              messages[i].text = text
+              messages[i].blocks = AiBlockText.set(text, sources: sources, cards: .whole)
+              messages[i].sources = sources
+              messages[i].sealed = sealed
+              // The conversation is kept with its opening now; later messages carry none.
+              seed = nil
+              Haptics.play(.success)
+              // The field is free now; the follow-ups may still come.
+              letGo()
+            case .followUps(let questions):
+              messages[i].followUps = questions
+            case .refused(let refusal) where refusal.deepSpent && deep:
+              // The day's deeper answers are spent: the chat turns to Fast and asks again itself,
+              // once this send has let go of the field, the answer saying so above it.
+              buffer.text = ""
+              UserDefaults.standard.set(false, forKey: AssistantClient.deepKey)
+              let turn = messages.count - 2
+              Task { [self] in
+                guard !answering, messages.indices.contains(turn + 1), messages[turn + 1].id == id else { return }
+                messages.removeSubrange(turn...)
+                ask(question, request: request, deep: false, signedIn: signedIn, fellBack: true)
+              }
+              return
+            case .refused(let refusal):
+              buffer.text = ""
+              ended = refusal
+            }
+          }
+          if !Task.isCancelled { flush(force: true) }
+        } catch {
+          // The connection was lost, as it is when the app stays away past its background time.
+          ended = .unanswered
+        }
+        guard let refusal = ended, !Task.isCancelled else { break sending }
+        // Held: the service is still writing an answer for this reader, most often this send's
+        // own, begun before the connection was lost.
+        let held = refusal.reason == "busy"
+        let lost = refusal == AssistantClient.Refusal.unanswered
+        // The service writes on after a connection is lost and keeps what it wrote, so a kept
+        // conversation is read for the answer, and looked at again while it is being written.
+        var saved: Conversations.Stored?
+        if let conversation, held || lost || refusal.error == "input" {
+          var state = await kept(request, in: conversation)
+          while held || lost, let now = state, now.asked, now.answer == nil,
+            Date.now.timeIntervalSince(began) < lease, !Task.isCancelled {
+            try? await Task.sleep(for: .seconds(2))
+            state = await kept(request, in: conversation)
+          }
+          saved = state?.answer
+        }
+        if Task.isCancelled { break sending }
+        // Whole, it is the answer. Cut short, it stands as it is unless the reader is waiting on
+        // a send of their own, which goes again below and replaces it.
+        if let saved, saved.status == "done" || !held {
+          show(saved)
+          break sending
+        }
+        // The service says how long to wait; the send goes again once it has, the dots still
+        // going, rather than the reader being told to wait and press.
+        if held, Date.now.timeIntervalSince(began) < lease {
+          try? await Task.sleep(for: .seconds(max(1, refusal.retryAfter ?? 2)))
+          continue sending
+        }
         if let i = messages.firstIndex(where: { $0.id == id }) {
-          messages[i].text = AssistantClient.Refusal.unanswered.words
-          messages[i].refusal = .unanswered
+          messages[i].text = refusal.words
+          messages[i].refusal = refusal
           messages[i].failed = true
           Haptics.play(.failure)
         }
+        break sending
       }
     }
+  }
+
+  /// What a kept conversation holds of one send: whether its question arrived, and its answer once
+  /// the service has kept one. Nil where the conversation could not be read.
+  private func kept(_ request: UUID, in conversation: UUID) async -> (asked: Bool, answer: Conversations.Stored?)? {
+    guard let sends = try? await Conversations.requests(conversation),
+      let stored = try? await Conversations.messages(conversation)
+    else { return nil }
+    let mine = stored.filter { sends[$0.seq] == request }
+    return (asked: !mine.isEmpty, answer: mine.last(where: { $0.role == "assistant" }))
   }
 }
 

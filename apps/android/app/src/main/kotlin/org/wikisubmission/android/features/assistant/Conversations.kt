@@ -62,6 +62,16 @@ class Conversations(private val signed: suspend () -> Rest?, private val site: S
     }
   }
 
+  /** What a conversation holds of one send: whether its question arrived, and its answer once the service has kept one. */
+  data class Kept(val asked: Boolean, val answer: Stored?)
+
+  /** A send as the conversation keeps it, as the iOS app's `kept`: read when its answer never came over the stream. */
+  suspend fun kept(id: UUID, request: UUID): Kept {
+    val sends = requests(id)
+    val mine = messages(id).filter { sends[it.seq] == request }
+    return Kept(mine.isNotEmpty(), mine.lastOrNull { it.role == ChatSession.ASSISTANT })
+  }
+
   /**
    * Each message's send, by its place in the conversation, so an answer cut short can be asked
    * again under its own name and the service replace it rather than add another.

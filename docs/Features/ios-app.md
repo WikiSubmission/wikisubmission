@@ -371,6 +371,10 @@ in its own room.
   in starts a new chat (Ask SubmissionAI, a verse, a work, an overview, a draft), which stops the
   old one's answer, except a plain open while the last is still answering, which comes back to
   it; a kept chat opened from History is that one. The site's chat does the same (`chatAnew`).
+  An answer on its way asks the system for background time (`BackgroundTime`), about half a
+  minute, so a look at another app does not end it. Past that the connection is lost: back in
+  front, the chat reads the answer from the kept conversation, or sends again once the service
+  lets the reader in, the dots going meanwhile (`docs/Features/ai.md`).
 - The chat's bar holds the usage gauge, New Chat (only once something is said, as the site's
   bar has it) and More, whose first item is an account's Chats. New Chat comes and goes only on
   a send, New Chat itself and Delete chat after its question, never while More's menu is open:

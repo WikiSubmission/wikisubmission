@@ -292,8 +292,8 @@ class WikiSubmissionApp : Application() {
     notifications = org.wikisubmission.android.features.notifications.Notifications(this, store, vault, rest, account, city, scope)
     notifications.start()
     val assistant = AssistantClient(AppConfig.aiUrl, AppConfig.supabaseAnonKey, aiConsent, token = { account.accessToken() }, translation = { settings.choices.value.primary })
-    chats = Chats(assistant, scope, ChatPreferences(store))
     conversations = org.wikisubmission.android.features.assistant.Conversations({ account.signedTables() }, AppConfig.siteUrl)
+    chats = Chats(assistant, scope, ChatPreferences(store), conversations)
     allowance = org.wikisubmission.android.features.assistant.AllowanceStore(assistant, { account.signedTables() })
     scopes = org.wikisubmission.android.features.assistant.Scopes(library, getString(R.string.everything))
     contribute =

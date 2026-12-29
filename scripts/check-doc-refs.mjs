@@ -47,10 +47,9 @@ const roots = [
   "docs",
 ];
 const FILE = /\.(tsx?|mjs|js|sql|md|json|css|sh|toml|swift|kts?|ya?ml|png|webp|jpg|gz)$/;
-// Files a document names that are not ours to have: a host's configuration it explains, the
-// content snapshot `pnpm db sync` writes on a laptop (gitignored), and the seed that left git.
+// Files a document names that are not ours to have: the content snapshot `pnpm db sync` writes
+// on a laptop (gitignored), and the seed that left git.
 const ELSEWHERE = new Set([
-  "railway.json",
   "packages/db/.snapshot/content.sql.gz",
   ".snapshot/content.sql.gz",
   "packages/db/supabase/seed.sql.gz",

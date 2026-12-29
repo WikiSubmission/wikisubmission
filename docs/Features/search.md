@@ -208,7 +208,10 @@ temporary error until the service can check it. Everything stays available.
   database's `search_fold`, the site's highlighting (`foldForSearch` in `@ws/reader`) and `fold`
   in both apps' offline search and query (`LocalSearch`, `SearchQuery`). The replacements come
   before lowercasing, since lowercasing İ alone gives an i with a combining dot, which matches
-  nothing the database folded.
+  nothing the database folded. For the same reason no client lowercases a query before the
+  search: the site sends its words as they were typed, for the database to fold (`search` in
+  `packages/quran/src/client.ts`), and both apps fold theirs (`SearchQuery.words`), which the
+  shared cases hold them to.
 - **Appendix search.** `search_quran_documents` finds blocks of the introduction and the
   appendices where every word appears, in reading order, from each block's generated `plain`
   column. Matches are in English whatever the primary language, are left out of a search
@@ -238,6 +241,11 @@ ai service, the overview and the chat (`ai.md`), the navbar.
 
 ## Decisions
 
+- 2026-12-29: A query's words are folded, never lowercased first, on the site and in both apps.
+  Each lowercased what was typed before the search read it, so a word typed with a capital İ
+  (İbrahim, İsa) found nothing in the Turkish text, on the network and offline, while the same
+  word in small letters found its verses. The fold itself was held to the shared cases; the
+  words made from a query were not, and now are.
 - 2026-12-24: At the owner's request, the site's Recent is never seen as addresses. A work stood
   under its address until its title was read, each time the panel opened. The row now waits for
   the names it lacks, and names read once are kept, so later openings show it whole at once. They

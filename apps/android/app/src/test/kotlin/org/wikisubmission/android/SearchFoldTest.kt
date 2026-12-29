@@ -24,4 +24,13 @@ class SearchFoldTest {
       assertEquals(why, folded, SearchQuery.fold(text))
     }
   }
+
+  @Test fun `a typed query's words are folded, never lowercased first`() {
+    for (c in cases) {
+      val text = c.getValue("text").jsonPrimitive.content
+      val folded = c.getValue("folded").jsonPrimitive.content
+      val why = c.getValue("why").jsonPrimitive.content
+      assertEquals(why, folded, SearchQuery.words(text).joinToString(" "))
+    }
+  }
 }

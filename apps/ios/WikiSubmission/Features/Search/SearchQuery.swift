@@ -220,10 +220,12 @@ enum SearchQuery {
     return asksQuestion(words) ? words : "What does the Quran teach about \(words)?"
   }
 
-  /// The words a text search looks for: lowercased, at most twelve, none if together they are
-  /// shorter than two letters.
+  /// The words a text search looks for: folded as the database folds them (`fold`), at most
+  /// twelve, none if together they are shorter than two letters. Never lowercased first: that
+  /// makes a typed İ an i with a combining dot, which the database's fold leaves alone and no
+  /// verse holds.
   static func words(_ text: String) -> [String] {
-    let words = text.lowercased().split(whereSeparator: \.isWhitespace).map(String.init).prefix(12)
+    let words = fold(text).split(whereSeparator: \.isWhitespace).map(String.init).prefix(12)
     return words.joined().count < 2 ? [] : Array(words)
   }
 

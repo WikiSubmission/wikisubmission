@@ -437,11 +437,10 @@ export function createQuran(db: WsClient) {
     t: Translation = DEFAULT_TRANSLATION,
     { chapter, limit = 100 }: SearchOptions = {},
   ): Promise<SearchResult> {
-    const words = query
-      .trim()
-      .split(/\s+/)
-      .filter(Boolean)
-      .map((w) => w.toLowerCase());
+    // The words go as they were typed, for the database to fold (`search_fold`). Lowercased here
+    // first, a typed İ becomes an i with a combining dot, which that fold leaves alone and no
+    // verse holds.
+    const words = query.trim().split(/\s+/).filter(Boolean);
     const empty: SearchResult = {
       query,
       chapters: [],

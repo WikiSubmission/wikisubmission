@@ -65,9 +65,13 @@ object SearchQuery {
     return null
   }
 
-  /** The words a text search looks for: lowercased, at most twelve, none if together shorter than two letters. */
+  /**
+   * The words a text search looks for: folded as the database folds them (`fold`), at most twelve,
+   * none if together shorter than two letters. Never lowercased first: that makes a typed İ an i
+   * with a combining dot, which the database's fold leaves alone and no verse holds.
+   */
   fun words(text: String): List<String> {
-    val words = text.lowercase().split(Regex("""\s+""")).filter { it.isNotEmpty() }.take(12)
+    val words = fold(text).split(Regex("""\s+""")).filter { it.isNotEmpty() }.take(12)
     return if (words.joinToString("").length < 2) emptyList() else words
   }
 

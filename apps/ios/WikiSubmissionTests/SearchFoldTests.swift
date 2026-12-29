@@ -19,6 +19,8 @@ struct SearchFoldTests {
     for c in cases {
       #expect(LocalSearch.fold(c.text) == c.folded, "\(c.why)")
       #expect(SearchQuery.fold(c.text) == c.folded, "\(c.why)")
+      // A typed query's words are folded, never lowercased first.
+      #expect(SearchQuery.words(c.text).joined(separator: " ") == c.folded, "\(c.why)")
     }
   }
 }

@@ -288,6 +288,29 @@ describe("search", () => {
       },
     );
 
+  test("sends the words as they were typed, for the database to fold", async () => {
+    const sent: Array<{ p_words: string[]; p_phrase: string }> = [];
+    const { db } = fakeDb(
+      { quran_chapters: [chapterRow(2, 286)] },
+      {
+        rpc: {
+          search_quran: (args) => {
+            sent.push(args as { p_words: string[]; p_phrase: string });
+            return [];
+          },
+          search_quran_documents: () => [],
+        },
+      },
+    );
+    await createQuran(db).search("  İbrahim  ve İsa ", "turkish");
+    // Lowercased first, İ is an i with a combining dot, which search_fold leaves alone.
+    assert.ok(sent.length > 0);
+    for (const args of sent) {
+      assert.deepEqual(args.p_words, ["İbrahim", "ve", "İsa"]);
+      assert.equal(args.p_phrase, "İbrahim ve İsa");
+    }
+  });
+
   test("asks nothing for a query under two characters", async () => {
     const { db, requests } = searchDb();
     const result = await createQuran(db).search(" a ");

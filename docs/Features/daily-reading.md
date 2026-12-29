@@ -199,7 +199,9 @@ neither app calls them. Deleted with the account.
   (`DeckCover`, raised by `Router.deck`, no address of its own), which on iOS 18 and later
   zooms out of the day's cover and closes under a pull down, as Now Playing does; Learn is a sheet. The deck's
   back is the solid card (`solidSurface`), as the site's is, since glass turned in perspective
-  draws wrongly.
+  draws wrongly. A card's words come and go with the card, never on a motion of their own. The
+  app keeps the verses it has read while it runs (`StudyVerses`), so a fold opened again stands
+  whole at once.
   `docs/Features/ios-app.md` has the screens.
 - The writer: `packages/db/supabase/functions/ai/write/today.ts`, with the Quran text it checks
   against in `ai/write/quran-text.ts`, run by the ai service (`ai/writers/today.ts`). Its
@@ -233,7 +235,10 @@ neither app calls them. Deleted with the account.
   answer, turns it over. The question on the front is set in the title role. The back holds the question small, the answer, from the card's head, then Ask and
   Verses, folded at first, which drops open the reader's own verse cards, read while the card is
   in hand so they open whole, then, under a hairline, each deeper question, which drops
-  its answer, at the card's answer's size, and verse cards open beneath it. The back scrolls inside the card. Ask raises
+  its answer, at the card's answer's size, and verse cards open beneath it. Verses (Verse for
+  one) starts folded so the answer reads alone, its chevron before its word, and a deeper
+  question folds in the accent with its chevron after its words, on the site and in both apps.
+  The back scrolls inside the card. Ask raises
   SubmissionAI as a sheet over the deck with the card's question in the composer (`openOverlay`),
   lowering back to the same card. The deck is a non-modal dialog, so the dock's field and the
   sheet's Escape still answer over it; while it is open it holds the dock's tabs away
@@ -285,23 +290,3 @@ Notifications; the Daily verse on the Quran page.
   (`data-sheet-wide`), so the day starts under the navbar's mark, and a verse's key in Learn and
   under a flashcard opens it in its sura in a new tab, leaving the sheet or deck as it was. The
   apps have no tabs: there a tap on the verse opens its own sheet, whose Read in Sura goes there.
-- 2026-12-14: As Sarim asked, finishing the flashcards goes to the day's reading on all three
-  platforms; Close still returns where the deck rose.
-- 2026-12-14: As Sarim asked, a card's back starts at its head on the site as in the app, a
-  hairline stands over the deeper questions, and a deeper answer takes the card's answer's size
-  rather than its own, on all three platforms.
-- 2026-12-05: Learn leads the day's card and the deck is called Flashcards, on the site and in
-  the app; a deeper question folds in the accent, its chevron after its words.
-- 2026-12-05: See the verses sets its chevron before its words, on the site and in the app.
-- 2026-12-06: Ask leads after the answer and the fold beside it is named Verses (Verse for one),
-  on the site and in the app.
-- 2026-12-06: The app's deck closes under a pull down (a zoom out of the day's cover, iOS 18 and
-  later), and the words on a card move with it rather than fading in on their own. The site's
-  deck keeps Close and Escape.
-- 2026-12-07: A card's Verses start folded, on the site and in the app, so the answer reads
-  alone until the verses are asked for.
-- 2026-12-10: A card's verses are read as the card comes into the hand, its deeper questions'
-  with them, and Verses opens once they are read, on the site and in the app. A card's verse
-  quotes no words, so it had opened as its bare key with an empty card beneath until the text
-  arrived. The app keeps the verses it has read while it runs (`StudyVerses`), as the site's
-  page does.

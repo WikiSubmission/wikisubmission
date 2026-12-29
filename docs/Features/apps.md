@@ -28,6 +28,7 @@ badges match in size. Apple's frame is widened to Google Play's shape, its mark 
 untouched. On phones, each platform name sits beside its badge. From tablet width up,
 the two platforms sit side by side, each with a QR code between its name and badge.
 The iPad and iPhone picture sits below the card until there is room beside it on desktop.
+A platform's name carries no mark: its badge already shows it.
 
 The codes are specific to this web page, where a visitor can scan one from another device.
 If a store address changes, regenerate its SVG in `apps/web/app/apps` from the same address
@@ -57,5 +58,3 @@ The Library group in the footer and on the landing page, the pages sitemap and t
 - 2026-12-16: Android is live on Google Play, so nothing on the site says "Coming soon" for it.
 - 2026-12-16: As Sarim asked, the Android button links to Google Play; the dialog is
   gone.
-- 2026-12-14: As Sarim asked, a platform's heading carries no mark; its badge already shows it.
-- 2026-12-13: Show Android ahead of release.

@@ -23,7 +23,9 @@ the account.
   (`?open=bookmarks`), closing back to it, and a page of its own at `/quran/bookmarks`, both
   rendering one list. A row names what it keeps (a verse by its key and text in the reader's
   language, a sura and an appendix by their titles, a work by its title) with the day it was
-  kept, opens it on a press (a verse in its sura, landing on it), and its menu removes it. A
+  kept, opens it on a press (a verse in its sura, landing on it), and its menu removes it. On
+  the site that menu is the row's one control, as a History row has one, and a period's card has
+  no column head: two buttons on every row left a verse's words a narrow column on a phone. A
   guest is told the list is this browser's, with Sign in. Nothing kept shows the empty cutout;
   an account's list that could not be read says so in the same place, never as an empty list.
   The page is out of search results (`index: false`). In the app the list is grouped, as
@@ -98,11 +100,15 @@ the account.
 the visit. On sign-in, the browser saves the guest list under the account before clearing the
 guest copy. If there is no room, the original stays put until a later sign-in. Each bookmark
 goes through `import_bookmark` with its date, note and tags. Only the same account can retry a
-failed upload. The browser then reads the account's rows newest first. If the first read fails,
+failed upload. The browser then reads the account's rows newest first. The read goes a page at
+a time, ordered by the time kept, then kind and reference, as both apps read, since one read
+stops at the API's thousand rows. If the first read fails,
 the list stays unknown and the bookmark controls stay disabled until a later read succeeds.
 A toggle changes the list at once and writes
 through (`set_bookmark` or `remove_bookmark`); a write that fails puts that bookmark back as it
-was. A note and tags changed go through `set_bookmark` with both, as they are, none included;
+was. Each bookmark's writes go one after another, and only its latest change is put back, so an
+older failure never undoes a newer press, nor lands on another account's list.
+A note and tags changed go through `set_bookmark` with both, as they are, none included;
 the dialog waits for the write and says so when it fails. An import keeps the account's
 note and tags and joins the guest's to them.
 
@@ -157,12 +163,28 @@ in to keep bookmarks." without a session:
 
 A malformed reference, an unknown kind or tags past the limits are a check violation (`23514`).
 
+A third function, `import_bookmark`
+(`packages/db/supabase/migrations/20261215000000_import_bookmark.sql`), joins a bookmark to the
+account's without taking anything away: one the account lacks is added as it was kept, and on
+one both hold a different note is kept beneath the account's, the tags are joined within ten
+and the earlier date stands. A guest's list at a sign-in and an add from either app go through
+it; an edit goes through `set_bookmark`, which stays as it is, since the 4.0 app sends its every
+write through it.
+
 The browser's copy, under `ws.bookmarks.guest`, is a JSON array of `{kind, ref, note, tags, created_at}`
 (`created_at` an ISO time; a copy without tags reads as untagged), the shape the iOS app keeps too.
 The Android app keeps the same records under `bookmarks` in its kept file (`LocalStore.kt`), and
 the changes the account has not taken under `bookmarks_pending`. At a sign-in its merge up is the
 one above: each through `set_bookmark` with its `p_created_at`. It drops, as it reads, a record
-the table would refuse and a second copy of one.
+the table would refuse and a second copy of one. Its pending changes are sent at a launch, a
+sign-in and a returning connection, and a sign-out clears the phone's, since they were the
+account's.
+
+On both apps a store that does not read is moved aside (`local.json.unreadable`) and never
+written over, since read as empty it would be replaced at the next save. On iOS a store
+protected until the first unlock is not written until it reads; on Android a write that fails,
+as on a full disk, does not throw: the change holds for the launch and the log says it was not
+written.
 
 ## What it touches
 
@@ -177,27 +199,3 @@ the account menu, and the iOS app, which keeps the same shape on the phone
   one panel with the periods set close: plain on the page it read as no list of the app's. It
   had been plain since 2026-12-06, when the grouped panels showed through the search field as a
   dark slab as they scrolled under it; that is to be looked for again on a phone.
-- 2026-12-14: A guest's bookmarks join the account's at a sign-in without taking anything away
-  (`import_bookmark`): one the account lacks is added, and on one both hold a different guest note
-  is kept beneath the account's, the tags are joined within ten and the earlier date stands. Every
-  add from the site and both apps goes through it; an edit still goes through `set_bookmark`, as the
-  4.0 app's every write does. On the site the guest's list moves under the account as the import
-  begins, so one that did not go up waits for that account and never reaches the next person who
-  signs in on the browser. Bringing a shared browser's history into an account by choice, rather
-  than at once, is still open.
-- 2026-12-14: A device's store that does not read is moved aside (`local.json.unreadable`) and
-  never written over, on iOS and Android, where it had been read as empty and replaced at the next
-  save. On iOS a store protected until the first unlock is not written until it reads. Android's
-  writes no longer throw on a full disk; the change holds for the launch and says it was not
-  written.
-- 2026-12-14: The site reads an account's bookmarks a page at a time, ordered by the time kept,
-  then kind and reference, as both apps do: one read stopped at the API's thousand rows, so an
-  account with more saw part of its list. Each bookmark's writes go one after another, and only
-  its latest change is put back when its write fails, so an older failure never undoes a newer
-  press, nor lands on another account's list.
-- 2026-12-11: a row on the site has one control, a menu to change its note and tags or remove
-  it, as a History row has one, and each period's card drops its column head: two buttons on
-  every row left a verse's words a narrow column on a phone.
-- 2026-12-10: the Android app keeps the account's bookmarks as the iOS app does: pending changes
-  sent at a launch, a sign-in and a returning connection, the phone's cleared at a sign-out. A sign-in sends every one on
-  the phone up, as the site's guest copy goes, since the phone holds only a guest's then.

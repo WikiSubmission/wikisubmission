@@ -79,6 +79,3 @@ Nothing.
 `Section` and `Page` in `packages/ui/src/shell.tsx`.
 
 ## Decisions
-
-- 2026-12-10: At the owner's request, the Quran front opens on the flourish, the shared chat's
-  drawing, on the site and in the app, in place of the canopy, which stays in the set unused.

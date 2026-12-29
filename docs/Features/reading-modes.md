@@ -65,7 +65,8 @@ translation's subtitles and footnotes; the book in the original stands alone and
   each text through TextKit (`Book.beside`) and faces the columns on an iPad, the Android app in
   Compose (`BookPair`) from the wide breakpoint's width. A press on a verse in any text opens
   the verse, as a press on the translation does. On Android the facing first lines are not
-  leveled.
+  leveled. The set is Reading's own, apart from Verses' Show, so that the Arabic that is on with
+  every card does not turn every book into a parallel text.
 - **Word by word**, a choice of Verses' Show: every verse word by word on its card, the Arabic
   large over its gloss, right to left, the word's transliteration between them, the translation
   beneath, then what the reader has on with each verse. A word opens its root's sheet; the info
@@ -271,16 +272,3 @@ sheet opens with "Explain verse 2:255."
 - 2026-12-17: At the owner's request, a sura whose address names no mode arrives in the mode the
   reader last chose: the proxy reads the cookie and serves that form, where the page had painted
   in Verses and changed once it was in. The answer is that reader's alone (`private, no-store`).
-- 2026-12-05: A verse card's About this verse is the info glyph after Share, out of the menu.
-- 2026-12-11: Reading's typesetting after a review the owner approved: ragged on a phone, a word
-  broken only with three letters each side, the paragraph under a subtitle flush, notes ragged,
-  and a larger target for a verse's number. The documents keep their justified page on a phone.
-- 2026-12-11: The apps carry the same typesetting. Android cannot hold the hyphen limit: Compose
-  hands hyphenation to the system, which offers a switch and no minimum.
-- 2026-12-12: Reading with texts beside it, on the site. Reading keeps its own set, apart from
-  Verses' Show, so the Arabic that is on with every card does not turn every book into a parallel
-  text. Word by word stays Verses' alone. `docs/Rules/tried-and-retired.md` retired a paragraph
-  per section with its notes after it as a long web page; the plain book is still what Reading
-  is with nothing beside it.
-- 2026-12-13: The apps carry it, as the owner asked. In the apps Reading's Subtitles and
-  Footnotes switches now act on the book too; before, Reading showed both whatever they said.

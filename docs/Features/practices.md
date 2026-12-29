@@ -25,7 +25,8 @@ geocoding (`lib/practices/reverse.ts`, or "Your location" where nothing is named
 `geo-tz`. The city then follows the location as the app's `PlaceFollower` does: as Practices
 opens, whenever the last look was, since opening it is the person asking, and only where the
 browser already allows the location, one coarse look; a move past 20 km, or the same place named better, becomes the city. A city chosen
-by name, kept from Any place, or removed, stops the following.
+by name, kept from Any place, or removed, stops the following. The app also looks as it comes to
+the front, at most every five minutes, counted from the last look that found the phone.
 
 Signed out, a caption at the foot says the city is kept in this browser and links Sign in to
 keep it on every device, returning to the same view with a shared look-up's `?q=` kept. Signed
@@ -107,6 +108,8 @@ list, a row a step with its picture. A step is pushed on the sheet's own stack: 
 its part and leads back to the contents, the step says where it stands ("Step 3 of 8"), and
 Previous and Next stand at the foot. Clips play in the system's player and a verse opens its
 sheet. The app draws no progress strip: the contents and the bar say where a step stands.
+A step's picture stands bare, with no tile behind it, as the system sets such a list.
+The Android app has no guide yet (`docs/Features/android-app.md`).
 
 ### Fasting
 
@@ -141,7 +144,8 @@ returning to the tab. The list ends on Notifications: where they stand, with its
 
 `packages/practices/src/first-fasts.test.ts` asserts the fasts on the site's side and
 `apps/ios/WikiSubmissionTests/FastingMonthTests.swift` on the app's, so the two calculations
-cannot drift apart.
+cannot drift apart. The Android app works its times out on adhan-java with the same parameters,
+and `PracticesTest.kt` holds them to the site's reference schedules and the same first fasts.
 
 ## How it works
 
@@ -218,17 +222,3 @@ group, the privacy policy, the communities' chooser and the web deployment's wat
 - 2026-12-15: At the owner's request, the app's How to pray card is the site's: its name as a
   heading, its line and the leading action. It had been set as a module, a small capital head
   with a chevron and no button, so the two did not read as the same thing.
-- 2026-12-12: Opening Practices looks where the phone or browser is whenever the last look was,
-  as opening a screen checks the offline packs (`Packs.engaged`): someone who opened it in a new
-  city could be shown the old one, where the app coming to the front had just taken the five
-  minutes' look. The app's own look as it comes to the front stays at most every five minutes,
-  counted from the last look that found the phone.
-- 2026-12-11: The Android app has Practices, built as the iOS app's room on adhan-java with the
-  same parameters, and held to the site's references and first fasts in `PracticesTest.kt`. How
-  to pray, the prayers' notifications and the widget's tip are not on Android yet
-  (`docs/Features/android-app.md`).
-- 2026-12-08: How to pray opens on its contents, every step under its part, on the site and in
-  the app, so a step is one press away and the whole prayer is seen first. The app's guide was
-  redone as the system sets such a thing: a grouped list, a step pushed on the sheet's stack,
-  no progress strip and no tile behind a picture. The site keeps its progress above a step,
-  without the check that clipped a part's name on a phone. The foot's Back is Previous on both.

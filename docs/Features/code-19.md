@@ -762,10 +762,3 @@ Open submissions after review and removal work. Add chat once tools and sources 
 | Larger searches | What work fits the existing service and what costs money? | Measure the first workloads locally, cap them, then price any proposed expansion before enabling it. |
 
 ## Decisions
-
-- 2026-12-14. Start with the whole Quran and use the Basmalah to connect the scales.
-  Keep Qaf as a calculator test. Separate verse coverage from Arabic source research so
-  a reader can follow the same question across editions.
- record for the Atlas, the reader, SubmissionAI and community
-  contributions so a correction can reach every place that relies on it. Start with the Qaf
-  pair because a reader can inspect every counted position and test an alternative rule.

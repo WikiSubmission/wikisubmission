@@ -49,11 +49,3 @@ Storage, and whatever shows a kept graphic: `apps/web/components/beliefs.tsx` an
 `@ws/ui`.
 
 ## Decisions
-
-- 2026-12-08: the Graphics tool is removed, to be revisited: the Artwork page and the Playground
-  group it stood in, the `image` and `image-remove` tasks, Claude's SVG drawing, and drawing with
-  Canva (its engine, the connected-account sign-in at `/api/canva/` and the `canva_connection`
-  table, which a migration drops). The pictures, `graphics_prompts`, `graphics_runs` and the
-  bucket are kept, since pages name the pictures and a cleanup never deletes media or content.
-  Canva had been moved that day from a service app to a connected account, to draw on a person's
-  plan allowance; that sign-in was never run against Canva.

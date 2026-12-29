@@ -204,6 +204,11 @@ temporary error until the service can check it. Everything stays available.
   "read" does not find bread. The app's offline copy (`LocalSearch.swift`) reads quotes the same
   way. Both sides are folded by `search_fold`: curly quotes and apostrophes read as straight
   ones, and the Turkish dotted and dotless i as i. A query's first twelve words are read.
+  The fold is one everywhere, held to shared cases (`packages/reader/src/search-fold.json`): the
+  database's `search_fold`, the site's highlighting (`foldForSearch` in `@ws/reader`) and `fold`
+  in both apps' offline search and query (`LocalSearch`, `SearchQuery`). The replacements come
+  before lowercasing, since lowercasing İ alone gives an i with a combining dot, which matches
+  nothing the database folded.
 - **Appendix search.** `search_quran_documents` finds blocks of the introduction and the
   appendices where every word appears, in reading order, from each block's generated `plain`
   column. Matches are in English whatever the primary language, are left out of a search
@@ -255,13 +260,3 @@ ai service, the overview and the chat (`ai.md`), the navbar.
   and every result is one card. The introduction's and the appendices' results had kept the serif
   and the small capitals their pages gave up. On iOS and Android the cards changed the same way,
   a footnote taking a head of its own; their overview stays over the results, as on a phone.
-- 2026-12-14: Search folds text one way everywhere, held to shared cases
-  (`packages/reader/src/search-fold.json`): the database's `search_fold`, the site's highlighting
-  (`foldForSearch` in `@ws/reader`, which now marks a word whatever its quotes or a Turkish İ or ı),
-  and both apps' offline search and query words. Both apps' query words had lowercased first, so İ
-  became an i with a combining dot and matched nothing the database folded.
-- 2026-12-11: A search gives up at 15 seconds: on a poor connection a read never errors, and
-  the placeholders stood for good.
-- 2026-12-06: Recent holds the latest chats among the rest; Chats alone stands beside Ask.
-- 2026-12-06: Where a passage is reads as written ("Sura 15, The Hijr Valley"), not in small
-  capitals.

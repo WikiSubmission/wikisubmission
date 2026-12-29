@@ -47,6 +47,11 @@ routes and differences:
   stays as the list scrolls (`barSearch`), and words that name no subject are offered to SubmissionAI
   there and in the subjects' sheet (`NoTopic`), the question waiting in the chat's field. The foot (`AboutSection`) is the work's card, which opens the
   site in Safari's sheet over the app (`SafariSheet`), then Donate, Contact, Share and Review. The greeting is typed once a launch; under Reduce Motion everything stands at once.
+  Under the Explore chip's tiles, View all, a small glass button as See all ends a row, opens
+  every subject as cards in their sheet. The day's questions stand in one row that loops, not a
+  wall of three, so the section stays light. In the day's row the Daily reading's card stands
+  wider than the others where Learn and Flashcards need the room (`WideEnough`), so neither label
+  is cut short.
 - `Quran/`: the Quran tab, the reader, a verse's sheet, a root's sheet, the introduction and
   appendices (`DocumentView`), bookmarks, topics. See `docs/Features/quran-reader.md`,
   `docs/Features/reading-modes.md` and `docs/Features/bookmarks.md`. Routes: `/quran`,
@@ -142,6 +147,12 @@ from Settings shows the account's stages alone, and asks for no permission again
 (`ws.onboarded`), and the account's answers decide the account's stages. A name that is only
 an email's own part is never used as a greeting.
 
+The religion and community steps are also raised as sheets: religion from Settings, community
+from Settings, Practices and a community's page. There they carry the inline bar with Close, as
+every sheet does, and stand whole from the first frame: their parts enter one after another only
+as onboarding stages, since a list that faded in after the sheet had settled read as the sheet
+arriving twice.
+
 The journey (`Features/Onboarding/OnboardingBackdrop.swift`) starts with a closed door that
 opens once. The view goes through the passage when the welcome gives way. The earlier app and
 account steps open into a gallery, the city onto a shoreline, the community onto lit windows,
@@ -202,6 +213,11 @@ in its own room.
   screen, since a glide over rows a lazy stack has not built jitters.
 - A copy from Reading carries only what Reading shows: the translation, the texts beside it, its
   subtitle and its notes.
+- In Reading the reader's header names the sura alone, without the verse reached: a line holds
+  several verses, so the count would guess and could stand short of the last verse at the sura's
+  end. Verses keeps it. Android does the same.
+- A verse's sheet sets its card without the key column (`VerseRow`'s `keyed`), so the verse takes
+  the card's whole width; the sheet's bar names the verse. Android does the same.
 - Book in the reader menu raises the Quran as a PDF over the reader (`Features/Quran/EditionSheet.swift`),
   in the edition the menu's choices name: the translation, with the Arabic when it is on the
   page. The table says which build is current (`quran_editions`, its file's hash); the file is
@@ -225,7 +241,8 @@ in its own room.
   and an alert says so, offering Browse All: a sheet of every sura with any verse recorded
   (`RecordedSheet`, raised over whatever is up, Now Playing included), whose Play All and rows
   play only the recorded verses (`Recitation.playRecorded`). On the lock screen, where nothing
-  can be asked, it passes over them, and three in a row stop it.
+  can be asked, it passes over them, and three in a row stop it. The sheet is presented from
+  UIKit, since a sheet at the root cannot rise over one already up.
 - The suras' names come once from `Catalog`, which every row and the reader share.
 - Arabic scripture is set in Amiri Quran, bundled from
   `apps/web/app/fonts/AmiriQuran-Regular.ttf`; the tokens name it (`WSTokens.quranFace`). SwiftUI cannot
@@ -392,6 +409,14 @@ The rules are `docs/Rules/ios.md` and `docs/Rules/design-system.md`. What the co
   `glassSurface()` is a card; `solidSurface()` is the solid card on every version, for grouped
   rows (glass's shadow grows with its height) and a face that turns in perspective; `floatingGlass` is what floats over text. System
   chrome is never restyled.
+- Tint: the accent, set once at the root and on the window (`windowTint`, which reaches what
+  UIKit presents). The tab chosen, a bar's buttons, menus, alerts and links take it; glass
+  buttons, chips and row glyphs keep the ink they are given by name. No screen resets the tint to
+  an ink, which left a menu's glyphs in one ink beside checkmarks in another.
+- Artwork: a picture at a row's or a tile's size (a sura's painting, a track's artwork, a genre's
+  tile) stands inside a hairline rim in the `card-edge` ink (`artworkEdge`), as the site's
+  `.artwork-edge` draws it, so paintings keep their edges against the page and each other in both
+  appearances.
 - Backdrops (`Design/Backdrop.swift`, `docs/Features/backdrops.md`): the site's drawings ported to
   Metal, one pass, drawn at a point to the pixel at 30 frames a second. `drawing` names the
   scene, `prominence` raises the accent's gain, `hue` draws a room's own tone, `drawnHead` opens
@@ -573,59 +598,3 @@ Not tried on a device:
   from when they opened. A permission given in iOS Settings shows at once and registers the phone
   then, not at the next launch. A city that followed the phone and no longer may says live
   location is off. First launch asks for location even where the account brought the city back.
-- 2026-12-13: Reading sets texts beside each paragraph, as the site's does. The set is kept as
-  `pairs` in the reader's settings; an earlier build reads the rest and, saving, drops the set.
-- 2026-12-12: In Reading the reader's header names the sura alone, without the verse count: a
-  line holds several verses, so the count guessed and could stand short of the last verse at the
-  sura's end. Verses keeps it. Android does the same.
-- 2026-12-10: A verse's sheet sets its card without the key column (`VerseRow`'s `keyed`), so the
-  verse takes the card's whole width; the sheet's bar names the verse. Android does the same.
-
-- 2026-12-10: At the owner's request, New Chat is left out of the chat's bar until something
-  is said, rather than standing dimmed, as the site's bar already had it.
-- 2026-12-10: At the owner's request, every artwork at a row's or a tile's size (a sura's
-  painting, a track's artwork, a genre's tile) stands inside a hairline rim in the `card-edge`
-  ink (`artworkEdge`), so the Chapters grid's paintings keep their edges against the page and
-  each other in both appearances; the site's `Row` artwork and `Artwork` draw the same. Rows in
-  columns (`RowShelf`) settle a column on the margin when swiped. Explore's book section ends on
-  Recent (`RecentShelf`), as Search holds it, nothing while History is empty; the site's home
-  closes its Final Testament the same way. The compact day row's cards are as wide as the Quran
-  tab's, as the site's are, and the Daily reading's card stands wider still where Learn and
-  Flashcards need the room (`WideEnough`): narrower, Flashcards was cut short.
-- 2026-12-09: At the owner's request, Explore's View all is a small glass button with its
-  chevron under the subjects' tiles, as See all ends a row, not a shelf's name over them. The
-  suras' order stands before the list glyph and is glass like it, and Explore's chips end on it
-  while Chapters shows, as the site's home sets it. Under Ask SubmissionAI, the Quran tab's day row stands compact
-  (`TodayRow(compact:)`): the same cards with nothing left off, a little narrower, the row at
-  least 240 points tall (280 on the Quran tab, as the site's `day-row`). The site's home carries the order at
-  its chips too and the order before the list; it keeps its View all and closes the section on
-  the same row compact (`QuranHead`).
-- 2026-12-09: At the owner's request, Explore's book row, on its Explore choice, opens on View
-  all, a shelf's name with its chevron (`ShelfHeader`) rather than a button, every subject as
-  cards in their sheet, over four dozen tiles of every kind mixed in three rows, in place of the
-  kinds to choose and the search at the row's end. The site's home sets the same, with no kind
-  named over its tiles. The day's questions stand in one row that loops rather
-  than a wall of three, on both platforms, so the section is less crowded.
-- 2026-12-09: The app's tint is the accent again, at the root and on the window: the owner
-  reported twice that the app read as the system's white and black with no violet. The tab
-  chosen, a bar's buttons, menus (glyphs and checkmarks alike), alerts and links take it; glass
-  buttons, chips and row glyphs keep the ink they are given by name. This replaces the first ink
-  at the root (2026-12-07), whose cause, a menu's glyphs violet beside white checkmarks, came
-  from screens setting the ink themselves; none does now.
-- 2026-12-08: The community and religion choosers, opened as sheets, stand whole from the first
-  frame; their parts enter one after another only as onboarding stages. A stage's title keeps
-  its gap (`sm`) over its line; widening it for the thanks after a contribution was put back,
-  and the thanks got a section of its own instead (`docs/Features/donate.md`).
-- 2026-12-06: Browse All replaces Play Next in the alert for a verse not recorded yet; the
-  sheet rises from UIKit over whatever is on screen, since a sheet at the root cannot rise over
-  Now Playing.
-- 2026-12-05: A chat's answer on its way is a typing indicator rather than the tracing star.
-- 2026-12-05: A screen pushed on a room's stack takes the room's first ink for its bar, so its
-  glyphs no longer fall to the accent. Community and Religion, raised as sheets, carry the
-  inline bar with Close, as every sheet does; the in-page title and Cancel are gone.
-- 2026-12-05: Searching within one sura is gone, on the site and in the app.
-- 2026-12-05: A chat's answer goes on when the chat is left; it no longer stops on disappear.
-- 2026-12-05: New Chat stands in the chat's bar and Chats moves into More, as Messages and Notes
-  keep compose in the bar.
-- 2026-12-05: Explore's closing card opens the site in Safari's sheet, so a look at the site
-  leaves the reader where they were.

@@ -95,7 +95,9 @@ It is the chrome of the Quran reader and is built to be the chrome of any reader
   buttons beside the capsule stay. A page's own controls in the accessory (the selection's bar,
   the documents' steps) keep the player above the capsule instead. A chat's composer opts out
   (`yields={false}`), since its prompt is what invites a question. The room a page keeps for the
-  dock counts no player row while the player is in the capsule's (`data-inline-player`).
+  dock counts no player row while the player is in the capsule's (`data-inline-player`). The
+  player shares the row because two full bars stacked at the foot left little of a phone's page
+  and said the place twice, the page's bar naming it already.
 - A fixed dock inside a box with a transform rides with the box, so a dock under an entrance
   animation is portaled to the body by its caller, as the reader's is.
 - At rest it sits above a page sheet and below the navbar, so it keeps reporting the page in the sheet
@@ -126,10 +128,3 @@ which is this dock called up anywhere, and which gives way to a page that claims
   as a surface that holds words does.
 - 2026-12-16: Search opens near the center with a lighter blur behind it. The glass panel
   keeps the field and suggestions together over busy pages.
-- 2026-12-10: Playing, the dock draws in beside the mini player rather than standing full under
-  it: the player takes the capsule's row and the capsule a round search button at the trailing
-  end, which widens into the field on a press. Two full bars stacked at the foot left little of
-  a phone's page and said the place twice (the page's bar names it). It is the `Dock`'s own
-  behavior (`yields`, on by default), so the reader's dock, the site search resting on a page and
-  a compact dock take it alike; the compact dock's player, which stood in the button's row by a
-  rule of its own, now does so this way.

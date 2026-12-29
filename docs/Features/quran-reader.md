@@ -16,7 +16,10 @@ The 114 chapters fill three rows on Home and four on the Quran front page, order
 each a list row: its painting with its number over the lower right, its name and its name as it
 is said. On a phone a column takes a tile's share, the next column's names showing at the edge.
 Pointing at a row gives it a soft fill. On Home, the Chapters and Appendices chips carry
-a book and a page. The Quran page gives each shelf its own heading.
+a book and a page. The Quran page gives each shelf its own heading. Three things were tried and
+put back: posters on the shelves and in the directories, handsome but too large to find a sura
+among (a sura's painting at full size heads its own page); columns near a phone's full width,
+which drew the rows out; and larger rows, six to a column.
 
 The introduction and the appendices are wide, quiet cards in two rows, read down each column in
 turn, the introduction over appendix 1, then 2 over 3, as the suras' columns read
@@ -38,7 +41,11 @@ four to a column with the number on the painting, each row padded to its own hei
 shelf adding none, so they stand as close as the site's; the documents as the same cards in two
 rows (`DocumentCard`), the introduction opening on its first paragraph. An iPad pointer lights a row,
 as the site's hover does. The full directories and the apps' sheets and search keep the number
-beside the painting.
+beside the painting. The iOS shelf of rows is laid out whole (`RowShelf`), not lazily: its titles
+wrap, and a lazy row measured only the columns it had drawn and stood the shelf lower under its
+heading. A sura's row in the iOS app holds a menu on a long press (`SuraMenu`): Share, Copy, Ask
+and Recite, on the Quran tab's shelf, the book's list and Search. The site's rows keep the
+browser's own link menu.
 
 ## Where it lives
 
@@ -245,6 +252,9 @@ translations to add and remove, and the apps keep Translation and More translati
 In the reader the dock applies them; over any other page the site's sheets do
 (`components/site-verse-sheets.tsx`), so a sura raised over the home page reads in the languages
 chosen there too. The recitation's choices are the player's own (`quran-data.md`).
+The apps have no second row: their options are the toolbar's one menu, and their title carries no
+ring. Persian and Urdu are set a step over the role's size on the site and in both apps (the
+tokens' `naskh` scale), so they read as large as the English and Arabic beside them.
 
 ### Verses, footnotes and glances
 
@@ -265,6 +275,10 @@ chosen there too. The recitation's choices are the player's own (`quran-data.md`
 - A sheet that fails to read says so in a line with Try again, which reads afresh. A verse past
   its sura's end, and an appendix the database does not have, say there is none and are never
   asked for.
+- While the Basmalah is recited (verse 0), ﷽ and its line fade into the accent and back on a slow
+  breath (the `breathe` duration), since it has no card to take a recited verse's wash; under
+  reduced motion they hold the accent still. The site reads the player's `data-recited` mark and
+  the iOS app the player's current item.
 
 ### The dock and search
 
@@ -275,13 +289,15 @@ The dock (`dock.md`) sits at the foot of the viewport above the sheet.
   through the verse in view is; on a results page the query, over its count when narrowed to a
   sura; the set's name over "5 passages"; a document's title over "Appendix 8 of 38". The verse
   in view is the last one whose top has passed a third of the way down the viewport, found by
-  halving the list on any scroll, the sheet's included.
+  halving the list on any scroll, the sheet's included. A sura read in a sheet follows its own
+  verses (`useVerseInView` takes the sheet's reader): with the same sura open beneath it, the
+  page's verse ids come first, and the sheet's place, the verse Listen starts from and the verse
+  Continue keeps would stay where the page was.
 - The sheet's bar names the sura as the app's reader does (`SheetTitlePicker` from `@ws/reader`,
   set by `sura-nav.tsx`): "Sura 2" with a chevron, and beneath it the name and the verse reached
   ("The Heifer · 40/286") with a ring of how far through the sura the reader is after them. A
-  press opens the suras in a menu hung beneath it (`_explore/chapter-list.tsx`): the eight read
-  lately as a compact row of chips under the field, then the whole book, opened
-  on the open sura's row. A
+  press opens the suras in a menu hung beneath it (`_explore/chapter-list.tsx`): the whole book,
+  opened on the open sura's row, with no suras read lately above it. A
   document's bar does the same ("Appendix 8", "The Myth of Intercession · 25%", the run of
   documents beneath it). Neither keeps steps above the dock: a sura and a document end in steps
   to the one before and the one after (`FootSteps` from `@ws/reader`; the app's `SuraSteps` and
@@ -331,7 +347,7 @@ order (`_explore/explore.tsx`):
 4. Chapters, Appendices and Explore, each a heading over a shelf that scrolls sideways. The
    heading's title opens the whole set in its sheet; a list glyph at its trailing end
    (`data-find`) opens the same set as a list with its field taking the caret
-   (`lib/reader/find.ts`). After the Chapters' list glyph, at the very trailing end, a menu sets
+   (`lib/reader/find.ts`). Before the Chapters' list glyph, a menu sets
    the suras in Standard or Revelation order (`components/reader/sura-order.tsx`), kept in the
    browser under `ws.quran.order`; the home page's Chapters row follows it, as the app's Quran
    tab, Explore and the suras' sheet share theirs. Explore's subjects are the Library's topics, themes and figures
@@ -573,79 +589,3 @@ overview, the accounts, the chat) and site search are its own parts, each with a
   far apart as the site's; Android's chapters already stood so, and its tracks and genres now do.
   The appendices read down each column in turn on all three, 0 over 1, then 2 over 3, where the
   day before they read along the first row and then the second.
-- 2026-12-14: A sura read in a sheet follows its own verses (`useVerseInView` takes the sheet's
-  reader), where it had found the page's: with the same sura open under the sheet, the page's verse
-  ids came first, so the sheet's place, the verse Listen starts from and the verse Continue keeps
-  stayed where the page was.
-- 2026-12-14: As Sarim asked, the appendices stand in two rows on all three platforms, Explore's
-  heading on the Quran tab is a section's title like Chapters and Appendices (it was a shelf's,
-  a step smaller, in the iOS app), and on a phone the chapters' columns take nearly the width,
-  since the share before cut the names at the screen's edge mid-word.
-- 2026-12-14: As Sarim asked, on all three platforms the chapters' columns stand at a tile's
-  share on a phone again, since the near full width drew the rows out; the appendices are wide
-  cards so a title stands whole, their opening words quieter, and the two rows read in order
-  along the first row and then the second. The book's chips and a topic's parts carry glyphs, a
-  part's count stands a step quieter than its name, and a topic's bar has a list button to every
-  topic. The iOS app tried it first.
-- 2026-12-13: Topics, themes and figures are never told apart on screen: no chips, rows or tones
-  by kind on the site, the iOS app or Android, as Sarim asked, since we make no distinction.
-
-- 2026-12-13: The book's shelves carry the number on the painting on all three platforms, as Sarim
-  asked; the chapters keep the original list rows, four to a column, after larger rows six to a
-  column were tried. The iOS shelf of rows is
-  laid out whole, since wrapped titles left a lazy row measured
-  short and stood the appendices lower under their heading than the chapters.
-- 2026-12-11: The sura chooser under a sura's name lists every sura, opened on the one open,
-  without the suras read lately above them, on the site, the app and Android, as Sarim asked.
-  Recent under the Chapters shelf stays.
-- 2026-12-10: At the owner's request, a sura's second row leads with the modes and keeps the
-  language and Show together at its trailing end (the modes centered from the narrow breakpoint
-  up); the sheet's menu stands after play, at the very end of the bar, as the app's already
-  does; the ring after the name in the bar is sized to its line, a notch under the caption,
-  where a utility had held it at a glyph's size; and Persian and Urdu stand a notch larger,
-  0.35 over the role's size in place of 0.25, on the site and in the app, since at the quarter
-  Geeza Pro still read smaller than the English and Arabic beside it. The app has no second row
-  (its options are the toolbar's one menu) and no ring in its title.
-- 2026-12-10: At the owner's request, More translations ends each row on the selection mark
-  rather than a bare check, on both platforms (the site's settings sheet and the sura row's menu,
-  the app's languages sheet), so a list that takes several reads as one. Translation, the one
-  read, keeps its check: it is a single choice and closes once chosen. The app's reader menu is
-  the system's and keeps its checkmarks.
-- 2026-12-09: At the owner's request, the Chapters heading ends on a menu that sets the suras in
-  Standard or Revelation order, on both platforms, before the list glyph (in the app, glass as
-  the list's is, and at the end of Explore's chips, and the site home's, while Chapters shows). One choice serves every
-  place the suras stand as a shelf (the app keeps it under `ws.quran.order` in UserDefaults, the
-  site the same key in the browser), and the app's suras' sheet reads the same choice rather than
-  starting on the book's order each time.
-- 2026-12-09: At the owner's request, while the Basmalah is recited (verse 0), ﷽ and its line
-  fade into the accent and back on a slow breath (`breathe`, 1.8s each way), on the site from
-  the player's `data-recited` mark and in the app from the player's current item; under reduced
-  motion they hold the accent still. A verse recited keeps its wash; the Basmalah has no card to
-  wash, so its words carry the mark.
-- 2026-12-09: At the owner's request, the languages button names them by their two letters ("EN ·
-  FA") on both platforms rather than "English and 2 more", which outgrew a phone's row; the
-  sheet gathers both translation lists under Translations and ends with a preview of 2:20, the
-  owner's choice of verse, as it carries every thing a switch shows.
-- 2026-12-09: At the owner's request, a sura's row in the app holds a menu on a long press
-  (`SuraMenu` in `VerseActions.swift`): Share (its address), Copy (its verses as the reader copies
-  them), Ask and Recite, on the Quran tab's shelf, the book's list and Search. The site's rows
-  keep the browser's own link menu; the site's sura menu stays in the open sura's sheet.
-- 2026-12-09: At the owner's request, on the branch `exp/compact-suras` to inspect: readers found
-  the sura posters handsome but too large to find a sura among. A sura, the introduction and an
-  appendix are now rows, each its number, a 44 square of its painting and its name (`Row`'s
-  `artwork`), on the Suras and Appendices pages and on the front page's and home page's shelves,
-  four rows filled a column at a time (`Shelf`'s `flow`); an appendix's title wraps whole. The
-  posters stay at the head of each one's own page. The app does the same (`SuraShelf`,
-  `DocumentShelf` and their lists).
-- 2026-12-09: At the owner's request, tried on a branch and approved the same day: every
-  route over the front page is a page pushed under the navbar, its bar the navbar's second row,
-  rather than a sheet. The site only; the app already pushes its pages on a navigation stack.
-  Left out on purpose: the sheet's Expand to full screen, and a tab's x in the bar. On review
-  the same day: the scripture bar stays above every page, and a verse card on the page takes
-  the band's tone, in dark a step closer to the page (as the dock's glass sits on it), keeping
-  the inset on a sheet or a band, which are that tone themselves.
-- 2026-12-06: Book joins a sura's menu, on the site and in the app, opening the PDF edition
-  the reader's choices name. It stands in the menu rather than among the languages, which a
-  sura keeps in its row as a list and a set of switches with no place for a file.
-- 2026-12-06: A sura's Overview gives way to Ask, the chat about the sura, and a sura and a
-  document end in steps to their neighbors, on the site and in the app.

@@ -64,6 +64,11 @@ Both clients count by the same rules, so a visit means the same thing everywhere
   cannot confirm the setting. Reading uses a valid visit, search a submitted query of at least
   two characters and listening the player starting playback. Replaying saved history never
   reports these activities. Clearing history leaves past anonymous totals in place.
+- **Clearing** the reading, over any span, also clears the reading trail the device keeps beside
+  it: the verse Continue opens on (the site's `ws.quran.lastVerse`, the iOS app's last verse) and
+  the suras read lately in both apps. The trail is always the latest of the reading, so it falls
+  in any span cleared, and on a shared device it is what someone clearing expects gone. Pausing
+  leaves it, and bookmarks are untouched.
 
 **The view** is History: one list, visits, searches and (signed in) questions asked of SubmissionAI
 together, with All, Reading, Listening (visits listened to), Searches and Questions as chips that narrow it, All first, or the one its address
@@ -93,7 +98,10 @@ Bookmarks, or the button under the book on home when there are readings.
 History opens as a sheet (`?open=history`) or a page (`/quran/history`). The Quran page
 shows Continue in the opening row and Recent under Chapters. Search shows five Recent chips.
 The apps keep History in the Quran and Search bars and eight Recent cards on Search,
-the Quran tab and Explore, including works, searches and chats. On the site a card's x forgets it, where the app's card
+the Quran tab and Explore, including works, searches and chats. The latest chats stand in Recent
+with the rest, never as pills of their own beside Ask, where Chats (the site and the iOS app)
+leads to the whole list.
+On the site a card's x forgets it, where the app's card
 offers the same when held: a badge over the card's top trailing corner, as the dock's mini player
 carries its own (`DismissBadge`), shown only while the card is pointed at or the x has the
 keyboard's focus. A phone, which points at nothing, shows none: there a thing is forgotten in
@@ -153,10 +161,22 @@ list's first row (`RowChips`), scrolling sideways on a phone.
 - `preferences` key `history.paused`, a boolean.
 - A guest's history on the device: the browser's storage on the site, the app's own file
   (`Application Support/WikiSubmission/history.json`), merged up and cleared on sign-in.
+  The site sends it up in batches of 500 (`record_history_batch`), one outcome an entry, and the
+  browser keeps only what did not arrive. On iOS a file that does not read is moved aside
+  (`history.json.unreadable`) so the next save does not replace it, and one protected until the
+  first unlock is not saved over until it reads.
 
 Both tables are private runtime data: only their owner reads them, the clients write through
 `record_reading`, `record_search`, `forget_history` and `forget_history_entry`, they leave with a
 deleted account, and `pnpm db sync` never copies them.
+
+What a member removes or clears stays gone
+(`packages/db/supabase/migrations/20261214180000_history_forgotten.sql`). The account keeps a
+removed visit's or search's id alone (`history_forgotten`) and each cleared span as a boundary
+(`history_cleared`), for 90 days (`history_memory`, a default that can be changed), longer than
+a device is expected to hold a copy offline. A late copy of what they cover is refused at
+`record_reading` and `record_search`, which holds every shipped build to it; a visit still open
+when a span is cleared keeps only what was read after.
 
 ## What it touches
 
@@ -182,26 +202,3 @@ history's searches), the account menu, `preferences`.
 - 2026-12-15: At the owner's request, the site's Recent on the home page and the Quran front is a
   shelf of the app's low cards (`RecentCard`), eight at most, where it was a row of chips; the
   dock's panel keeps its chips, five at most.
-- 2026-12-14: Clearing History's reading, over any span, also clears the reading trail the device
-  keeps beside it: the verse Continue opens on (the site's `ws.quran.lastVerse`, the iOS app's
-  last verse) and the suras read lately on both apps. It is always the latest of the reading, so it
-  falls in any span cleared, and on a shared device it is the trail someone clearing expects gone.
-  Pausing History still leaves it, as before. Bookmarks are untouched.
-- 2026-12-14: What a member removes or clears stays gone. The account keeps a removed visit's or
-  search's id alone (`history_forgotten`) and each cleared span as a boundary (`history_cleared`),
-  for 90 days (`history_memory`), longer than a device is expected to hold a copy offline; a late
-  copy of what they cover is refused at `record_reading` and `record_search`, so the 4.0 app is
-  held to it too. A visit still open when a span is cleared keeps only what was read after. A
-  guest's history goes up at a sign-in in batches of 500 (`record_history_batch`), one outcome an
-  entry, and the browser keeps only what did not arrive. A paused account still keeps none of it,
-  as before. The 90 days are Claude's default, for Sarim to change.
-- 2026-12-14: On iOS a history file that does not read is moved aside (`history.json.unreadable`),
-  and one protected until the first unlock is never saved over until it reads.
-- 2026-12-11: The Android app keeps history as the iOS app does, under its own `client`,
-  `android` (`20261211150000_history_client_android.sql` widens both tables' check).
-- 2026-12-10: At the owner's request, Recent also closes the book's section on the app's Explore
-  and the site's home (`RecentShelf`, `QuranRecent`), after the day's row, hidden while there is
-  nothing recent.
-- 2026-12-06: Recent is every kind of history with the latest chats, on Search and under the
-  suras on the Quran's front, in the app and on the site; the chats no longer stand as pills of
-  their own beside Ask, where Chats alone leads to the whole list.

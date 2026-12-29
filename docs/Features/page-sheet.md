@@ -147,7 +147,7 @@ page, below.
   before the size and close buttons opens it in a new tab, so the page beneath stays. The site's
   sheets give it for a sura, a verse, a document and the reader's lists (`overlayPageHref`); a
   root has no page and the chat expands to its own, so neither has the arrow.
-  A sheet over a sheet has none either.
+  A sheet over a sheet has none either. The apps have no tabs, so their sheets carry no arrow.
 - The route entrance moves a page with a transform, which would carry a fixed sheet with it, so
   an entrance containing a sheet fades instead.
 
@@ -156,7 +156,9 @@ page, below.
 `presentation="page"` on the first level sets the sheet as a page of the section rather than a
 sheet over its front page. It is the same element with the same slots (`PageSheetTitle`,
 `PageSheetActions`, `PageSheetRow`, `PageSheetProgress`, `--page-sheet-bar`, `data-sheet-body`),
-so a page does not know which it is in, and a section moves between the two by one prop.
+so a page does not know which it is in, and a section moves between the two by one prop. A sheet
+is the default. The pushed page keeps what the sheet was made for, the front page beneath with
+its scroll, which chapter pages as full pages lost (`docs/Rules/tried-and-retired.md`).
 
 - It takes the window beneath the navbar, on the page's tone, and scrolls on its own; the page
   beneath keeps its scroll and is hidden once covered. Its page keeps the column a sheet gives
@@ -218,23 +220,3 @@ reports the sheet's place.
   the language, Show, play and the menu. The way back and the sura's name stay bare, with glass
   under the pointer. Back was tried in the section's bar, before the trail, for an hour and
   returned beside the name.
-- 2026-12-10: At the owner's request, the sheet's menu stands last in the bar, after what a page
-  adds (a sura's play), as the app's More stands last; a page's second row starts at the leading
-  end, in line with the name and the bars above, rather than centered (a topic's tabs); and a
-  page's back chevron meets the margin the section bar's words start at, where its glyph's own
-  room had set it a few points in.
-- 2026-12-09: At the owner's request, the navbar takes clicks while a site sheet is up (it had
-  stood inside the page the sheets make inert, so a press fell to the scrim), and a sheet with a
-  page of its own has an arrow that opens that page in a new tab. The app has neither a navbar
-  under its sheets nor tabs, so neither is carried over.
-- 2026-12-09: At the owner's request, on the branch `exp/sura-bar`: the pushed page's bar read as
-  a strip of its own (a gloss band, the cover's painting smeared through its blur, every control
-  in a capsule) under the bars above it. It now takes their glass, its controls bare, and on a
-  desk its second row joins the first. A sheet's bar is unchanged.
-- 2026-12-09: At the owner's request, tried on a branch and approved the same day: the first
-  level can present as a page pushed under the navbar, and the Quran's work asks for it. It keeps
-  what the sheet was made for (the front page stays beneath with its scroll) while turning back
-  part of "Chapter pages as full pages" in `docs/Rules/tried-and-retired.md`. A sheet remains the
-  default, and the dashboard and the site's citations are unchanged. The same day, on review:
-  the section's own bar stays above the page (`under="bars"`) rather than giving way to the
-  page's bar, so the front page and the reader's places are always one tap away.

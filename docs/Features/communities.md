@@ -41,7 +41,9 @@ submitters gather, and Online, their groups on Discord, WhatsApp, Facebook or Re
   and an optional end, a place, a link to join where it meets online, up to eight tags, and
   notes. A community has any number. Its start is a time on the clock or a place by the sun: so
   many minutes before or after sunrise or sunset where the community is (`sun`, `sun_offset`),
-  which has no end on the clock. A gathering may have a place, a link, both or neither.
+  which has no end on the clock. A gathering may have a place, a link, both or neither. One that
+  meets online is still a gathering, never an online group: a group is a standing place to talk
+  with no times, and a gathering has times and belongs to a city.
 - A location is an exact address with its notes and ways to reach it (website, phone, email,
   Instagram), named everywhere by its address's first line (`locationName` in
   `apps/web/lib/communities/address.ts`). One that Google placed no finer than an area is marked
@@ -157,6 +159,10 @@ On the web, Recently listed comes first in both views of the physical directory.
 eight places, newest first by the creation date of each published community. A vicinity takes
 one spot, ordered by its newest member. Edits leave the order alone. The apps still lead with areas.
 
+The front page does not open on Your community, on the site or in the apps' list: that section
+was removed, and a reader's own community is chosen and changed on its own page, in the
+dashboard, and in the apps' Practices and Settings. Its tile is still marked as theirs.
+
 - An area at a time, ordered for the reader by nearness (`near-areas.tsx`): the area holding
   their community, then by how near its nearest community stands to their city, then the area
   holding their country, then the areas' own order. Nothing folds on this page: an area's title opens the area, a
@@ -196,7 +202,8 @@ one spot, ordered by its newest member. Edits leave the order alone. The apps st
   one sheet of every community (`CommunitySearch`): a search field, All and each area as a choice
   beneath it, opened on the area asked for, each community a row with its
   picture where a flag had stood on every row, as the suras' sheet sets each sura beside its
-  painting. Explore links to the directory for search and keeps the area links.
+  painting. Explore links to the directory for search and keeps the area links. In the sheet a
+  region that is one country's own carries that country's flag once, before its title.
 - The places show as cards or as rows, chosen by two glyphs in the bar as Topics chooses its view:
   in the Communities bar beside its search on the site (`PlaceViews` in `views.tsx`, one glyph
   turning to the other on a phone), in the bar on the apps (`TileLayoutItem`, the Segmented in
@@ -284,6 +291,8 @@ and times on one line that can wrap. A centered chevron leads to the community. 
 without a next date appear under Later without a countdown. The page ends with Contact persons,
 Help with these listings (`VicinityHelp`) and Also nearby.
 It has no prayer times.
+Under Upcoming gatherings a day's rows share one card; a card for each gathering was tried and
+turned down.
 
 Also nearby (`[id]/also-nearby.tsx`, `alsoNear`) closes a community's page and a vicinity's: the
 others within a drive, then the rest of the country, nearest first, eight at most. A vicinity's is
@@ -358,6 +367,13 @@ shelf lets the reader narrow the places by area (`docs/Features/landing-page.md`
   itself and saves what Google returns (address, locality, region, country, coordinates, place
   id, and for a community its area). Words typed and left, or a suggestion that does not resolve,
   are refused for a location.
+- A community's address whose lookup fails (the map unreachable, a refused key) is not saved,
+  and the community keeps the place it had, whole (`setCommunity`): the new words with no
+  coordinates beside the old city, country and zone would be a place made of two.
+- Taking back an edit is one database function (`revert_community_edit`): it locks the row,
+  compares it with what the edit left, and undoes it through the same save or link in the same
+  transaction, refusing with "Changed since" when another contributor changed the row in
+  between. Checked and saved in two requests, a change published between them was undone too.
 - A community whose `time_zone` is empty gets one at read time from its coordinates with
   `geo-tz` (`zoneAt`, called by `publishedCommunities` and cached with the rest), so nothing is
   written; a zone kept in the row wins.
@@ -518,67 +534,3 @@ metadata, and the iOS app.
   page, beside the trail as beside the two views, and an area's page lost the field over its
   grid. A phone's trail is the page alone, since the step above left the field too narrow for its
   prompt. A match pressed in Safari now opens: the field's blur had closed the list under it.
-- 2026-12-14: At the owner's request, the communities' search on the site is a field at the
-  trailing end of the Communities bar on the two views, in place of the dock's round button at
-  the foot, which read as no search at all. The home page's Communities still opens the dock on
-  the same search. `SearchField` takes a `small` size, 32 tall as a segmented control is, for a
-  field in a bar.
-- 2026-12-14: Taking back a community's edit is one database decision
-  (`revert_community_edit`): the row is locked and compared with what the edit left, and the undo
-  goes through the same save or link in the same transaction, refused with "Changed since" when
-  another contributor changed it in between. The dashboard had checked and saved in two requests,
-  so a change published between them was undone too.
-- 2026-12-14: An address whose lookup failed (the map unreachable, a refused key) is not saved,
-  and the community keeps the place it had. It had saved the new words with no coordinates beside
-  the old city, country and zone, a place made of two.
-- 2026-12-13: At Sarim's request, a back pill stands just above the title of an area, a vicinity
-  and a place, beside the Communities bar's trail, as the apps' back button stands.
-
-- 2026-12-10: At the owner's request, See all raises one sheet of every community, with All and
-  each area as choices, opened on the area of the row it ends, in place of a sheet for that row's
-  country or area alone, on the site and in the app; the app's list button and Explore's search
-  raise the same sheet on All. A region's flag stands once beside its title, and each of the
-  app's rows shows the community's picture where it repeated the flag, as the suras' sheet shows
-  a sura's painting. The chip saying how long until a gathering counts days by the calendar on
-  the community's clock, on both platforms: rounding the hours, early on a Thursday it said "In
-  3 days" over both Saturday's and Sunday's gatherings. A section title that folds draws its
-  chevron in the accent on the site (`Disclosure` as a heading, the area titles' `FoldTitle`),
-  as the app's `FoldTitle` does; the site had set it in the third ink.
-- 2026-12-09: At the owner's request, the Communities front page no longer opens on Your
-  community, on the site or in the app's list; a reader's own community is chosen and changed on
-  its page, in the dashboard, and in the app's Practices and Settings, and its tile is still
-  marked as theirs.
-- 2026-12-09: At the owner's request, the site's Communities pages stand under a bar of their own
-  holding the Physical and Online choice, as the Library's do, and beneath them the way down to
-  the page (area, country, vicinity, place) in place of each page's back button, and a vicinity's Upcoming
-  gatherings are an agenda by day of rows on one card, on both
-  platforms, in place of a tree of headings, pills and links that was hard to scan. A card
-  for each gathering was tried and turned down.
-- 2026-12-09: The reader's own time for a gathering online stands in brackets against the line
-  it restates; a step apart and bare, it read as one more time of the gathering. Where every
-  place is given as its area, "No times are listed yet." is gone: the place's note already says
-  whom to ask, and the two notes stacked. The other places closing Gatherings stand one to a
-  row; two to a row held a lone place, and its note, to half the width.
-- 2026-12-09: A gathering may repeat daily, start by the sun and meet online, after a community
-  in Chennai asked to list three daily gatherings in Tamil on one link, two of them set from
-  sunrise and sunset. They are columns on the gathering (`url`, `sun`, `sun_offset`) and one
-  more repeat, not an online group: an online group is a standing place to talk with no times,
-  and these have times and belong to a city. The sun is read at the community's own
-  coordinates, so no place is asked for twice. The app's editor offers the same three from
-  4.15.
-- 2026-12-08: A community answers to more than one id, and a change of id keeps the old one, so
-  a link made to the old address still opens the page; a change had left the old address naming
-  nothing (rsa for Riyadh could not be put right). A contact is shown by their name as kept,
-  whole: the short form the database made cut a name its owner had given, and a name meant to
-  be short is typed short. On a record's Reach row, Add stands at the pills' height.
-- 2026-12-08: An area of many countries is one row, on the site and in the app: a row a country
-  had stood Riyadh and Dubai each alone on a line of its own. A place given as its area says so
-  where the community lists no gathering too, with the note beneath it cut to "No times are
-  listed yet." where every place has already said whom to ask; it had said so only under a
-  gathering, so Chennai and Ahmedabad read as exact addresses.
-- 2026-12-08: A phone number is spaced where it is saved, not where it is shown: the app's
-  editor had stored bare digits, which the app then showed unspaced. The numbers already stored
-  bare are respaced by a one-time edit of production's content. The home page's communities and the app's Explore row
-  pass each card its country as the Communities page does; they had shown the state.
-- 2026-12-06: In an area of many countries each card says its country in place of its state, with
-  no title over its row, on the site and in the app.

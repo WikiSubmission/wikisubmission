@@ -44,7 +44,7 @@ start or end; a build at or past its version sees it once.
 **Writing one.** Add edition asks a version and the app it is for, the iPhone app or the Android
 app, and makes a draft; each app numbers its own versions, so 1.1 on Android says nothing of iOS.
 The list puts the latest first across both apps: a published edition by when it went out, a
-draft by when it was begun. An Android edition's features
+draft by when it was begun. Each row names its edition's app. An Android edition's features
 have no symbol, since Android draws its own mark beside each, so their dialog leaves the field out. On its sheet the version and title
 change in place; Add a feature opens a dialog (name, line, symbol, picture, opens), a row opens the
 same dialog to change or remove it, and the grips set the order. Published is a switch, closed to
@@ -107,10 +107,3 @@ and loaded, stands in the symbol's place. The notice in Notices is words alone.
   field dialog.
 
 ## Decisions
-
-- 2026-12-14: The dashboard writes Android editions: Add edition asks which app, the list shows each
-  edition's app, and an Android feature's dialog has no symbol.
-- 2026-12-10: A feature's symbol draws in the accent again, as this document and a Settings
-  row's glyph have it; the row had drawn it in the first ink, white on a dark phone.
-- 2026-12-08: Settings' About no longer carries a What's New row. The editions are reached from
-  Notices alone, under All updates.

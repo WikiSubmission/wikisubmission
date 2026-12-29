@@ -47,6 +47,10 @@ app implements the same thing against the same server.
   a phone only once it is named there, which is a new version, never new bytes under a version a
   phone already holds. An edit in Studio, on the dashboard or through
   `pnpm db prod:run` is logged there, so it reaches the apps with nothing more to do.
+  The tables a pack depends on (`versionedBy`) include those a function it calls reads: the
+  Library's names `library_topic_passages` and `ai_position_evidence`, which
+  `library_topic_counts` reads, so a count that changes moves the version. Both apps compare a
+  version whole and never read into it, so what it is made of can change without them.
 - A table's revision is raised once in each transaction that changes it, on its first changed
   row, by `<table>_raise_revision` (`raise_content_revision`), even with the change log paused.
   The raise holds the table's revision row until the transaction ends, so a second writer to the
@@ -65,8 +69,12 @@ app implements the same thing against the same server.
   its one process, so an app's download reads nothing of the database. A pack asked at its current
   version answers with an immutable cache header. Any other version, or none, answers 409 with the
   current version's path and is never kept, so an address never takes on other bytes; an app that
-  meets it asks the manifest again on its next check. A CDN cache rule on `/api/packs/*` would
-  take the downloads off the process when that is wanted.
+  meets it asks the manifest again on its next check. A cache rule at the CDN keeps the
+  versioned addresses (`/api/packs/<id>?v=`), which never hold other bytes, so a repeat download
+  is served from the CDN and not the web process; the manifest and a refused version are never
+  kept there. Compressing a pack again for each request is not what a slow download waits on
+  (about 239 MB/s of text), and publishing packs ahead to Storage waits on a download's speed
+  measured from a fast connection.
 - A pack is lines of JSON, kept gzipped and sent as plain text that the framework compresses
   for a client that takes it (it drops a handler's own `Content-Encoding` and `Content-Length`,
   and compresses only a type it knows as text): a header line naming the format, the pack and its version, then
@@ -138,7 +146,8 @@ app implements the same thing against the same server.
   (`communities`). A signed-in reader of the Library is read from the network first, since the
   pack leaves out what only they may see, and from the store when the network fails or has not
   answered within six seconds (`ContentDatabase.patience`), so a request that never answers
-  never holds a screen.
+  never holds a screen. A subject is listed where it has a position, a work or a passage
+  (`library_topic_counts`), from the pack as from the network, as the site and Android list it.
 - Search (`Offline/LocalSearch.swift`): the verses, subtitles, footnotes and the introduction and
   appendices are matched on the phone as `search_quran` and `search_quran_documents` match them
   (folded text, every word, the phrase first, then whole-word matches, then the book's order);
@@ -158,7 +167,10 @@ app implements the same thing against the same server.
   credits). What a signed-in reader read of the Library is kept apart, under the account
   (`Kept/Account/<id>`), never given to a guest or another account and removed at sign-out, since it may hold a private source; the account's
   profile is kept there too (as `profile`), shown at launch before the sync reads
-  it again, and a sync that misses it leaves the copy shown and the step failed. Music's catalog
+  it again, and a sync that misses it leaves the copy shown and the step failed. Each of these
+  reads takes its owner as it starts, and an answer that lands after a sign-out or a switch of
+  account is neither kept nor shown, so it never writes itself back into the folder the sign-out
+  cleared; a private copy an older build kept under no account goes at launch. Music's catalog
   and the day's verse and questions are read once a launch and again each time the reader turns
   to them, with no interval to wait out: the catalog as the Music tab comes into view
   (`Music.engaged`), the day's as Explore or the Quran tab does (`Suggestions.engaged`), where a
@@ -187,7 +199,9 @@ app implements the same thing against the same server.
   (`PackedTables.kt`), and from the network where it is not or the read fails, so a screen is
   the same either way. `quran_chapter_words` and the word search (`LocalSearch.kt`) are worked
   out on the phone as on iOS. The day's verse, recitations and everything an account keeps stay
-  online; bookmarks are kept on the phone (`LocalStore.kt`).
+  online; bookmarks are kept on the phone (`LocalStore.kt`). The account's profile is kept too,
+  sealed in the vault beside the session and read back only for its owner, so a signed-in
+  reader's name, picture and role show with no connection.
 - Music's catalog is read once a launch and again each time Music's front comes onto the screen
   (`MusicCatalog.engaged`), as on iOS. The day's verse is read each time its card is shown.
 - Settings has the Offline row (Ready, Downloading, Not downloaded yet, Needs a connection), with
@@ -227,38 +241,3 @@ contacts of people stay out of the packs altogether, read online as the public r
 - 2026-12-23: The pack's import and `PackReader` moved out of `Packs.swift` into
   `PackImport.swift`, and the store takes the file it opens, so Quran Study compiles the same two
   files and no second importer is written. Nothing of what the app does changed.
-- 2026-12-14: Measured before changing how packs are served: production's packs are 17.2 MB
-  gzipped (Quran), 1.17 MB (Library), 7.7 KB and 1 KB, with 0.7 to 2.2 seconds to the first byte;
-  undoing the kept gzip and compressing again per request runs at about 239 MB/s of text, so it is
-  not what a slow download waits on. A download's speed could not be measured from a connection
-  that took 147 KB/s from Cloudflare itself. Publishing packs ahead to Storage waits on a measure
-  from a fast connection. A Cloudflare cache rule now keeps the versioned pack addresses
-  (`/api/packs/<id>?v=`), which never hold other bytes, as the origin says (immutable for a year),
-  so a repeat download is served from Cloudflare, not the web process; the manifest and a refused
-  version are never kept.
-- 2026-12-14: On iOS a signed-in reader's kept copies (a topic, a work's record, the profile) are
-  filed under their account (`Kept/Account/<id>`), and each read takes its owner as it starts: an
-  answer that lands after a sign-out or a switch of account is neither kept nor shown, where it
-  had written itself back into the folder the sign-out had just cleared. Copies an older build
-  kept with no account go at launch. Android already checks the profile's owner.
-- 2026-12-14: A pack's version carries the sum of its tables' revisions beside the newest change
-  id (`content_revisions`), so a commit that lands after a later id still moves it. The version
-  stays an opaque string to both apps.
-- 2026-12-14: The Library pack is versioned by `library_topic_passages` and
-  `ai_position_evidence` too, which `library_topic_counts` reads: a figure's first passage, or the
-  last evidence of a position withdrawn, had changed the answer without a new version. A pack read
-  short of its source's count is refused rather than sent. iOS lists a theme or a figure with
-  passages alone, offline and online, as the site and Android do; Android reads the subjects from
-  its pack when offline.
-- 2026-12-11: Turning to what a pack carries checks at once, past the two minutes, and the two
-  minutes count from that check, on both apps. A community listed on the site had waited for a
-  pull where the last check in passing was recent: the screens asked as they opened but kept to
-  the interval. Sarim asked for the same of the other synced data, so the Library's and the
-  Quran's screens ask as the communities' do. What is read once a launch and has no interval to
-  cut short (Music's catalog, the day's verse and questions) is read again as its page comes
-  into view, which Sarim asked for next. No least time stands between two such reads.
-- 2026-12-10: The account's profile is kept on the phone on both apps, so a signed-in reader's
-  name, picture and role show with no connection: on iOS with the account's `Kept` copies, on
-  Android sealed in the vault beside the session, under its owner's id.
-- 2026-12-10: Android takes the `quran` pack and answers PostgREST's reads from it as SQL, so its
-  screens read one shape online and off (`docs/Features/android-app.md`).

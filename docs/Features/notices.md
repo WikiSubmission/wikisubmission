@@ -124,11 +124,3 @@ overview, the app's Settings and its router, and the dashboard's registry
 - 2026-12-23: A notice may be narrowed to versions of the Android app (`android_versions`,
   migration `20261224020000_notices_android_versions.sql`), for update notices. Each app has its
   own range, since their numbers do not follow each other's.
-
-- 2026-12-12: A card's time moved from beside its title to the foot, at the trailing end of the
-  call to action's row, on the site and both apps, so the title has the line and the close glyph
-  stands alone at its end.
-
-- 2026-12-12: Notices reach the Android app: `notices_for` and `notice_audience` take `android`
-  (migration `20261212150000_notices_android.sql`), and the composer offers "Android app" beside
-  the site and the iPhone app.

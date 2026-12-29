@@ -133,7 +133,9 @@ document, track, artist, apps, page, topic, work, community and vicinity.
   the title does not say it. A topic, a work, a community or a vicinity with
   no picture of its own, and a shared chat, take it too. A shared chat's card never quotes its
   words: a preview a messenger or a cache keeps would show the question after its owner stopped
-  sharing it.
+  sharing it. An area's tone with a large line glyph was tried for these cards and retired as
+  off brand, and a pattern picked by a hash of the title as random; painted and wall versions
+  were drawn and passed over.
 - Studio, each of its categories (`studio-shelf`) and a collection (`studio-collection`) are walls of
   their own works (`artworkWall`), posters where most stand upright and squares otherwise. A category
   with too few takes all of Studio's; a collection with too few
@@ -198,18 +200,3 @@ its own, and pages that call `pageMeta` with the new kind.
   the track's own artwork, not its area's color. The design version is 19.
 - 2026-12-22: As Sarim asked, Music's cards carry a note at the top trailing corner, and a track's
   card names its genre in place of its length.
-- 2026-12-14: At the owner's request, the cards that were an area's tile (its tone and a large
-  line glyph) are plain, on the page's black with the meridians, the words alone. The tiles read
-  as off brand; painted and wall versions were drawn and passed over. This takes back the color
-  of December 9 below, which had left the plain black as bland. The design version is 17.
-- 2026-12-14: A shared chat's card no longer quotes its first question. The card was kept a day
-  and served stale for a week, so a chat its owner stopped sharing kept its words in previews.
-- 2026-12-09: the cards are in color. Every card but a painted one was white words on black with
-  the same faint globe, which read as bland and told no area from another. Two directions were
-  drawn (the tone across the card, or the picture bleeding in from the trailing side on black)
-  and the tone was chosen. A pattern picked by a hash of the title was tried on the tone and
-  dropped as random; the plain tone and the globe on the tone were drawn too, and the area's
-  glyph was chosen. A glyph on a tone is the card's own exception to the rule that a symbol
-  stands on no colored ground.
-- 2026-12-09: the cards are JPEGs. The site's own card, a wall of paintings, was 966 KB as a
-  PNG and is about 150 KB as a JPEG; a sura's went from about 540 KB to under 100 KB.

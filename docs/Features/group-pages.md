@@ -74,4 +74,3 @@ The navbar, the footer, the section bar, the pages-sitemap, and the legal docume
 - 2026-12-16: At the owner's request, the navbar's Media is Music, straight to its page, and
   `/media` redirects there until the catalogue grows. The redirect is temporary, so no browser or
   search engine keeps it.
-- 2026-12-11: Scripture and Media list destinations. A new site map entry appears when it goes live.

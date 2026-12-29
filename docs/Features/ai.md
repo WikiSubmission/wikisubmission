@@ -131,6 +131,9 @@ SubmissionAI, a name kept in one place (`apps/web/content/assistant.ts`). The us
     A question offered or carried in is set in the composer (`draftForChat`), never sent for the
     reader. While an answer is on its way, Enter holds the message in the field and sends it
     once the answer is in (`useHeldMessage`).
+  - A chat asked for from outside it (Ask SubmissionAI, a composer, a New chat link) is a new
+    conversation, on the site (`chatAnew`) and in both apps, unless the one in hand is still
+    writing its answer, which it comes back to rather than stopping.
   - The chat reads as a thread of messages: an answer close under its question, a new question a
     step apart from the turn before, each coming in as it is sent. While an answer is on its way
     its place holds a typing indicator, three dots in a bubble on the leading side
@@ -171,6 +174,7 @@ SubmissionAI, a name kept in one place (`apps/web/content/assistant.ts`). The us
     question whole on a full-width row under a hairline, an arrow at its end (`FollowUps` on the
     site, `related` in the app). A follow-up pressed is asked at once, as if typed and sent; the
     composer keeps what was in it. A reload of the tab keeps them.
+    No client makes questions of its own from an answer's sources: those read as generic.
   - A verse the answer turns on stands in it as its card: the reader's own compact card
     (`StudyVerse`), the key and the translation, the rest a tap away on the verse's sheet. The
     model asks for one by citing the verse alone on a line of its own, `(20:71)`, or a short run,
@@ -217,6 +221,13 @@ SubmissionAI, a name kept in one place (`apps/web/content/assistant.ts`). The us
   searched. The text is read from the index, or from the Library where the work is not indexed
   yet. The `work` prompt says how to answer about it. A source, shelf or document an editor
   turned off for answers is never given.
+- **What answers leave aside.** Answers rest on the Quran and what Dr. Khalifa published. Books by
+  other authors, the Quran Talk blog and Submitters Perspective issues dated after January 31,
+  1990 are community writing: the Library keeps it and answers leave it out. The `system` prompt
+  says so, and since overviews cited it regardless, it is also held back from the model: the
+  Community section's AI switch is off, as is each later issue's, which `import_library_work`
+  sets as it adds one, and the chat's search tool does not offer the blog. A newsletter
+  passage's label names the Submitters Perspective, which printed other writers beside him.
 - **Context.** A guest's message goes with the last eight finished turns before it
   (`finishedPairs`), each cut at 1500 characters (`MAX_TURNS`, `MAX_TURN_CHARS`), so a long chat
   never passes the 64 KB body cap. The library and the reviewed positions are each searched
@@ -247,6 +258,18 @@ SubmissionAI, a name kept in one place (`apps/web/content/assistant.ts`). The us
 - **Sources** come as verse, appendix and introduction chips, then library excerpts (a
   recording at its minute, a newsletter page), each carrying its footnote's number where the
   answer cites it. A verse chip or a verse cited in the text opens in a sheet over the chat.
+- **Crediting.** An answer states each point as plain fact and lets the footnote's number be the
+  only sign of where it comes from. It opens no sentence on a work and does not say "footnote"
+  or "appendix": those support the translation and are not the message. A work or its author is
+  named only where the reader asked about it, where a quote's words must be someone's, or where
+  two works differ (the `sources` prompt). It never speaks of passages, of a reviewed position
+  as such, or of what the model was or was not shown (`system`, `positions`). A passage's label
+  to the model (`ai/citations.ts`) says what it is and whose words it holds and never how to
+  credit it: read on every passage, a label's wording outweighed the prompt's rule.
+- **How AI text is set.** Every AI text reads alike, a chat's answer as a search's overview, a
+  shared chat, the day's study and a topic's account: at the lead's size in the regular weight,
+  headings in the heading role, paragraphs `md` apart. `AiText` on the site and `AiBlocks` in
+  both apps set it and take no size from a caller.
 - **The open conversation** is held in a store (`chat-session.ts`, read with `useChat` and
   `useChatPhase`), so an answer keeps arriving while the sheet is lowered. One answer at a time:
   a new message, a retry or a new conversation stops the one on its way. It lives in the tab's
@@ -260,6 +283,9 @@ SubmissionAI, a name kept in one place (`apps/web/content/assistant.ts`). The us
     `ai_chat_finish`, whole, stopped or failed with what was written. Both functions are the
     service role's alone, so no answer in a saved chat was written by the browser. A guest's
     turns are kept nowhere but the guest's tab.
+    A saved answer is kept before the stream says `done`, in one quick call once its words are
+    all out, so a reload or a question asked at once finds it; one that could not be kept is done
+    with `unsaved: true`, which no client reads.
   - A repeated send is one message: a failed or stopped answer is replaced, an answered send
     refused. A conversation is held while an answer is written (a 150-second lease, 300 for a
     deeper answer), so two devices cannot write it at once. A send refused while held is a
@@ -669,48 +695,3 @@ repository.
   with no hash, so a run that fails halfway never serves old passages beside new ones nor marks
   the half-written document finished. A deep answer may take 240 seconds, longer than the ai
   service's stop grace of 130, so a deploy can still cut one short: the grace is Sarim's to set.
-- 2026-12-11: At the owner's request, a chat about one verse no longer sets the verse's card under
-  its title; the attachment over the composer is the one place it shows, as for a sura or a work.
-  Site, iOS and Android.
-- 2026-12-10: The assistant answers from the Quran and what Dr. Khalifa published, and leaves
-  community writing aside, while the Library keeps it. Overviews kept citing post-1990 issues
-  and the blog against the rows' instructions, so what is held back no longer reaches the model:
-  the Community section's AI switch is off, and every newsletter issue dated after January 31,
-  1990 has its work's AI switch off, the import setting it so for a new one. A newsletter
-  passage's label names the Submitters Perspective, which printed other writers beside him,
-  rather than "the community's newsletter", and the chat's search tool no longer offers the blog.
-- 2026-12-10: At the owner's request, the subject a chat was begun about is an attachment rather
-  than a plain "About Sura 98, The Proof" line over the conversation (and, for a verse, its card
-  at the head): dismissable over the composer before the first question, then above that
-  question at the trailing side, as Messages shows an item sent with a message. Site and app,
-  the site's shared chat page too. The wire and the stored words are unchanged; the lead is
-  taken off for display only.
-- 2026-12-08: Answers still opened sentences on an issue ("The Submitters Perspective of October
-  2006 concludes that") after the system prompt forbade it. The cause was in the service, not the
-  prompt: every newsletter passage's label said "credited to the newsletter by its issue", and the
-  line beside the question said how to name a work. A passage's label now says only what it is
-  and whose words it holds (`ai/citations.ts`, with a test), and the line beside the question
-  says the number is the credit and when a work may be named. An edited `system` row on the
-  dashboard does not carry the default's new wording until it is edited or set to default.
-- 2026-12-06: A sura's menu offers Ask, a chat about the sura, in place of its overview written
-  ahead. Site and app.
-- 2026-12-06: An answer leads every sentence with its point and lets the footnote name the
-  source, never opening on a work ("Appendix 31 reads", "The November 1999 issue makes the same
-  point"). It never names a passage by its number or a reviewed position as such, and never says
-  a footnote was not shown: the footnotes and appendices support the translation and are not
-  integral to the message.
-- 2026-12-05: An answer on its way shows a typing indicator, as Messages does, in place of the
-  tracing star and its rotating lines, on the site and in the app. The chat's turns are spaced as
-  a thread and come in as they are sent.
-- 2026-12-05: Follow-ups are rows under "Related" rather than capsules, and a press asks the
-  question rather than setting it in the composer, on the site and in the app.
-- 2026-12-05: Ask SubmissionAI, the front page's composer and New chat start a new chat, on the
-  site and in the app, unless the last is still writing its answer, which they come back to.
-- 2026-12-05: Follow-up questions are written by the quick model after each answer, asked for by
-  the client, at about $0.0002 an answer; the questions drawn on the device from an answer's
-  sources read as generic and are gone.
-- 2026-12-05: Every AI text reads as a topic's account does, at the lead's size in the regular
-  weight with headings in the heading role: a chat's answer, a search's overview, a shared chat
-  and the day's study, on the site (`AiText`) and in the app (`AiBlocks`), neither of which takes
-  a size from its caller any more. Its paragraphs stand `md` apart, about a blank line, so a long answer
-  never reads cramped.

@@ -9,7 +9,9 @@ A Document on the Documents pattern (`docs/Rules/design-system.md`) with no open
 no sentence under a heading: Organization, a `Facts` table (name, EIN,
 tax-exempt status, contact, board); then Bank statements, a row; then Legal
 documents, a row. The rows are the
-files in two public Google Drive folders, each tile one link opening the file where it is.
+files in two public Google Drive folders, each tile one link opening the file where it is. The
+date of incorporation is not among the facts. A fact's name stands on its value's first line
+where the value wraps (`Fact` in `packages/ui`), as on every table of facts.
 
 ## Where it lives
 
@@ -65,6 +67,3 @@ Google Drive (read only, public files, an API key), `@ws/site` for the status an
 - 2026-12-21: At the owner's request, the business address is no longer listed under Organization.
 - 2026-12-16: At the owner's request the page carries a line under its title, as the policies
   do (`summary` in `apps/web/content/transparency.ts`), where a page of records had none.
-- 2026-12-08: The date of incorporation is no longer listed among the organization's facts. A
-  fact's name now stands on its value's first line where the value wraps (`Fact` in
-  `packages/ui`), on every table of facts.

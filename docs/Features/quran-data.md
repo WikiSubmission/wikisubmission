@@ -186,7 +186,8 @@ is why correcting what is stored lives in Developer and growing it lives in Cont
     one), with Play all and a row a sura, each playing only the
     recorded verses from there on through every recorded sura after it, and opening the reader
     at the verse it starts with, so the page follows from there; the full player, if up, stays
-    up. The reciter menu marks it In progress: a pill beside the name on the site and in
+    up. It offers no Play next: the gaps are many, and going on a verse at a time walks into
+    the next. The reciter menu marks it In progress: a pill beside the name on the site and in
     both apps, which the iOS app sets in a list of its own (`ReciterList`). Clearing the flag requires every verse before it can stay
     live. A recitation made outside the repository can be published file by file to its folder
     with the service role, as the bucket's persian-tina folder is, cached for a minute.
@@ -226,19 +227,23 @@ is why correcting what is stored lives in Developer and growing it lives in Cont
     row, the round search button's part included. On a sura
     while the verse playing is in another, the same button stands with that verse and an arrow
     on ("1:3"), named "Go to verse 1:3", and opens the reader there. Neither shows while verses
-    are chosen.
+    are chosen. In the apps a step to a verse that is not the next also takes the page up again;
+    on the site it stays let go.
   - The reciter is chosen from the mini player, the full player or the reader's settings under
     Recitation, by short
     name and picture, grouped by language, in the dashboard's order. It and repeat are kept in
     this browser. Until one is chosen it is the reciter the dashboard makes the default
     (`is_default`), so a change of default reaches everyone who has not chosen. Files stream from
-    `<backend>/storage/v1/object/public/quran-audio/<id>/<c>-<v>.mp3`.
+    `<backend>/storage/v1/object/public/quran-audio/<id>/<c>-<v>.mp3`. A new reciter takes up
+    the verse playing from its start.
 - **The PDF editions.**
   - `pnpm db quran:pdf <edition,...|all> [--prod] [--translator bengali=Name,...]` reads
     the text as it stands with the anon key, from the local stack or, with `--prod`, production,
     shapes it into a book (a sura's verses as rows, each footnote marker bound to its note) and
     sets it with Typst, through the compiler's Node binding, a dev dependency of `packages/db`.
-    No browser prints it and nothing is installed on the machine.
+    No browser prints it and nothing is installed on the machine. A browser's print gives no
+    notes at a column's foot, no running head of the page's verses and no page numbers for the
+    suras in one pass.
   - An edition is an A5 book. It opens with a title page, the publisher's notice (the mark, whose
     translation it is, the address of the rights page and the edition's code) and the suras in
     three columns beside the pages they open on; the text starts on a right-hand page. One
@@ -250,7 +255,10 @@ is why correcting what is stored lives in Developer and growing it lives in Cont
     sura's title at its center, and the page number stands at the foot. A right-to-left language
     mirrors the columns and the binding. Tamil alone is left ragged: its words are long and
     nothing hyphenates them, so justified they open wide gaps. Bookmarks name a sura and, under
-    it, its subtitles.
+    it, its subtitles. The notice says the edition is set from the text kept at
+    wikisubmission.org, the translation its translator's work and the typesetting
+    WikiSubmission's. It never says the text is reproduced as published or without alteration,
+    a claim a maintained text cannot hold as corrections land.
   - An edition is named by its key: a language (`english`), or a language with the Arabic
     beside it, verse by verse, with the notes at the foot of the page (`english+arabic`). The
     Arabic is always the key's last part. `all` is the standard editions, each language alone
@@ -405,68 +413,4 @@ recitation should take you to its verse.
   and a sheet that only wrote left nowhere to manage the rest. English was left out as the
   whole every count is measured against; its row reads whole, it is asked for nowhere, and its
   words stay a developer's in Data.
-- 2026-12-11: A deliberate scroll while a recitation plays lets the page go for good, on the
-  site and in the app (Android on `feat/android`): the next verse starting no longer moves it,
-  and the way back shows while the verse is out of view. Before, the page took the verse up
-  again whenever it was in view (the app on a row coming whole into sight or the next verse
-  being on the screen, the site whenever any of the verse was in view once a scroll rested),
-  so the verse after that glided the page back under the reader; and the app let go on any
-  touch. A scroll under twice `xl` (80 points) is a nudge and counts for nothing; the app
-  measures it from where the finger took the page (`onScrollTaken`), the site from where the
-  scroller stood before the wheel, touch or key. A new recitation takes the page up again; in
-  the app so does a step to a verse that is not the next, which the site leaves let go.
-- 2026-12-11: Play all or a sura in Browse all opens the reader at the verse the recitation
-  starts with, on the site, in the app and on Android, so the page follows it rather than
-  staying on the sura where the gap was met; the full player, if up, stays up. The app hands
-  the verse from the sheet to the root through `Player.opening`, which `Router.read` opens in
-  place of a sura on top of the room shown, or over what is there; the site pushes the sura's
-  address with its verse (`suraAt`).
-- 2026-12-11: The way back to the verse recited also stands while that verse is in another sura
-  than the one shown, with its key and an arrow on, and opens the reader there, on the site, in
-  the app and on Android; it was shown only for a verse of the sura on screen. It steps aside
-  while verses are chosen: the app hides it with Select, the site hides it while the selection bar
-  stands (`data-choosing`).
 
-- 2026-12-11: A reciter still being recorded is marked in every reciter menu by its name and an
-  In progress pill, not the words after the name, on the site, in the app and on
-  Android; screen readers still hear "Tina, in progress". The site sets an outlined `Pill`
-  beside the name, since the menu's rows sit on the fill. The app's menus are native and set only
-  text and an image, so `ReciterChoices` drew `TagPill` as the item's image (replaced 2026-12-21).
-- 2026-12-11: The mini player carries the reciter menu, an icon button just before play or
-  pause, on the site, in the app and on Android, so a listener changes the voice without opening
-  the player; the verse playing starts again in the new voice, as from the full player. The app
-  shows `person.wave.2`, as its reader's menu does; the site shows a person, since its glyph
-  set (Heroicons) has no person with waves. On a desk the site's step back stands between it and
-  play, keeping the steps around play. Both players on the site share one menu (`ReciterMenu`),
-  and the mini player's glyph is drawn as its other controls (`DockMiniControl`).
-- 2026-12-10: `quran_recorded` lists a sura's opening once. It joined the files to the verses,
-  which hold each opening as verse 0, and to a verse 0 the chapters add for every sura but the
-  first and the ninth, with `union all`, so verse 0 came back twice and a recitation in progress
-  played from Browse all spoke the opening twice (the app queued it twice; the site's next verse
-  found the first 0 again). The audio was measured and holds it once. The database check adds a
-  verse 0 row of its own where the verses lack one: production's hold it and the sample's do
-  not, and the check runs over both, production's in a local snapshot and in the restore drill.
-- 2026-12-10: The notice page says an edition is set from the text kept at wikisubmission.org,
-  the translation its translator's work and the typesetting WikiSubmission's. It no longer says
-  the text is reproduced as published or without alteration, a claim the maintained text cannot
-  hold as corrections land. The published editions change on the next `pnpm db quran:publish`.
-- 2026-12-06: A recitation's files can be removed all at once or a sura at a time from its
-  sheet, after a dialog naming how many go, by the contributor's own grant on the bucket; the
-  recitation itself, its name and settings, stays.
-- 2026-12-06: The standard editions, each language alone and with the Arabic, are kept by key
-  in `quran_editions` and served at `/quran/book/<key>.pdf`, and Book in a sura's menu opens the
-  one a reader's choices name, on the site and in the app. The files stay in the Library's
-  private bucket under a read policy of their own rather than in a public bucket, so a language's
-  edition is one file for the Library's work and the reader alike; only the build writes the
-  table that opens them. `--arabic` gave way to the key (`english+arabic`).
-- 2026-12-06: A verse not recorded yet offers Browse all in place of Play next, on the site
-  and in the app. A recitation in progress is vast and its gaps many, so going on a verse at a
-  time walked into the next gap; the sheet lists what there is and plays it together.
-- 2026-12-06: The PDF editions are set as a book by Typst, in place of a page printed by Chrome:
-  two columns with the notes at the column's foot, a running head of the verses on the page and
-  the suras' page numbers in one pass, none of which a browser's print gives. The English
-  edition went from 689 pages and 6.4 MB to 286 pages and 2.5 MB, and builds in seconds. The
-  title page carries the title and the translators alone; the mark stands on the notice page.
-  The files go out without accessibility tags, which about double them; `--tags` restores them.
-  An edition's hash now covers the template, the faces and the typesetter, so the hand-bumped
-  layout number is gone.

@@ -54,7 +54,8 @@ EIN stand in the footer, as on every page.
 
 Stripe's pages carry the amounts, the receipt and, for a monthly contribution, the subscription. Apple Pay
 shows there on the devices that have it, with no domain to register here. The links are edited in
-the Stripe Dashboard, under Payment Links, and changed on the page when one is replaced.
+the Stripe Dashboard, under Payment Links, and changed on the page when one is replaced. The site
+has no thanks of its own, as the app has: Stripe's page confirms a contribution made there.
 
 ## What it stores
 
@@ -74,6 +75,3 @@ transparency page.
   the mark, so they changed with it.
 - 2026-12-18: Records are compact cards under Public records, and the footnote's three lines are
   set as one unit.
-- 2026-12-08: The app's thanks after a contribution is a section of its own, the amount and a
-  short receipt, in place of a title and a sentence over an empty sheet. The site has no
-  counterpart: Stripe's own page confirms a contribution made there.

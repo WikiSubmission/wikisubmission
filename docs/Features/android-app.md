@@ -29,7 +29,7 @@ What it has, against the iOS app:
 | Explore | The greeting for the hour typed over the turning globe, once a launch; the Final Testament with Chapters, Appendices and Explore as chips, the suras' order, the languages, Bookmarks and Random, the day's row and Recent; Communities, nearest first, with its groups online; Topics, the directory's first 48 in three rows of small tiles with a shuffle; the Library's shelves with its search; the work's card on a window's light, Donate, Contact, Share, Review (Google Play's page) and the version; SubmissionAI's card with questions to ask drifting under it; what it opens on its own stack | The same |
 | The Quran's front | The Daily reading's card (opening the Daily reading, Learn the day's study, Flashcards its deck), the day's verse, where the reader is on its cover, the languages read (raising their sheet: the translation, more translations, what each verse carries, and a preview of 2:20), Bookmarks and Random, Chapters as a shelf of rows with their covers in the book's order or as revealed, Recent beneath them, Appendices the same in wider columns; each heading opens its shelf whole in a sheet, found by number or name; Explore, two dozen subjects drawn on toned tiles, shuffled, and every subject found by name and kind; Ask SubmissionAI last, the deck's cards each with Ask | The same |
 | The introduction and appendices | Each on its cover, its title opening every document, "Appendix 19 · 12 min read"; headings, prose with its citations aside, display lines, lists with their dot leaders, quotes, notes between rules, tables ruled and scrolled where wide, figures (inverted in dark), dividers; the document before and after at its foot; the bar keeps an appendix and shares it, and its More holds Overview (the chat opened on the question the document's written overview answers, as its answer) and the printed PDF, each where there is one; a link lands on a block; the list of every document | The same |
-| The reader | The sura's cover at its head with its name, which opens every sura, and its facts; verses in any of the twelve translations, with other translations beneath in the order chosen, then the Arabic, its words and the transliteration, subtitles and footnotes each a switch; the Basmalah, the sura before and after; the bar's title with the verse reached opens every sura, recent ones first; its menu keeps and shares the sura and holds the languages and what each verse carries; every sura named in the translation read; Reading, the sura as a book in paragraphs, justified and hyphenated, in a translation or the original Arabic, a verse opened by a tap on it, with the Arabic, its transliteration and other translations set beside each paragraph where chosen (under it on a phone, in facing columns from the wide breakpoint's width); the verses a footnote cites open their sheets, from the reader and from a sheet, and the appendices and the introduction it names open in the app; Listen in the bar, the verse recited washed and followed, on into the next sura, and once the page is taken elsewhere by hand, the way back to it at the foot; the sura's first paragraph with its initial dropped, the opening lines in small caps; Select in the menu, verses chosen by a tap with the tab bar stepping aside, then copied, shared, read as text or asked of SubmissionAI; a verse card's long press, its menu (Copy, Share, Bookmark, Recite, Text, Ask, Select, About); the sura before and after at the foot as glass steps; the menu's Book, the whole Quran as a PDF in the edition the choices name, fetched once per build and kept, read in a sheet and shared; Ask in the menu, a chat about the sura | The same |
+| The reader | The sura's cover at its head with its name, which opens every sura, and its facts; verses in any of the twelve translations, with other translations beneath in the order chosen, then the Arabic, its words and the transliteration, subtitles and footnotes each a switch; the Basmalah, the sura before and after; the bar's title with the verse reached opens every sura; its menu keeps and shares the sura and holds the languages and what each verse carries; every sura named in the translation read; Reading, the sura as a book in paragraphs, justified and hyphenated, in a translation or the original Arabic, a verse opened by a tap on it, with the Arabic, its transliteration and other translations set beside each paragraph where chosen (under it on a phone, in facing columns from the wide breakpoint's width); the verses a footnote cites open their sheets, from the reader and from a sheet, and the appendices and the introduction it names open in the app; Listen in the bar, the verse recited washed and followed, on into the next sura, and once the page is taken elsewhere by hand, the way back to it at the foot; the sura's first paragraph with its initial dropped, the opening lines in small caps; Select in the menu, verses chosen by a tap with the tab bar stepping aside, then copied, shared, read as text or asked of SubmissionAI; a verse card's long press, its menu (Copy, Share, Bookmark, Recite, Text, Ask, Select, About); the sura before and after at the foot as glass steps; the menu's Book, the whole Quran as a PDF in the edition the choices name, fetched once per build and kept, read in a sheet and shared; Ask in the menu, a chat about the sura | The same |
 | A verse's sheet | Its key over its sura in the bar with steps through the sura; Read in Sura, Recite, Copy, Share, Bookmark, Ask; a switch, kept, between the verse as the reader's card sets it and word by word; Related verses, each opening its own sheet; Topics, each running its search; a word's glance and its root's sheet; Text, the words Copy takes as plain text to select from | The same |
 | Search | Its own room and stack: the field under the title, the recent searches, Explore's subjects as the Quran tab shows them, and a few to try, what the words may mean as they are typed; a verse, a sura or an appendix named outright opens, several references set out as passages; the Library's ranked search in Everything or a section, with SubmissionAI's overview over the results (its sources, its citations opening a verse's sheet, and Ask a follow-up opening the chat on it), held back for the overview's grace; Select in the bar while the results hold anything to choose, choosing any result from any set (`ChosenResult`), with the count and Done in the bar and Copy, Share, Text and Ask at the foot; a verse's long press, its menu (Copy, Share, Recite, Text, Ask, Select, About), and another result's (Open, Copy, Share where it lives on the web); Best matches (the works and suras the words name, the topics as tiles, the top match and each body's best few with All of it), each body searched whole with More in it, a section's way back to everything as the first chip; in Scripture, and in place of the ranked search with AI off or out of reach, the Quran's word search in the translation read, as Verses, Subtitles, Footnotes and Appendices, in relevance or verse order; with AI off, AI overview in the accent turning it on; nothing found as a state with its ways on; a result opens the reader, the document or the work within Search; Ask SubmissionAI as a card first on the idle page and as a row while words are typed, a question's first | The same, with the places searched pulsing while a search runs, and Explore's subjects, bookmarks and communities under the idle field |
 | Recitation | The reciters under their languages in the reader's menu and the player; the mini player over the tab bar, its ring the sura's progress, the reciters a glyph away left of play; Now Playing opening on the sura's Verses lit as they are recited, then the scrubber, back and on, Verses, the reciter, Repeat the sura and Open in reader; a voice still being recorded marked by an In progress pill; the phone's media controls and lock screen; a verse not yet recorded passed over out of sight and named in front, with Browse All of what the voice has recorded, which plays it and opens the reader where it starts; the way back to the verse recited, or to it in another sura, which opens the reader there | The same, with AirPlay, the sheet tinted with the sura's tone, and the music and library players |
@@ -89,7 +89,17 @@ site's own file, `apps/web/app/fonts/AmiriQuran-Regular.ttf`, bundled as an asse
   and the build number, the repository's commit count. An emulator reaches the machine it runs
   on as `10.0.2.2`, so the script writes a local address that way, and the debug build alone
   allows plain HTTP to that one host. A release build refuses a local or plain address
-  (`checkReleaseEnv`).
+  (`checkReleaseEnv`). The `minified` build type is the release as R8 shrinks it, signed with the
+  debug key and reaching the local stack, so `assembleMinified` shows a shrinker fault on an
+  emulator before Play sees it. WorkManager is pinned at 2.10 and `app/proguard-rules.pro` keeps
+  every Room database's constructor: Glance brings WorkManager 2.7, whose Room database R8
+  empties of its constructor in a release, which stops the app at launch. The release bundle
+  (`scripts/bundle.mjs`) hands each step only what it needs, never the whole of
+  `pnpm secrets run`: the toolchain's variables to both, the app's public addresses to
+  `scripts/env.mjs`, and the signing password, alias and key file to Gradle, the key written for
+  the one build and removed. The old app's listing, `com.wikisubmission.app`, stays as it is
+  beside this one. The `check` workflow compiles the app and runs its unit tests when a change
+  touches it; no dependency updates are scheduled for Gradle, a recurring cost to agree first.
 - **Reads.** `QuranSource` is what a screen asks: every sura, one sura's text, single verses by
   key. `TableQuran` answers from the tables through PostgREST with the public key, the reads
   the site and the iOS app make: `quran_chapters`, `quran_verses`, `quran_subtitles` and
@@ -117,11 +127,21 @@ site's own file, `apps/web/app/fonts/AmiriQuran-Regular.ttf`, bundled as an asse
   each community with its gatherings and each gathering with its place, gathered into the
   network's shape, the groups online with the people to ask read online beside them; the people
   to reach and the vicinities stay online.
+- **Out of sight.** A process started for the Prayer times widget or a push does no network work
+  of the app's own: the packs are checked and the notices read when a screen first comes to the
+  front, not at every start. Notifications still register as the process starts.
 - **The text.** A sura's rows are assembled as on iOS (`SuraText.assemble`): verse 0 is the
   Basmalah and is not a numbered verse, a subtitle and a footnote belong to their verse, and the
   `±` in a translation is the footnote's mark, drawn as an asterisk in the accent. The Arabic is
   set from the right in the Quran face with its language named, so shaping and a screen reader
-  take it as Arabic.
+  take it as Arabic. The Basmalah at a sura's opening is drawn as one line in the Quran face,
+  measured by its ink, since Android's system Arabic stacks the glyph where Apple's runs as one
+  line; the line was chosen over the stacked glyph. The book's voice is Source Serif 4, bundled
+  in `res/font`, with true small capitals and old style figures, since the system's Noto Serif
+  read unlike the iOS app. In Reading, Compose flows no text around a shape, so the two lines
+  beside a sura's dropped initial are set narrowed and drawn beside it, the rest beneath at the
+  full width (`features/quran/Book.kt`); the facing columns' first lines are not leveled as the
+  site's are (`docs/Features/reading-modes.md`).
 - **The frame.** One activity holds the rooms behind a floating tab bar (`Rooms.kt`,
   `AppRoot.kt`), each room's stack kept while another is in view. Back steps through a room's
   stack, then from another room's front to Explore, then out. The Quran room holds the front,
@@ -132,7 +152,14 @@ site's own file, `apps/web/app/fonts/AmiriQuran-Regular.ttf`, bundled as an asse
   short way and fade together over `settle`, reversing on Back. With animations off, the page
   changes immediately. The tab bar stays put and its selection fades over `fast`. Only the
   visible room draws. On return, Explore and Quran show the same day's reading while it
-  refreshes, and covers still in memory appear on the first frame.
+  refreshes, and covers still in memory appear on the first frame. A link from outside to a page
+  of Music, Search or Practices opens in that room. One to the Library or a community lands on
+  the Quran room's stack with the rest, where the iOS app opens it on Explore. A document opened
+  over a document takes its place, so Back returns to where reading began.
+- **Explore.** What follows the book waits until the suras are read, so a cold launch never shows
+  the foot's card alone under the greeting. The Quran's screens stand on Explore's own stack
+  through the builder the Quran tab uses (`quranStack` in `app/AppRoot.kt`), and the book's
+  heading opens the Quran tab.
 - **The Quran's front.** The head stands on the page, Chapters on the band, as the iOS app
   alternates them. The Daily reading's card leads the row where a day is written for the phone's
   own date (`features/daily/Daily.kt`); Learn raises the day's study (`StudySheet.kt`), its text
@@ -142,7 +169,10 @@ site's own file, `apps/web/app/fonts/AmiriQuran-Regular.ttf`, bundled as an asse
   whole book, the same all day, as the iOS app draws it; Another draws one at random for as long
   as the front stands. Continue is the latest look at the Quran in History, else the first of the
   places the reader kept (`RecentReads`), or Sura 1 to begin. The covers are the site's own files in `packages/ui/assets/covers`, bundled
-  as assets and decoded at the size shown (`design/Covers.kt`).
+  as assets and decoded at the size shown (`design/Covers.kt`). The Daily reading's deck
+  (`features/daily/Deck.kt`) is a full-screen dialog over every room, where iOS raises a cover
+  from its root, and has no zoom out of the day's cover; the study's Read on is a list of rows,
+  where iOS sets a shelf of posters.
 - **SubmissionAI.** The consent (`features/assistant/AIConsent.kt`) is the iOS app's: a stage of the
   first launch's onboarding after notifications, over the folds, held at the root for one who
   passed over it while nothing has been chosen, offered again when a question is
@@ -165,24 +195,42 @@ site's own file, `apps/web/app/fonts/AmiriQuran-Regular.ttf`, bundled as an asse
   subject (`ChatSubject.kt`): the route names it, the title and the questions are its own, and
   the subject is the attachment, over the field until the first question carries it, then above
   that question, found again in a kept conversation from the words a question was sent with.
+  Chats gathers its periods as History does here, by month past thirty days, where the iOS
+  app's Chats ends in Older.
 - **The reader's head.** The sura opens on its cover (`CoverHead.kt`), as the iOS app's does: the
   painting the screen's width, run up under the bar, faded into the dark page, the name, the
   transliteration and the facts over its foot, dark in both appearances. While the head stands
   below the bar, the bar lays no ground, its glass and the status bar's icons take the dark
   appearance and its own title waits; past it, the bar is as on any page. A verse landed on
-  stands at the bar's foot.
+  stands at the bar's foot. The bar's title and the cover's name open every sura
+  (`SuraChooser`), at the one being read, with no Recent above the list. Android's own
+  overscroll stands in for the painting stretching to meet a pull.
 - **Surfaces.** Every fill, rim and lift is drawn in `design/Surfaces.kt`, as the iOS app draws
   them in `Glass.swift`: a card is the site's `card-surface` (the frost on the page, the sheen,
   the rim, the hairline and the card's lift), and what floats (the tab bar, a bar's buttons) is
   the glass tone on the page's with its stroke and lift. The bars are `design/Bars.kt`, a
-  popover or menu `design/Popover.kt`, the reader's title and menu `ReaderChrome.kt`.
+  popover or menu `design/Popover.kt`, the reader's title and menu `ReaderChrome.kt`. The rooms'
+  drawings and the drifting dots are runtime shaders ported from the iOS app's
+  (`design/Drawing.kt`), set behind a room's opening by `drawnHead`; Android 12 and earlier show
+  the plain tone and no drawing. Beside the primitives `docs/Rules/android.md` names, the
+  screens share the segmented control (`design/Segmented.kt`), the pill (`design/TagPill.kt`), a
+  picture shaded by its own light (`design/PictureLight.kt`), the ground at a sheet's foot
+  (`dockSurface`) and a `Sheet` that is `held`, which cannot be dragged, tapped or backed away,
+  for a choice the app needs made.
 - **Links.** The manifest claims `https` links on `wikisubmission.org`, `www.` and `web.` for
   `/quran`, `/quran/chapters`, `/quran/bookmarks` and a sura's number. `Route.kt` reads an
   address into a place: `/quran/2?verse=255`, the old `/quran/2/255`, `#2:255` and
   `?open=verse:2:255` all land on the verse; a verse the sura lacks opens the sura; a link the
   app claims but has no screen for (the chat's) opens the Quran's front. A link is taken once when the
-  activity starts and whenever one arrives while it runs. The links are not yet verified with
-  the site, so Android offers the app beside the browser rather than opening it outright.
+  activity starts and whenever one arrives while it runs.
+  The filter is `autoVerify`, and the site serves its asset links statement from the package and
+  fingerprints in `app-links.json` on every host the filter names, so a link opens the app
+  without asking. It holds two fingerprints: Play's app signing key, which signs what Play
+  installs, and the upload key, which signs what is built and installed by hand. A filter has no
+  exclusion, so a Library series is claimed under every section name but `captions` and `file`,
+  letter by letter, as the association file leaves them out. A path with a slug (the Library's,
+  a community's, a genre's) is claimed with `pathAdvancedPattern`, which Android 12 and later
+  read; earlier versions leave those links to the browser.
 - **A verse's card.** Its key ("2:255") stands at the top of a column wide enough for any key,
   the text and the Arabic beside it, as the iOS app's `VerseRow`; compact, the key and the
   translation alone.
@@ -199,7 +247,10 @@ site's own file, `apps/web/app/fonts/AmiriQuran-Regular.ttf`, bundled as an asse
   as the sheet stands (`VerseStudy.kt`), and a part that fails is left out. Copy and Share give
   the same words the iOS app does: the subtitle, the verse with its key, the Arabic and the
   footnotes. The verse in the sheet is selectable. It opens at half the screen whatever the
-  verse's length and pulls up to the whole, as the iOS app's medium and large heights.
+  verse's length and pulls up to the whole, as the iOS app's medium and large heights. In the
+  sheet the card leaves the key out (`keyed`), since the bar names the verse, so the verse takes
+  the card's whole width. A root's study is read from the network alone, where the iOS app keeps
+  a root studied once for reading offline.
 - **Recitation.** As the iOS app's `Recitation` and `Player`: a sura plays from a verse, the
   Basmalah first where the sura opens with one, each verse the file
   `quran-audio/{reciter}/{sura}-{verse}.mp3` in Storage, and at the sura's end the next begins, or
@@ -211,14 +262,44 @@ site's own file, `apps/web/app/fonts/AmiriQuran-Regular.ttf`, bundled as an asse
   A new reciter restarts the verse in that voice and shows their language beside the translation.
   The reciters' pictures, their order and the one heard until another is chosen are the dashboard's.
   The reader washes the verse recited and keeps it under the bar, lets go once the page is moved
-  by hand and takes it up when the verse comes back into sight, and follows into the next sura.
+  by hand, and follows into the next sura.
+  A scroll by hand past twice the `xl` space lets the page go, and a nudge does not; let go, the
+  page stays as verses start, the way back standing while the verse is out of sight, and the way
+  back or a new recitation takes the page up again.
+- **Music.** The room is read from `music_tracks`, with a track's genre and credits, and
+  `music_favorites` through `set_music_favorite`; the last catalog is kept in a file in the
+  cache, so the lists open with no connection. Shuffle and repeat are the queue's own switches,
+  and music ends paused at its last track. The player keeps no place across launches.
+- **The Library.** A video plays in the app's one player (`features/player/VideoStage.kt`), and
+  leaving the app while it plays keeps it in picture in picture; the activity keeps itself
+  through a turn of the screen (`configChanges`) so the picture goes on. A PDF, a work's or the
+  book's edition, is fetched once to the cache and drawn by the system's `PdfRenderer`, without
+  the pinch to zoom iOS's PDFKit gives, and a file downloads through the system's download
+  manager.
 - **Settings.** A sheet at the whole screen from the avatar, as the iOS app's `SettingsView`: a
   grouped list on the band's tone in the light and the page's in the dark, its rows on the panel's
   (`design/Grouped.kt`), the title and Done in the sheet's bar (`SheetBar`). Contact writes to
   `contact@wikisubmission.org` with the version and Android's in the letter; the policy, the
   terms, the website and Donate open the site in the browser. Reset app, once confirmed, stops
   what plays, lets the reader's settings, the suras read lately and the searches go, and starts
-  every room again at Explore; the bookmarks stay, as a guest's do on iOS.
+  every room again at Explore; the bookmarks stay, as a guest's do on iOS. Share the app shares
+  the site with the tagline, where the iOS app shares its App Store page. Settings' community
+  chooser puts the region holding the person's community first and then the phone's country's,
+  with no Nearby mark, and a search that names a place no community is in says nothing matches.
+- **Notifications.** As the iOS app's, through the one notify worker
+  (`docs/Features/notifications.md`): the phone is a device of kind `fcm`, registered by its FCM
+  token through `register_notification_device` when signed in and through the site's
+  `/api/notifications/devices` as a guest, the guest's secret kept in the vault. Firebase is
+  started from the build's own values (`pnpm android env`), not the google-services plugin.
+  Messages are data alone, drawn on a channel a group, prayers and fasts at high importance, a
+  tap opening the message's path. Android fixes a channel's sound once it has it, so each sound
+  has its own set of channels (`prayer.oud-reminder`; the phone's own keeps the plain ids), and
+  choosing one deletes the other sets, with any change the person made to them in the system's
+  settings. The six sounds are AAC files in `app/src/main/res/raw`. A debug build takes a test
+  from adb without an account (`debug/NotificationTest.kt`).
+- **Notices.** Notices and What's New are read through `notices_for` and `whats_new_for` with the
+  platform `android` and the version name, when a screen first comes to the front, when who is
+  signed in changes and each minute in front. A notice of high priority rises once in a sheet.
 - **The city.** Practices in Settings holds it (`features/settings/CitySection.kt`), as the iOS
   app's: the City row, or one line and Choose a city; beneath, whether it follows the phone (with
   when it last looked, within the day), was chosen by hand, or followed the phone until Android
@@ -232,7 +313,16 @@ site's own file, `apps/web/app/fonts/AmiriQuran-Regular.ttf`, bundled as an asse
   (`assets/zones.bin`, read by `Zones.kt`). `City.kt` keeps it in the kept file; `Account.kt`
   sends it to `practice_places` and reads it at a sign-in, as the iOS app's `Session` does, and a
   city that follows the phone is looked at again as the app comes to the front, at most every
-  five minutes, and at once as Practices opens or comes back to the front (`Follower`).
+  five minutes, and at once as Practices opens or comes back to the front (`Follower`). The
+  map's key is optional: `ANDROID_MAPS_KEY` in `.env` (`PROD_ANDROID_MAPS_KEY` for a release)
+  reaches the manifest, restricted to the app's package and signing fingerprints, and a build
+  without one leaves the map out and keeps a city typed at once. Android has no completer of its
+  own, so the geocoder is asked once the words rest half a second, and street addresses are left
+  out; a phone without a geocoder says so and offers its location. `pnpm android zones` builds
+  the zones' table from geo-tz, which the site uses, so a clock needs no key, request or wait;
+  at sea it is the longitude's nautical zone. At a sign-in the account's city replaces the
+  guest's, a guest's goes to an account that has none, and a city that follows the phone is
+  looked at first.
 - **Practices.** `Prayers.kt` works the times with adhan-java, as `PrayerSchedule.swift` does
   with Adhan Swift: Karachi's angles, the seventh of the night beyond 48 degrees of latitude, the
   date-line shift, each time cut to its minute, and the midpoint's afternoon rounded the same way;
@@ -245,6 +335,20 @@ site's own file, `apps/web/app/fonts/AmiriQuran-Regular.ttf`, bundled as an asse
   The midpoint is kept on the phone and, signed in, as the preference `practice.midpoint`
   (`set_preference`), sent once the connection is back, as iOS keeps it; the qibla method stays
   on the phone, as iOS keeps `ws.qibla.method`.
+- **The widget.** Prayer times is drawn in Glance (`features/practices/PrayerWidget.kt`) from the
+  city the app keeps, by Practices' own `PrayerDay` and `standingWords`, so the widget and the
+  page agree. A receiver's alarm draws it at each minute without waking the phone and stops with
+  the last widget; the system's half hour starts the ticks again after a restart. A widget
+  cannot run the shader, so `drawnPicture` (`design/Drawing.kt`) draws the dawn once as a
+  picture, light or dark, and a phone before Android 13 shows the plain panel. The medium layout
+  begins at four cells, iOS's medium width; at three, where iOS has no size, the small layout
+  widens, since a widget cannot shrink its text to fit as iOS does. Android has no Lock Screen
+  widgets.
+- **Communities.** The editor (`features/communities/CommunityEditor.kt`) saves through the
+  site's `/api/contribute`, which runs the dashboard's own actions, and after an edit the page
+  reads the community from the database, not the pack. Android's own controls stand for iOS's:
+  the date and time pickers in dialogs, a list's order from a row's long press (Move up, Move
+  down) and the minutes from the sun typed as a number.
 - **Bookmarks.** A toggle writes the phone's kept file (`LocalStore.kt`) at once and whole, through a temporary file, and
   the list reads the kept verses' text in one read. Rows are grouped by when they were kept, as
   the site's history is (`byWhen`). Signed in, they are the account's, as the iOS app's are:
@@ -256,6 +360,10 @@ site's own file, `apps/web/app/fonts/AmiriQuran-Regular.ttf`, bundled as an asse
   own up first, each with the time it was kept, then reads the account's rows and keeps them,
   with what is still pending laid over them; signing out clears the phone's. See
   `docs/Features/bookmarks.md`.
+- **History.** As the iOS app's (`docs/Features/history.md`), through the same functions and
+  tables, where the app names itself `android` in `client`. Any touch in the frame counts as the
+  reader being with the page, where iOS reads a scroll's movement. A result opened from a search
+  is not noted with the search, as the iOS app notes it.
 - **Accessibility.** A verse's card is one element read number first, a subtitle and a period's
   name are headings, and every glyph that acts has words. Text is in sp and follows the system's
   font size.
@@ -273,7 +381,15 @@ site's own file, `apps/web/app/fonts/AmiriQuran-Regular.ttf`, bundled as an asse
   phone as Reset does. `Avatar.kt` draws the picture (the one chosen in `avatars`, else the
   provider's) or the monogram in the tone the name picks, as the site and the iOS app pick it.
   Settings' account sections are `features/settings/AccountSettings.kt`; the ways in,
-  `features/account/SignIn.kt`.
+  `features/account/SignIn.kt`. Auth is reached over OkHttp and not through supabase-kt: four
+  endpoints need no second client library with its own HTTP stack and session store, and the
+  session is sealed by the Keystore, not kept in plain preferences. Both providers take Auth's
+  web flow, since Android has no native Apple sheet and a native Google sign-in would need an
+  Android OAuth client and the signing key's fingerprint. Deleting an account sends no Apple
+  code, so the site does not revoke Apple's grant (it answers `apple: "none"`), which the person
+  removes in their Apple settings. The app reports its version to the account, as `android`
+  under `app` in the account's metadata beside iOS's, at launch and at a sign-in, written only
+  when it differs (`Auth.reportApp`); the dashboard's member list shows it.
 
 ## What it stores
 
@@ -311,6 +427,11 @@ account's profile row is kept there too, under its owner's id, so the account sh
 connection; a launch reads it again, and a connection back does when that read missed. Reset and
 Sign out remove the session and the profile. Nothing is sent anywhere but the reads above and the account's
 calls below.
+
+A guest's history is kept in a file of its own in the app's private files, history.json, also
+written by `LocalStore.kt`, and sent up at a sign-in; the last music catalog is kept in the
+cache. The kept file also holds `prayer_widget_tip_closed`, set when the way to the Prayer times
+widget is closed.
 
 ## What it touches
 
@@ -377,466 +498,3 @@ geocoder and fused location, and Google's map where the build has its key (`ANDR
   still may (`City.asked`), what Android allows is read again as the app comes to the front, a
   permission given in the system's settings registers the phone then, and Ready lists the
   notifications, Paused where the account came back with everything paused.
-- 2026-12-14: A process started out of sight (the Prayer times widget, a push) does no network work
-  of the app's own: the packs are checked when a screen first comes to the front, and the notices
-  read then, where both had run at every start. Notifications still register as they start.
-- 2026-12-14: The release bundle hands each step only what it needs (`scripts/bundle.mjs`): the
-  toolchain's variables to both, the app's public addresses to `env.mjs`, and the signing password,
-  alias and key file to Gradle. It had handed both the whole of `pnpm secrets run`, every production
-  secret and the key's encoded copy among them.
-- 2026-12-14: The app reports its version to the account, as the iOS app's `reportApp`: `app:
-  { android: "1.0" }` in the account's metadata beside iOS's, at launch and at sign-in, written
-  only when it differs (`Auth.reportApp`). The dashboard's member list shows it with the Android
-  mark. Builds before it report nothing.
-- 2026-12-13: Reading sets texts beside each paragraph, as the iOS app's and the site's do
-  (`BookPair`, `ReaderChoices.pairs`; `docs/Features/reading-modes.md`). The facing columns'
-  first lines are not leveled as the site's are.
-- 2026-12-13: A release is proved before Play sees it. The `minified` build type is the release as
-  R8 shrinks it, signed with the debug key and reaching the local stack, so `assembleMinified`
-  shows a shrinker fault on the emulator. Its first run found one: Glance brings WorkManager 2.7,
-  whose Room database R8 emptied of its constructor, so the app stopped at launch; WorkManager 2.10
-  is pinned and `proguard-rules.pro` keeps every Room database's constructor. Built against
-  production, the reader, the rooms, Search, Settings and a recitation then worked. Signing in and
-  notifications were not tried in it. The release is signed with the upload key only when
-  `pnpm android bundle` runs under `pnpm secrets run`, which writes the key for the one build and
-  removes it; the build number stays the commit count (`versionName` is in `app/build.gradle.kts`).
-  It ships as its own listing, `org.wikisubmission.app`, beside the old app's
-  `com.wikisubmission.app`, which stays as it is; the first build went to internal testing.
-- 2026-12-12: The Prayer times widget, as the iOS app's, in Glance (`PrayerWidget.kt`), worked out
-  from the city the app keeps by Practices' own `PrayerDay`, its words from `standingWords`, so the
-  widget and the page agree. A receiver's alarm draws it at each minute, not a wake-up, and stops
-  with the last widget; the system's half hour starts the ticks again after a restart. The medium
-  layout begins at four cells, iOS's medium width, in even halves, each at its own height with
-  iOS's gaps, set at the foot; two Android cells stand taller than iOS's medium, so Practices' dawn
-  in the amber fills a band above the lines, as the page types its head over it. A widget cannot
-  run the shader, so `drawnPicture` (`design/Drawing.kt`) draws it once on the GPU as a picture,
-  light or dark, and a phone before Android 13 shows the plain panel; at three cells, where iOS has
-  no size, the small layout widens, since a widget cannot shrink its text to fit as iOS does.
-  Android has no Lock Screen widgets. The tip
-  (`PrayerWidgetTip.kt`) stands where iOS puts its own, its closing kept with the city. Seen on
-  the emulator in both sizes and appearances, the tip's Add, the tick and the tap.
-
-- 2026-12-12: Edit opens the app's own editor, as the iOS app's `CommunityEditor`, on a sheet with
-  its own stack (`features/communities/CommunityEditor.kt`), every save through the site's
-  `/api/contribute` in the dashboard's actions. Android's own controls stand for iOS's: the date and
-  time pickers in dialogs, a list's order from a row's long press (Move up, Move down) for iOS's
-  Edit mode, and the minutes from the sun typed as a number for iOS's stepper. After an edit the
-  page reads the community from the database, not the pack. A row's value now yields to its name
-  (`GroupedRow`), so a long one is cut short. Compiled and tested only: the emulator is not
-  signed in as a keeper and the local site's routes were down, so no save was seen.
-
-- 2026-12-12: A vicinity's page has Help with these listings, folded at first, each place's
-  standing read as its own page reads it (`communityHelp`) with no pencil in the bar, as on iOS.
-  Seen on the emulator with the sample community put in a vicinity for the check and put back.
-
-- 2026-12-12: A document's bar puts Overview and Open the PDF under More, as iOS's menu does,
-  the overview read from `quran_overviews` as iOS reads it. iOS's document has no Ask of its own
-  beyond Overview, so the row's "and Ask" was taken as Overview's chat. Seen on the emulator
-  with an overview added to the local database for the check and removed after.
-
-- 2026-12-12: Explore's foot has Review, opening Google Play's page for the app as Settings' Write
-  a review does, its four capsules two to a row as on iOS.
-
-- 2026-12-12: A bookmark added raises the bookmarks in a sheet, as on iOS: one host per room's
-  stack (`RaisesBookmarks`), which the five places that add one call, the verse's sheet closing
-  with it when a row is opened. Seen on the emulator from a sura's menu.
-
-- 2026-12-12: A verse's long press is one menu (`features/quran/VerseMenu.kt`), shared by the
-  reader's verse cards and Search, in the iOS app's `VerseMenu` order; the foot while choosing
-  (`VerseSelectionBar`) is the reader's and Search's alike, Search without Select All, as on
-  iOS. In Reading the verses take a tap alone, as on iOS. Search's other results hold Open,
-  Copy and Share. Seen on the emulator: a search's verses chosen and read as text, and the
-  reader's menu on a verse card.
-
-- 2026-12-12: Android takes the `communities` and `community-reference` packs, and Settings'
-  Offline page has its Communities row, as on iOS. Their reads gather the tables into the shape
-  the network embeds (`PackedCommunities`), as iOS's `embedded` does, rather than teaching
-  `PackedTables` PostgREST's embedding. Unit-tested; not yet seen taking the packs on the
-  emulator, since the local site's pack route was failing at the time.
-
-- 2026-12-12: A gathering timed by the sun is worked out at the community's own coordinates with
-  the prayer times' method (`Meetup.sunStart`), so it is counted down and ordered by when it
-  really starts; the community's page has its prayer times. Seen on the emulator with a sunset
-  gathering added to the local sample town and removed after.
-
-- 2026-12-12: A community's page has Help with this listing and the pencil, as the iOS app's
-  (`features/communities/CommunityHelp.kt`), through `Contribute.standing`, `ask`, `withdraw` and
-  the new `suggest` (`submit_suggestion`).
-  The page's tree meets a button at its middle (`branch(control = true)`). Seen as a guest; the
-  signed-in request and suggestion were not tried.
-
-- 2026-12-12: The notifications' Sound and Emails pages, as the iOS app's. Android fixes a
-  channel's sound once it has it, so each sound has its own set of channels (`prayer.oud-reminder`;
-  the phone's own keeps the plain ids), and choosing one deletes the other set, with any change
-  the person made to those channels in the system's settings. The six sounds are kept as AAC in
-  `apps/android/app/src/main/res/raw`. The Offline row's arrow
-  became a chevron, since its page is in the app. Seen on the emulator as a guest; the Emails page,
-  which needs an account, was not.
-
-- 2026-12-12: Settings has the picture's editor (`features/account/AvatarEditor.kt`: the six
-  tones, the letters, a photo picked with the system's picker, moved and scaled, uploaded to
-  `avatars` through `set_avatar`, Use default through `clear_avatar`), Permissions
-  (`features/settings/EditAccess.kt` on `features/account/Contribute.kt`, also opened by
-  `/dashboard/member/access`) and Write a review. Google Play has no listing yet, so Write a
-  review leads to an empty page until it does. Compiled and unit tested; neither the editor nor
-  Permissions was seen on the emulator, which has no account signed in on either stack.
-
-- 2026-12-12: Notices and What's New, as the iPhone app's: `notices_for` with the platform
-  `android` (migration `20261212150000_notices_android.sql`) and `whats_new_for` with the same,
-  each with the version name; read on launch, when who is signed in changes and each minute in
-  front. The bell stands in the bars of Explore, the Quran and Practices; Settings holds the cards
-  and the Notices row; a high notice rises once in the sheet a tapped announcement now opens in.
-  The Quran's and Search's bars carry History, and Search's SubmissionAI, as on iOS. Run on an
-  emulator against the local stack: the raise, its button, the bell's dot, Notices, a card
-  closed, an announcement's sheet, both appearances. What's New is unseen there: the Android
-  app's version, 1.0, is under every edition so far, which are the iPhone app's.
-
-- 2026-12-11: Notifications, as the iOS app's, through the one notify worker: the phone is a
-  device of kind `fcm` (migration `20261211170000_android_devices.sql`), registered by its FCM
-  token, signed in through `register_notification_device` and as a guest through the site, the
-  guest's secret in the vault. Settings has Prayer times with Remind me, Fasting, Daily verse,
-  Announcements, an account's Contributions and Pause all notifications, or Allow notifications
-  until Android allows them; the onboarding asks after the city. Messages are data alone, drawn
-  on a channel a group (prayers and fasts at high importance), a tap opening the path's screen or
-  the site. Firebase is started from the build's values (`pnpm android env`), not the
-  google-services plugin. App versions in an announcement's audience narrow the iPhone app alone. The composer offers the Android
-  app as a device choice (2026-12-12).
-  Run on an emulator: allowing, the switches, the step, a tapped path, and against production a
-  guest registered and a test delivered. A debug build takes a test from adb without an account,
-  which the site's test needs (`app/src/debug/kotlin/org/wikisubmission/android/debug/NotificationTest.kt`):
-  `adb shell am broadcast -a org.wikisubmission.debug.TEST_NOTIFICATION --es stream verse -n
-  org.wikisubmission.app/org.wikisubmission.android.debug.NotificationTest`.
-
-- 2026-12-11: Explore holds what follows the book until the suras are read, so a cold launch no
-  longer shows the foot's card alone under the greeting for a moment.
-
-- 2026-12-11: Search's AI half, as the iOS app's: the ranked search in the scope beside the
-  overview and the works named, the results shown once all are in and the overview has settled
-  or had 2.8 seconds; Best matches, the bodies and the word sets as one row of chips, which now
-  carry a count and a trailing glyph (`Chip`); Ask a follow-up opens the chat on the overview as
-  its first answer, sent as a guest's first turns or kept at once for an account (`?task=open`),
-  its seal going with it. Where the ranked search cannot be made, the word search stands in, as on
-  iOS with the Quran held, its five closest verses in Best matches with All of them; Android does not first ask whether the pack is held. Not ported: the
-  places searched pulsing in the bar (the results' shapes stand in), and History noting a result
-  opened from a search. Run on an emulator against
-  a stand-in service, as a guest; not run: an account's kept follow-up, or the real service.
-
-- 2026-12-11: SubmissionAI's last pieces outside Search, as the iOS app's: History's Questions
-  (the account's questions, a chat's on one day as one row, read from `ai_messages`), the
-  account's latest eight chats in Recent, also while history is paused, Ask on a flashcard's
-  back raising the chat over the deck, so lowering it returns to the same card, Ask SubmissionAI
-  closing the Quran's front, and SubmissionAI's row on Ready, On or Off. The composer puts the
-  cursor at the end of words it is given. A swipe on a question's row springs back while the
-  deletion is asked. Not run on a phone: History's and Recent's rows signed in, and Ready.
-
-- 2026-12-11: SubmissionAI's third step is Ask from other screens: a verse's sheet, the reader's
-  menu (a sura) and its chosen verses (one verse, or a question about several), a Library work
-  that allows it, and Search's card and typed row, as the iOS app's. Ask on a verse shows no card
-  of the verse, on every platform, at the owner's request (`ai.md`). The reader's menu sets Ask as
-  a row under its three cells. Search asked in Everything until its scopes came later the
-  same day. Not run on
-  a phone: the work page's Ask and the reader's chosen verses.
-
-- 2026-12-11: SubmissionAI's second step is the iOS app's Chats, Share, Usage and Answers from.
-  The attachment moves to the third step, since only Ask from a verse, a sura or a work gives a
-  chat one. Chats gathers its periods as History does on Android, by month past thirty days,
-  where iOS's Chats ends in Older. A held row raises its menu (Rename, Share) as a popover, and
-  Delete chats asks how far back in one dialog. The usage gauge is Material's speed glyph,
-  tinted by `BarGlyph`'s new `tint`, and History's period header and swipe row are shared with
-  Chats rather than copied. The signed-in flows (Chats, a kept conversation read back, an
-  account's link and Stop sharing, an account's allowance) were not run on a phone: no
-  account signs in against the local stand-in.
-- 2026-12-11: SubmissionAI comes in three steps, as the owner chose: first the consent, the chat
-  and Explore's card; then Chats, Share, the allowance's gauge, Answers from and attachments; then
-  Ask from Search, the reader, a verse, a work and a subject. The consent is asked on Android as on
-  iOS, so `AGENTS.md` names the apps' consent rather than the iOS app's. The sparkle, stop, bolt
-  and deeper glyphs are Material's nearest to the iOS app's symbols. `PrimaryAction` takes a small
-  size for the one action within a notice, as iOS's Sign in under a refusal is. A held `Sheet`
-  cannot be dragged, tapped or backed away, for a choice the app needs made.
-- 2026-12-11: Practices is the iOS app's room (`features/practices`), worked out by the same
-  calculations, the site's references and its 126 first fasts checked in a unit test. Left for
-  later: How to pray, the prayers' notifications and the widget's tip, which wait on their own
-  parts of the app. A community without a picture shows on the map, as on iOS; Google's map
-  stands in for Apple's wherever iOS draws one, and only where the build has its key.
-
-- 2026-12-11: The Library's text waits for Wi-Fi, as on iOS: `Packs` takes `library-text` only
-  off a metered connection, its state Waiting for Settings to say, and a connection that is not
-  metered checks at once. The Offline row opens a page of each kind, as iOS's does, without its
-  Communities row until Android takes those packs.
-
-- 2026-12-11: Communities is the iOS app's (`features/communities`), read from the same tables:
-  the room, its search, a community, a vicinity and a group, and a section on Explore between the
-  book and the Library. A link opens it on the stack it lands on, as the Library's do; iOS opens
-  it on Explore. A gathering set by the sun reads as its event and offset, with no clock time,
-  and the Prayer times section is left out, since the app has no sun's course yet. The page has
-  no town drawing behind it, Address offers Google Maps and Copy address, and the editor,
-  Request to manage and Suggest wait; Write to us in the notice opens mail. A card's picture is
-  shaded by its own light (`design/PictureLight.kt`), and the segmented control is a primitive
-  (`design/Segmented.kt`).
-- 2026-12-11: The Library is the iOS app's (`features/library`), on Explore's stack and every
-  stack a link lands on: the front, a section, the search, a work and a page of a long one, read
-  from the same tables and views, from the `library` and `library-text` packs where the phone
-  holds them. A read the packs do not carry (a recording's picture, an issue's articles, the
-  credits' roles) asks the network. A video plays in the app's one player, its picture at the top of Now Playing at its own
-  shape (`features/player/VideoStage.kt`); a tap, the expand glyph or the phone turned opens it
-  full screen on its side, and leaving the app while it plays keeps it in picture in picture. The
-  activity keeps itself through a turn of the screen (`configChanges`) so the picture goes on. A PDF is fetched once to the cache and drawn by the system's `PdfRenderer`; a file
-  downloads through the system's download manager. Ask opens a chat about the work alone. A link to a series
-  opens it in the app: a filter has no exclusion, so the manifest claims the series under every
-  section name but `captions` and `file`, letter by letter, as the association file leaves them
-  out.
-- 2026-12-11: The Quran front opens on the flourish and Explore on the turning meridians, as on
-  iOS, drawn by the same runtime shaders as Music's echo (`design/Drawing.kt`) and set behind a
-  room's opening by one helper (`drawnHead`), the bar laying its ground only once the page moves
-  beneath it. Android 12 and earlier show no drawing.
-- 2026-12-11: Explore is built as the iOS app's front (`features/explore`): the greeting typed over
-  the globe, which quickens while it types, once a launch; the Final Testament with its chips
-  (Chapters, Appendices, Explore's four dozen subjects), the book's row, the day's row a little
-  lower, and Recent; the foot's card on the window's light with Donate, Contact and Share. What it
-  opens stands on Explore's own stack, the Quran's screens shared with the Quran tab through one
-  builder; the book's heading opens the Quran tab. View all under the subjects opens the list of
-  every subject rather than iOS's cards in a sheet.
-- 2026-12-11: Music is the iOS app's room, read from the same tables (`music_tracks` with its
-  genre and credits, `music_favorites` through `set_music_favorite`), the last catalog kept in a
-  file so the lists open with no connection. The player gains shuffle, repeat and Play Next as
-  iOS's has them, shuffle and repeat as the queue's own switches; music ends paused at its last
-  track. Now Playing stands on the iOS app's dark ambience (the tone falling to black, a picture
-  blurred over it). The drifting dots and the room's echo are runtime shaders ported from the iOS
-  app's (`design/Drawing.kt`), which Android draws from version 13; earlier versions show the
-  plain tone and no drawing. Left out for now: AirPlay, and a kept place in the player across launches. A genre's link is
-  claimed with `pathAdvancedPattern`, which Android 12 and later read; earlier versions leave a
-  genre's link to the browser. The featured cards stand half of
-  `xs` apart, on all three platforms, as Sarim asked.
-- 2026-12-11: The menu's Book is the iOS app's `EditionSheet`: the edition fetched to the cache
-  once per build (`quran_editions`' hash), then its pages drawn by the system's PDF renderer at
-  the sheet's width, and Share hands on the file through a `FileProvider`. Left out for now: a
-  pinch to zoom, which iOS's PDFKit gives. Bookmarks select and delete as iOS's do, and Search
-  shows Explore's subjects under the idle field.
-- 2026-12-11: The actions take outline glyphs, as the iOS app's symbols are (Heroicons, MIT, and
-  a die drawn to match), and a large `MediaAction` is set as `PrimaryAction` is, so Learn and
-  Flashcards read as one pair. The sura chooser lists every sura without Recent above it, on
-  all three platforms, as Sarim asked.
-- 2026-12-11: A scroll by hand past twice the `xl` space lets the page go while a recitation
-  plays, as on iOS and the site; a nudge does not. Let go, the page stays as verses start, the
-  verse coming into sight included, and the way back stands while it is out of sight; the way
-  back or a new recitation takes the page up again.
-- 2026-12-11: Browse All and Now Playing's Verses are the iOS app's. Playing from Browse All also
-  opens the reader at the sura it starts in, and a voice still being recorded carries an In
-  progress pill (`TagPill`) rather than words after its name, on all three platforms, as Sarim
-  asked.
-- 2026-12-11: A word's glance and its root's sheet are the iOS app's. The root's reads go to the
-  network alone; iOS keeps a root studied once for reading offline, which waits here. The root
-  sheet closes when the screen is recreated, as a turn or an appearance change does.
-- 2026-12-11: The mini player holds the reciters, a glyph left of play opening the list the
-  reader's menu and Now Playing hold, on all three platforms, as Sarim asked; the list opens
-  upward from the foot (`Popover`'s `above`).
-- 2026-12-11: Reading's opening is the iOS app's: the sura's first paragraph drops its initial two
-  lines deep (`drops`, the site's `splitInitial`), and a paragraph opening the sura or a section
-  sets its first line in the face's small caps. Compose flows no text around a shape, so the two
-  lines beside the initial are set narrowed and drawn beside it, the rest set beneath at the full
-  width, where TextKit sets one paragraph around an exclusion.
-- 2026-12-11: A bookmark's note and tags are the iOS app's (`BookmarkEditor`, `Bookmarks.edit`,
-  an `edit` pending as iOS keeps one). Held, a row opens its menu (Add Note or Tags, Delete),
-  where the iOS app's opens a context menu; Android has no leading swipe, so the menu alone
-  reaches the editor.
-- 2026-12-11: Explore is the iOS app's (`features/topics`): the grid on the Quran's front in
-  the band after Appendices, a draw of two dozen at random from every subject,
-  shuffled and kept while the app runs; Explore all lists every subject. A subject opens its
-  page on the room's stack, at `/quran/topics/<slug>`, where the iOS app's opens the same page.
-  A work, which Android has no screen for, opens on the site, as History's do.
-- 2026-12-11: The sura's opening is the iOS app's: the Basmalah glyph set to the width Apple's
-  draws it, and its translation in the book's serif in the face's small caps. Android's system
-  Arabic stacks the glyph where Apple's runs as one line, so it is drawn in the Quran face, one
-  line as Apple's, measured by its ink, since the face's tall line box stood as a wide gap. Sarim
-  chose the line over the stacked glyph.
-- 2026-12-11: The book's voice is Source Serif 4, bundled (`res/font`), since the system's Noto Serif read unlike the
-  iOS app; Sarim chose it over Literata. It carries true small capitals and old style
-  figures. Persian and Urdu are set a step over the role's size wherever a translation is
-  (`LocalNaskh`, which `Directed` provides), as the iOS app's `TranslationFace`.
-
-- 2026-12-11: History is the iOS app's (`docs/Features/history.md`): the same rules, the same
-  functions and tables, a guest's kept in a file of its own (`history.json`) and sent up at a
-  sign-in, Recent under the suras, and the screen at `/quran/history`. Android counts itself as
-  `android` in `client`, which the tables take from migration `20261211150000`, so that
-  migration reaches production before a build that sends it. Search's recent searches became
-  History's, the phone's old list taken in once. Any touch in the frame counts as the reader
-  being with the page, where iOS reads a scroll's movement. A row is forgotten by a swipe from its trailing end; the menu is the app's popover.
-
-- 2026-12-11: The Daily reading is the iOS app's: its card leads the Quran's row, dark in both
-  appearances, opening the Daily reading (`features/daily/DailyScreen.kt`), a strip of the days'
-  covers seven to a width with Month in a sheet, and the day chosen as its cover with Learn and
-  Flashcards. The deck (`Deck.kt`) is a full-screen dialog over every room, where iOS raises a
-  cover from its root; it has no zoom out of the day's cover. The study's Read on is a list of rows with each sura's cover, its name, range and reason
-  stacked as iOS's posters stack them, where iOS sets a shelf of posters. Its foot stands on the
-  dock surface (`Modifier.dockSurface`), as iOS's `dockSurface`. A glass button with a glyph
-  alone is a circle, as iOS's `buttonBorderShape(.circle)`, and a media action stands the primary
-  action's height beside it.
-- 2026-12-10: Links to the site open in the app without asking once the site vouches for it: the
-  manifest's filter is `autoVerify`, and the site serves its asset links statement from the package and
-  fingerprints in `app-links.json`, on every host the filter names, as it serves Apple's file.
-  It holds two fingerprints: Play's app signing key, which signs what Play installs, and the
-  upload key, which signs what is built and installed by hand.
-  Signing in needs no Android key: Google and Apple go through Auth in a Custom Tab, as iOS goes
-  through its web session, to the callback iOS already uses.
-- 2026-12-10: The languages sheet is the iOS app's `LanguagesSheet`, its lists as pages within
-  the one sheet where iOS pushes them on the sheet's own stack; Back and the bar's chevron return.
-  Its switches are the grouped list's `SwitchRow`, in the accent while on, as iOS tints them.
-- 2026-12-10: The introduction and appendices are the iOS app's `DocumentView`, read from the
-  `quran` pack where it is held (`Documents.kt`, `DocumentScreen.kt`, `DocBlockView.kt`). The
-  cover head is one primitive for a sura and a document (`CoverHead`). A document opened from
-  another takes its place on the stack, so Back returns to where reading began. A list's dot
-  leader starts at the end of the entry's last line, measured by the text's own layout. A table
-  wider than the measure keeps each column's longest word and wraps a table of words; one of
-  short figures keeps its width and scrolls sideways, as the site's does. Left for later: the
-  Overview in the menu and Ask, which wait on the chat.
-- 2026-12-10: The city's map is Google's (Maps SDK through maps-compose), the counterpart of
-  Apple's on iOS. Its key is optional: `ANDROID_MAPS_KEY` in `.env` (`PROD_ANDROID_MAPS_KEY` for a
-  release) reaches the manifest, and a build without one leaves the map out, keeping a city typed
-  at once instead of on the map first. The owner supplies the key, restricted to the app's
-  package and signing fingerprints.
-- 2026-12-10: A city's time zone comes from a table bundled in the app rather than a service:
-  `pnpm android zones` walks geo-tz 8.1.11, which the site uses, into a quadtree of 363 zones
-  (`assets/zones.bin`, 1.3 MB). On 20,000 random points on land it gives the same zone as
-  geo-tz on 94% and the same clock on 99.7%; the rest lie within a few kilometers of a border.
-  At sea the clock is the nautical zone of the longitude. No key, no request and no wait.
-- 2026-12-10: Cities are found through the phone's geocoder, where iOS has Apple's completer:
-  Android has no completer of its own, so the words are asked once they rest half a second, and
-  street addresses are left out. A phone without a geocoder says so and offers its location.
-- 2026-12-10: At a sign-in the account's city, where there is one, replaces the guest's, and a
-  guest's city goes to an account that has none, as on iOS; a city that follows the phone is
-  looked at first. Android sends no device record with it, as iOS does, until it has
-  notifications.
-
-- 2026-12-10: Accounts reach Supabase Auth over OkHttp rather than through supabase-kt, as the
-  reads reach PostgREST: four endpoints, no second client library with its own HTTP stack and
-  session store, and the session sealed by the Keystore rather than in plain preferences.
-- 2026-12-10: Apple and Google both sign in through Auth's web flow in a Custom Tab, returning to
-  `org.wikisubmission://auth-callback`, which production's allow list already holds for the iOS
-  app's Google sign-in. Android has no native Apple sheet, and a native Google sign-in would need
-  an Android OAuth client and the signing key's fingerprint, which wait on the release key. So no
-  server change was needed. Deleting an account sends no Apple code, so the site does not revoke
-  Apple's grant (it answers `apple: "none"`); the person can remove it in their Apple settings.
-- 2026-12-10: Religion and community are chosen from Settings in sheets as the iOS app's
-  `ReligionStep` and `CommunityStep` raise there, through the same `set_religion`,
-  `remove_religion` and `set_member` calls. With no city on Android yet, the chooser puts the
-  region holding the person's community first and then the phone's country's, with no Nearby mark,
-  and a search that names a place no community is in says nothing matches rather than naming it,
-  since that needs the geocoder the city brings.
-- 2026-12-10: A sign-in made in the app asks for the religion when the profile has none, then for
-  a community when it gives Submitter, as the iOS app's gate does for a sign-in from Settings: the
-  same steps, welcome and words. The steps' rows stand on a solid card with a hairline rim, as
-  iOS's `solidSurface`, so they keep apart from a white page. An account that has given its
-  religion goes back to where it was, with no arrival screen, since the arrival shows a sync of
-  what Android does not keep yet. Back passes over the step in view, as Not now and Skip do.
-- 2026-12-10: The first launch's onboarding is the iOS app's gate (`features/onboarding/`): the
-  welcome with the typed line and the ways in, then for an account the religion, the city, a
-  Submitter's community and Ready, as one sequence. Its steps for the earlier app,
-  notifications wait for that feature, and Ready leaves its row out until then. Without Google's map the city step offers Choose a city, kept at once, where the map
-  would stand. `onboarded` in the kept file marks it done, and Reset leaves it, as iOS leaves
-  `ws.onboarded`.
-- 2026-12-10: Left out of accounts for now: the arrival, the
-  picture's editor, Permissions, history, city and settings. Passkeys stay on the site, as for iOS.
-- 2026-12-10: Settings holds About, Support us and Reset app; the account, Notices, the city,
-  notifications, SubmissionAI and offline join it with their features. Open in the store and
-  Write a review wait for a store listing. Share the app shares the site with the tagline, since
-  there is no listing to share; the iOS app shares its App Store page.
-- 2026-12-10: Recitation is built as the iOS app's, over Media3. Left out for now: Browse All
-  AirPlay (Android's output switcher is the system's own), the sheet's tint in the sura's tone,
-  and the way back to the verse recited once the page is let go. The mini player floats over the
-  tab bar as the iOS 26 bar's accessory does, and the content leaves room for it while it shows.
-- 2026-12-10: Transliteration's glyph is Material's `text_format`, the nearest to the iOS app's
-  `character.phonetic`; it had shared the reciter's voice glyph, which `person.wave.2` matches.
-- 2026-12-10: The verse sheet's bar gives both ends the width of its two steps, so its title
-  stands at the sheet's middle; iOS's toolbar centers its title on its own.
-- 2026-12-10: In a verse's sheet the card leaves the key out, so the verse takes the card's whole
-  width and sits centered in it; the sheet's bar already names the verse. The iOS app's sheet does
-  the same (`VerseRow`'s `keyed`), and the site's card already sets the text across its width.
-
-- 2026-12-10: Search is the Quran's word search (`search_quran`, `search_quran_documents`), as
-  the iOS app's is in Scripture with AI off. The ranked search, the overview and Ask SubmissionAI
-  go through the ai service under the iOS app's AI consent, and come with SubmissionAI. The
-  recent searches are History's. A result in
-  the introduction or an appendix opens it on Search's stack at its block.
-
-- 2026-12-10: A footnote's references are read as the iOS app's `NoteReference` reads them
-  (`NoteReference.kt`): a verse opens its sheet, over the reader or over the sheet it stands in,
-  and an appendix or the introduction opens on the room's stack (`LocalOpen`).
-
-- 2026-12-10: Reading sets the sura as the iOS app's book (`Book.kt`): paragraphs gathered by the
-  site's rules, justified and hyphenated in the voice, numbers raised in the accent, a section's
-  heading in small caps, the notes after each paragraph. Compose's text has no drop initial, so
-  the sura's first letter stands in the line; the bar's verse is found within a paragraph by how
-  far into it the bar's foot has come.
-
-- 2026-12-10: The reader's languages and what each verse carries are the iOS app's, in the
-  reader's menu: the translation read, the others beside it, the Arabic, its words, the
-  transliteration, the subtitles and the footnotes. A list of choices opens in place within the
-  menu (`design/Menu.kt`), where iOS opens a submenu. A right to left translation is set from the
-  right in the system's own face, without the iOS app's larger size for Naskh.
-
-- 2026-12-10: A verse's card and sheet are the iOS app's. The sheet leaves out what Android has
-  no screen for yet: Recite (no player), Text, Ask (no chat), and Topics, which on iOS search
-  for the topic and wait on Search here. A row's press
-  reaches half of `xs` past its ends, inside the shelf's gap, so it never meets the next column.
-
-- 2026-12-10: The reader opens on the sura's cover as the iOS app's does, the name over its foot
-  the door to every sura. Android's own overscroll stands in for the painting stretching to meet
-  a pull. A row that acts presses inside its rounded corners (`design/Press.kt`), as the site's
-  hover and the iOS app's rows are rounded, rather than the square a bare `clickable` paints.
-
-- 2026-12-10: The Quran's front is the iOS app's, as far as Android has screens for: the day's
-  verse on glass and the Continue card on its cover in a row that swipes, Bookmarks and Random
-  beneath, then Chapters, four rows to a column with each sura's cover, a column at a time.
-  Bookmarks moved out of the bar into the head, where the iOS app keeps it. Explore and Ask wait
-  for their screens. The Continue card holds up the latest look at the Quran in History, as the
-  iOS app's does, and the reader's kept place while History is empty or paused.
-  The Backdrop behind the head is not drawn yet. The covers are bundled, about 16 MB, as the
-  iOS app bundles them.
-
-- 2026-12-10: The reader's bar is the iOS app's: "Sura 2" with a chevron over the name and the
-  verse at the top of the page ("The Heifer · 255/286"), which opens every sura in a popover,
-  those read lately first (`RecentReads`, kept on the phone as on iOS, eight at most), and one
-  More menu. The menu holds Bookmark and Share alone, since Select, Ask, the reading style, the
-  languages and the reciter open screens Android lacks. A popover and the floating glass lay the
-  page's tone under the glass so nothing shows through, since nothing on Android blurs beneath.
-
-- 2026-12-10: The frame and the card were brought to the iOS app's first, on the owner's choice.
-  The five tabs stand as the iOS 26 bar does, a capsule of glass with Search on a circle of its
-  own, and the rooms not built show one line saying so, as Settings does from the avatar; this
-  replaces the earlier rule that a room with no screen has no tab. Explore is the default room,
-  as on iOS. Android has no Liquid Glass and nothing here blurs what passes beneath, so a card is
-  drawn as the site draws `card-surface` and floating glass takes the near opaque glass tone the
-  iOS app uses before iOS 26. The glyphs are Material Symbols. The reader's bar holds Back and "Sura 2" over the sura's name, as the iOS title does;
-  its list of suras and its menu come with what they hold.
-
-- 2026-12-10: The owner reviewed the first build on an emulator: the flow works and the look is
-  off. The app is to match the iOS app's look and experience, built natively, and to hold
-  everything the iOS app holds, accounts included. The aim is one product on three platforms,
-  with as little handling particular to one platform as can be. The surfaces, the bar, the
-  front and the sheet as first built are therefore not settled.
-- 2026-12-10: The application id is `org.wikisubmission.app`, settled by the owner. The signing
-  key and the site's `assetlinks.json`, which verifies the links, are still to come.
-- 2026-12-10: The app starts as one reading flow rather than every room at once: a verse link,
-  the reader, a verse's sheet, a bookmark kept across a restart, the front and Back. Shared
-  pieces (the theme, text by role, the card, a verse's body, the sheet) were built as that flow
-  needed them, one implementation each.
-- 2026-12-10: Kotlin and Jetpack Compose with Material 3 components drawn in the tokens' tones,
-  the system's navigation on one activity, minimum Android 8. The wallpaper's colors are not
-  taken, since the accent is the brand's.
-- 2026-12-10: `packages/tokens` generates Kotlin beside the CSS and the Swift, and the app
-  compiles that folder as source, so a value is still chosen once. `pnpm check` holds `Tokens.kt`
-  to the manifest and fails on a size or a color written in a Kotlin screen.
-- 2026-12-10: The offline packs are answered beneath `Tables`, as PostgREST's own reads made
-  into SQL, rather than by a second `QuranSource` written against the store as the iOS app's
-  reads are, so each read and its decoding are written once. Android takes the `quran` pack
-  alone until it has screens for the Library and the communities; Settings' Offline row opens
-  no page while it speaks for one pack. The count of a root's words over the book
-  (`root_words`) is left out offline, as on iOS, since nothing reads it.
-- 2026-12-10: A signed-out reader's bookmarks live on the phone in the iOS app's shape, so the
-  account's merge (`set_bookmark` with each one's `created_at`) is the same on every platform
-  when sign-in arrives, and no shipped iOS build is affected: nothing on the server changed.
-  Reading state stays on the device until then; what follows an account is what follows it on
-  iOS.
-- 2026-12-10: No workflow builds the app and no dependency updates are scheduled for it yet,
-  since each is a recurring cost to agree first. `pnpm android compile` and `pnpm android unit`
-  are the proof in the meantime.

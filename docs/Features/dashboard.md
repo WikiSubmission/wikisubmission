@@ -181,7 +181,8 @@ others of its kind (a language's recitations) has an arrow up and an arrow down 
 `arrows`), never a second list to order them in. What is done seldom or takes something away is
 behind an ellipsis after them (`MoreMenu`). A section of several kinds, such as
 Recent, has none. Remove stands at a page's head beside its other acts (`RemoveRecord`), or
-in a sheet's foot, which is fixed. When adding a
+in a sheet's foot, which is fixed. It asks first (`RemoveDialog`), since what is removed cannot
+come back. When adding a
 track, work, announcement or alert, the Next button names the following step.
 
 Changing sections or tools starts the page at the top and replaces the panel with its loading
@@ -387,12 +388,16 @@ feature is `docs/Features/notifications.md`. Four pages:
   when it was due, how close to its time each went, what it said, whom it reached, on which
   devices and by email; an account opens its member card and a device its sheet, both over
   Activity (`activity/@device`). A member card's History lists every push and email to them,
-  newest first, with its channel.
+  newest first, with its channel. An email's row keeps the subject, heading and words it went
+  with (`notification_emails`), so the log reads it as it was sent and never rebuilds it from a
+  day edited since.
 - Announcements: a table, newest first, each opening to it as it went and, within six hours,
   Withdraw. "Add announcement" (admins) opens the composer's three steps
   (`announcements/composer.tsx`): Audience (who it reaches, the devices a push goes to, the
   iPhone app, the Android app or browsers, and for the iPhone app its versions), Message (a push notification, an email, or both, each written
-  for itself) and Review.
+  for itself) and Review. Review shows the push as a lock screen, the iPhone app, an Android
+  phone and a browser draw it. Versions narrow the iPhone app alone: the Android app numbers its
+  versions apart, so one range cannot hold both.
 - Automatic (`content/`): what notifications say. The day's words, each that has not gone out
   opening a dialog to replace or write it (`save_quran_day`), and each stream's template, with
   its edit glyph opening its parts (title, body and, where the stream has them, If due, Title if due and the Friday greeting). Admins edit templates; developers replace
@@ -497,7 +502,9 @@ database keeps its own names (`contribution_grants`, `contribution_requests`,
   `contribution_history`; grants and requests are read with what they cover in words through
   `contribution_access` and `contribution_request_list`. The queue reads every open request and
   suggestion a page at a time past the API's row cap (`everyRow`), and the counts in navigation
-  and on the Overview are counted by the database (`waiting`), never from the rows read.
+  and on the Overview are counted by the database (`waiting`), never from the rows read. In the
+  sidebar and the phone's section menu the count follows Requests' name alone in the danger ink,
+  never with a dot beside it (`_frame/request-count.tsx`).
 - News goes on the `account` notification stream (`notification_messages`,
   `docs/Features/notifications.md`): deciders hear a request is waiting, and the person who asked
   hears the answer. A manual grant or removal is news only when the person making it chooses
@@ -559,6 +566,10 @@ database keeps its own names (`contribution_grants`, `contribution_requests`,
 - Switches and choices apply at once, hold their new state while the save is on its way, and go
   back if it fails. A failure is a toast (`Failure` in `apps/web/components/failure.tsx`); a
   reason inside a dialog stays in the dialog.
+- No field shows a live tally of characters left or judges what is typed while it is typed.
+  Checks report when the save is asked for, as `docs/Rules/design-system.md` has it.
+- An empty state is as wide as its column whatever its stack aligns to (`EmptyState` in
+  `packages/ui`), so an empty section never stands as a narrow box beside a full one.
 - Server actions check the role before they write, and the database checks it again. An action
   answers an expected refusal with a sentence, since a production build hides a thrown action's
   message, and an update that matched no row is not a save.
@@ -644,18 +655,3 @@ feature whose section it holds, and the navbar's account menu, which leads here.
 - 2026-12-17: Supporting text moved below section titles so a count cannot separate
   the chevron from the words it opens. Chart notes moved inside the card so the reader
   can tell which graph they describe. See [Chart cards](#chart-cards) for the shared layout.
-
-- 2026-12-12: Push & Mails' Activity is one log of pushes and emails, filtered by channel, with
-  each sender's state and the failed emails counted with the pushes rather than apart; an email
-  keeps the subject, heading and words it went with, so the log does not rebuild them from a day
-  edited since. The log reads a month though emails are kept 180 days; a person's History reads
-  further. The Android app is a device choice in the composer, with its own preview. Versions
-  still narrow the iPhone app alone: Android numbers its builds apart (0.1 against 4.17), so one
-  range cannot hold both.
-
-- 2026-12-08: an empty state is as wide as its column whatever its stack aligns to
-  (`EmptyState` in `packages/ui`): a community's Picture stood as a narrow box beside Gatherings.
-- 2026-12-06: Sheet actions moved to the footer. Data-losing actions ask first.
-  Live character tallies and while-typing hints were removed. Requests shows the
-  pending count in danger ink. The later section and toolbar guidance above
-  supersedes the original restrictions on subtitles and action placement.

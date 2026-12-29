@@ -146,5 +146,3 @@ chats, music favorites, and the communities with their nearness
   gaps: the Library moved up before Music, which the app's Explore does not hold, and the book,
   Communities and the Library took the app's steps between their parts. The opening keeps the
   devices, the site's own.
-- 2026-12-10: At the owner's request, the Final Testament closes on Recent, as the app's Explore
-  does, after the day's row.

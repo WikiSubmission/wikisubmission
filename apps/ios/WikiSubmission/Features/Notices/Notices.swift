@@ -73,9 +73,6 @@ final class NoticesStore {
   /// Whether any notice is not yet seen: the red dot on the bar's bell.
   var hasUnseen: Bool { notices.contains { !seen.contains($0.id) } }
 
-  /// A notice of high priority not yet seen.
-  var alerting: Bool { notices.contains { $0.priority == .high && !seen.contains($0.id) } }
-
   /// The next notice of high priority to rise in a sheet over the app: not yet seen in Settings,
   /// not closed, and never raised on this phone. Each rises once; its card and the dot stay.
   var toRaise: Notice? {

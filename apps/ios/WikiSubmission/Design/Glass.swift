@@ -88,15 +88,6 @@ extension View {
     }
   }
 
-  /// An action set as a whole row of a grouped list, at the row's full width on the page's ground
-  /// rather than as text on a row, so a Settings action reads as the app's button.
-  func actionRow() -> some View {
-    frame(maxWidth: .infinity)
-      .listRowBackground(Color.clear)
-      .listRowInsets(EdgeInsets())
-      .listRowSeparator(.hidden)
-  }
-
   /// Controls pinned under the navigation bar as part of it, as Music pins its library's picker:
   /// the system's bar on iOS 26, the scroll's edge effect behind it; the bar's material before.
   /// The bar is offered the screen's width and its content set from the leading edge: a row of

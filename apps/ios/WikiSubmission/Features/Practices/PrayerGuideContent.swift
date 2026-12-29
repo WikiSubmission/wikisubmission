@@ -65,10 +65,8 @@ enum PrayerGuide {
     }
   }
 
-  /// The recording the clips are cut from, in the Library.
-  static let recordingTitle = "Principles of Contact Prayer"
-  static let recordingCredit = "Dr. Rashad Khalifa"
-  /// The recording's page in the Library, which the app opens as its own screen.
+  /// The page in the Library of the recording the clips are cut from, which the app opens as its
+  /// own screen.
   static let recordingWork = "/library/work/principles-of-contact-prayer-6dc89986fe7900e9"
   static let recordingFile = URL(
     string: "library/file/01a12ce8-951a-74b5-85d5-534b2a969a3c/Principles%20of%20Contact%20Prayer.mp4",

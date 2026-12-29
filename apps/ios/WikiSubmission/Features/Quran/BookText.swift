@@ -241,11 +241,6 @@ enum Book {
     return result
   }
 
-  /// How many words a document's runs hold, for the drop initial's rule.
-  static func wordCount(_ runs: [DocRun]) -> Int {
-    runs.reduce(0) { $0 + $1.text.split(separator: " ").count }
-  }
-
   /// Whether a paragraph's opening letter drops two lines, as the site's `splitInitial` decides:
   /// the sura's first paragraph, 45 words or more, in a Latin, Greek or Cyrillic script.
   static func drops(_ verses: [Verse], in translation: Translation) -> Bool {

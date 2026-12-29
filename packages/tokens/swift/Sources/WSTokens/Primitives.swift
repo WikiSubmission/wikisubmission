@@ -1,22 +1,6 @@
 // Hand-written. The smallest set of SwiftUI primitives that make the tokens usable on iOS:
-// the press gesture, the two button styles, the card surface, and the page margin.
-// Composed views live in the app.
+// the two button styles and the page margin. Composed views live in the app.
 import SwiftUI
-
-/// One press gesture for every control. Snaps down instantly, eases back out.
-/// A tap is too brief for an eased press-in to register, so the recovery is what is seen.
-public struct PressableStyle: ButtonStyle {
-  public init() {}
-  public func makeBody(configuration: Configuration) -> some View {
-    configuration.label
-      .scaleEffect(configuration.isPressed ? WSTokens.Motion.pressScale : 1)
-      .opacity(configuration.isPressed ? WSTokens.Motion.pressOpacity : 1)
-      .animation(
-        configuration.isPressed ? .none : .easeOut(duration: WSTokens.Motion.pressRelease),
-        value: configuration.isPressed
-      )
-  }
-}
 
 /// A button's box, the same as the web's (`packages/ui/src/button.tsx`), named as `controlSize`
 /// names them: `regular` is 32 tall with 12 padding and is the default; `large` is 44 with 20, for
@@ -143,35 +127,8 @@ public extension WSTokens {
 }
 
 public extension View {
-  func pressable() -> some View { buttonStyle(PressableStyle()) }
-
   /// The horizontal page margin. The only way an edge is applied.
   func pageGutter(_ margin: CGFloat = WSTokens.Space.pageMargin) -> some View {
     padding(.horizontal, margin)
-  }
-}
-
-/// The only container. A solid secondary surface with a top highlight and a hairline edge.
-/// Never a shadow, never a ghost.
-public struct CardSurface<Content: View>: View {
-  var padding: CGFloat
-  @ViewBuilder var content: Content
-
-  public init(padding: CGFloat = WSTokens.Space.md, @ViewBuilder content: () -> Content) {
-    self.padding = padding
-    self.content = content()
-  }
-
-  public var body: some View {
-    let shape = RoundedRectangle(cornerRadius: WSTokens.Radius.card, style: .continuous)
-    content
-      .padding(padding)
-      .frame(maxWidth: .infinity, alignment: .leading)
-      .background(WSTokens.Color.card, in: shape)
-      .overlay(shape.strokeBorder(WSTokens.Color.hairline1, lineWidth: WSTokens.hairline))
-      .overlay(alignment: .top) {
-        shape.strokeBorder(WSTokens.Color.glassHighlight, lineWidth: WSTokens.hairline)
-          .mask(LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .center))
-      }
   }
 }

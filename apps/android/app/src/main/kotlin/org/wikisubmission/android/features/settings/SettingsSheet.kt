@@ -249,8 +249,8 @@ internal fun Context.open(uri: Uri) {
 }
 
 /**
- * The app shared as the site with its tagline: Android has no store listing yet, and the site
- * leads to the apps there are.
+ * The app shared as the site with its tagline, where the iOS app shares its App Store page: the
+ * site leads to every app there is.
  */
 internal fun Context.shareApp(site: String) {
   val text = "WikiSubmission: ${getString(R.string.tagline)} $site"

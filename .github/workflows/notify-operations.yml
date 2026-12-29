@@ -17,7 +17,7 @@ concurrency:
 
 jobs:
   signal:
-    # Only in the public repository; the monorepo this came from deploys with its own workflow.
+    # Only in the public repository, never in a fork of it.
     if: github.repository == 'WikiSubmission/wikisubmission'
     runs-on: ubuntu-latest
     timeout-minutes: 5

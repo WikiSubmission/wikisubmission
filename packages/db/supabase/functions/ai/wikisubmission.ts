@@ -18,6 +18,7 @@ import { describe, inert, privateMark, readCitations } from "./citations.ts";
 import { type Block, claude, Spending, USAGE_KEYS, type Usage } from "./claude.ts";
 import { AiError } from "./errors.ts";
 import { positionPassage, searchPositions } from "./library/positions.ts";
+import { practiceEvidence } from "./library/practices.ts";
 import { type LibraryPassage, searchLibrary, vectorFor } from "./library/search.ts";
 import { workText } from "./library/work-text.ts";
 import { chatModel, deepModel, fastModel } from "./models.ts";
@@ -401,7 +402,7 @@ export async function answerFromLibrary(
       : Promise.resolve(null);
     const unlessWhole = async (find: () => Promise<LibraryPassage[]>) =>
       (await about)?.whole ? [] : await find();
-    const [subject, primary, secondary, verses, positions] = await Promise.all([
+    const [subject, primary, secondary, verses, positions, practice] = await Promise.all([
       about,
       unlessWhole(() => search(question, words, asked)),
       askedTogether
@@ -409,12 +410,15 @@ export async function answerFromLibrary(
         : Promise.resolve([]),
       counts(within),
       reviewed,
+      mode === "chat" && !work
+        ? practiceEvidence(question, before, { sources, sections, signal: within })
+        : [],
       loadPrompts(within),
     ]);
     const foundMs = Date.now() - began;
     const told = promptsNow();
     const owed = mode === "chat" ? askedBeforeReply(turns) : "";
-    const found = joined(primary, secondary, passageCount);
+    const found = fillPassages(practice, joined(primary, secondary, passageCount), passageCount);
     const opened = subject?.passages ?? [];
     const passages = [
       ...positions.map(positionPassage),

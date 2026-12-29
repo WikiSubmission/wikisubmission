@@ -48,11 +48,13 @@ export const sectionsOf = (scope: Scope) => (scope.id === EVERYTHING ? undefined
  */
 const REFUSAL =
   /\b(i (do not|don't|cannot|can't|could not|couldn't) (know|find|answer|determine)|no (relevant|specific|direct) (information|verses?|mention)|not (explicitly )?(mentioned|addressed|covered|found|discussed)|unable to (find|answer|determine)|(the )?(context|sources?|documents?) (do|does|did) not)\b/i;
-export function isUseful(answer: AiAnswer, scope: Scope = scopeOf("scripture")): boolean {
+export function isUseful(answer: AiAnswer, scope?: Scope): boolean {
+  // The topic writer runs without a search or a loaded list of Library sections.
+  const scripture = !scope || scope.id === "scripture";
   return (
     answer.text.length >= 120 &&
     !REFUSAL.test(answer.text.slice(0, 400)) &&
-    answer.sources.some((s) => scope.id !== "scripture" || s.kind === "verse")
+    answer.sources.some((s) => !scripture || (s.kind === "verse" && !s.note))
   );
 }
 

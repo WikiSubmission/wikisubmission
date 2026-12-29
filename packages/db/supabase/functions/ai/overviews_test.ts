@@ -7,6 +7,9 @@ Deno.test("an overview says whether it is worth showing", () => {
   const verse = [{ kind: "verse" as const, label: "6:12", chapter: 6, verse: 12 }];
   const long = "Mercy runs through the Quran from its first verse. ".repeat(4);
   assertEquals(isUseful({ text: long, sources: verse }), true);
+  const notes = verse.map((v) => ({ ...v, note: true as const, footnote: 1 }));
+  assertEquals(isUseful({ text: long, sources: notes }), false);
+  assertEquals(isUseful({ text: long, sources: [...notes, ...verse] }), true);
   assertEquals(
     isUseful({ text: "I do not know what the Quran says about this.".repeat(4), sources: verse }),
     false,

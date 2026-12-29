@@ -368,17 +368,15 @@ export function AiSources({ sources, state }: { sources: AiSource[]; state: Read
       {verses.length ? (
         <SourceRow label="Verses">
           <Rail role="navigation" aria-label="Verses" className="gap-xs">
-            {keyed(verses, (s) => s.label).map(([k, s]) => (
+            {keyed(verses, noteName).map(([k, s]) => (
               <ChipLink
                 key={k}
                 size="small"
                 href={verseHref(state, s.chapter, s.verse)}
                 className="tabular-nums"
               >
-                {/* A verse whose footnote the answer rests on carries the note's number, as a
-                    document does, so a reader finds the one a number named. */}
                 <NoteNumber source={s} />
-                {s.label}
+                {noteName(s)}
               </ChipLink>
             ))}
           </Rail>

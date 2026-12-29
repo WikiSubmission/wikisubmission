@@ -5,6 +5,7 @@
 // prompt to a question they were shown failing.
 
 import type { AiSource } from "../../_shared/contract/index.ts";
+import { superscript } from "../citations.ts";
 import { broken, type Check, type EvalCase, keysOf, referencesOf } from "./eval-checks.ts";
 
 /** The chat with Fast on, and the deeper chat a signed-in reader may choose. */
@@ -19,6 +20,8 @@ export interface Row {
   rep: number;
   text: string;
   sources: AiSource[];
+  /** First source of the second reply. Earlier runs merged the two lists by label. */
+  replyStart?: number;
   truncated: boolean;
   /** Set when the chat's path gave no answer: why. */
   error?: string;
@@ -189,8 +192,33 @@ export function hashOf(text: string): number {
   return h;
 }
 
-/** A short mark of the brief's wording: a verdict keeps it, so a change of brief shows. */
-export const JUDGE_BRIEF = hashOf(JUDGE).toString(16).padStart(8, "0");
+/** Each turn starts numbering at one. Older exchanges lost the boundary, so their
+ * merged list can name works but cannot safely assign numbers to them. */
+export function sourcesShown(row: Pick<Row, "text" | "sources" | "replyStart">): string {
+  const list = (sources: AiSource[], numbered = true) =>
+    sources
+      .map((s) => {
+        const name = s.kind === "verse" && s.note ? `Footnote to ${s.label}` : s.label;
+        const detail = s.kind === "excerpt" && s.detail ? `, ${s.detail}` : "";
+        return (numbered && s.footnote ? `${superscript(s.footnote)} ` : "") + name + detail;
+      })
+      .join("; ") || "none";
+  return row.replyStart === undefined
+    ? list(row.sources, !row.text.includes("[The reader replied:"))
+    : `First reply: ${list(row.sources.slice(0, row.replyStart))}\nSecond reply: ${list(row.sources.slice(row.replyStart))}`;
+}
+
+/** Include the source format in the mark so a judge run under the older format is identifiable. */
+export const JUDGE_BRIEF = hashOf(
+  JUDGE +
+    sourcesShown({
+      text: "",
+      replyStart: 1,
+      sources: [{ kind: "verse", chapter: 1, verse: 1, label: "1:1", note: true, footnote: 1 }],
+    }),
+)
+  .toString(16)
+  .padStart(8, "0");
 
 /** The most of what the assistant read that the judge is given. */
 const READ_CHARS = 40_000;
@@ -201,7 +229,7 @@ const READ_CHARS = 40_000;
  */
 export function judgeMessage(
   c: EvalCase,
-  row: Pick<Row, "text" | "sources">,
+  row: Pick<Row, "text" | "sources" | "replyStart">,
   verses: string,
   evidence: string,
   given = "",
@@ -224,7 +252,7 @@ export function judgeMessage(
     "",
     `<answer>\n${row.text}\n</answer>`,
     "",
-    `Sources the reader is shown under it: ${row.sources.map((s) => s.label).join("; ") || "none"}`,
+    `Sources the reader is shown under it: ${sourcesShown(row)}`,
     "",
     `<cited_verses>\n${verses || "(none)"}\n</cited_verses>`,
     "",

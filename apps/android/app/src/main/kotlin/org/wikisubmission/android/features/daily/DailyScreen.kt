@@ -1,5 +1,9 @@
 package org.wikisubmission.android.features.daily
 
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -45,6 +49,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -58,6 +63,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.intl.Locale
 import androidx.compose.ui.text.toUpperCase
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.time.format.TextStyle
@@ -189,21 +196,40 @@ fun DailyScreen(
   onBack: () -> Unit,
   onVerse: (VerseKey) -> Unit,
 ) {
-  val today = remember { DailyCalendar.today() }
+  var today by rememberSaveable { mutableStateOf(DailyCalendar.today()) }
   val model = remember(reads) { DailyModel(reads) }
   var chosen by rememberSaveable { mutableStateOf(day?.let { minOf(it, DailyCalendar.adding(1, today)) } ?: today) }
   var monthOpen by remember { mutableStateOf(false) }
   var studying by remember { mutableStateOf<QuranDay?>(null) }
   var deck by remember { mutableStateOf<QuranDay?>(null) }
   val scope = rememberCoroutineScope()
-  LaunchedEffect(Unit) {
+  val context = LocalContext.current
+  LifecycleResumeEffect(context) {
+    fun refresh() {
+      val now = DailyCalendar.today()
+      if (now == today) return
+      chosen = DailyCalendar.followToday(chosen, today, now)
+      today = now
+    }
+    val receiver = object : BroadcastReceiver() {
+      override fun onReceive(context: Context, intent: Intent) = refresh()
+    }
+    val changes = IntentFilter(Intent.ACTION_DATE_CHANGED).apply {
+      addAction(Intent.ACTION_TIME_CHANGED)
+      addAction(Intent.ACTION_TIMEZONE_CHANGED)
+    }
+    ContextCompat.registerReceiver(context, receiver, changes, ContextCompat.RECEIVER_NOT_EXPORTED)
+    refresh()
+    onPauseOrDispose { context.unregisterReceiver(receiver) }
+  }
+  LaunchedEffect(today) {
     catalog.load()
     model.load(chosen)
   }
   LaunchedEffect(chosen) { model.choose(chosen) }
 
   // The strip's days: a season back from today, or from the day chosen where earlier, to tomorrow.
-  val stripDays = remember(chosen) {
+  val stripDays = remember(chosen, today) {
     val first = minOf(DailyCalendar.adding(-90, today), DailyCalendar.strip(chosen).first())
     DailyCalendar.span(first, DailyCalendar.adding(1, today))
   }

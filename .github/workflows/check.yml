@@ -140,8 +140,8 @@ jobs:
           # The Deno services and their images are no part of the site; only the contract and the
           # types under _shared are, which the web app imports.
           # The Android app, and what it reads from beside it: its tokens, the link list, the wire
-          # contract its tests hold it to and the fasting fixture.
-          flag ANDROID "^apps/android/|^packages/tokens/(kotlin/|tokens\.json)|^packages/site/src/app-links\.json|^packages/db/supabase/functions/_shared/contract/|^packages/practices/src/"
+          # contract its tests hold it to and the fasting, search and verse phrase fixtures.
+          flag ANDROID "^apps/android/|^packages/tokens/(kotlin/|tokens\.json)|^packages/site/src/app-links\.json|^packages/db/supabase/functions/_shared/contract/|^packages/practices/src/|^packages/reader/src/(search-fold|phrase)\.json$"
           flag SITE "^apps/web/|^packages/|^scripts/smoke(\.sh|-session\.mjs)$|$root|$ts" \
             "^packages/db/(supabase/functions/(ai|notify|quran|suggest)/|supabase/functions/deno\.|[^/]*Dockerfile)|README\.md$"
           # The commits to scan, as git log takes them (two dots, where the diff above took three).

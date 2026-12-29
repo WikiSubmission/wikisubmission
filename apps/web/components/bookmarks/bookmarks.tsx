@@ -15,7 +15,8 @@ import {
 } from "react";
 import { BOOKMARK_REMOVE_FAILED, BOOKMARK_VIEW, BOOKMARKED } from "../../content/bookmarks";
 import { NOT_SAVED } from "../../content/errors";
-import { browserAuth, importToken } from "../../lib/auth/client";
+import { AccountWrites } from "../../lib/auth/account-writes";
+import { accountToken, browserAuth } from "../../lib/auth/client";
 import { useViewer } from "../../lib/auth/viewer";
 import {
   BOOKMARK_NOTE_LIMIT,
@@ -138,8 +139,7 @@ export function BookmarksProvider({ children }: { children: ReactNode }) {
   const lastRead = useRef(0);
   // Each bookmark's writes go one after another, and only the latest change to it may put it back
   // when its write fails: an older failure landing late never undoes a newer press.
-  const chains = useRef(new Map<string, Promise<unknown>>());
-  const latest = useRef(new Map<string, number>());
+  const [writes] = useState(() => new AccountWrites<Bookmark | undefined>(accountToken));
 
   const openWith = useCallback((open: () => void) => {
     opener.current = open;
@@ -168,7 +168,7 @@ export function BookmarksProvider({ children }: { children: ReactNode }) {
     const db = browserAuth();
     (async () => {
       await importGuestList(BOOKMARKS_KEY, id, parseBookmarks, async (local) => {
-        const token = await importToken(id);
+        const token = await accountToken(id);
         if (!token) return local;
         // Joined to the account's, never in place of it: a different note is kept beneath the
         // account's own (`import_bookmark`).
@@ -276,39 +276,31 @@ export function BookmarksProvider({ children }: { children: ReactNode }) {
       }
       pending.current += 1;
       begun.current += 1;
-      const key = keyOf(target);
-      const turn = (latest.current.get(key) ?? 0) + 1;
-      latest.current.set(key, turn);
-      // A write that fails puts this one bookmark back as it was, leaving any other change alone,
-      // unless the account changed or a newer change to it was made since.
-      const undo = () => {
-        if (whose.current !== id || latest.current.get(key) !== turn) return;
-        setList((now) => {
-          if (!now) return now;
-          const rest = now.filter((b) => !sameTarget(b, target));
-          return !on && prior ? newestFirst([prior, ...rest]) : rest;
-        });
-        show(on ? NOT_SAVED : BOOKMARK_REMOVE_FAILED, "danger");
-      };
       const db = browserAuth();
-      const write = () =>
-        on
-          ? db.rpc("set_bookmark", { p_kind: target.kind, p_ref: target.ref })
-          : db.rpc("remove_bookmark", { p_kind: target.kind, p_ref: target.ref });
-      const sent = (chains.current.get(key) ?? Promise.resolve()).then(write, write);
-      chains.current.set(key, sent);
-      void sent.then(
-        ({ error }) => {
+      void writes
+        .send(
+          id,
+          keyOf(target),
+          prior,
+          next.find((b) => sameTarget(b, target)),
+          (token) =>
+            (on
+              ? db.rpc("set_bookmark", { p_kind: target.kind, p_ref: target.ref })
+              : db.rpc("remove_bookmark", { p_kind: target.kind, p_ref: target.ref })
+            ).setHeader("Authorization", `Bearer ${token}`),
+        )
+        .then(({ ok, latest, accepted }) => {
           pending.current -= 1;
-          if (error) undo();
-        },
-        () => {
-          pending.current -= 1;
-          undo();
-        },
-      );
+          if (ok || !latest || whose.current !== id) return;
+          setList((now) => {
+            if (!now) return now;
+            const rest = now.filter((b) => !sameTarget(b, target));
+            return accepted ? newestFirst([accepted, ...rest]) : rest;
+          });
+          show(on ? NOT_SAVED : BOOKMARK_REMOVE_FAILED, "danger");
+        });
     },
-    [id, list, show],
+    [id, list, show, writes],
   );
 
   const edit = useCallback(
@@ -326,27 +318,29 @@ export function BookmarksProvider({ children }: { children: ReactNode }) {
       }
       pending.current += 1;
       begun.current += 1;
-      const key = keyOf(target);
-      const turn = (latest.current.get(key) ?? 0) + 1;
-      latest.current.set(key, turn);
-      const write = () =>
-        browserAuth().rpc("set_bookmark", {
-          p_kind: target.kind,
-          p_ref: target.ref,
-          p_note: note,
-          p_tags: tags,
-        });
-      const sent = (chains.current.get(key) ?? Promise.resolve()).then(write, write);
-      chains.current.set(key, sent);
-      const { error } = await sent.then(
-        (r) => r,
-        (e: unknown) => ({ error: e }),
+      const { ok, latest, accepted } = await writes.send(
+        id,
+        keyOf(target),
+        prior,
+        { ...prior, note, tags },
+        (token) =>
+          browserAuth()
+            .rpc("set_bookmark", {
+              p_kind: target.kind,
+              p_ref: target.ref,
+              p_note: note,
+              p_tags: tags,
+            })
+            .setHeader("Authorization", `Bearer ${token}`),
       );
       pending.current -= 1;
-      if (error && whose.current === id && latest.current.get(key) === turn) put(prior);
-      return !error;
+      if (!ok && latest && whose.current === id) {
+        if (accepted) put(accepted);
+        else setList((now) => now?.filter((b) => !sameTarget(b, target)) ?? null);
+      }
+      return ok;
     },
-    [id, list],
+    [id, list, writes],
   );
 
   const value = useMemo<BookmarksValue>(() => {

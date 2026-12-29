@@ -272,6 +272,9 @@ importer, which it compiles as they are; a change to either is a change to both 
 
 ## Testing
 
+The Swift workflow runs StudyKit and StudyContent on changes to either package, the
+shared iOS importer and database files, or the Swift tokens package.
+
 `pnpm study unit` runs StudyKit's tests on a Mac in a few seconds. `pnpm study unit:content`
 imports packs written in the contract's shape and reads them back; with `QURAN_STUDY_PACK` naming
 a pack as the site sent it, it imports that too. `pnpm study unit:legacy`

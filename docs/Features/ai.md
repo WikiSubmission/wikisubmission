@@ -72,9 +72,10 @@ SubmissionAI, a name kept in one place (`apps/web/content/assistant.ts`). The us
 - **Overview** (`GET ?task=overview&q=&scope=`). Every word search asks for one as its results
   load, from the scope searched: the topic is asked as a question of that scope and the library
   is searched within it. The function judges the answer: long enough to say something, not a
-  refusal, and citing a verse in the Quran's scope or any source in another. A useful one opens
-  as a compact card with Show more, its sources and Ask a follow-up; a poor one, or one that
-  never came, shows nothing. A verse key, a sura number, a set of passages and a search that
+  refusal, and citing a verse in the Quran's scope or any source in another. An explanatory
+  note alone does not meet the verse requirement for a new overview or topic account.
+  A useful one opens as a compact card with Show more, its sources and Ask a follow-up;
+  a poor one, or one that never came, shows nothing. A verse key, a sura number, a set of passages and a search that
   finds nothing get no overview. Before a model is asked, the task reads `search_overviews` for
   the scope and the words (lowercased, single spaced): a row is the answer and spends none of
   the day, and a failed or slow read (over two seconds) asks the model. The tab keeps each
@@ -246,6 +247,25 @@ SubmissionAI, a name kept in one place (`apps/web/content/assistant.ts`). The us
   reader, Sonnet 5.5 is shown six more passages and two more positions, may take six rounds,
   thinks at high effort, and has 240 seconds and 24,000 tokens a round (`DEEP`). The dock holds no switch of its own. The choice is remembered in the browser and sent with each message (`deep: true`). The overview is
   one quick answer from Haiku 5.5, with thinking off. The details are in `ai-library.md`.
+- **Practice questions.** In Fast and Deeper chat, a request for the Contact Prayer steps
+  in English or a Turkish question such as "Namaz nasıl kılınır?" brings evidence into the
+  first round. The service looks for 5:6 and 2:144 separately from their notes, passages in
+  Appendix 15 on the units, The Key and movements, and timed transcript passages from
+  Principles of Contact Prayer. For ablution it reads 5:6 and 4:43, for a missed prayer
+  4:103, and for Friday prayer 62:9 and 62:10. Each gets its own recording clip. Missed
+  and Friday prayers also get the relevant passage from Appendix 15. Missing a unit in
+  congregation is a separate question. Fasting gets 2:183, 2:184, 2:185 and 2:187 without
+  a recording or appendix lookup.
+  For Zakat the service retrieves 6:141 and its footnote as distinct passages, 2:215 for
+  recipients and the passage on income in Appendix 15. The rate belongs to the footnote
+  and appendix. For Hajj it retrieves 3:97, 2:196, 2:197, 2:158, 2:198, 2:203 and 22:29,
+  plus passages on the months and rites in Appendix 15. Neither needs a prayer recording.
+  Short follow-ups can carry the previous topic forward. When practices share a question,
+  each gets its first verse before the remaining references fill the budget.
+  The web guide supplies clip times only. Each indexed passage keeps its
+  own citation. These reads use the public, published index within the chosen sources and
+  sections. Reviewed positions still lead. Ordinary search fills the remaining places in
+  the same budget, including when a lookup fails. A chat opened on a work stays within it.
 - **Streaming.** The chat asks with `stream=1` and the function answers in newline-delimited
   JSON: `text` parts to append, a `reset` when text turns out not to be the answer, then `done`
   with the answer as plain JSON would carry it, or `error`. A round's text is held until it is
@@ -258,6 +278,14 @@ SubmissionAI, a name kept in one place (`apps/web/content/assistant.ts`). The us
 - **Sources** come as verse, appendix and introduction chips, then library excerpts (a
   recording at its minute, a newsletter page), each carrying its footnote's number where the
   answer cites it. A verse chip or a verse cited in the text opens in a sheet over the chat.
+  On the site and both phones a verse and its footnote have separate labels, even when
+  both open the same verse. The service marks the explanation with the existing `note`
+  field. A raised number alone can point to any kind of source.
+- **Evidence.** A verse read in context keeps its key. Each explanation returned beside it
+  has its own numbered passage, shared with search in either order. A named footnote or
+  appendix can become a raised number only when a matching public passage was supplied.
+  A missing footnote never becomes a citation of the verse. An ordinary verse key is left
+  alone, even when another source mentions it.
 - **Crediting.** An answer states each point as plain fact and lets the footnote's number be the
   only sign of where it comes from. It opens no sentence on a work and does not say "footnote"
   or "appendix": those support the translation and are not the message. A work or its author is
@@ -522,6 +550,15 @@ The Quran search page, the chat, the dock, the AI library. Anthropic and OpenAI,
 repository.
 
 ## Decisions
+
+- 2026-12-29: Give the verse reader's notes the same numbers as search. In the 313 open
+  traces of 3f and 3f-search, 124 had at least one note without a numbered counterpart.
+  Across 483 turns, 266 of 394 distinct notes per turn lacked a number. Replaying the 394
+  pairs with a simulated verse read and a fixed citation recovered the right note each time.
+  This measures access to evidence. How often a new answer credits the right source still
+  needs a fresh evaluation. Evaluation keeps the source lists of both replies
+  separate so the judge and the human reviewer can tell what each raised number means.
+  Old exchanges have no reliable boundary and show the combined labels without numbers.
 
 - 2026-12-18: At the owner's request, the site's chat toolbar matches the app's: Usage, New chat
   and More, with Chats, the answer mode and Answers from moved into More.

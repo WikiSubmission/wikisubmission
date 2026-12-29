@@ -1,8 +1,8 @@
 import { leftTooLong } from "../audio-focus";
-import { browserAuth, importToken } from "../auth/client";
+import { accountToken, browserAuth } from "../auth/client";
 import { localStore } from "../storage";
 import type { Playable } from ".";
-import { importFavorites, KEPT_FAVORITES, parseFavorites } from "./favorites";
+import { favoriteIds, importFavorites, KEPT_FAVORITES, parseFavorites } from "./favorites";
 
 /*
  * What the player keeps between visits, for the provider that plays: its place and its volume in
@@ -67,7 +67,7 @@ export const keepGuestFavorites = (ids: readonly string[]) => {
  */
 export function sendGuestFavorites(account: string): Promise<string[]> {
   return importFavorites(account, async () => {
-    const token = await importToken(account);
+    const token = await accountToken(account);
     if (!token) return null;
     return async (id) => {
       const { error } = await browserAuth()
@@ -79,19 +79,12 @@ export function sendGuestFavorites(account: string): Promise<string[]> {
 }
 
 /** The account's favorite tracks by id, the newest first; null where the read failed. */
-export async function accountFavorites(): Promise<string[] | null> {
-  const { data, error } = await browserAuth()
-    .from("music_favorites")
-    .select("track_id")
-    .order("created_at", { ascending: false });
-  if (error) return null;
-  return (data ?? []).map((f) => f.track_id);
+export async function accountFavorites(account: string): Promise<string[] | null> {
+  return favoriteIds(browserAuth(), account).catch(() => null);
 }
 
-/** Keeps a track as the account's favorite, or no longer; false where it was not written. */
-export function setAccountFavorite(id: string, on: boolean): Promise<boolean> {
-  return Promise.resolve(browserAuth().rpc("set_music_favorite", { p_track: id, p_on: on })).then(
-    ({ error }) => !error,
-    () => false,
-  );
+export function setAccountFavorite(id: string, on: boolean, token: string) {
+  return browserAuth()
+    .rpc("set_music_favorite", { p_track: id, p_on: on })
+    .setHeader("Authorization", `Bearer ${token}`);
 }

@@ -175,6 +175,10 @@ class DailyReads(private val tables: Tables) {
 object DailyCalendar {
   fun today(): String = DailyReads.today()
 
+  /** Follow today across midnight, keeping a reader on a past day they chose. */
+  fun followToday(chosen: String, before: String, now: String): String =
+    if (chosen == before) now else minOf(chosen, adding(1, now))
+
   fun date(day: String): LocalDate? = runCatching { LocalDate.parse(day) }.getOrNull()
 
   /** Whether a link's part names a day. */

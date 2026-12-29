@@ -1,6 +1,7 @@
 // What Claude can do while it answers a chat: search the library again in its own words, and read
 // verses in full with their footnotes and headings. Passages a search finds join the ones already
 // given, numbered on from them, so a citation means the same passage whichever search found it.
+import { inert } from "./citations.ts";
 import { AiError } from "./errors.ts";
 import { publicDb } from "./library/db.ts";
 import { positionPassage, searchPositions } from "./library/positions.ts";
@@ -113,7 +114,10 @@ async function search(input: Record<string, unknown>, ctx: ToolContext): Promise
   await ctx.reader?.read(found);
   return found
     .map((p) => {
-      const known = ctx.given.findIndex((g) => g.id === p.id);
+      const known =
+        p.kind === "quran" && p.meta.footnote === true
+          ? noteIndex(ctx.given, p.locator, p.public)
+          : ctx.given.findIndex((g) => g.id === p.id);
       if (known >= 0) return `[${known + 1}] (already given above)`;
       ctx.given.push(p);
       return ctx.describe(p, ctx.given.length);
@@ -141,6 +145,41 @@ async function positions(input: Record<string, unknown>, ctx: ToolContext): Prom
       return ctx.describe(passage, ctx.given.length);
     })
     .join("\n\n");
+}
+
+// Search and the verse reader use different passage IDs for the same note.
+function noteIndex(given: LibraryPassage[], key: string, visible: boolean) {
+  return given.findIndex(
+    (p) =>
+      p.kind === "quran" && p.meta.footnote === true && p.public === visible && p.locator === key,
+  );
+}
+
+/** A footnote fetched beside a verse needs its own number just as one found by search does. */
+function describeNote(ctx: ToolContext, chapter: number, verse: number, body: string) {
+  const locator = `${chapter}:${verse}`;
+  const known = noteIndex(ctx.given, locator, true);
+  if (known >= 0) return `[${known + 1}] ${locator}n (already given above)`;
+  const sura = ctx.given.find((p) => p.public && p.kind === "quran" && p.meta.chapter === chapter);
+  const note: LibraryPassage = {
+    id: `footnote:${locator}`,
+    source: "quran",
+    kind: "quran",
+    public: true,
+    documentKey: `sura-${chapter}`,
+    title: sura?.title ?? `Sura ${chapter}`,
+    url: `/quran/${chapter}`,
+    locator,
+    body,
+    meta: { chapter, verse, footnote: true },
+    documentMeta: sura?.documentMeta ?? {
+      chapter,
+      ...(ctx.work ? { library_work: ctx.work } : {}),
+    },
+    score: 0,
+  };
+  ctx.given.push(note);
+  return ctx.describe(note, ctx.given.length);
 }
 
 async function readVerses(input: Record<string, unknown>, ctx: ToolContext): Promise<string> {
@@ -183,10 +222,10 @@ async function readVerses(input: Record<string, unknown>, ctx: ToolContext): Pro
       const heading = headings.get(v.verse_id);
       const note = notes.get(v.verse_id);
       return [
-        heading ? `## ${heading}` : "",
-        `(${chapter}:${v.verse_number}) ${v.english}`,
+        heading ? `## ${inert(heading)}` : "",
+        `(${chapter}:${v.verse_number}) ${inert(v.english)}`,
         ctx.reader ? ctx.reader.line(v[ctx.reader.column]) : "",
-        note ? `Footnote: ${note}` : "",
+        note?.trim() ? describeNote(ctx, chapter, v.verse_number, note) : "",
       ]
         .filter(Boolean)
         .join("\n");

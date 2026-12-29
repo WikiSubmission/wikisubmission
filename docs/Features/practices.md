@@ -94,7 +94,9 @@ ablution, the direction, the intention; the prayer itself position by position; 
 each prayer has; notes), then the whole recording. A row opens the guide at that step; within
 the steps Previous and Next move one at a time, and the sheet's All steps button returns to the
 contents. Each step that Dr. Rashad Khalifa's recording Principles of Contact Prayer shows opens
-a clip of it, played from the Library's file between two times. Above a step, progress is a
+a clip of it, played from the Library's file between two times. The web guide and SubmissionAI
+share the recording slug and the clip times for the prayer steps, ablution, missed prayers and Friday prayer
+through `CONTACT_PRAYER_RECORDING` in the practices contract. Above a step, progress is a
 segment a part with the part's steps as dots; a verse cited in a step opens its verse sheet over
 the guide, and the guide comes back on the same step. The address `#how-to-pray` opens the
 contents. The words of The Key stand as the site's scripture passages: the transliteration, the

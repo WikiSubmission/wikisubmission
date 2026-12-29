@@ -518,9 +518,22 @@ class Account(
       )
     }
 
-    override suspend fun tracks(): List<String> =
-      signed().rows("music_favorites", "select" to "track_id", "user_id" to "eq.$id", "order" to "created_at.desc")
-        .mapNotNull { it.jsonObject["track_id"]?.jsonPrimitive?.contentOrNull }
+    override suspend fun tracks(): List<String> = buildList {
+      var offset = 0
+      while (true) {
+        val page = signed().rows(
+          "music_favorites",
+          "select" to "track_id",
+          "user_id" to "eq.$id",
+          "order" to "created_at.desc,track_id",
+          "offset" to "$offset",
+          "limit" to "1000",
+        )
+        page.mapNotNullTo(this) { it.jsonObject["track_id"]?.jsonPrimitive?.contentOrNull }
+        if (page.size < 1000) break
+        offset += page.size
+      }
+    }
   }
 
   /** Read the current account setting even when the initial history sync is still running. */

@@ -92,6 +92,7 @@ export function TrackMenu(
           <Option
             leading={<HeartGlyph aria-hidden filled={on} />}
             title={on ? "Remove from favorites" : "Favorite"}
+            disabled={music.favorites === null}
             onClick={choose(() => music.setFavorite(track.id, !on))}
           />
           {track.artists.map((a) => (

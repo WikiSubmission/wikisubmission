@@ -20,6 +20,7 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.addJsonObject
+import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.doubleOrNull
@@ -70,6 +71,7 @@ class AssistantClient(
     val footnote: Int? = null,
     val raw: JsonObject = JsonObject(emptyMap()),
   ) {
+    val isVerseNote: Boolean get() = kind == "verse" && (raw["note"] as? JsonPrimitive)?.booleanOrNull == true
     val verseKey: VerseKey? get() = if (kind == "verse" && chapter != null && verse != null) VerseKey(chapter, verse) else null
 
     companion object {

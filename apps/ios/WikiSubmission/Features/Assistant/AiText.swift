@@ -479,6 +479,7 @@ struct AiSourceRows: View {
       ScrollView(.horizontal) {
         HStack(spacing: WSTokens.Space.xs) {
           ForEach(Array(items.enumerated()), id: \.offset) { _, source in
+            let name = source.kind == "verse" && source.note == true ? "Footnote to \(source.label)" : source.label
             // A source a footnote names carries its number, so the number finds it: set apart in
             // the caption and the third ink, as the site sets it (`NoteNumber`), not run into the
             // name as one more word of it.
@@ -487,12 +488,12 @@ struct AiSourceRows: View {
                 if let footnote = source.footnote {
                   Text("\(footnote)").role(WSTokens.Role.caption).foregroundStyle(WSTokens.Color.ink3)
                 }
-                Text(verbatim: source.label)
+                Text(verbatim: name)
               }
             }
               .sourceChip()
               .monospacedDigit()
-              .accessibilityLabel(source.footnote.map { "Source \($0): \(source.label)" } ?? source.label)
+              .accessibilityLabel(source.footnote.map { "Source \($0): \(name)" } ?? name)
           }
         }
       }

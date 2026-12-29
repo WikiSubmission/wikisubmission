@@ -15,6 +15,7 @@ export function Favorite({ id, title }: { id: string; title: string }) {
     <PlayerToggle
       label={on ? `Remove ${title} from favorites` : `Add ${title} to favorites`}
       pressed={on}
+      disabled={music.favorites === null}
       onClick={() => music.setFavorite(id, !on)}
     >
       <HeartGlyph filled={on} />

@@ -335,6 +335,12 @@ function services(
           ? Response.json(opened.work, { status: opened.work ? 200 : 406 })
           : Response.json(opened.work ? [opened.work] : []),
       );
+    if (
+      url.includes("/ai_documents") &&
+      url.includes("source_id=eq.") &&
+      !url.includes(`source_id=eq.${opened.document?.source_id ?? "recordings"}`)
+    )
+      return Promise.resolve(Response.json([]));
     if (url.includes("/ai_documents"))
       return Promise.resolve(Response.json(opened.document ? [opened.document] : []));
     if (url.includes("/ai_passages")) {
@@ -604,6 +610,114 @@ Deno.test("a prompt row stands in for the code's default, and an empty one leave
   } finally {
     aiPrompts = [];
     s.restore();
+  }
+});
+
+Deno.test("a how-to chat puts timed prayer evidence in the first request within the Fast budget", async () => {
+  const s = services();
+  try {
+    opened = {
+      ...CLOSED,
+      document: {
+        key: "guide",
+        title: "Principles of Contact Prayer",
+        meta: {},
+        url: null,
+        ai_sources: { kind: "recording" },
+        library_works: {
+          id: "guide",
+          slug: "guide",
+          library_shelves: { slug: "archives", ai_enabled: true },
+        },
+        ai_passages: [
+          { id: "demo", locator: "53:11", body: "Demonstration cue", meta: { start: 3191 } },
+        ],
+      },
+    };
+    found = [
+      row({ passage_id: "demo", body: "Duplicate cue" }),
+      ...Array.from({ length: 12 }, (_, i) =>
+        row({ passage_id: String(i), body: "Ordinary result" }),
+      ),
+    ];
+    const res = await ask("task=chat", {
+      method: "POST",
+      body: JSON.stringify({ message: "How do I perform the contact prayers?" }),
+    });
+    assertEquals(res.status, 200);
+    const request = s.seen.find((r) => r.url.startsWith("https://api.anthropic.com/"));
+    const sent = await request?.json();
+    const text = sent.messages.at(-1).content;
+    assertEquals(text.includes('"Principles of Contact Prayer", at 53:11'), true);
+    assertEquals(text.split("Demonstration cue").length, 2);
+    assertEquals(text.includes("Duplicate cue"), false);
+    assertEquals(text.split("Ordinary result").length, 10);
+  } finally {
+    found = ROWS;
+    opened = CLOSED;
+    s.restore();
+  }
+});
+
+Deno.test("practice chats send the selected verses in the first round, separately from notes", async () => {
+  for (const [message, keys] of [
+    ["How do I perform wudu?", ["5:6", "4:43"]],
+    ["What happens if I miss a prayer?", ["4:103"]],
+    ["Do women attend Friday prayer?", ["62:9", "62:10"]],
+    ["Who receives Zakat?", ["6:141", "2:215"]],
+    ["What are the steps of Hajj?", ["3:97", "2:196", "2:197", "2:158", "2:198", "2:203", "22:29"]],
+    ["Should I fast while traveling?", ["2:183", "2:184", "2:185", "2:187"]],
+  ] as const) {
+    const s = services();
+    try {
+      opened = {
+        ...CLOSED,
+        document: {
+          source_id: "quran",
+          key: "fixture",
+          title: "Test chapter",
+          meta: {},
+          url: null,
+          ai_sources: { kind: "quran" },
+          library_works: {
+            id: "fixture",
+            slug: "fixture",
+            library_shelves: { slug: "scripture", ai_enabled: true },
+          },
+          ai_passages: keys.flatMap((locator) => {
+            const [chapter, verse] = locator.split(":").map(Number);
+            return [
+              { id: locator, locator, body: "Verse fixture", meta: { chapter, verse } },
+              {
+                id: `${locator}n`,
+                locator,
+                body: "Note fixture",
+                meta: { chapter, verse, footnote: true },
+              },
+            ];
+          }),
+        },
+      };
+      const res = await ask("task=chat", { method: "POST", body: JSON.stringify({ message }) });
+      assertEquals(res.status, 200);
+      const query = s.seen.find((r) => r.url.includes("source_id=eq.quran"));
+      assertEquals(
+        new URL(query?.url ?? "").searchParams.get("ai_passages.locator"),
+        `in.(${keys.join(",")})`,
+      );
+      const request = s.seen.find((r) => r.url.startsWith("https://api.anthropic.com/"));
+      if (!request) throw new Error("The chat never reached the model");
+      const text = (await request.json()).messages.at(-1).content;
+      for (const key of keys)
+        assertEquals(text.includes(`Quran ${key} (Test chapter)`), true, message);
+      const zakat = keys[0] === "6:141";
+      assertEquals(text.includes("6:141n (Test chapter)"), zakat);
+      assertEquals(text.split("Note fixture").length, zakat ? 2 : 1);
+      assertEquals(text.includes("God's mercy covers everything."), true);
+    } finally {
+      opened = CLOSED;
+      s.restore();
+    }
   }
 });
 
@@ -936,7 +1050,9 @@ Deno.test("a chat may search again and read verses before it answers", async () 
     // The search found what was already given, so it points back to it rather than repeating it.
     assertEquals(results.content[0].content.includes("[1] (already given above)"), true);
     assertEquals(results.content[1].content.includes("(6:12) He has decreed mercy"), true);
-    assertEquals(results.content[1].content.includes("Footnote: On mercy"), true);
+    assertEquals(results.content[1].content.includes('source="footnote"'), true);
+    assertEquals(results.content[1].content.includes("6:12n (Sura 6, The Livestock)"), true);
+    assertEquals(results.content[1].content.includes("\nOn mercy\n</passage>"), true);
   } finally {
     s.restore();
   }

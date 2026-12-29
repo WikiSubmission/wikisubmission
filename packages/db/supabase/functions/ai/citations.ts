@@ -45,7 +45,8 @@ export function describe(p: LibraryPassage, n: number, beside = ""): string {
               : p.kind === "post"
                 ? `${String(p.documentMeta.blog ?? "Blog")} blog post, "${p.title}"`
                 : `${p.title}${p.locator ? `, ${p.locator}` : ""}`;
-  const source = namesOf(p.kind).passage;
+  const source =
+    p.kind === "quran" && p.meta.footnote === true ? "footnote" : namesOf(p.kind).passage;
   const by = p.kind === "book" ? ` author="${inert(author(p)).replace(/"/g, "&quot;")}"` : "";
   // The work's description is what readers are shown, so it is not guidance and is not passed on
   // as any. What the editors want kept in mind is the preface, which is said apart from the work's
@@ -62,13 +63,52 @@ export function describe(p: LibraryPassage, n: number, beside = ""): string {
 const VERSES =
   /\((\d{1,3}:\d{1,3}(?:-\d{1,3})?(?:\s*[,;]\s*\d{1,3}:\d{1,3}(?:-\d{1,3})?)*)\)|\[(\d{1,3}:\d{1,3}(?:-\d{1,3})?)\]/g;
 const KEY = /(\d{1,3}):(\d{1,3})/g;
-/**
- * A footnote cited by its verse, as a model sometimes writes it: [11:46 footnote], (2:1,
- * footnote), (footnote 12:9), (footnote to 12:42). The reader is given the verse, whose footnote
- * opens with it.
- */
+// Explicit source names sometimes arrive instead of passage numbers. Resolve only
+// what the answer names, never a nearby bare verse or a guess based on the claim.
 const FOOTNOTED =
-  /[[(](?:footnotes?\s+(?:to\s+)?(\d{1,3}:\d{1,3}(?:-\d{1,3})?)|(\d{1,3}:\d{1,3}(?:-\d{1,3})?),?\s+footnotes?)[\])]/gi;
+  /^(?:footnotes?\s+(?:to\s+)?(\d{1,3}:\d{1,3})|(\d{1,3}:\d{1,3})(?:,?\s+footnotes?|n))$/i;
+const APPENDIX = /^appendix\s+(\d{1,3})$/i;
+const NAMED = /([ \t]?)\[([^[\]\n]+)\](?!\()|([ \t]?)\(([^()\n]+)\)/g;
+
+function namedReferences(text: string, passages: LibraryPassage[]) {
+  return text.replace(
+    NAMED,
+    (
+      original,
+      space: string | undefined,
+      square: string | undefined,
+      gap: string | undefined,
+      round: string | undefined,
+    ) => {
+      const inside = (square ?? round ?? "").trim();
+      if (!/\b(?:appendix|appendices|footnotes?)\b|\d+:\d+n\b/i.test(inside)) return original;
+      const parts = inside.split(/\s*[,;](?!\s*footnotes?\b)\s*/i);
+      const refs: string[] = [];
+      for (const part of parts) {
+        const note = FOOTNOTED.exec(part);
+        const appendix = APPENDIX.exec(part);
+        if (!note && !appendix) {
+          if (/^\d{1,3}:\d{1,3}(?:-\d{1,3})?$/.test(part)) refs.push(`(${part})`);
+          else if (round) return original;
+          continue;
+        }
+        const index = passages.findIndex(
+          (p) =>
+            p.public &&
+            (note
+              ? p.kind === "quran" &&
+                p.meta.footnote === true &&
+                `${p.meta.chapter}:${p.meta.verse}` === (note[1] ?? note[2])
+              : (p.kind === "appendix" || p.kind === "positions") &&
+                p.documentMeta.number === Number(appendix?.[1])),
+        );
+        if (index >= 0) refs.push(`[${index + 1}]`);
+      }
+      return refs.length ? (space ?? gap ?? "") + refs.join(" ") : "";
+    },
+  );
+}
+
 /**
  * Up to three digits: a long chat that searches often numbers past 99. Brackets side by side
  * ("[1][2]", "[3] [5]") are one run, so their notes are set apart once and a source two passages
@@ -79,14 +119,6 @@ const NUMBERED = /\s?\[\d{1,3}(?:\s*,\s*\d{1,3})*\](?:\s*\[\d{1,3}(?:\s*,\s*\d{1
  * A note the model sometimes writes to itself about a verse it was not shown, with a key it does
  * not know: "(2:? is not shown here, so I will rely on ...)". Never the reader's to see.
  */
-/**
- * A reference a model puts in square brackets with words, "[74:30 footnote, Appendix 1]": never a
- * passage's number, a bare verse key (which the site links as it stands) nor a link's text. Its verses stand in parentheses, where a reader can open
- * them; the rest is dropped, since only a number can open a passage.
- */
-const STRAY = /\s?\[([^\]\n]*\b(?:appendix|appendices|footnotes?)\b[^\]\n]*)\](?!\()/gi;
-const VERSE_RANGE = /\d{1,3}:\d{1,3}(?:-\d{1,3})?/g;
-
 const UNKNOWN_KEY_NOTE = /\s?\([^()\n]*\b\d{1,3}:\?[^()\n]*\)/g;
 
 /** The superscript digits a footnote is written in, so a reader without footnotes still sees a number. */
@@ -124,13 +156,7 @@ export function readCitations(
   passages: LibraryPassage[],
   verseCount: (chapter: number) => number,
 ): { text: string; sources: AiSource[] } {
-  const footnoted = text
-    .replace(UNKNOWN_KEY_NOTE, "")
-    .replace(FOOTNOTED, (_, before?: string, after?: string) => `(${before ?? after})`)
-    .replace(STRAY, (_, inside: string) => {
-      const keys = inside.match(VERSE_RANGE);
-      return keys ? ` (${keys.join(", ")})` : "";
-    });
+  const footnoted = namedReferences(text.replace(UNKNOWN_KEY_NOTE, ""), passages);
   // Each public source by its key, numbered as it first appears.
   const noted: Array<{ key: string; source: AiSource }> = [];
   const noteOf = (p: LibraryPassage) => {
@@ -153,8 +179,7 @@ export function readCitations(
   });
   const sources: AiSource[] = [];
   // Two places in one document are two sources: a sermon cited at two minutes links both. A
-  // verse cited by its key and its footnote cited by number are one: the verse keeps its place
-  // in the list and takes the number, so the note beside the claim finds it.
+  // verse and its explanatory note also remain distinct when a reply cites both.
   const add = (s: AiSource) => {
     const key = sourceKey(s);
     const at = sources.findIndex((x) => sourceKey(x) === key);
@@ -166,7 +191,6 @@ export function readCitations(
     if (kept && kept.footnote === undefined && s.footnote !== undefined) {
       sources[at] = {
         ...kept,
-        ...("note" in s && s.note ? { note: true as const } : {}),
         footnote: s.footnote,
       };
     }
@@ -196,7 +220,8 @@ export function readCitations(
 }
 
 /** A source's identity in a list: two places in one document are two sources. */
-const sourceKey = (s: AiSource) => `${s.kind}:${s.label}:${"detail" in s ? s.detail : ""}`;
+const sourceKey = (s: AiSource) =>
+  `${s.kind === "verse" && s.note ? "footnote" : s.kind}:${s.label}:${"detail" in s ? s.detail : ""}`;
 
 /**
  * Marks an answer whose model was given a passage the public may not read, the first search's or

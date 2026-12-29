@@ -16,6 +16,8 @@ import {
 import { BOOKMARK_REMOVE_FAILED } from "../../content/bookmarks";
 import { NOT_SAVED } from "../../content/errors";
 import { holdAudio, leftTooLong, takeAudio } from "../../lib/audio-focus";
+import { AccountWrites } from "../../lib/auth/account-writes";
+import { accountToken } from "../../lib/auth/client";
 import { useViewer } from "../../lib/auth/viewer";
 import { favoriteSaid, type Playable, playableLine, SKIP_SECONDS, trackIn } from "../../lib/music";
 import {
@@ -743,11 +745,15 @@ export function MusicProvider({ children }: { children: ReactNode }) {
   // is kept here to send again, unless its track is gone.
   const { viewer, loading: whoLoading } = useViewer();
   const viewerId = viewer?.id;
+  const [favoriteWrites] = useState(() => new AccountWrites<boolean>(accountToken));
+  const owner = useRef(viewerId);
+  owner.current = viewerId;
   const [favorites, setFavorites] = useState<Set<string> | null>(null);
   // Counts the reads asked for again after one failed.
   const [reread, setReread] = useState(0);
   // biome-ignore lint/correctness/useExhaustiveDependencies: `reread` asks for the read again.
   useEffect(() => {
+    setFavorites(null);
     if (whoLoading) return;
     if (!viewerId) {
       setFavorites(new Set(guestFavorites()));
@@ -760,7 +766,7 @@ export function MusicProvider({ children }: { children: ReactNode }) {
     void (async () => {
       const unsent = await sendGuestFavorites(viewerId);
       if (!live) return;
-      const account = await accountFavorites();
+      const account = await accountFavorites(viewerId);
       if (!live) return;
       if (!account) {
         // Left unknown rather than shown as none, and read again when the page is come back to.
@@ -792,14 +798,18 @@ export function MusicProvider({ children }: { children: ReactNode }) {
         say(favoriteSaid(on));
         return;
       }
-      // A write that fails puts the favorite back as it was and says so, as a bookmark's does.
-      const undo = () => {
-        change(!on);
-        say(on ? NOT_SAVED : BOOKMARK_REMOVE_FAILED, "danger");
-      };
-      void setAccountFavorite(id, on).then((kept) => (kept ? say(favoriteSaid(on)) : undo()));
+      void favoriteWrites
+        .send(viewerId, id, !on, on, (token) => setAccountFavorite(id, on, token))
+        .then(({ ok, accepted, latest }) => {
+          if (!latest || owner.current !== viewerId) return;
+          if (ok) say(favoriteSaid(on));
+          else {
+            change(accepted);
+            say(on ? NOT_SAVED : BOOKMARK_REMOVE_FAILED, "danger");
+          }
+        });
     },
-    [viewerId, say],
+    [viewerId, say, favoriteWrites],
   );
 
   const setVolume = useCallback((v: number) => {

@@ -15,6 +15,7 @@ import {
   type Row,
   type Scored,
   scoredOf,
+  sourcesShown,
   standardError,
   type Verdict,
 } from "./eval-report.ts";
@@ -367,7 +368,7 @@ export function sheetOf(
       "",
       quoted(s.row.text),
       "",
-      `Sources shown under it: ${s.row.sources.map((x) => x.label).join("; ") || "none"}`,
+      `Sources shown under it: ${sourcesShown(s.row)}`,
       "",
       `${STATES} (does this answer state it? y, p for partly, or n)`,
       "",

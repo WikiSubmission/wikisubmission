@@ -266,10 +266,18 @@ enum Favorites {
     let before = writes.revisions
     let waiting = pending
     struct Row: Decodable { let track_id: String }
-    let rows: [Row] = try await Backend.client.from("music_favorites")
-      .select("track_id")
-      .eq("user_id", value: user)
-      .execute().value
+    var rows: [Row] = []
+    while true {
+      guard Backend.client.auth.currentUser?.id == user, !Task.isCancelled else { throw CancellationError() }
+      let page: [Row] = try await Backend.client.from("music_favorites")
+        .select("track_id")
+        .eq("user_id", value: user)
+        .order("created_at", ascending: false).order("track_id")
+        .range(from: rows.count, to: rows.count + 999)
+        .execute().value
+      rows.append(contentsOf: page)
+      if page.count < 1000 { break }
+    }
     guard Backend.client.auth.currentUser?.id == user, !Task.isCancelled else { throw CancellationError() }
     let list = merged(rows: rows.map(\.track_id), phone: LocalStore.shared.contents.favoriteTracks,
       waiting: waiting, before: before, after: writes.revisions)

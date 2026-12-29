@@ -159,6 +159,10 @@ first. On sign-in the browser moves them to a list kept under that account befor
 them. A failed upload waits there for the same account. If the browser has no room for the
 copy, the guest list stays put and the import waits.
 
+The site and both apps read account favorites in pages of 1,000, newest first with track ID
+breaking ties. On the site, the heart waits for the first read. Writes to the same track run
+in order with the original account's token. Only the latest can restore the last accepted value.
+
 On iOS and Android, removing a guest favorite cancels the local addition. It leaves the
 account's favorites alone at sign-in. When the phone reads the account's list, it keeps
 changes that were waiting when the read began or were made during it, even if the account

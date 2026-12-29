@@ -19,8 +19,8 @@ export function browserAuth() {
   return instance;
 }
 
-/** Keep every request in a guest import on the same account, even across a sign-out. */
-export async function importToken(account: string): Promise<string | null> {
+/** Pin deferred writes to the account that requested them, even across a sign-out. */
+export async function accountToken(account: string): Promise<string | null> {
   const { data, error } = await browserAuth().auth.getSession();
   return !error && data.session?.user.id === account ? data.session.access_token : null;
 }

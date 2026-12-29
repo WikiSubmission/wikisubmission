@@ -1,20 +1,25 @@
 name: swift
 
-# The Swift tokens package, built on macOS, which GitHub bills at ten times a Linux minute. No
-# Swift is written here day to day, and `pnpm check` already holds Tokens.swift to tokens.json on
-# every push, so this builds only when the Swift package changes, which a token rename does, since
-# it regenerates Tokens.swift there and can break Primitives.swift's use of a renamed alias. Run it
-# by hand from the Actions tab when in doubt. The app itself builds in ios.yml.
+# Keep macOS runs scoped to Swift packages and their shared inputs.
+# The main app builds separately in ios.yml.
 
 on:
   push:
     branches: [main]
     paths:
       - "packages/tokens/swift/**"
+      - "apps/study/StudyKit/**"
+      - "apps/study/StudyContent/**"
+      - "apps/ios/WikiSubmission/Offline/PackImport.swift"
+      - "apps/ios/WikiSubmission/Offline/ContentDatabase.swift"
       - ".github/workflows/swift.yml"
   pull_request:
     paths:
       - "packages/tokens/swift/**"
+      - "apps/study/StudyKit/**"
+      - "apps/study/StudyContent/**"
+      - "apps/ios/WikiSubmission/Offline/PackImport.swift"
+      - "apps/ios/WikiSubmission/Offline/ContentDatabase.swift"
       - ".github/workflows/swift.yml"
   workflow_dispatch:
 
@@ -35,3 +40,7 @@ jobs:
       - name: Swift tokens package
         run: xcrun swift build -Xswiftc -warnings-as-errors
         working-directory: packages/tokens/swift
+      - name: Quran Study logic
+        run: xcrun swift test --package-path apps/study/StudyKit
+      - name: Quran Study offline importer
+        run: xcrun swift test --package-path apps/study/StudyContent

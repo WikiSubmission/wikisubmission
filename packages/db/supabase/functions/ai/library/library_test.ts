@@ -45,19 +45,6 @@ Deno.test("a note about a verse the model was not shown never reaches the reader
   assertEquals(text, 'He tests people "to bring out your true conviction". Then (29:2).');
 });
 
-Deno.test("a footnote cited by its verse becomes a citation of the verse", () => {
-  const { text, sources } = readCitations(
-    "He could not help his son [11:46 footnote], as God had decided (footnote 12:9) and (footnote to 2:1).",
-    [],
-    () => 286,
-  );
-  assertEquals(text, "He could not help his son (11:46), as God had decided (12:9) and (2:1).");
-  assertEquals(
-    sources.map((s) => s.label),
-    ["11:46", "12:9", "2:1"],
-  );
-});
-
 Deno.test("windows hold about a window of words and overlap their neighbors", () => {
   const pieces = Array.from({ length: 60 }, (_, i) => ({ text: sentence(10), at: i * 6 }));
   const out = windows(pieces);
@@ -243,13 +230,37 @@ Deno.test("brackets side by side are one run of notes, a shared source numbered 
   assertEquals(text, "Two works\u00b9\u202f\u00b2. One work twice\u00b2.");
 });
 
-Deno.test("a reference in brackets that is not a number keeps only its verses", () => {
-  const { text } = readCitations(
-    "One of the great miracles [74:30 footnote, Appendix 1]. As set out [Appendix 1].",
-    [],
+Deno.test("explicit notes and appendices use public passages, never a verse in their place", () => {
+  const note = passage({
+    kind: "quran",
+    locator: "11:46",
+    meta: { chapter: 11, verse: 46, footnote: true },
+  });
+  const appendix = passage({ kind: "appendix", documentMeta: { number: 15 }, meta: { block: 3 } });
+  const given = [passage({ kind: "quran", meta: { chapter: 11, verse: 46 } }), note, appendix];
+  const result = readCitations(
+    "One [11:46 footnote, Appendix 15]. Two (footnote to 11:46). Three (11:46, footnote) [2]. Four [11:46n]. Five [Appendix 15].",
+    given,
     () => 286,
   );
-  assertEquals(text, "One of the great miracles (74:30). As set out.");
+  assertEquals(result.text, "One¹\u202f². Two¹. Three¹. Four¹. Five².");
+  assertEquals(result.sources, [
+    { kind: "verse", label: "11:46", chapter: 11, verse: 46, note: true, footnote: 1 },
+    { kind: "appendix", label: "Appendix 15", number: 15, block: 3, footnote: 2 },
+  ]);
+  assertEquals(
+    readCitations(
+      "Private [11:46 footnote]. Absent (footnote 12:9) [Appendix 1].",
+      [{ ...note, public: false }],
+      () => 286,
+    ),
+    { text: "Private. Absent.", sources: [] },
+  );
+  assertEquals(readCitations("Only the verse (11:46).", given, () => 286).sources, [
+    { kind: "verse", label: "11:46", chapter: 11, verse: 46 },
+  ]);
+  const prose = "See [Appendix 15](/quran/appendix/15) (the footnote explains why).";
+  assertEquals(readCitations(prose, given, () => 286).text, prose);
 });
 
 Deno.test("a newsletter is cited short, and a page is spelled one way", () => {
@@ -472,7 +483,7 @@ Deno.test("a verse's footnote passage is cited as the verse's note", () => {
   });
 });
 
-Deno.test("a verse cited by key and by its footnote's number is one source, numbered", () => {
+Deno.test("a verse and its numbered explanation keep separate sources", () => {
   const note = {
     id: "1",
     source: "quran",
@@ -494,6 +505,7 @@ Deno.test("a verse cited by key and by its footnote's number is one source, numb
   );
   assertEquals(text, "Do we get resurrected? (37:16)\u00b9. The reply follows\u00b9.");
   assertEquals(sources, [
+    { kind: "verse", label: "37:16", chapter: 37, verse: 16 },
     { kind: "verse", label: "37:16", chapter: 37, verse: 16, note: true, footnote: 1 },
   ]);
 });

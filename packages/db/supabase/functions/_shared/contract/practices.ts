@@ -72,3 +72,21 @@ export interface FastingMonth {
   newMoons: [string, string];
   days: FastingDay[];
 }
+
+/** The Library demonstration shared by the prayer guide and chat retrieval. */
+export const CONTACT_PRAYER_RECORDING = {
+  slug: "principles-of-contact-prayer-6dc89986fe7900e9",
+  clips: {
+    ablution: { from: 1800, to: 1990 },
+    missed: { from: 189, to: 270 },
+    friday: { from: 4651, to: 4863 },
+    intention: { from: 2466, to: 2524 },
+    opening: { from: 2524, to: 2583 },
+    key: { from: 2783, to: 3249 },
+    bow: { from: 3249, to: 3300 },
+    stand: { from: 3300, to: 3341 },
+    prostrate: { from: 3341, to: 3395 },
+    sit: { from: 3405, to: 3507 },
+    close: { from: 3505, to: 3545 },
+  },
+} as const;

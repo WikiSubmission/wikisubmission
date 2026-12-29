@@ -1,4 +1,6 @@
+import type { WsClient } from "@ws/db";
 import { importGuestList } from "../guest-import.ts";
+import { readAll } from "../read-all.ts";
 
 export const KEPT_FAVORITES = "ws.music.favorites";
 
@@ -22,4 +24,14 @@ export function importFavorites(
     }
     return unsent;
   });
+}
+
+/** A stable tie breaker keeps tracks saved together on the same side of each page boundary. */
+export async function favoriteIds(db: WsClient, account?: string) {
+  const rows = await readAll<{ track_id: string }>((from, to) => {
+    const query = db.from("music_favorites").select("track_id");
+    if (account) query.eq("user_id", account);
+    return query.order("created_at", { ascending: false }).order("track_id").range(from, to);
+  });
+  return rows.map((row) => row.track_id);
 }

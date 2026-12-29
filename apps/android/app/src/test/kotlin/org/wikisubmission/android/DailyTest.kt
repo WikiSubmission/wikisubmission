@@ -13,6 +13,12 @@ import org.wikisubmission.android.features.daily.QuranDay
 import org.wikisubmission.android.features.quran.VerseKey
 
 class DailyTest {
+  @Test fun midnightFollowsTodayAndKeepsAnEarlierChoice() {
+    assertEquals("2027-01-01", DailyCalendar.followToday("2026-12-31", "2026-12-31", "2027-01-01"))
+    assertEquals("2026-12-28", DailyCalendar.followToday("2026-12-28", "2026-12-31", "2027-01-01"))
+    assertEquals("2026-12-31", DailyCalendar.followToday("2027-01-01", "2026-12-31", "2026-12-30"))
+  }
+
   private fun day(json: String) = QuranDay.from(Json.parseToJsonElement(json).jsonObject)!!
 
   @Test fun aDayReadsItsStudyAndLeavesOutWhatDoesNotRead() {

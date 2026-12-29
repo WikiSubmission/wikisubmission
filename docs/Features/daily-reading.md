@@ -37,6 +37,9 @@ The approved prototype for the calendar, the day's card and Learn is kept outsid
 
 ## How it works
 
+The site and both apps follow the local date when today was selected and keep a past
+selection in place. Android checks on resume and on changes to the date, time or time zone.
+
 ### The day (quran_days)
 
 `packages/db/supabase/migrations/20261123180000_today.sql`. A row a date, public to read:

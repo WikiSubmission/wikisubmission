@@ -1,4 +1,5 @@
 import { assertEquals } from "@std/assert";
+import { describe, readCitations } from "./citations.ts";
 import { forgetQueries } from "./library/search.ts";
 import { ReaderTranslation } from "./reader-translation.ts";
 import { runTool, type ToolContext } from "./tools.ts";
@@ -97,6 +98,80 @@ Deno.test("verses read for a reader of another translation come in it as well", 
       new URL(asked[0] ?? "").searchParams.get("select"),
       "verse_id,verse_number,english,french",
     );
+  } finally {
+    globalThis.fetch = original;
+  }
+});
+
+Deno.test("verse reads and searches share a note number in either order, separate from the verse", async () => {
+  const original = globalThis.fetch;
+  Deno.env.set("SUPABASE_URL", "http://127.0.0.1:8000");
+  Deno.env.set("SUPABASE_ANON_KEY", "test");
+  Deno.env.set("SUPABASE_SERVICE_ROLE_KEY", "test");
+  Deno.env.delete("OPENAI_API_KEY");
+  forgetQueries();
+  const row = {
+    passage_id: "verse",
+    source_kind: "quran",
+    source_id: "quran",
+    source_public: true,
+    document_key: "sura-6",
+    document_title: "Sura 6",
+    document_meta: { chapter: 6, library_work: "work" },
+    locator: "6:12",
+    body: "Verse text",
+    meta: { chapter: 6, verse: 12 },
+    score: 1,
+  };
+  globalThis.fetch = (async (input, init) => {
+    const { url } = new Request(input, init);
+    if (url.includes("search_ai_library"))
+      return Response.json([
+        row,
+        { ...row, passage_id: "note", body: "Explanation", meta: { ...row.meta, footnote: true } },
+      ]);
+    if (url.includes("quran_verses"))
+      return Response.json([{ verse_id: "6:12", verse_number: 12, english: row.body }]);
+    if (url.includes("quran_footnotes"))
+      return Response.json([{ verse_id: "6:12", english: "Explanation" }]);
+    if (url.includes("quran_subtitles")) return Response.json([]);
+    throw new Error("Unexpected request");
+  }) as typeof fetch;
+  try {
+    for (const searchFirst of [true, false]) {
+      const ctx: ToolContext = {
+        given: [],
+        describe,
+        verseCount: () => 165,
+        includePrivate: false,
+        work: "work",
+        workChapter: 6,
+        signal: new AbortController().signal,
+      };
+      const search = () => runTool("search_library", { query: "Explanation" }, ctx);
+      const read = () => runTool("read_verses", { chapter: 6, from: 12, to: 12 }, ctx);
+      const first = await (searchFirst ? search() : read());
+      const second = await (searchFirst ? read() : search());
+      const n = searchFirst ? 2 : 1;
+      assertEquals(first.includes(`<passage n="${n}" source="footnote">`), true);
+      assertEquals(second.includes(`[${n}]`), true);
+      await read();
+      assertEquals(ctx.given.length, 2);
+      const answer = readCitations(`Explanation [${n}]. Verse (6:12).`, ctx.given, ctx.verseCount);
+      assertEquals(answer.text, "Explanation¹. Verse (6:12).");
+      assertEquals(answer.sources, [
+        { kind: "verse", label: "6:12", chapter: 6, verse: 12, work: "work" },
+        {
+          kind: "verse",
+          label: "6:12",
+          chapter: 6,
+          verse: 12,
+          note: true,
+          footnote: 1,
+          work: "work",
+        },
+      ]);
+    }
   } finally {
     globalThis.fetch = original;
   }

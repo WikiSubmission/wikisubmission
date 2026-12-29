@@ -107,7 +107,9 @@ the list stays unknown and the bookmark controls stay disabled until a later rea
 A toggle changes the list at once and writes
 through (`set_bookmark` or `remove_bookmark`); a write that fails puts that bookmark back as it
 was. Each bookmark's writes go one after another, and only its latest change is put back, so an
-older failure never undoes a newer press, nor lands on another account's list.
+older failure never undoes a newer press, nor lands on another account's list. Each queued write checks the original
+account when its turn comes and sends that account's token with the request. Consecutive
+failures restore the last value the account accepted.
 A note and tags changed go through `set_bookmark` with both, as they are, none included;
 the dialog waits for the write and says so when it fails. An import keeps the account's
 note and tags and joins the guest's to them.

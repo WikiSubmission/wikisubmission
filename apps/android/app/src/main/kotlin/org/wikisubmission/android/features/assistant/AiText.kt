@@ -404,7 +404,8 @@ private fun SourceRail(label: String, items: List<AssistantClient.Source>, open:
       horizontalArrangement = Arrangement.spacedBy(WSTokens.Space.xs),
     ) {
       for (source in items) {
-        val spoken = source.footnote?.let { stringResource(R.string.source_numbered, it, source.label) } ?: source.label
+        val name = if (source.isVerseNote) "${stringResource(R.string.footnote)} ${source.label}" else source.label
+        val spoken = source.footnote?.let { stringResource(R.string.source_numbered, it, name) } ?: name
         Row(
           Modifier.heightIn(min = WSTokens.Space.hitSm)
             .clip(CircleShape)
@@ -416,7 +417,7 @@ private fun SourceRail(label: String, items: List<AssistantClient.Source>, open:
           verticalAlignment = Alignment.CenterVertically,
         ) {
           source.footnote?.let { RoleText("$it", WSTokens.Role.caption, tone = WSTokens.Color.ink3, features = TABULAR) }
-          RoleText(source.label, WSTokens.Role.labelSm, weight = FontWeight.SemiBold, maxLines = 1, features = TABULAR)
+          RoleText(name, WSTokens.Role.labelSm, weight = FontWeight.SemiBold, maxLines = 1, features = TABULAR)
         }
       }
     }

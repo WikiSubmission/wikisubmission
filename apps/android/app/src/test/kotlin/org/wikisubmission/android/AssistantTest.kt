@@ -22,6 +22,11 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 
 class AssistantTest {
+  @Test fun aSourceNumberAloneDoesNotMakeAVerseItsFootnote() {
+    val reply = AssistantClient.part("""{"type":"done","text":"Answer","sources":[{"kind":"verse","label":"2:1","chapter":2,"verse":1,"footnote":1},{"kind":"verse","label":"2:1","chapter":2,"verse":1,"footnote":2,"note":true}]}""") as Part.Done
+    assertEquals(listOf(false, true), reply.sources.map { it.isVerseNote })
+  }
+
   @Test fun readsTheStreamLineByLine() {
     assertEquals(Part.Text("In the name"), AssistantClient.part("""{"type":"text","text":"In the name"}"""))
     assertEquals(Part.Reset, AssistantClient.part("""{"type":"reset"}"""))

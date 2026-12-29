@@ -1,3 +1,4 @@
+import { CONTACT_PRAYER_RECORDING } from "@ws/db/contract";
 import { site } from "@ws/site";
 
 /**
@@ -36,7 +37,7 @@ export interface GuideStep {
 export const PRAYER_RECORDING = {
   title: "Principles of Contact Prayer",
   credit: "Dr. Rashad Khalifa",
-  work: `${site.url}${site.library}/work/principles-of-contact-prayer-6dc89986fe7900e9`,
+  work: `${site.url}${site.library}/work/${CONTACT_PRAYER_RECORDING.slug}`,
   file: `${site.url}/library/file/01a12ce8-951a-74b5-85d5-534b2a969a3c/Principles%20of%20Contact%20Prayer.mp4`,
 } as const;
 
@@ -103,7 +104,7 @@ export const PRAYER_GUIDE = {
           "Wipe your head with wet hands.",
           "Wash your feet to the ankles, right then left.",
         ],
-        clip: { from: 1800, to: 1990 },
+        clip: CONTACT_PRAYER_RECORDING.clips.ablution,
       },
       {
         id: "keeping",
@@ -128,7 +129,7 @@ export const PRAYER_GUIDE = {
         body: [
           'In your own language, aloud or silently, say which prayer you are about to observe: "I intend to observe the Dawn Prayer."',
         ],
-        clip: { from: 2466, to: 2524 },
+        clip: CONTACT_PRAYER_RECORDING.clips.intention,
       },
     ] satisfies GuideStep[],
   },
@@ -144,7 +145,7 @@ export const PRAYER_GUIDE = {
           "Rest your arms at your sides, or hold your left hand on your stomach with your right hand over it. Either is correct.",
         ],
         say: [{ words: "Allahu Akbar", meaning: "God is great." }],
-        clip: { from: 2524, to: 2583 },
+        clip: CONTACT_PRAYER_RECORDING.clips.opening,
       },
       {
         id: "key",
@@ -182,7 +183,7 @@ export const PRAYER_GUIDE = {
               "the path of those You blessed, not of those who have deserved wrath, nor of the strayers.",
           },
         ],
-        clip: { from: 2783, to: 3249 },
+        clip: CONTACT_PRAYER_RECORDING.clips.key,
       },
       {
         id: "bowing",
@@ -191,14 +192,14 @@ export const PRAYER_GUIDE = {
           "Say Allahu Akbar as you bow from the waist, knees straight and hands on your knees, eyes on the floor a little ahead of you (rukoo'). While bowing, say this about three times, silently.",
         ],
         say: [{ words: "Subhaana rabbiyal 'azeem", meaning: "Glory be to my Lord, the Great." }],
-        clip: { from: 3249, to: 3300 },
+        clip: CONTACT_PRAYER_RECORDING.clips.bow,
       },
       {
         id: "rising",
         title: "Stand up",
         body: ["Say this as you rise, and stand for a moment."],
         say: [{ words: "Sami' Allahu liman hamidah", meaning: "God hears those who praise Him." }],
-        clip: { from: 3300, to: 3341 },
+        clip: CONTACT_PRAYER_RECORDING.clips.stand,
       },
       {
         id: "prostration",
@@ -208,7 +209,7 @@ export const PRAYER_GUIDE = {
           "Say Allahu Akbar as you sit up, stay a moment, then say Allahu Akbar and prostrate the same way again. This completes one unit (rak'ah).",
         ],
         say: [{ words: "Subhaana rabbiyal a'laa", meaning: "Glory be to my Lord, the Most High." }],
-        clip: { from: 3341, to: 3395 },
+        clip: CONTACT_PRAYER_RECORDING.clips.prostrate,
       },
       {
         id: "next-unit",
@@ -232,7 +233,7 @@ export const PRAYER_GUIDE = {
               "I bear witness that there is no god except God. He alone is God; He has no partner.",
           },
         ],
-        clip: { from: 3405, to: 3507 },
+        clip: CONTACT_PRAYER_RECORDING.clips.sit,
       },
       {
         id: "greeting",
@@ -241,7 +242,7 @@ export const PRAYER_GUIDE = {
           "Still sitting, turn your head to the right and say it, then to the left and say it again. This completes the prayer.",
         ],
         say: [{ words: "Assalaamu 'alaykum", meaning: "Peace be upon you." }],
-        clip: { from: 3505, to: 3545 },
+        clip: CONTACT_PRAYER_RECORDING.clips.close,
       },
     ] satisfies GuideStep[],
   },
@@ -279,7 +280,7 @@ export const PRAYER_GUIDE = {
         body: [
           "A prayer whose time has passed cannot be made up later. Ask God's forgiveness, and keep the next one.",
         ],
-        clip: { from: 189, to: 270 },
+        clip: CONTACT_PRAYER_RECORDING.clips.missed,
       },
       {
         id: "group",
@@ -302,7 +303,7 @@ export const PRAYER_GUIDE = {
             meaning: "God is great. There is no god except God.",
           },
         ],
-        clip: { from: 4651, to: 4863 },
+        clip: CONTACT_PRAYER_RECORDING.clips.friday,
       },
       {
         id: "friday-sermons",

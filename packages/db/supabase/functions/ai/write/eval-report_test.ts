@@ -273,6 +273,22 @@ Deno.test("the judge is given the case, the answer, the verses and what was read
   assertEquals(VERDICT_SCHEMA.required.length, Object.keys(VERDICT_SCHEMA.properties).length);
 });
 
+Deno.test("the judge sees which source each superscript names in each reply", () => {
+  const verse = { kind: "verse" as const, label: "2:215", chapter: 2, verse: 215 };
+  const exchange = {
+    text: "One¹.\n[The reader replied: More]\nTwo¹.",
+    sources: [
+      verse,
+      { ...verse, note: true as const, footnote: 1 },
+      { kind: "appendix" as const, label: "Appendix 15", number: 15, footnote: 1 },
+    ],
+  };
+  const message = judgeMessage(open, { ...exchange, replyStart: 2 }, "", "");
+  assert(message.includes("First reply: 2:215; ¹ Footnote to 2:215\nSecond reply: ¹ Appendix 15"));
+  const older = judgeMessage(open, exchange, "", "");
+  assert(older.includes("2:215; Footnote to 2:215; Appendix 15"));
+});
+
 Deno.test("the review prints each case with the text it rests on", () => {
   const page = reviewOf("Draft.", [open, held], {
     verse: (key) =>

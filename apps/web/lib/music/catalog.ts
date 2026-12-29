@@ -4,6 +4,7 @@ import type { Row, WsClient } from "@ws/db";
 import { supabaseEnv } from "../auth/env";
 import { publicLibrary } from "../library";
 import { type Credit, musicUrl, type Playable } from ".";
+import { favoriteIds } from "./favorites";
 
 /**
  * The published music, as a guest reads it: the pages under /music read it per request, so a
@@ -84,6 +85,14 @@ export async function tracks(
   only: { genre?: string; artist?: string; featured?: boolean; ids?: string[] } = {},
   db: WsClient = publicLibrary(),
 ): Promise<Track[]> {
+  // Keep the list of UUIDs in each request within the gateway's URL limit.
+  if (only.ids && !only.artist && only.ids.length > 100) {
+    const result: Track[] = [];
+    for (let i = 0; i < only.ids.length; i += 100) {
+      result.push(...(await tracks({ ...only, ids: only.ids.slice(i, i + 100) }, db)));
+    }
+    return result;
+  }
   let ids = only.ids;
   if (only.artist) {
     const { data, error } = await db
@@ -186,10 +195,5 @@ export async function track(slug: string) {
 
 /** The signed-in listener's favorite tracks, the latest kept first, read as them. */
 export async function favoriteTracks(db: WsClient): Promise<Track[]> {
-  const { data, error } = await db
-    .from("music_favorites")
-    .select("track_id")
-    .order("created_at", { ascending: false });
-  if (error) throw error;
-  return tracks({ ids: data.map((f) => f.track_id) }, db);
+  return tracks({ ids: await favoriteIds(db) }, db);
 }

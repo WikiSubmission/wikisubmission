@@ -257,6 +257,7 @@ async function answer(
   const started = Date.now();
   let text = "";
   let sources: Row["sources"] = [];
+  let replyStart: number | undefined;
   let truncated = false;
   let error = "";
   try {
@@ -300,10 +301,9 @@ async function answer(
         ),
       );
       text = `${text}\n\n${replyLine(back)}\n\n${again.text}`;
-      sources = [
-        ...sources,
-        ...again.sources.filter((s) => !sources.some((k) => k.label === s.label)),
-      ];
+      // Each reply numbers its own sources, including works the first reply already cited.
+      replyStart = sources.length;
+      sources = [...sources, ...again.sources];
       truncated = truncated || again.truncated === true;
     }
   } catch (failure) {
@@ -327,6 +327,7 @@ async function answer(
     rep,
     text,
     sources,
+    ...(replyStart !== undefined ? { replyStart } : {}),
     truncated,
     ...(error ? { error } : {}),
     model: spent?.model ?? "",

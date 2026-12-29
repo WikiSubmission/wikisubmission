@@ -43,7 +43,6 @@ import {
   GlobeAltIcon as GlobeAltIconDrawn,
   HeartIcon as HeartIconDrawn,
   InformationCircleIcon as InformationCircleIconDrawn,
-  KeyIcon as KeyIconDrawn,
   LanguageIcon as LanguageIconDrawn,
   LightBulbIcon as LightBulbIconDrawn,
   ListBulletIcon as ListBulletIconDrawn,
@@ -176,7 +175,6 @@ const EnvelopeIcon = sprite("envelope", EnvelopeIconDrawn);
 const PhoneIcon = sprite("phone", PhoneIconDrawn);
 const HeartIcon = sprite("heart", HeartIconDrawn);
 const InformationCircleIcon = sprite("information-circle", InformationCircleIconDrawn);
-const KeyIcon = sprite("key", KeyIconDrawn);
 const LanguageIcon = sprite("language", LanguageIconDrawn);
 const ListBulletIcon = sprite("list-bullet", ListBulletIconDrawn);
 const MagnifyingGlassIcon = sprite("magnifying-glass", MagnifyingGlassIconDrawn);
@@ -474,11 +472,6 @@ export function TrashGlyph({ color, className, ...props }: GlyphProps) {
 /** An eye: what one may see and do on a page, its access. */
 export function EyeGlyph({ color, className, ...props }: GlyphProps) {
   return <EyeIcon className={colorClass(color, className)} width={SIZE} height={SIZE} {...props} />;
-}
-
-/** A key: a passkey, the way in that a device holds. */
-export function KeyGlyph({ color, className, ...props }: GlyphProps) {
-  return <KeyIcon className={colorClass(color, className)} width={SIZE} height={SIZE} {...props} />;
 }
 
 /** A columned hall: the organization and its board, and the Library's part of a topic. */

@@ -41,7 +41,7 @@ export function DashboardFrame({ access, children }: { access: Access; children:
     <DashboardAccess.Provider value={access}>
       <DashboardPath.Provider value={path}>
         <UnsavedGuard>
-          <div className="under-bar dashboard-frame flex flex-1 flex-col">{children}</div>
+          <div className="dashboard-frame flex flex-1 flex-col">{children}</div>
         </UnsavedGuard>
       </DashboardPath.Provider>
     </DashboardAccess.Provider>

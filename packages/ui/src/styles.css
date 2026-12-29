@@ -624,12 +624,6 @@
       translate: 0 calc((1cap - 1ex) / 2);
     }
   }
-  /* A mark beside a heading's words (a pill: Scripture's Coming soon), inline in the heading's line
-     and at its size, at the middle of its small letters as the chevron stands, which is CSS's own
-     middle. Centered on the line or on the capitals, it read as high. */
-  .heading-mark {
-    vertical-align: middle;
-  }
   /* A trail's marks (its chevrons, the eye beside the page's name) at the middle of its small
      letters, as CSS's own middle is, rather than of its capitals: a step's name is mostly small
      letters, and a mark centered on the capitals read as standing high. */
@@ -3000,32 +2994,15 @@
 }
 
 /*
- * A column beneath a section bar: a document's aside (the policies) and the dashboard's sidebar
- * hold their place beneath both bars, and a document's anchored sections clear them. The section's
- * margin sits in the utilities layer so it beats the Article's own.
+ * A column beneath a section bar: a document's aside (the policies) holds its place beneath both
+ * bars, and a document's anchored sections clear them. The section's margin sits in the utilities
+ * layer so it beats the Article's own. A notice strip above the bar pushes the bars down until it
+ * scrolls away (`--notice-offset`, set by the site's strips), and the column follows.
  */
 @layer components {
-  .under-bars :is(.article-aside, .aside-column) {
+  .under-bars .article-aside {
     @variant md {
       top: calc(var(--spacing-hit) * 2 + var(--spacing-lg) + var(--notice-offset, 0rem));
-    }
-  }
-  /* The sidebar fills the viewport beneath the bars, so its foot sits at the viewport's foot; its
-   * own padding keeps it off both, as the shell's top padding moved into the columns. A notice
-   * strip above the bar pushes the bars down until it scrolls away (`--notice-offset`, set by the
-   * site's strips), and the column follows, or its foot would hang below the viewport. */
-  .under-bars .aside-column {
-    @variant md {
-      height: calc(100dvh - var(--spacing-hit) * 2 - var(--notice-offset, 0rem));
-      padding-block: var(--spacing-lg);
-    }
-  }
-  /* The same column beneath the navbar alone, where the section bar has gone. */
-  .under-bar .aside-column {
-    @variant md {
-      top: calc(var(--spacing-hit) + var(--spacing-lg) + var(--notice-offset, 0rem));
-      height: calc(100dvh - var(--spacing-hit) - var(--notice-offset, 0rem));
-      padding-block: var(--spacing-lg);
     }
   }
 }

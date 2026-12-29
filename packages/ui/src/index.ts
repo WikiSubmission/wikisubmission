@@ -96,7 +96,6 @@ export {
   HeartGlyph,
   HistoryGlyph,
   InfoGlyph,
-  KeyGlyph,
   LanguageGlyph,
   ListGlyph,
   LocationDrawing,

@@ -60,7 +60,3 @@ export async function documentSigners(key: SignedDocumentKey): Promise<Signer[]>
     return pending();
   }
 }
-
-/** Whether every director has signed the text. */
-export const adopted = (signers: readonly Signer[]) =>
-  signers.length > 0 && signers.every((s) => s.signedAt !== null);

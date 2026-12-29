@@ -57,9 +57,6 @@ export const VERSE_FIELDS: QuranField[] = [
   ...inEach((l) => l.id),
 ];
 
-/** A subtitle or a footnote: one in each language. */
-export const NOTE_FIELDS: QuranField[] = inEach((l) => l.id);
-
 /** A sura's titles: the Arabic, how it sounds, then each language's. */
 export const TITLE_FIELDS: QuranField[] = [
   { column: "title_arabic", label: "Arabic", ...ARABIC, source: true },

@@ -43,10 +43,6 @@ export const RIGHTS = [
   { value: "public_domain", label: "Public domain", said: "In the public domain." },
 ] as const;
 
-export type Rights = (typeof RIGHTS)[number]["value"];
-
-export const rightsOf = (value: string | null) => RIGHTS.find((r) => r.value === value);
-
 /** A permission or a license names who gave it, or which, in the note. */
 export const needsNote = (rights: string | null) =>
   rights === "permission" || rights === "licensed";

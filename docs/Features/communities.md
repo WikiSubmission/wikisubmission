@@ -323,8 +323,8 @@ shelf lets the reader narrow the places by area (`docs/Features/landing-page.md`
   vicinity's page (`[id]/`, whose layout answers 404 for one that is not published), an area's
   page (`areas/[area]/`), Online and the section's sitemap.
 - `apps/web/components/communities/`: the tiles, the prayer times, the online list and the
-  page's tree (`branches.tsx`). `apps/web/components/map-links.tsx`,
-  `apps/web/components/copy-address.tsx` and `apps/web/components/suggest-field.tsx` are shared.
+  page's tree (`branches.tsx`). `apps/web/components/map-links.tsx` and
+  `apps/web/components/suggest-field.tsx` are shared.
 - `apps/web/lib/communities/`: `index.ts` (the public reads, cached), `time.ts` (when a
   gathering falls and next meets on a zone's clock), `near.ts` (nearness, pure; `NEAR_KM` is
   200), `match.ts` (the words typed and `placeText`, everything a place is found by), `order.ts`,

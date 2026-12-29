@@ -7,7 +7,6 @@
     "npm:@supabase/supabase-js@2.120.1": "2.120.1",
     "npm:adhan@4.4.6": "4.4.6",
     "npm:astronomy-engine@2.1.19": "2.1.19",
-    "npm:fast-png@6.4.0": "6.4.0",
     "npm:tus-js-client@4.3.1": "4.3.1",
     "npm:unpdf@1.8.1": "1.8.1"
   },
@@ -71,9 +70,6 @@
         "@supabase/storage-js"
       ]
     },
-    "@types/pako@2.0.4": {
-      "integrity": "sha512-VWDCbrLeVXJM9fihYodcLiIv0ku+AlOa/TQ1SvYOaBuyrSKgEcro95LJyIsJ4vSo6BXIxOKxiJAat04CmST9Fw=="
-    },
     "adhan@4.4.6": {
       "integrity": "sha512-cpLLcr6qxx+mLc6jgSXJwAAHxDFrhXhVLuzRbZPrpQKIEpJw+0LcfG6u9WEjq66kcTX/2sCkI3VztgRoUXBnFg=="
     },
@@ -93,22 +89,11 @@
     "custom-error-instance@2.1.1": {
       "integrity": "sha512-p6JFxJc3M4OTD2li2qaHkDCw9SfMw82Ldr6OC9Je1aXiGfhx2W8p3GaoeaGrPJTUN9NirTM/KTxHWMUdR1rsUg=="
     },
-    "fast-png@6.4.0": {
-      "integrity": "sha512-kAqZq1TlgBjZcLr5mcN6NP5Rv4V2f22z00c3g8vRrwkcqjerx7BEhPbOnWCPqaHUl2XWQBJQvOT/FQhdMT7X/Q==",
-      "dependencies": [
-        "@types/pako",
-        "iobuffer",
-        "pako"
-      ]
-    },
     "graceful-fs@4.2.11": {
       "integrity": "sha512-RbJ5/jmFcNNCcDV5o9eTnBLJ/HszWV0P73bc+Ff4nS/rJj+YaS6IGyiOL0VoBYX+l1Wrl3k63h/KrH+nhJ0XvQ=="
     },
     "iceberg-js@0.8.1": {
       "integrity": "sha512-1dhVQZXhcHje7798IVM+xoo/1ZdVfzOMIc8/rgVSijRK38EDqOJoGula9N/8ZI5RD8QTxNQtK/Gozpr+qUqRRA=="
-    },
-    "iobuffer@5.4.0": {
-      "integrity": "sha512-DRebOWuqDvxunfkNJAlc3IzWIPD5xVxwUNbHr7xKB8E6aLJxIPfNX3CoMJghcFjpv6RWQsrcJbghtEwSPoJqMA=="
     },
     "is-stream@2.0.1": {
       "integrity": "sha512-hFoiJiTl63nn+kstHGBtewWSKnQLpyb155KHheA1l39uvtO9nWIop1p3udqPcUd/xbF1VLMO4n7OI6p7RbngDg=="
@@ -153,9 +138,6 @@
         "lodash._baseiteratee",
         "lodash._baseuniq"
       ]
-    },
-    "pako@2.2.0": {
-      "integrity": "sha512-zJq6RP/5q+TO2OpFV3FHzlPnFjmkb7Nc99a5SNjJE+uu/PkpChs+NIZSSzbBoD+6kjiISXjfYdwj1ZRQ81dz/w=="
     },
     "proper-lockfile@4.1.2": {
       "integrity": "sha512-TjNPblN4BwAWMXU8s9AEz4JmQxnD1NNL7bNOY/AKUzyamc379FWASUhc/K1pL2noVb+XmZKLL68cjzLsiOAMaA==",
@@ -210,7 +192,6 @@
       "npm:@supabase/supabase-js@2.120.1",
       "npm:adhan@4.4.6",
       "npm:astronomy-engine@2.1.19",
-      "npm:fast-png@6.4.0",
       "npm:tus-js-client@4.3.1",
       "npm:unpdf@1.8.1"
     ]

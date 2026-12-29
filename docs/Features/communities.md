@@ -320,7 +320,7 @@ contacts of what is published, and of a contact only `id, short_name, phone, ema
 discord`. They are cached an hour under the `communities` tag, which every save in the
 Communities section expires and `pnpm db prod:revalidate` refreshes. Contacts and locations come
 in their link's position, then by id. `/communities/sitemap.xml` lists each page. The home page's
-shelf lets the reader narrow the places by area (`docs/Features/landing-page.md`).
+Communities is a map with a list of areas (`docs/Features/landing-page.md`).
 
 ## Where it lives
 
@@ -369,7 +369,10 @@ shelf lets the reader narrow the places by area (`docs/Features/landing-page.md`
   are refused for a location.
 - A community's address whose lookup fails (the map unreachable, a refused key) is not saved,
   and the community keeps the place it had, whole (`setCommunity`): the new words with no
-  coordinates beside the old city, country and zone would be a place made of two.
+  coordinates beside the old city, country and zone would be a place made of two. An address the
+  map does not know is another case and is saved as written, without a pin, keeping the city,
+  country and zone the community had; so is every address where no map key is set, as on a
+  local stack.
 - Taking back an edit is one database function (`revert_community_edit`): it locks the row,
   compares it with what the edit left, and undoes it through the same save or link in the same
   transaction, refusing with "Changed since" when another contributor changed the row in

@@ -1,7 +1,7 @@
 # Bookmarks
 
 What a reader keeps to come back to: a verse, a sura, an appendix or a Library work, on the site
-and in the iOS app alike. Update this file in the same change that makes it stale.
+and in both apps alike. Update this file in the same change that makes it stale.
 
 ## What it is
 
@@ -175,7 +175,8 @@ The browser's copy, under `ws.bookmarks.guest`, is a JSON array of `{kind, ref, 
 (`created_at` an ISO time; a copy without tags reads as untagged), the shape the iOS app keeps too.
 The Android app keeps the same records under `bookmarks` in its kept file (`LocalStore.kt`), and
 the changes the account has not taken under `bookmarks_pending`. At a sign-in its merge up is the
-one above: each through `set_bookmark` with its `p_created_at`. It drops, as it reads, a record
+one above, each with its `p_created_at`: an add through `import_bookmark`, an edit through
+`set_bookmark`. It drops, as it reads, a record
 the table would refuse and a second copy of one. Its pending changes are sent at a launch, a
 sign-in and a returning connection, and a sign-out clears the phone's, since they were the
 account's.

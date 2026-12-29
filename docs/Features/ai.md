@@ -272,7 +272,7 @@ SubmissionAI, a name kept in one place (`apps/web/content/assistant.ts`). The us
   both apps set it and take no size from a caller.
 - **The open conversation** is held in a store (`chat-session.ts`, read with `useChat` and
   `useChatPhase`), so an answer keeps arriving while the sheet is lowered. One answer at a time:
-  a new message, a retry or a new conversation stops the one on its way. It lives in the tab's
+  a new message, a retry or the chat's own New chat stops the one on its way. It lives in the tab's
   session storage; a page left mid-answer marks that answer failed on return, and a saved
   conversation is read again from the account (`reread`).
 - **Saved chats.** A conversation begun while signed in is saved to the account: its id is a

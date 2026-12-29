@@ -198,5 +198,5 @@ its own, and pages that call `pageMeta` with the new kind.
   was the same words on black. Each now shows its artwork as a sura's shows its painting, so the note
   leaves the corner for the artwork. This takes back December 14 below for Music alone: a tone there is
   the track's own artwork, not its area's color. The design version is 19.
-- 2026-12-22: As Sarim asked, Music's cards carry a note at the top trailing corner, and a track's
+- 2026-12-22: At the owner's request, Music's cards carry a note at the top trailing corner, and a track's
   card names its genre in place of its length.

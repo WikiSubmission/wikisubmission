@@ -5,10 +5,10 @@ Update this file in the same change that makes it stale.
 
 ## What it is
 
-A Document on the Documents pattern (`docs/Rules/design-system.md`) with no opening paragraph and
-no sentence under a heading: Organization, a `Facts` table (name, EIN,
-tax-exempt status, contact, board); then Bank statements, a row; then Legal
-documents, a row. The rows are the
+A Document on the Documents pattern (`docs/Rules/design-system.md`), its summary the header's
+lede: Organization, a `Facts` table (name, EIN, tax-exempt status, contact, board); then
+Financial statements, a row; then Legal documents, a row; then Bylaws, one sentence naming the
+section of the bylaws that asks for these records. The rows are the
 files in two public Google Drive folders, each tile one link opening the file where it is. The
 date of incorporation is not among the facts. A fact's name stands on its value's first line
 where the value wraps (`Fact` in `packages/ui`), as on every table of facts.

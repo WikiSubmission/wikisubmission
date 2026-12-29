@@ -184,9 +184,9 @@ app implements the same thing against the same server.
 
 ## On the phone (Android)
 
-- The `quran`, `library` and `library-text` packs; Communities reads the network, so it has no
-  check to wait for
-  (`apps/android/app/src/main/kotlin/org/wikisubmission/android/offline/`). `Packs.kt` checks
+- The `quran`, `library`, `communities`, `community-reference` and `library-text` packs
+  (`apps/android/app/src/main/kotlin/org/wikisubmission/android/offline/`, `TAKEN` in
+  `Packs.kt`). `Packs.kt` checks
   the manifest at launch, on coming to the front and when the connection returns, at most once in
   two minutes after a complete check, and at once, whatever the two minutes, each time Explore,
   the Quran's front, a sura, the Library's front, a shelf or a work comes onto the screen
@@ -204,8 +204,8 @@ app implements the same thing against the same server.
   reader's name, picture and role show with no connection.
 - Music's catalog is read once a launch and again each time Music's front comes onto the screen
   (`MusicCatalog.engaged`), as on iOS. The day's verse is read each time its card is shown.
-- Settings has the Offline row (Ready, Downloading, Not downloaded yet, Needs a connection), with
-  no page behind it while there is one pack.
+- Settings has the Offline row (Ready, Downloading, Not downloaded yet, Needs a connection), which
+  opens a page of each kind of content the phone keeps (`OfflineList`).
 
 ## What it stores
 
@@ -233,7 +233,7 @@ not show, and why it stays for now:
 
 A field goes from a pack once no build in use selects it by name, since a pack read that names a
 column the pack lacks fails over to the network. `extraction_error`, `attention`, `ai_weight` and
-`ai_enabled` went on December 14, read by neither app and, per Sarim, by no build still in use. The
+`ai_enabled` are no longer in the pack, read by neither app and by no build still in use. The
 contacts of people stay out of the packs altogether, read online as the public reads them.
 
 ## Decisions

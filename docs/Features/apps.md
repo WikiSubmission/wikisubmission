@@ -48,13 +48,13 @@ The Library group in the footer and on the landing page, the pages sitemap and t
 
 ## Decisions
 
-- 2026-12-22: As Sarim asked, the Discord button takes the store badges' frame and size, its
+- 2026-12-22: At the owner's request, the Discord button takes the store badges' frame and size, its
   lettering matched to Apple's, with an arrow after "Add to server".
-- 2026-12-22: As Sarim asked, the two store badges match in width and height, Apple's frame widened.
-- 2026-12-22: As Sarim asked, Android has Google's own badge in place of a button of ours, and
+- 2026-12-22: At the owner's request, the two store badges match in width and height, Apple's frame widened.
+- 2026-12-22: At the owner's request, Android has Google's own badge in place of a button of ours, and
   the App Store badge stays black in dark mode, so the two match in both appearances.
 - 2026-12-17: At the owner's request, Apps moved from the Library group to Scripture's rows, so
   the navbar's Library is one page.
 - 2026-12-16: Android is live on Google Play, so nothing on the site says "Coming soon" for it.
-- 2026-12-16: As Sarim asked, the Android button links to Google Play; the dialog is
+- 2026-12-16: At the owner's request, the Android button links to Google Play; the dialog is
   gone.

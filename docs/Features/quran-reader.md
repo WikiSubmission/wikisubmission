@@ -99,10 +99,9 @@ Nothing in `components/`, `lib/` or `content/` imports from `app/`; `scripts/lin
 fails on one that does.
 
 The apps: the iOS reader is `apps/ios/WikiSubmission/Features/Quran/` (`docs/Features/ios-app.md`).
-The Android reader is `ReaderScreen.kt` with `VerseViews.kt` and `VerseSheet.kt`: a sura's verses
-in English with the Arabic, subtitles, footnotes and the Basmalah, a verse's sheet with Copy,
-Share and Bookmark, and the sura before and after at the foot. It has no languages, settings,
-Reading mode, words, search or SubmissionAI yet (`docs/Features/android-app.md`).
+The Android reader is `ReaderScreen.kt` with `VerseViews.kt` and `VerseSheet.kt`, built to the
+iOS reader: the languages, the settings, Reading (`Book.kt`), a verse's words and a root's study,
+search and SubmissionAI are there too. `docs/Features/android-app.md` says where the two differ.
 
 ## How it works
 
@@ -580,7 +579,7 @@ overview, the accounts, the chat) and site search are its own parts, each with a
   titles wrap to two lines on a narrow screen, and with two lines of words kept under them every
   other card in the rows stood a line taller than it needed. The apps reserve that line by design
   and were left as they are.
-- 2026-12-15: As Sarim asked, the appendices' wide paintings, which read as too big and glaring,
+- 2026-12-15: At the owner's request, the appendices' wide paintings, which read as too big and glaring,
   became quiet cards of their words beside a small upright painting, on all three platforms, a
   third as tall. A thumb's placeholder is the plain fill alone on all three: the number's shade
   over an empty square read as a shadow on its side. The site's thumbs ask for two sizes where

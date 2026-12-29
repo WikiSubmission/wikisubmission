@@ -149,7 +149,7 @@ export function AudienceList<G extends string>({
  * opened (a step once every one before it is done) and whether the one open may be left. It
  * gives `StepBar` and `StepButtons` what `useSteps` gives them.
  */
-export function useFlow<S extends string>(steps: StepList<S>, done: Record<S, boolean>) {
+export function useStepFlow<S extends string>(steps: StepList<S>, done: Record<S, boolean>) {
   const [step, setStep] = useState<S>(steps[0]?.id as S);
   const at = steps.findIndex((s) => s.id === step);
   return {

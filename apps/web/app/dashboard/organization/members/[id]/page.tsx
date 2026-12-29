@@ -19,7 +19,7 @@ import { MemberFacts } from "../../../_frame/member-facts";
 import { PermissionPills } from "../../../_frame/permission-pills";
 import { SheetTitle } from "../../../_frame/sheet-frame";
 import { Group } from "../../../_frame/tab-page";
-import { accessOf } from "../../../member/access/reads";
+import { accessOf } from "../../../member/profile/access-reads";
 import { memberHref } from "../links";
 import { MemberActivity } from "../member-activity";
 import { MemberGrants } from "../member-grants";

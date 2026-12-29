@@ -1,15 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { longestMatch } from "./navigation.ts";
-import {
-  findDashboardPages,
-  hasWork,
-  homeFor,
-  isOverview,
-  OVERVIEW,
-  panelHref,
-  toolById,
-} from "./tools.ts";
+import { findDashboardPages, hasWork, isOverview, OVERVIEW, panelHref, toolById } from "./tools.ts";
 
 test("the longest address wins, and a prefix of a word is not a match", () => {
   const all = [{ href: "/dashboard" }, { href: "/dashboard/ai" }, { href: "/dashboard/ai/runs" }];
@@ -33,11 +25,10 @@ test("tool and section changes start a new panel; records and list views keep th
   assert.equal(panelHref(`${physical}/addresses`), physical);
 });
 
-test("a role with work lands on the Overview, which is a panel of its own; a member on Profile", () => {
-  assert.equal(homeFor({ role: "developer" }), OVERVIEW.href);
-  assert.equal(homeFor({ role: "contributor" }), OVERVIEW.href);
+test("a role above member has work, and the Overview is a panel of its own", () => {
+  assert.equal(hasWork({ role: "developer" }), true);
+  assert.equal(hasWork({ role: "contributor" }), true);
   assert.equal(hasWork({ role: "member" }), false);
-  assert.equal(homeFor({ role: "member" }), toolById("profile-overview").href);
   assert.ok(isOverview(`${OVERVIEW.href}/`));
   assert.ok(!isOverview(toolById("profile-overview").href));
   assert.notEqual(panelHref(`${OVERVIEW.href}/`), panelHref(toolById("profile-overview").href));

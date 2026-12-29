@@ -24,7 +24,7 @@ import { NOT_SAVED } from "../../../../../content/errors";
 import { longDay } from "../../../../../lib/format";
 import { linkKindFor } from "../../../../../lib/library/files";
 import { LIBRARY_KINDS } from "../../../../../lib/library/labels";
-import { StepBar, StepButtons, useFlow } from "../../../_frame/compose";
+import { StepBar, StepButtons, useStepFlow } from "../../../_frame/compose";
 import { useUnsaved } from "../../../_frame/unsaved";
 import { addWork, type FirstCredit, finishWork, type SourceInput } from "../actions/works";
 import { Field } from "../field";
@@ -97,7 +97,7 @@ export function AddWorkForm({
   const ready = !!title.trim() && !!shelf && dated && sourced;
   // The steps: what the work is, when and what about, where it comes from, and a last look. Each
   // opens once those before it are done.
-  const flow = useFlow(ADD_STEPS, {
+  const flow = useStepFlow(ADD_STEPS, {
     work: !!title.trim() && !!shelf,
     details: dated,
     source: sourced,

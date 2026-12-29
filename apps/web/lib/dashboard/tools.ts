@@ -672,10 +672,6 @@ export const panelHref = (path: string): string =>
 export const hasWork = (access: Access): boolean =>
   dashboardGroupsFor(access).some((group) => group.id !== "account");
 
-/** Where someone lands: the Overview where they have work, else Profile. */
-export const homeFor = (access: Access): string =>
-  hasWork(access) ? OVERVIEW.href : tabById("profile").href;
-
 /** Search only the pages the viewer can open, including pages inside a section. */
 export function findDashboardPages(access: Access, query: string) {
   const words = query.trim().toLowerCase().split(/\s+/);

@@ -47,7 +47,7 @@ Each section has a glyph no other section has.
   page (`_frame/find-key.ts`). The site's own search keeps Cmd or Ctrl K.
   The field stays in place while the list scrolls (`_frame/dashboard-navigation.tsx`).
 - The Overview (`/dashboard`) is where a role with work lands; a member, with only an account,
-  lands on Profile (`homeFor`). A section's own address opens on the first of its pages the
+  lands on Profile (`hasWork`, asked by `app/dashboard/page.tsx`). A section's own address opens on the first of its pages the
   viewer's role opens. The sidebar, phone picker and overview cards link directly to that
   page so the section redirect only runs for a visit to the section address.
 
@@ -387,8 +387,9 @@ feature is `docs/Features/notifications.md`. Four pages:
   its Reached column saying how it went out ("1 iPhone, 2 Android, 1 email"). A row opens to
   when it was due, how close to its time each went, what it said, whom it reached, on which
   devices and by email; an account opens its member card and a device its sheet, both over
-  Activity (`activity/@device`). A member card's History lists every push and email to them,
-  newest first, with its channel. An email's row keeps the subject, heading and words it went
+  Activity (`activity/@device`). A member card's History lists the latest 100 pushes and the
+  latest 100 emails to them (`DELIVERY_PAGE`), newest first, with its channel; the worker prunes
+  a push's delivery after 30 days. An email's row keeps the subject, heading and words it went
   with (`notification_emails`), so the log reads it as it was sent and never rebuilds it from a
   day edited since.
 - Announcements: a table, newest first, each opening to it as it went and, within six hours,
@@ -412,7 +413,7 @@ feature is `docs/Features/notifications.md`. Four pages:
 - `apps/web/lib/dashboard/tools.ts`: the registry. `TABS` (the sections), `TOOLS` (the pages:
   id, address, title, description, section, least role, `changes` where saving takes a higher
   role, `grant` where a grant opens it) and the groups, with `opens`, `dashboardGroupsFor`,
-  `toolsFor`, `tabAt`, `toolAt`, `panelHref` and `homeFor`. It holds no components, so
+  `toolsFor`, `tabAt`, `toolAt`, `panelHref` and `hasWork`. It holds no components, so
   `apps/web/lib/dashboard/registry.test.ts` imports it and fails when a tool has no route, a
   route never calls `requireTool` with its id, a tool opens below its section or sits outside
   it, a section has no gating page, or a dashboard page draws something without a gate.

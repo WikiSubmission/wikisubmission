@@ -8,8 +8,8 @@ import { stepWords } from "../../../../lib/dashboard/contributions";
 import { When } from "../../_frame/local-time";
 import { PermissionPills } from "../../_frame/permission-pills";
 import { Group } from "../../_frame/tab-page";
-import { StopEditing, Withdraw } from "../access/access-actions";
-import { accessOf } from "../access/reads";
+import { StopEditing, Withdraw } from "./access-actions";
+import { accessOf } from "./access-reads";
 
 /** A permission's or a request's name, a community's linking to its page, where its Edit stands. */
 const named = (title: string, community: string | null) =>

@@ -131,13 +131,11 @@
   <string name="next_document">Next, %1$s, %2$s</string>
   <string name="open_pdf">Open the PDF</string>
   <string name="remove_bookmark">Remove bookmark</string>
-  <string name="document_unloadable">The text could not be loaded just now.</string>
   <string name="document_subject">%1$s, %2$s</string>
   <string name="relevance">Relevance</string>
   <string name="verse_order">Verse order</string>
   <string name="footnote">Footnote</string>
   <string name="subtitle">Subtitle</string>
-  <string name="found_nothing">Found nothing in the Quran for “%1$s”</string>
   <string name="open_in_sura">Open in sura: %1$s</string>
   <string name="listen">Listen</string>
   <string name="pause">Pause</string>
@@ -784,8 +782,6 @@
   <string name="pr_close">Close</string>
   <string name="pr_keep_turning">Keep turning</string>
   <string name="pr_finding_north">Finding true north</string>
-  <string name="pr_location_off">Location is off</string>
-  <string name="pr_allow_location">Allow location in Settings to find north.</string>
   <string name="pr_turn_slowly">Turn the phone slowly, away from magnets.</string>
   <string name="pr_low_accuracy">Low accuracy. Move away from metal.</string>
   <string name="pr_no_compass">This device has no compass.</string>

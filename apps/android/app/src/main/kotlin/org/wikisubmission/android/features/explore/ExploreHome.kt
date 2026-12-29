@@ -467,7 +467,7 @@ private fun AboutSection() {
     }
     Column(verticalArrangement = Arrangement.spacedBy(WSTokens.Space.sm)) {
       Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(WSTokens.Space.sm)) {
-        GlassAction(stringResource(R.string.donate), R.drawable.donate_glyph, { context.open(Uri.parse("$site/donate")) }, Modifier.weight(1f))
+        GlassAction(stringResource(R.string.donate), R.drawable.favorite_outline, { context.open(Uri.parse("$site/donate")) }, Modifier.weight(1f))
         GlassAction(stringResource(R.string.contact), R.drawable.mail_glyph, { context.open(supportLetter(context)) }, Modifier.weight(1f))
       }
       Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(WSTokens.Space.sm)) {

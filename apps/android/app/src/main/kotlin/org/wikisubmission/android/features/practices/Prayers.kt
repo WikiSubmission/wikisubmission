@@ -9,7 +9,6 @@ import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
-import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
 import java.util.Locale
@@ -365,6 +364,3 @@ object Qibla {
     return rounded.toInt() % 12
   }
 }
-
-/** Noon of a day in UTC, the instant the site reckons a calendar day by. */
-fun LocalDate.noonUtc(): Instant = atTime(12, 0).toInstant(ZoneOffset.UTC)

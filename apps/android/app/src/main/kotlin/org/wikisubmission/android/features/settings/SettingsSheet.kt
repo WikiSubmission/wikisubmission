@@ -136,7 +136,7 @@ fun SettingsSheet(onReset: () -> Unit, onClose: () -> Unit, follow: (String) -> 
             { GroupedRow(stringResource(R.string.share_app), R.drawable.share, marked = false) { context.shareApp(site) } },
             // The app's page in Google Play, with its reviews; the Play app where the phone has it.
             { GroupedRow(stringResource(R.string.write_review), R.drawable.star_glyph, leaves = true) { context.writeReview() } },
-            { GroupedRow(stringResource(R.string.donate), R.drawable.donate_glyph, leaves = true) { context.open(Uri.parse("$site/donate")) } },
+            { GroupedRow(stringResource(R.string.donate), R.drawable.favorite_outline, leaves = true) { context.open(Uri.parse("$site/donate")) } },
           ),
       )
       if (user != null) {

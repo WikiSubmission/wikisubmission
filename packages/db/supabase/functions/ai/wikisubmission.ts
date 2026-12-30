@@ -252,6 +252,7 @@ export async function answerFromLibrary(
     effort = "medium",
     material,
     positions: withPositions = true,
+    correct,
   }: {
     deep?: boolean;
     /** Whether the reader's client draws a verse cited on a line of its own as its card. */
@@ -308,6 +309,11 @@ export async function answerFromLibrary(
      * passage must hold.
      */
     words?: string;
+    /**
+     * Reads a finished answer and says what must be put right, or null when it stands. The answer
+     * goes back to Claude with that once, and what comes then is returned as it is.
+     */
+    correct?: (text: string, signal: AbortSignal) => Promise<string | null>;
   } = {},
 ): Promise<AiAnswer> {
   const began = Date.now();
@@ -509,6 +515,7 @@ export async function answerFromLibrary(
         : null;
     // Asked once to go on when a reply ends with nothing written.
     let nudged = false;
+    let corrected = false;
     try {
       for (let round = 0; ; round++) {
         const reply = await claude(
@@ -593,6 +600,13 @@ export async function answerFromLibrary(
           if (!text)
             throw new AiError("shape", `Claude answered with no text (${reply.stop_reason})`);
           const { text: shown, sources } = readCitations(text, given, verseCount);
+          const wrong = corrected ? null : await correct?.(shown, within);
+          if (wrong) {
+            corrected = true;
+            messages.push({ role: "assistant", content: echoed });
+            messages.push({ role: "user", content: wrong });
+            continue;
+          }
           return { text: shown, sources, ...privateMark(given) };
         }
         if (round >= rounds) throw new AiError("shape", "Claude exceeded the tool rounds");

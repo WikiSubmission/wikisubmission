@@ -7,9 +7,11 @@ import { type AiAnswer, type AiSource, EVERYTHING, type Scope } from "../_shared
 import { warn } from "../_shared/log.ts";
 import { returnOverview, returnServiceAllowance, takeOverview } from "./allowances.ts";
 import { asOverviewQuery } from "./bounded.ts";
+import { inert } from "./citations.ts";
 import { AiError } from "./errors.ts";
 import { publicDb } from "./library/db.ts";
 import { scopeOf } from "./library/sections.ts";
+import { misquotedIn } from "./quotes.ts";
 import { sealOf } from "./seal.ts";
 import type { Task } from "./tasks.ts";
 import { answerFromLibrary, type Spent } from "./wikisubmission.ts";
@@ -158,6 +160,8 @@ const STORED_MS = 2000;
  * The overview for these words in this scope, as a model writes it: the words find passages by
  * their words, and the question built from them by its meaning. The live task and `pnpm db
  * ai:write overviews` both write through it, so a stored overview is the one a reader would get.
+ * One that puts words in quotation marks its verse does not have is written again once, with the
+ * verses before it, and is not useful if it still does.
  */
 export async function writeOverview(
   q: string,
@@ -174,6 +178,26 @@ export async function writeOverview(
     ...(sections ? { sections } : {}),
     ...(onUsage ? { onUsage } : {}),
     ...(onModelStart ? { onModelStart } : {}),
+    correct: async (text, within) => {
+      const { wrong, verses } = await misquotedIn(text, within);
+      return wrong.length ? correction(wrong, verses) : null;
+    },
   });
-  return { ...answer, useful: !answer.truncated && isUseful(answer, scope) };
+  const useful =
+    !answer.truncated &&
+    isUseful(answer, scope) &&
+    !(await misquotedIn(answer.text, signal)).wrong.length;
+  return { ...answer, useful };
 }
+
+/** What Claude is told of a draft that misquotes: which words, and what the verses do say. */
+const correction = (wrong: string[], verses: Map<string, string>) =>
+  [
+    "These words are in quotation marks beside a verse's key and are not that verse's words:",
+    ...wrong.map((words) => `- "${inert(words)}"`),
+    "",
+    "The verses you cited, as the translation has them:",
+    ...[...verses].map(([key, english]) => `${key} ${inert(english)}`),
+    "",
+    "Write the whole answer again with the same citations. Quote a verse only in its exact words, or say what it teaches in your own words with no quotation marks. Where the words are a work's and not the verse's, cite the work by its number right after them and not the verse. Reply with the answer alone.",
+  ].join("\n");

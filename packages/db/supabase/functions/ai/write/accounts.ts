@@ -10,8 +10,9 @@ import type { AiSource } from "../../_shared/contract/index.ts";
 import type { Db } from "../../_shared/db.ts";
 import { readSubjects } from "../../_shared/subjects.ts";
 import { isUseful } from "../overviews.ts";
+import { brokenLines, misquoted } from "../quotes.ts";
 import { jsonLit, lit } from "../sql.ts";
-import { asAccount, brokenLines, creditsAuthor, KINDS, misquoted } from "../tasks.ts";
+import { asAccount, creditsAuthor, KINDS } from "../tasks.ts";
 import { answerFromLibrary, type Mode } from "../wikisubmission.ts";
 import {
   appendLine,

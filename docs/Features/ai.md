@@ -32,6 +32,7 @@ SubmissionAI, a name kept in one place (`apps/web/content/assistant.ts`). The us
     client: its retry, idle clock and what a round settles at). `tools.ts`: the searches and
     verse reads Claude may make in a chat. `stream.ts`: a streamed reply read back into a whole
     one. `citations.ts`: an answer's citations as sources and footnotes.
+  - `quotes.ts`: whether a text quotes a verse in its own words, and the lines no screen draws.
   - `overviews.ts`: the stored overviews and how one is written. `conversations.ts`: saved
     chats. `sharing.ts` and `seal.ts`: sharing a chat and the seal on an answer.
   - `limits.ts`: the burst buckets, trusted-address handling, and the address a caller is
@@ -80,7 +81,11 @@ SubmissionAI, a name kept in one place (`apps/web/content/assistant.ts`). The us
   the scope and the words (lowercased, single spaced): a row is the answer and spends none of
   the day, and a failed or slow read (over two seconds) asks the model. The tab keeps each
   overview it is given, by scope and query; a failure is not kept. An overview on a model that
-  cannot answer with thinking off thinks at low effort with 6000 tokens of room.
+  cannot answer with thinking off thinks at low effort with 6000 tokens of room. Each new
+  overview, asked live or written ahead, is read against the verses it quotes (`misquotedIn` in
+  `quotes.ts`, the check the topic pages have): one that misquotes goes back to the model once with
+  the verses' own words, and is not useful if it still does or if the verses cannot be read. A
+  stored row is served as it stands.
 - **Ask a follow-up** carries the search and its overview into the chat as its first exchange,
   in the same scope, with nothing asked. A useful overview carries the service's seal
   (`seal.ts`, an HMAC keyed with `AI_GUEST_SECRET`). A signed-in reader's first follow-up hands
@@ -561,6 +566,8 @@ repository.
 
 ## Decisions
 
+- 2026-12-29: The prompt alone did not keep an overview's quotations exact, so every new overview
+  is held to the topic pages' check and written again once when it fails.
 - 2026-12-29: The apps wait out a `busy` send and read a kept answer back. Leaving the iOS app
   while an answer was written suspended it within seconds; the connection was lost while the
   service wrote on, and the send asked again was refused as busy, then as answered, with the

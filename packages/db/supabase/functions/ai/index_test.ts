@@ -6,9 +6,10 @@ import { handle, resetLimits } from "./handler.ts";
 import { forgetQueries } from "./library/search.ts";
 import { addressKey, clientKey, fromCloudflare, fromTunnel, TokenBucket } from "./limits.ts";
 import { forgetPrompts, holdPrompts, promptsNow } from "./prompts.ts";
+import { brokenLines, misquoted } from "./quotes.ts";
 import { sealHolds, sealOf } from "./seal.ts";
 import { idle } from "./serve.ts";
-import { asAccount, brokenLines, creditsAuthor, misquoted, writeAccountAhead } from "./tasks.ts";
+import { asAccount, creditsAuthor, writeAccountAhead } from "./tasks.ts";
 import {
   answerFromLibrary,
   askedBeforeReply,
@@ -565,6 +566,57 @@ Deno.test("an overview written ahead answers without Claude and spends none of t
     s.restore();
     resetLimits();
   }
+});
+
+Deno.test("an overview that misquotes a verse is written again once, and not shown if it still does", async () => {
+  const saying = (words: string) =>
+    `Mercy runs through the Quran from its first verse, and it is no passing mood. God says of it: "${words}" (6:12). Dr. Khalifa taught that it covers everything [2].`;
+  const wrong = saying("He has written mercy upon His own soul");
+  const right = saying("He has decreed mercy upon Himself.");
+  const asked = async (drafts: string[], lose = false) => {
+    let n = 0;
+    const s = services(() =>
+      Response.json({ content: [{ type: "text", text: drafts[n++] ?? "none left" }] }),
+    );
+    const mocked = globalThis.fetch;
+    if (lose)
+      globalThis.fetch = ((input: RequestInfo | URL, init?: RequestInit) =>
+        new Request(input, init).url.includes("/quran_verses")
+          ? Promise.resolve(Response.json({ message: "down" }, { status: 500 }))
+          : mocked(input, init)) as typeof fetch;
+    try {
+      const res = await ask("task=overview&q=mercy");
+      const body = await res.json();
+      const sent = s.seen.filter((r) => r.url.startsWith("https://api.anthropic.com/"));
+      return { res, body, sent: await Promise.all(sent.map((r) => r.json())) };
+    } finally {
+      s.restore();
+    }
+  };
+
+  // Put right: the second draft is the answer, and it was told the verse's own words.
+  const mended = await asked([wrong, right]);
+  assertEquals(mended.sent.length, 2);
+  assertEquals(mended.body.useful, true);
+  assertEquals(mended.body.text.includes("He has decreed mercy upon Himself."), true);
+  assertEquals(mended.sent[1].messages.at(-2).role, "assistant");
+  const told: string = mended.sent[1].messages.at(-1).content;
+  assertEquals(told.includes('- "He has written mercy upon His own soul"'), true);
+  assertEquals(told.includes("6:12 He has decreed mercy upon Himself."), true);
+
+  // Still wrong: asked no third time, not useful, and not kept by the browser.
+  const still = await asked([wrong, wrong, right]);
+  assertEquals(still.sent.length, 2);
+  assertEquals(still.body.useful, false);
+  assertEquals(still.res.headers.get("cache-control")?.includes("max-age=300") ?? false, false);
+
+  // Right the first time: asked once.
+  assertEquals((await asked([right])).sent.length, 1);
+
+  // The verses could not be read, so the quotation could not be checked: no overview.
+  const unread = await asked([right], true);
+  assertEquals(unread.res.status >= 500, true);
+  assertEquals(unread.sent.length, 1);
 });
 
 Deno.test("an overview on a model that will not stop thinking thinks briefly, with room", async () => {

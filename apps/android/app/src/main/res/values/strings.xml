@@ -146,6 +146,11 @@
   <string name="reciter">Reciter</string>
   <string name="reciter_in">%1$s, %2$s</string>
   <string name="reciter_in_progress">%1$s, in progress</string>
+  <string name="about_reciter">About %1$s</string>
+  <string name="language">Language</string>
+  <string name="recorded_all">All %1$s</string>
+  <string name="recorded_some">%1$s of %2$s</string>
+  <string name="recorded_verses">%1$s of %2$s verses recorded</string>
   <string name="repeat_sura">Repeat the sura</string>
   <string name="repeating_sura">Repeating the sura</string>
   <string name="open_in_reader">Open in reader</string>

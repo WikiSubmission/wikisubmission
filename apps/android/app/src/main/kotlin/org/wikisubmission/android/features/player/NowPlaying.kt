@@ -78,7 +78,7 @@ import org.wikisubmission.android.features.music.LocalMusic
 import org.wikisubmission.android.features.music.MusicPlace
 import org.wikisubmission.android.features.music.Track
 import org.wikisubmission.android.features.music.TrackMenu
-import org.wikisubmission.android.design.MenuWidth
+import org.wikisubmission.android.design.PopoverWidth
 import org.wikisubmission.android.design.Popover
 import org.wikisubmission.android.design.RoleText
 import org.wikisubmission.android.design.Sheet
@@ -442,8 +442,8 @@ private fun ReciterButton(chosen: String, choose: (org.wikisubmission.android.fe
   var open by remember { mutableStateOf(false) }
   Box {
     FootGlyph(R.drawable.reciter_glyph, stringResource(R.string.reciter), on = false) { open = true }
-    Popover(open, onClose = { open = false }, width = MenuWidth, scrolls = true) {
-      ReciterChoices(voices, chosen) {
+    Popover(open, onClose = { open = false }, width = PopoverWidth, scrolls = true) {
+      ReciterChoices(voices, chosen, close = { open = false }) {
         open = false
         choose(it)
       }

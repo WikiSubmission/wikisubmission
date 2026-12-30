@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { byLanguage, isVerseFile, verseOfFile } from "./recitations.ts";
+import { byLanguage, isVerseFile, recordedTotals, verseOfFile } from "./recitations.ts";
 
 test("a verse's file is named as a player asks for it, for a verse the sura has", () => {
   assert.equal(isVerseFile("2-255.mp3"), true);
@@ -54,4 +54,14 @@ test("a verse's file is known by the ways recitations are named", () => {
     "2-5 (1).mp3",
   ])
     assert.equal(verseOfFile(name), null, name);
+});
+
+test("what a recitation has is its suras with any verse and its numbered verses, an opening left out", () => {
+  const suras = new Map<number, readonly number[]>([
+    [1, [1, 2, 3, 4, 5, 6, 7]],
+    [2, [0, 1, 2]],
+    [9, [5]],
+  ]);
+  assert.deepEqual(recordedTotals(suras), { suras: 3, verses: 10 });
+  assert.deepEqual(recordedTotals(new Map()), { suras: 0, verses: 0 });
 });

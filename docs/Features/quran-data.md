@@ -121,7 +121,8 @@ is why correcting what is stored lives in Developer and growing it lives in Cont
   `apps/web/components/reader/sura-listen.tsx`, the mini player in
   `apps/web/components/reader/recitation-row.tsx`, the full player in
   `apps/web/components/reader/recitation-sheet.tsx`, the reciter menu both players hang from
-  their controls in `apps/web/components/reader/reciter-menu.tsx`, and the choice of reciter in
+  their controls in `apps/web/components/reader/reciter-menu.tsx`, a reciter's own sheet in
+  `apps/web/components/reader/reciter-sheet.tsx`, and the choice of reciter in
   `apps/web/components/reader/settings-sheet.tsx`. Addresses and names are in
   `apps/web/lib/quran/recitations.ts`.
 - Bulk upload is `pnpm db quran:audio <dir>` (`packages/db/scripts/quran-audio.sh`, running
@@ -236,6 +237,20 @@ is why correcting what is stored lives in Developer and growing it lives in Cont
     (`is_default`), so a change of default reaches everyone who has not chosen. Files stream from
     `<backend>/storage/v1/object/public/quran-audio/<id>/<c>-<v>.mp3`. A new reciter takes up
     the verse playing from its start.
+  - Beside each reciter in that list an info glyph ("About Mishary") raises the reciter's own
+    sheet and chooses nothing (`ReciterSheet` on the site and in both apps): their portrait where
+    they have one, then their facts, the name where the list shows a shorter one, the language,
+    and Suras and Verses. A recitation that is not in progress reads "All 114" and "All 6,234",
+    since it is published only with every verse. One in progress carries the In progress pill
+    under the portrait and reads what `quran_recorded` answers, "6 of 114" and "954 of 6,234",
+    with a bar of the verses in the accent and each recorded sura beneath with its count, as
+    Browse all lists them but with nothing to press. The site reads it as the menu opens, at
+    most once a minute a reciter, so the sheet opens whole. On the site and Android the list
+    closes as the sheet rises and is opened again to choose; in the iOS app the sheet rises
+    over the list, which is there again once it is lowered. To fit the glyph,
+    the iOS app's list and the Android popovers that hold the voices are 300 wide. Every
+    recitation is a file a verse, streamed, with no word timings and no offline copy, so the
+    sheet says none of that.
 - **The PDF editions.**
   - `pnpm db quran:pdf <edition,...|all> [--prod] [--translator bengali=Name,...]` reads
     the text as it stands with the anon key, from the local stack or, with `--prod`, production,
@@ -354,6 +369,12 @@ Tap the return control to follow again. Scroll away and start another recitation
 recitation should take you to its verse.
 
 ## Decisions
+
+- 2026-12-29: At the owner's request, an info glyph beside each reciter in the list raises a
+  sheet about that reciter on the site and in both apps. It is built from what the reciter's
+  row and `quran_recorded` already say, with no new column. A reciter with no portrait shows
+  none, and the sheet is then their facts: the stand-in an artwork draws is a music note, which
+  says the wrong thing of a recitation. Nothing in the sheet chooses the reciter.
 
 - 2026-12-28: A portrait is the only artwork offered for a recitation. The editor chooses the
   voice first. Stubble and short beards follow each face, and the palette colors the paper,

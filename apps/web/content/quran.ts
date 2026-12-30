@@ -58,6 +58,26 @@ export const UNRECORDED = {
   failed: "The recorded verses could not be read.",
 } as const;
 
+/**
+ * A reciter's own sheet, opened by the info glyph beside their name in the reciter menu: what
+ * they recite in and how much of the Quran they have recorded. The apps say the same.
+ */
+export const ABOUT_RECITER = {
+  /** The info glyph's name. */
+  label: (voice: string) => `About ${voice}`,
+  name: "Name",
+  language: "Language",
+  suras: "Suras",
+  verses: "Verses",
+  inProgress: "In progress",
+  /** A whole recitation's count: "All 114". */
+  all: (of: string) => `All ${of}`,
+  /** A count of one in progress: "23 of 114". */
+  of: (recorded: string, of: string) => `${recorded} of ${of}`,
+  /** What a screen reader hears of the bar under the facts. */
+  recorded: (recorded: string, of: string) => `${recorded} of ${of} verses recorded`,
+} as const;
+
 /** The info glyph on a verse card that opens the verse's own sheet: its name, and its tooltip. */
 export const ABOUT_VERSE = {
   label: (key: string) => `About verse ${key}`,

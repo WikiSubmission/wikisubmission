@@ -1,5 +1,6 @@
 package org.wikisubmission.android.features.quran
 
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.serialization.json.intOrNull
 import android.content.Context
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -84,6 +85,12 @@ class Recitation(private val context: Context, val player: Player, private val c
   val reciters get() = catalog.reciters
 
   fun reciter(id: String): Reciter? = catalog.reciter(id)
+
+  /**
+   * Whose own sheet is up (`ReciterSheet`), set by the info button beside a voice and raised at
+   * the app's root, over whatever holds the list of voices; null while none is.
+   */
+  val described = MutableStateFlow<Reciter?>(null)
 
   suspend fun loadReciters() = catalog.loadReciters()
 

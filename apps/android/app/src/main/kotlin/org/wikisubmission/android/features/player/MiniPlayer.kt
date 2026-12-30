@@ -8,7 +8,7 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.State
 import org.wikisubmission.android.features.quran.ReciterChoices
-import org.wikisubmission.android.design.MenuWidth
+import org.wikisubmission.android.design.PopoverWidth
 import org.wikisubmission.android.design.Popover
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
@@ -121,8 +121,8 @@ private fun MiniReciter() {
   var open by remember { mutableStateOf(false) }
   Box {
     Glyph(R.drawable.reciter_glyph, stringResource(R.string.reciter), WSTokens.Space.hitSm, { open = true })
-    Popover(open, onClose = { open = false }, width = MenuWidth, trailing = true, below = WSTokens.Space.hitSm, scrolls = true, above = true) {
-      ReciterChoices(voices, LocalReaderSettingsReciter()) { voice ->
+    Popover(open, onClose = { open = false }, width = PopoverWidth, trailing = true, below = WSTokens.Space.hitSm, scrolls = true, above = true) {
+      ReciterChoices(voices, LocalReaderSettingsReciter(), close = { open = false }) { voice ->
         open = false
         settings.update { it.reciting(voice) }
         recitation.restart()

@@ -303,7 +303,8 @@ in its own room.
   tab bar as its bottom accessory, on a full row above it, since the bar never shrinks; before that it floats above. A ring in the accent round its
   artwork (`PlayRing`) shows how far it has played: a recitation over its whole queue, anything
   else over the one item. While a verse plays, a reciter menu stands before play or pause and
-  changes the voice from the verse playing (`quran-data.md`). The reciters' pictures, their order and
+  changes the voice from the verse playing (`quran-data.md`). An info button after each voice
+  raises the reciter's own sheet over the list (`ReciterSheet`). The reciters' pictures, their order and
   the one heard until another is chosen are the dashboard's (`quran_reciters`). A call or another app's audio
   pauses it and it resumes when the system says to; headphones taken out pause it.
 - Now Playing opens a track on its artwork, the lyrics glyph orange where it has them (`music.md`, The

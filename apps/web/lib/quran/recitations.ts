@@ -140,5 +140,19 @@ export const recitedVerses = (chapter: number, count: number): number[] => [
   ...Array.from({ length: count }, (_, i) => i + 1),
 ];
 
+/**
+ * How much of the Quran a recitation has, from each recorded sura's verses (`quran_recorded`): the
+ * suras with any verse, and the numbered verses, an opening (verse 0) left out as a sura's own
+ * count leaves it out.
+ */
+export function recordedTotals(suras: ReadonlyMap<number, readonly number[]>): {
+  suras: number;
+  verses: number;
+} {
+  let verses = 0;
+  for (const held of suras.values()) verses += held.filter((v) => v > 0).length;
+  return { suras: suras.size, verses };
+}
+
 /** A sura's address marked to start its recitation as the page opens (`?listen`). */
 export const LISTEN_PARAM = "listen";

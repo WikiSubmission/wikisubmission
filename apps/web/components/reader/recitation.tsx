@@ -33,6 +33,7 @@ import {
   speakInSystem,
   tellSystem,
 } from "../../lib/system-player";
+import { ReciterSheet } from "./reciter-sheet";
 import { RecordedSheet } from "./recorded-sheet";
 
 /** Where a reader's reciter and repeat are kept between visits: conveniences of this browser alone. */
@@ -97,6 +98,8 @@ export interface RecitationValue {
   backend: string;
   reciter: Reciter | null;
   choose: (id: string) => void;
+  /** Raises a reciter's own sheet (`ReciterSheet`), choosing nothing. */
+  about: (id: string) => void;
   /** The verse playing or paused; null when nothing is. */
   current: Place | null;
   paused: boolean;
@@ -216,6 +219,8 @@ export function RecitationProvider({
   // While set, only these verses play: a recitation in progress heard without its gaps.
   const only = useRef<ReadonlyMap<number, readonly number[]> | null>(null);
   const [browsing, setBrowsing] = useState(false);
+  // Whose sheet is up (`ReciterSheet`), by id; null while none is.
+  const [described, setDescribed] = useState<string | null>(null);
   const { toast, show } = useToast();
   const router = useRouter();
   // Set when playing starts from a press, so the page glides to that verse whatever is in view.
@@ -581,6 +586,7 @@ export function RecitationProvider({
       backend,
       reciter,
       choose,
+      about: setDescribed,
       current,
       paused,
       progress,
@@ -621,6 +627,13 @@ export function RecitationProvider({
     <RecitationContext.Provider value={value}>
       {children}
       {toast}
+      <ReciterSheet
+        reciter={reciters.find((r) => r.id === described) ?? null}
+        backend={backend}
+        counts={counts}
+        titles={titles}
+        onClose={() => setDescribed(null)}
+      />
       {reciter?.in_progress ? (
         <RecordedSheet
           open={browsing}

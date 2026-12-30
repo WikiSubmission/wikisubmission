@@ -75,7 +75,7 @@ fun RecordedSheet(catalog: Catalog, onRead: (Int) -> Unit, onClose: () -> Unit) 
           verticalArrangement = Arrangement.spacedBy(WSTokens.Space.lg),
         ) {
           GroupedSection(rows = listOf { GroupedRow(stringResource(R.string.play_all), R.drawable.play_glyph, tone = WSTokens.Color.accent, onClick = { if (found.isNotEmpty()) play(null) }) })
-          if (found.isNotEmpty()) GroupedSection(rows = found.map { recorded -> { SuraRow(recorded, catalog) { play(recorded.chapter) } } })
+          if (found.isNotEmpty()) GroupedSection(rows = found.map { recorded -> { RecordedRow(recorded, catalog) { play(recorded.chapter) } } })
         }
       failed ->
         RoleText(stringResource(R.string.recorded_failed), WSTokens.Role.body, Modifier.padding(WSTokens.Space.pageMargin), tone = WSTokens.Color.ink2)
@@ -84,20 +84,25 @@ fun RecordedSheet(catalog: Catalog, onRead: (Int) -> Unit, onClose: () -> Unit) 
   }
 }
 
-/** One sura: its number and name, and how many of its verses are in, in the third ink. */
+/**
+ * One recorded sura: its number and name, and how many of its verses are in, in the third ink. A
+ * press plays from it where the sheet plays (`onClick`); a reciter's own sheet only says it.
+ */
 @Composable
-private fun SuraRow(recorded: Recorded, catalog: Catalog, onClick: () -> Unit) {
+fun RecordedRow(recorded: Recorded, catalog: Catalog, onClick: (() -> Unit)? = null) {
   val chapter = catalog.chapter(recorded.chapter)
   val name = chapter?.title(readingIn()).orEmpty()
   val count = stringResource(R.string.recorded_of, recorded.numbered, chapter?.verseCount ?: 0)
   val label = stringResource(R.string.recorded_row, recorded.chapter, name, count)
   Row(
     Modifier.fillMaxWidth()
-      .clickable(role = Role.Button, onClick = onClick)
+      .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
       .clearAndSetSemantics {
         contentDescription = label
-        role = Role.Button
-        onClick { onClick(); true }
+        if (onClick != null) {
+          role = Role.Button
+          onClick { onClick(); true }
+        }
       }
       .heightIn(min = WSTokens.Space.hit)
       .padding(horizontal = WSTokens.Space.md, vertical = WSTokens.Space.xs),

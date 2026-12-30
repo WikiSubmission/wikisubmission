@@ -27,7 +27,12 @@ struct RecordedSheet: View {
                 .disabled(suras.isEmpty)
             }
             Section {
-              ForEach(suras) { row($0, in: suras) }
+              ForEach(suras) { recorded in
+                Button { play(suras, recorded.chapterNumber) } label: {
+                  RecordedRow(recorded: recorded).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+              }
             }
           } else if failed {
             Text("The recorded verses could not be read.")
@@ -53,28 +58,6 @@ struct RecordedSheet: View {
     }
   }
 
-  /// One sura: its number and name, and how many of its verses are in, in the third ink.
-  private func row(_ recorded: Recitation.Recorded, in suras: [Recitation.Recorded]) -> some View {
-    let chapter = Catalog.shared.chapter(recorded.chapterNumber)
-    let name = chapter?.title ?? ""
-    let count = String(localized: "\(recorded.numbered) of \(chapter?.verseCount ?? 0)")
-    return Button { play(suras, recorded.chapterNumber) } label: {
-      HStack(spacing: WSTokens.Space.md) {
-        Text("\(recorded.chapterNumber)")
-          .role(WSTokens.Role.label)
-          .monospacedDigit()
-          .foregroundStyle(WSTokens.Color.ink3)
-        Text(name).role(WSTokens.Role.label).foregroundStyle(WSTokens.Color.ink1)
-        Spacer(minLength: WSTokens.Space.sm)
-        Text(count).role(WSTokens.Role.subhead).monospacedDigit().foregroundStyle(WSTokens.Color.ink3)
-      }
-      .contentShape(Rectangle())
-    }
-    .buttonStyle(.plain)
-    .accessibilityElement(children: .combine)
-    .accessibilityLabel(String(localized: "Sura \(recorded.chapterNumber), \(name), \(count) verses"))
-  }
-
   /// Raised over whatever is on screen, Now Playing included, as the alert it comes from is: a
   /// sheet at the root cannot rise over one already up. The reciter is the one the settings name,
   /// which the recitation plays.
@@ -96,5 +79,29 @@ struct RecordedSheet: View {
     }
     host = controller
     Player.present(controller)
+  }
+}
+
+/// One recorded sura: its number and name, and how many of its verses are in, in the third ink.
+/// The recorded verses' sheet makes it a button that plays from the sura; a reciter's own sheet
+/// (`ReciterSheet`) only says it.
+struct RecordedRow: View {
+  let recorded: Recitation.Recorded
+
+  var body: some View {
+    let chapter = Catalog.shared.chapter(recorded.chapterNumber)
+    let name = chapter?.title ?? ""
+    let count = String(localized: "\(recorded.numbered) of \(chapter?.verseCount ?? 0)")
+    HStack(spacing: WSTokens.Space.md) {
+      Text("\(recorded.chapterNumber)")
+        .role(WSTokens.Role.label)
+        .monospacedDigit()
+        .foregroundStyle(WSTokens.Color.ink3)
+      Text(name).role(WSTokens.Role.label).foregroundStyle(WSTokens.Color.ink1)
+      Spacer(minLength: WSTokens.Space.sm)
+      Text(count).role(WSTokens.Role.subhead).monospacedDigit().foregroundStyle(WSTokens.Color.ink3)
+    }
+    .accessibilityElement(children: .combine)
+    .accessibilityLabel(String(localized: "Sura \(recorded.chapterNumber), \(name), \(count) verses"))
   }
 }

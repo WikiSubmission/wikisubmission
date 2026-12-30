@@ -16,6 +16,7 @@ import org.wikisubmission.android.features.library.LibrarySectionScreen
 import org.wikisubmission.android.features.library.LibraryHome
 import org.wikisubmission.android.features.explore.ExploreWays
 import org.wikisubmission.android.features.explore.ExploreHome
+import org.wikisubmission.android.features.quran.ReciterSheet
 import org.wikisubmission.android.features.quran.RecordedSheet
 import org.wikisubmission.android.features.quran.LocalQuran
 import androidx.compose.animation.slideOutVertically
@@ -455,6 +456,9 @@ fun AppRoot(app: WikiSubmissionApp, links: Flow<Route>, announced: kotlinx.corou
         },
       )
     }
+    // A reciter's own sheet, over whatever held the list of voices: the reader, the bar or Now Playing.
+    val described by app.recitation.described.collectAsStateWithLifecycle()
+    described?.let { reciter -> ReciterSheet(reciter, app.catalog, onClose = { app.recitation.described.value = null }) }
     if (browsing) {
       RecordedSheet(
         app.catalog,

@@ -708,6 +708,8 @@ struct ReciterMenu<Label: View>: View {
 /// The voices under their languages ("English", "Arabic"), in the order the catalog keeps, the
 /// chosen one checked, each with the picture the dashboard gave it. A voice still being recorded
 /// carries a compact "In progress" pill beside its name, as the site's and Android's menus set it.
+/// After each an info button raises that reciter's own sheet (`ReciterSheet`) over the list and
+/// chooses nothing; the list stands beneath it, to choose from once the sheet is lowered.
 /// A popover of the app's own (as `ChoiceList` is), since the system's menu takes only text and an
 /// image that stands before the name: the words fell to a second line there.
 struct ReciterList: View {
@@ -716,6 +718,8 @@ struct ReciterList: View {
   private let catalog = Catalog.shared
   private let settings = ReaderSettings.shared
   @Environment(\.dismiss) private var dismiss
+  /// Whose sheet is up.
+  @State private var about: Reciter?
 
   var body: some View {
     // As tall as its voices, and scrolling only where the screen has no room for them all.
@@ -723,8 +727,10 @@ struct ReciterList: View {
       voices
       ScrollView { voices }
     }
-    .frame(width: 260) // tokens-allow: a menu's width, as the system's own
+    // Wide enough for a name, its pill, the check and the info button on one line.
+    .frame(width: 300) // tokens-allow: a menu's width, as the system's own
     .presentationCompactAdaptation(.popover)
+    .sheet(item: $about) { ReciterSheet(reciter: $0) }
   }
 
   private var voices: some View {
@@ -745,28 +751,40 @@ struct ReciterList: View {
     .padding(.vertical, WSTokens.Space.sm)
   }
 
+  /// A voice's row is two buttons: the voice, which takes it, and after it the way to its sheet.
   private func row(_ r: Reciter) -> some View {
     let on = settings.reciter == r.id
-    return Button { take(r) } label: {
-      HStack(spacing: WSTokens.Space.sm) {
-        if let picture = r.picture.flatMap({ catalog.reciterPictures[$0] }) { Image(uiImage: picture) }
-        HStack(spacing: WSTokens.Space.xs) {
-          Text(r.shown).role(WSTokens.Role.body).foregroundStyle(WSTokens.Color.ink1).lineLimit(1)
-          if r.isInProgress { TagPill(tag: String(localized: "In progress")).fixedSize() }
+    return HStack(spacing: 0) {
+      Button { take(r) } label: {
+        HStack(spacing: WSTokens.Space.sm) {
+          if let picture = r.picture.flatMap({ catalog.reciterPictures[$0] }) { Image(uiImage: picture) }
+          HStack(spacing: WSTokens.Space.xs) {
+            Text(r.shown).role(WSTokens.Role.body).foregroundStyle(WSTokens.Color.ink1).lineLimit(1)
+            if r.isInProgress { TagPill(tag: String(localized: "In progress")).fixedSize() }
+          }
+          Spacer(minLength: 0)
+          if on {
+            Image(systemName: "checkmark").font(.body.weight(.semibold)).foregroundStyle(WSTokens.Color.ink1)
+          }
         }
-        Spacer(minLength: 0)
-        if on {
-          Image(systemName: "checkmark").font(.body.weight(.semibold)).foregroundStyle(WSTokens.Color.ink1)
-        }
+        .padding(.leading, WSTokens.Space.md)
+        .frame(minHeight: WSTokens.Space.hit)
+        // The whole row answers a tap, its blank middle too, as a menu's row does.
+        .contentShape(Rectangle())
       }
-      .padding(.horizontal, WSTokens.Space.md)
-      .frame(minHeight: WSTokens.Space.hit)
-      // The whole row answers a tap, its blank middle too, as a menu's row does.
-      .contentShape(Rectangle())
+      .buttonStyle(.plain)
+      .accessibilityLabel(r.isInProgress ? Text("\(r.shown), in progress") : Text(r.shown))
+      .accessibilityAddTraits(on ? .isSelected : [])
+      Button { about = r } label: {
+        Image(systemName: "info.circle")
+          .font(.body)
+          .foregroundStyle(WSTokens.Color.ink2)
+          .frame(width: WSTokens.Space.hit, height: WSTokens.Space.hit)
+          .contentShape(Rectangle())
+      }
+      .buttonStyle(.plain)
+      .accessibilityLabel("About \(r.shown)")
     }
-    .buttonStyle(.plain)
-    .accessibilityLabel(r.isInProgress ? Text("\(r.shown), in progress") : Text(r.shown))
-    .accessibilityAddTraits(on ? .isSelected : [])
   }
 
   private func take(_ r: Reciter) {

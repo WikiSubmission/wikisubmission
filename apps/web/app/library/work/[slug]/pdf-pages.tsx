@@ -22,14 +22,7 @@ import type {
   PDFDocumentProxy,
   RenderTask,
 } from "pdfjs-dist";
-import {
-  type CSSProperties,
-  type RefObject,
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-} from "react";
+import { type RefObject, useCallback, useEffect, useRef, useState } from "react";
 
 /** The zooms a reader steps through, as a share of the frame's width. */
 const ZOOMS = [0.5, 0.75, 1, 1.25, 1.5, 2, 3] as const;
@@ -453,8 +446,6 @@ export function PdfPages({
             else return;
             e.preventDefault();
           }}
-          // As tall as one page at the width that fits, where the screen leaves less.
-          style={{ "--pdf-page": `${Math.round(fit * ratio)}px` } as CSSProperties}
           // The ring inside the frame's edge, where the card's clipping leaves it whole.
           className={cn(
             "pdf-pages relative bg-band focus-visible:[outline-offset:calc(-1*var(--focus-width))]",

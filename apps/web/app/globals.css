@@ -113,12 +113,15 @@
     border-bottom: var(--spacing-hairline) solid var(--color-hairline-1);
   }
   /* A PDF read on a work's page (library/work/[slug]/pdf-pages.tsx): the pages scroll inside a
-     frame as tall as a whole page (`--pdf-page`), and never less than the screen leaves beneath
-     the bars and the reader's toolbar. A scroll at its ends goes on to the page, so a frame taller
-     than the screen never holds the reader. A PDF's pages are white paper in both appearances. */
+     frame as tall as the window leaves beneath the bars and the reader's toolbar, so the reader is
+     seen whole at once; a window too short for that keeps a frame worth reading in. A scroll at
+     its ends goes on to the page. A PDF's pages are white paper in both appearances. */
   .pdf-pages {
     color-scheme: light;
-    height: max(calc(100dvh - var(--spacing-hit) * 3 - var(--spacing-lg) * 2), var(--pdf-page));
+    height: max(
+      calc(100dvh - var(--spacing-hit) * 3 - var(--spacing-lg) * 2),
+      calc(var(--spacing-hit) * 6)
+    );
     overflow: auto;
   }
   /* Its scroll bar always drawn, to show how far in the reader is and to drag: the system's own

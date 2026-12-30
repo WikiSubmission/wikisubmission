@@ -236,7 +236,7 @@ The page leads with the work itself, under a back button to where it came from.
 - A PDF kept here reads in a reader drawn with pdf.js (`pdf-pages.tsx`): a toolbar with the
   page, the pages before and after, the zoom and Full screen (the reader alone on the whole
   screen, where the browser can show one element so; an iPhone cannot and has no control), over a
-  frame the pages scroll in, as tall as a whole page or the screen's room where that is more,
+  frame the pages scroll in, as tall as the window leaves beneath the bars, so the reader is seen whole at once,
   with a scroll bar always drawn; a scroll at its ends goes on to the work's page. Each page is drawn
   as it nears view. Left and Right turn the page while the pages fit the frame, and the zoom
   figure returns them to the frame's width. It reads the file a byte range at a time (`rangesOf`, since the route's
@@ -259,7 +259,8 @@ The page leads with the work itself, under a back button to where it came from.
 The pages a PDF was read into and a recording's transcript are not rendered as text: they are
 for search and SubmissionAI (`docs/Rules/tried-and-retired.md`).
 
-Ask, Download and Share stand beneath the work. Share
+A work's buttons (the way in that leads, Ask, Bookmark, Share, Download and where else it lives)
+close its head, after its topics and over the work itself, whatever is played or drawn; the apps set theirs there too. Share
 (`components/share-page.tsx`) offers the work's address through the system's share
 sheet, or copies it. Download's link carries `download`, so it never stops the player. An issue
 whose meta lists its articles (`pnpm db ai:write contents`, or an editor) shows them as In this
@@ -349,6 +350,10 @@ reader for scripture works and topic pages, the music player, and Storage.
 
 ## Decisions
 
+- 2026-12-29: At the owner's request, a work's buttons close its head on the site and in both apps:
+  title, subheading, topics, buttons, then the work. Where a recording or a PDF led the page they had stood after it, a screen or more down.
+  The site's PDF reader is as tall as the window leaves, not as a whole page, which ran past most
+  windows. The apps' preview of a PDF keeps its shape; Open PDF shows it whole.
 - 2026-12-25: At the owner's request, a work's topics stand on its card, on the site and in both apps,
   since the card alone said little of what a work is about. They stood under the card for a day; beside
   a work with no topics that left a row's cards two heights, so they moved inside it.

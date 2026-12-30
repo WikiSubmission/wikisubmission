@@ -148,10 +148,11 @@ data class Study(
 
 /**
  * A work of the Library, by its slug, as the iOS app's `WorkView` and the site's work page lead: the
- * title, its credit and year, its about, and its topics closing the head; then the work itself, a recording played in the app's one
- * player from the moment a citation names, a PDF read in place at the page a citation names and
- * whole from Open the PDF; then the actions; what an issue holds; the text where it was
- * read from a page of prose, or a long work's contents; then what the Library knows of it.
+ * title, its credit and year, its about, its topics, and its ways in closing the head; then the
+ * work itself, a recording played in the app's one player from the moment a citation names, a PDF
+ * read in place at the page a citation names and whole from Open the PDF; what an issue holds; the
+ * text where it was read from a page of prose, or a long work's contents; then what the Library
+ * knows of it.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -282,53 +283,54 @@ fun WorkScreen(
       }
       val work = found.work
       val margin = Modifier.padding(horizontal = WSTokens.Space.pageMargin)
-      // The work itself first, then the actions in a row that scrolls.
+      // The work itself, played or drawn in place.
       val lead: @Composable () -> Unit = {
-        Column(verticalArrangement = Arrangement.spacedBy(WSTokens.Space.md)) {
-          val hosted = found.hosted
-          val pdf = found.pdf
+        val hosted = found.hosted
+        val pdf = found.pdf
+        when {
+          hosted != null && hosted.kind == "video" -> Box(margin) { VideoLead(found.poster, live) { if (live) onNowPlaying() else { play(hosted, found); onNowPlaying() } } }
+          hosted != null -> Box(margin) { RecordingLead(work, live, playing.playing, playing.loading) { play(hosted, found) } }
+          pdf != null -> Box(margin) { WorkPdf(pdf.fileUrl(work.title), pdfPage, { pdfPage = it }, { pdfFile = it }) }
+        }
+      }
+      // The ways in, in a row that scrolls: the one that leads, Ask, the downloads, and where else it is.
+      val actions: @Composable () -> Unit = {
+        Row(
+          Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = WSTokens.Space.pageMargin),
+          horizontalArrangement = Arrangement.spacedBy(WSTokens.Space.sm),
+        ) {
+          val reader = found.reader
           when {
-            hosted != null && hosted.kind == "video" -> Box(margin) { VideoLead(found.poster, live) { if (live) onNowPlaying() else { play(hosted, found); onNowPlaying() } } }
-            hosted != null -> Box(margin) { RecordingLead(work, live, playing.playing, playing.loading) { play(hosted, found) } }
-            pdf != null -> Box(margin) { WorkPdf(pdf.fileUrl(work.title), pdfPage, { pdfPage = it }, { pdfFile = it }) }
+            reader != null -> GlassAction(stringResource(R.string.lib_read_reader), R.drawable.book, {
+              open?.invoke(if (reader is ScriptureRef.Sura) Route.Sura(reader.chapter) else Route.Document((reader as ScriptureRef.Document).number.takeIf { it > 0 }))
+            }, tone = WSTokens.Color.accent)
+            found.hosted == null && found.pdf != null ->
+              GlassAction(stringResource(R.string.open_pdf), R.drawable.document_glyph, { showsPdf = true }, tone = WSTokens.Color.accent, enabled = pdfFile != null)
+            found.hosted == null && found.links.isNotEmpty() -> {
+              val first = found.links.first()
+              GlassAction(first.linkLabel ?: stringResource(R.string.lib_alternative), R.drawable.open_external_glyph, { context.view(first.link!!) }, tone = WSTokens.Color.accent)
+            }
           }
-          Row(
-            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = WSTokens.Space.pageMargin),
-            horizontalArrangement = Arrangement.spacedBy(WSTokens.Space.sm),
-          ) {
-            val reader = found.reader
-            when {
-              reader != null -> GlassAction(stringResource(R.string.lib_read_reader), R.drawable.book, {
-                open?.invoke(if (reader is ScriptureRef.Sura) Route.Sura(reader.chapter) else Route.Document((reader as ScriptureRef.Document).number.takeIf { it > 0 }))
-              }, tone = WSTokens.Color.accent)
-              found.hosted == null && found.pdf != null ->
-                GlassAction(stringResource(R.string.open_pdf), R.drawable.document_glyph, { showsPdf = true }, tone = WSTokens.Color.accent, enabled = pdfFile != null)
-              found.hosted == null && found.links.isNotEmpty() -> {
-                val first = found.links.first()
-                GlassAction(first.linkLabel ?: stringResource(R.string.lib_alternative), R.drawable.open_external_glyph, { context.view(first.link!!) }, tone = WSTokens.Color.accent)
-              }
-            }
-            // A conversation about this one work, the answers drawn from it alone, as the site's.
-            if (work.aiAllowed == true && open != null) {
-              GlassAction(stringResource(R.string.ask), R.drawable.sparkle_glyph, {
-                open(Route.Chat(typing = true, work = work.id, workTitle = work.title))
-              })
-            }
-            for (file in found.downloads) {
-              GlassAction(downloadLabel(file, found.downloads), R.drawable.download_glyph, {
-                val url = file.fileUrl(work.title)
-                scope.launch { context.download(url, work.title, bearer = FileFetch.bearer(context, url)) }
-              })
-            }
-            if (found.links.isNotEmpty() && (found.hosted != null || found.pdf != null || found.reader != null)) {
-              Box {
-                GlassAction(stringResource(R.string.lib_also_at), R.drawable.more_horiz, { elsewhere = true })
-                Popover(elsewhere, onClose = { elsewhere = false }, width = WSTokens.Screen.sidebar * 1.4f) {
-                  Column {
-                    for (link in found.links) {
-                      val label = link.linkLabel ?: stringResource(R.string.lib_alternative)
-                      ChoiceRow(label, false, onClick = { elsewhere = false; context.view(cited(link.link!!, link.kind, at)) })
-                    }
+          // A conversation about this one work, the answers drawn from it alone, as the site's.
+          if (work.aiAllowed == true && open != null) {
+            GlassAction(stringResource(R.string.ask), R.drawable.sparkle_glyph, {
+              open(Route.Chat(typing = true, work = work.id, workTitle = work.title))
+            })
+          }
+          for (file in found.downloads) {
+            GlassAction(downloadLabel(file, found.downloads), R.drawable.download_glyph, {
+              val url = file.fileUrl(work.title)
+              scope.launch { context.download(url, work.title, bearer = FileFetch.bearer(context, url)) }
+            })
+          }
+          if (found.links.isNotEmpty() && (found.hosted != null || found.pdf != null || found.reader != null)) {
+            Box {
+              GlassAction(stringResource(R.string.lib_also_at), R.drawable.more_horiz, { elsewhere = true })
+              Popover(elsewhere, onClose = { elsewhere = false }, width = WSTokens.Screen.sidebar * 1.4f) {
+                Column {
+                  for (link in found.links) {
+                    val label = link.linkLabel ?: stringResource(R.string.lib_alternative)
+                    ChoiceRow(label, false, onClick = { elsewhere = false; context.view(cited(link.link!!, link.kind, at)) })
                   }
                 }
               }
@@ -348,9 +350,7 @@ fun WorkScreen(
           item(key = "head") {
             Column(Modifier.pageHead(), verticalArrangement = Arrangement.spacedBy(WSTokens.Space.lg)) {
               WorkHead(work, margin)
-              // Where nothing is played or drawn here, its ways in stand under the title, as on the site.
-              if (!found.shown) lead()
-              // Its topics close the head, each opening its own page: chips say what they are, so
+              // Its topics, each opening its own page: chips say what they are, so
               // they carry no title.
               if (found.topics.isNotEmpty()) {
                 val named = stringResource(R.string.lib_topics)
@@ -362,6 +362,8 @@ fun WorkScreen(
                   for (topic in found.topics) GlassAction(topic.title, null, { open?.invoke(Route.Topic(topic.slug)) })
                 }
               }
+              // Its ways in close the head, over the work itself, as on the site.
+              actions()
             }
           }
           if (found.shown) item(key = "lead") { lead() }

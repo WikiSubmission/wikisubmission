@@ -229,24 +229,24 @@ export default async function WorkPage({ params, searchParams }: Props) {
     </ButtonLink>
   ));
 
-  // Where nothing is played or drawn here (a work read in the Quran reader, one read as text or
-  // only linked), its ways in stand under the title rather than after the header's gap.
-  const actions = reader ? (
+  // The ways in close the head, after the topics and over the work itself, whatever is played or drawn beneath.
+  // The one that leads: the reader, the PDF whole, or where the work lives when none is held here;
+  // a recording leads with its own player.
+  const elsewhere = !reader && !hosted && !pdf ? links[0] : undefined;
+  const actions = (
     <HStack wrap>
-      <ButtonLink variant="primary" href={reader}>
-        Read in the Quran reader
-      </ButtonLink>
-      {w.ai_allowed && aiConfigured ? <AskWork work={w.id} title={v.title} /> : null}
-      {bookmark}
-      {share}
-      {downloads}
-      <SourcesMenu sources={links.map(source)} />
-    </HStack>
-  ) : !hosted && !pdf ? (
-    <HStack wrap>
-      {links[0] ? (
-        <ButtonLink variant="primary" {...away(linkTo(links[0]))}>
-          {libraryLinkAction(links[0])}
+      {reader ? (
+        <ButtonLink variant="primary" href={reader}>
+          Read in the Quran reader
+        </ButtonLink>
+      ) : pdf && !hosted ? (
+        <ButtonLink variant="primary" {...away(`${file(pdf)}${cited ? `#page=${cited}` : ""}`)}>
+          Open the PDF
+          <ArrowOutGlyph aria-hidden />
+        </ButtonLink>
+      ) : elsewhere ? (
+        <ButtonLink variant="primary" {...away(linkTo(elsewhere))}>
+          {libraryLinkAction(elsewhere)}
           <ArrowOutGlyph aria-hidden />
         </ButtonLink>
       ) : null}
@@ -254,9 +254,9 @@ export default async function WorkPage({ params, searchParams }: Props) {
       {bookmark}
       {share}
       {downloads}
-      <SourcesMenu sources={links.slice(1).map(source)} />
+      <SourcesMenu sources={links.filter((r) => r !== elsewhere).map(source)} />
     </HStack>
-  ) : null;
+  );
 
   return (
     <Page
@@ -281,9 +281,8 @@ export default async function WorkPage({ params, searchParams }: Props) {
                 {w.shelf_title ?? "Library"}
               </ButtonLink>
               <PageHeader title={v.title} lede={lede} />
-              {actions}
-              {/* Its topics close the head, each the way to its page, as the apps set them:
-                  chips say what they are, so they carry no title. */}
+              {/* Its topics, each the way to its page, as the apps set them: chips say what they
+                  are, so they carry no title. */}
               {topics.length ? (
                 <HStack wrap spacing="xs" role="group" aria-label="Topics">
                   {topics.map((t) => (
@@ -293,6 +292,7 @@ export default async function WorkPage({ params, searchParams }: Props) {
                   ))}
                 </HStack>
               ) : null}
+              {actions}
             </>
           )}
         </VStack>
@@ -318,44 +318,18 @@ export default async function WorkPage({ params, searchParams }: Props) {
       />
       <VStack spacing="xl">
         <VStack spacing="lg">
-          {entry || actions ? null : hosted ? (
-            <VStack spacing="md">
-              <Recording
-                id={w.id}
-                slug={slug}
-                title={v.title}
-                credit={author || v.publisher || libraryFormat(v.format)}
-                src={file(hosted)}
-                video={hosted.kind === "video"}
-                start={whole(search.t)}
-              />
-              <HStack wrap>
-                {w.ai_allowed && aiConfigured ? <AskWork work={w.id} title={v.title} /> : null}
-                {bookmark}
-                {share}
-                {downloads}
-                <SourcesMenu sources={links.map(source)} />
-              </HStack>
-            </VStack>
+          {entry || reader ? null : hosted ? (
+            <Recording
+              id={w.id}
+              slug={slug}
+              title={v.title}
+              credit={author || v.publisher || libraryFormat(v.format)}
+              src={file(hosted)}
+              video={hosted.kind === "video"}
+              start={whole(search.t)}
+            />
           ) : pdf ? (
-            // The reader's own measure, so the row under it wraps at the reader's edge.
-            <VStack spacing="md" width="reading">
-              <PdfPages src={file(pdf)} title={v.title} start={cited} size={pdf.size_bytes} />
-              <HStack wrap>
-                <ButtonLink
-                  variant="primary"
-                  {...away(`${file(pdf)}${cited ? `#page=${cited}` : ""}`)}
-                >
-                  Open the PDF
-                  <ArrowOutGlyph aria-hidden />
-                </ButtonLink>
-                {w.ai_allowed && aiConfigured ? <AskWork work={w.id} title={v.title} /> : null}
-                {bookmark}
-                {share}
-                {downloads}
-                <SourcesMenu sources={links.map(source)} />
-              </HStack>
-            </VStack>
+            <PdfPages src={file(pdf)} title={v.title} start={cited} size={pdf.size_bytes} />
           ) : null}
           {/* What an issue holds, where its meta lists its articles: each the way to its page by
               `?page=`, which the PDF kept here turns to, and which, for an issue read from its

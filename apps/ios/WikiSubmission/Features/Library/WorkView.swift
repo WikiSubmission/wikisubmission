@@ -4,14 +4,13 @@ import SwiftUI
 import WSTokens
 
 /// A work of the Library, by its slug, as the site's work page leads (`work/[slug]/page.tsx`):
-/// the title and its about, or its credit where it has none, and its topics closing the head,
-/// each opening its page; then the work itself as the Library holds it,
-/// scripture read in the reader, a recording played in the app's one player (a video's picture in
-/// Now Playing) from the moment a citation names, a PDF read in place at the page a citation
-/// names and whole from Open PDF; then Ask, Download and where it also lives; what an issue
-/// holds (In this issue); where the text was read from a page
-/// of prose, the text itself, or for a long work its contents, each page opening alone
-/// (`WorkPageView`); then what the Library knows of it and its identifiers.
+/// the title and its about, or its credit where it has none, then its topics, each opening
+/// its page, and its ways in closing the head (Open PDF, Ask, Download and where it also lives); then
+/// the work itself as the Library holds it, scripture read in the reader, a recording played in the
+/// app's one player (a video's picture in Now Playing) from the moment a citation names, a PDF read
+/// in place at the page a citation names and whole from Open PDF; what an issue holds (In this
+/// issue); where the text was read from a page of prose, the text itself, or for a long work its
+/// contents, each page opening alone (`WorkPageView`); then what the Library knows of it and its identifiers.
 struct WorkView: View {
   let slug: String
   /// The page of its PDF a citation names, from one.
@@ -91,10 +90,8 @@ struct WorkView: View {
           VStack(spacing: 0) {
             VStack(alignment: .leading, spacing: WSTokens.Space.lg) {
               head(study.work)
-              // Where nothing is played or drawn here, its ways in stand under the title, as on the site.
-              if !study.shown { lead(study) }
               if !study.topics.isEmpty {
-                // Its topics close the head, each opening its own page, as the site links them:
+                // Its topics, each opening its own page, as the site links them:
                 // chips say what they are, so they carry no title.
                 FlowLayout(spacing: WSTokens.Space.xs, lineSpacing: WSTokens.Space.xs) {
                   ForEach(study.topics) { topic in
@@ -104,6 +101,8 @@ struct WorkView: View {
                 .accessibilityElement(children: .contain)
                 .accessibilityLabel("Topics")
               }
+              // Its ways in close the head, over the work itself, as on the site.
+              actions(study)
             }
             // The shelves the site's work page opens on, behind its title and fading into the page.
             .pageHead(drawing: .shelves)
@@ -192,68 +191,71 @@ struct WorkView: View {
     }
   }
 
-  /// The work itself first, then the actions in a row that scrolls.
+  /// The work itself, played or drawn in place.
   @ViewBuilder
   private func lead(_ study: Study) -> some View {
     let work = study.work
-    VStack(alignment: .leading, spacing: WSTokens.Space.md) {
-      if let hosted = study.hosted {
-        if hosted.kind == "video" {
-          video(hosted, work: work, poster: study.poster)
-        } else {
-          recording(hosted, work: work)
-        }
-      } else if let pdf = study.pdf {
-        WorkPDF(url: pdf.fileURL(title: work.title), page: $pdfPage, file: $pdfFile)
+    if let hosted = study.hosted {
+      if hosted.kind == "video" {
+        video(hosted, work: work, poster: study.poster)
+      } else {
+        recording(hosted, work: work)
       }
-      ScrollView(.horizontal) {
-        HStack(spacing: WSTokens.Space.sm) {
-          if let reader = study.reader {
-            Button { router.show(reader) } label: { Label("Read in the Quran reader", systemImage: "book") }
-              .primaryAction(size: .regular)
-          } else if study.hosted == nil, study.pdf != nil {
-            // The PDF read in place, whole over the page; Share there hands on the file, so it
-            // needs no Download of its own.
-            Button { showsPDF = true } label: { Label("Open PDF", systemImage: "doc.richtext") }
-              .primaryAction(size: .regular)
-              .disabled(pdfFile == nil)
-          } else if study.hosted == nil, let first = study.links.first {
-            Link(destination: first.link!) { Label(first.linkLabel, systemImage: "arrow.up.right") }
-              .primaryAction(size: .regular)
-          }
-          if work.aiAllowed == true {
-            // A conversation about this one work, the answers drawn from it alone, as the site's.
-            Button { router.show(.chat(typing: true, work: work.id, workTitle: work.title)) } label: { Label("Ask", systemImage: "sparkles") }
-              .glassAction(size: .regular)
-          }
-          // Each kept file fetched in the background with its progress on its own button, then
-          // offered in the share sheet to save or send (`Downloads`), rather than a sheet over
-          // the page that waited on it.
-          ForEach(study.downloads) { file in
-            DownloadButton(
-              url: file.fileURL(title: work.title),
-              title: study.downloads.count == 1 ? "Download" : download(file, among: study.downloads)
-            )
-          }
-          if !study.links.isEmpty, study.hosted != nil || study.pdf != nil || study.reader != nil {
-            // The other places, in the system's sheet from a glass button as its neighbors are: a
-            // menu stands bare of its glass on iOS 26. The sheet hangs inside the button's ink, so
-            // its choices read in ink rather than the accent, which on the gray glass was faint.
-            Button { choosingElsewhere = true } label: { Label("Also at", systemImage: "ellipsis") }
-              .confirmationDialog("Also at", isPresented: $choosingElsewhere, titleVisibility: .visible) {
-                ForEach(study.links) { link in
-                  if let url = link.link {
-                    Button(link.linkLabel) { openURL(cited(url, kind: link.kind)) }
-                  }
+    } else if let pdf = study.pdf {
+      WorkPDF(url: pdf.fileURL(title: work.title), page: $pdfPage, file: $pdfFile)
+    }
+  }
+
+  /// The ways in, in a row that scrolls: the one that leads, Ask, the downloads, and where else it is.
+  private func actions(_ study: Study) -> some View {
+    let work = study.work
+    return ScrollView(.horizontal) {
+      HStack(spacing: WSTokens.Space.sm) {
+        if let reader = study.reader {
+          Button { router.show(reader) } label: { Label("Read in the Quran reader", systemImage: "book") }
+            .primaryAction(size: .regular)
+        } else if study.hosted == nil, study.pdf != nil {
+          // The PDF read in place, whole over the page; Share there hands on the file, so it
+          // needs no Download of its own.
+          Button { showsPDF = true } label: { Label("Open PDF", systemImage: "doc.richtext") }
+            .primaryAction(size: .regular)
+            .disabled(pdfFile == nil)
+        } else if study.hosted == nil, let first = study.links.first {
+          Link(destination: first.link!) { Label(first.linkLabel, systemImage: "arrow.up.right") }
+            .primaryAction(size: .regular)
+        }
+        if work.aiAllowed == true {
+          // A conversation about this one work, the answers drawn from it alone, as the site's.
+          Button { router.show(.chat(typing: true, work: work.id, workTitle: work.title)) } label: { Label("Ask", systemImage: "sparkles") }
+            .glassAction(size: .regular)
+        }
+        // Each kept file fetched in the background with its progress on its own button, then
+        // offered in the share sheet to save or send (`Downloads`), rather than a sheet over
+        // the page that waited on it.
+        ForEach(study.downloads) { file in
+          DownloadButton(
+            url: file.fileURL(title: work.title),
+            title: study.downloads.count == 1 ? "Download" : download(file, among: study.downloads)
+          )
+        }
+        if !study.links.isEmpty, study.hosted != nil || study.pdf != nil || study.reader != nil {
+          // The other places, in the system's sheet from a glass button as its neighbors are: a
+          // menu stands bare of its glass on iOS 26. The sheet hangs inside the button's ink, so
+          // its choices read in ink rather than the accent, which on the gray glass was faint.
+          Button { choosingElsewhere = true } label: { Label("Also at", systemImage: "ellipsis") }
+            .confirmationDialog("Also at", isPresented: $choosingElsewhere, titleVisibility: .visible) {
+              ForEach(study.links) { link in
+                if let url = link.link {
+                  Button(link.linkLabel) { openURL(cited(url, kind: link.kind)) }
                 }
               }
-              .glassAction(size: .regular)
-          }
+            }
+            .glassAction(size: .regular)
         }
       }
-      .scrollIndicators(.hidden)
-      .scrollClipDisabled()
     }
+    .scrollIndicators(.hidden)
+    .scrollClipDisabled()
   }
 
   /// A backup's address at the moment a citation names, where the host can open there: a

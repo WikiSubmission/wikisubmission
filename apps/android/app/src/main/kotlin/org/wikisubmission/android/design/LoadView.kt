@@ -32,7 +32,7 @@ fun <T> LoadView(load: Load<T>, retry: () -> Unit, modifier: Modifier = Modifier
         horizontalAlignment = Alignment.CenterHorizontally,
       ) {
         RoleText(
-          stringResource(if (load.connection) R.string.no_connection else R.string.could_not_load),
+          load.words ?: stringResource(if (load.connection) R.string.no_connection else R.string.could_not_load),
           WSTokens.Role.body,
           tone = WSTokens.Color.ink2,
           align = TextAlign.Center,

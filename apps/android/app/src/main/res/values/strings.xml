@@ -89,6 +89,7 @@
   <string name="the_original">The original</string>
   <string name="word_by_word_detail">Each Arabic word over its meaning</string>
   <string name="verse_unreadable">The verse could not be read.</string>
+  <string name="no_such_verse">There is no verse %1$s. Sura %2$d has %3$d verses.</string>
   <string name="with_each_verse">With each verse</string>
   <string name="with_each_paragraph">With each paragraph</string>
   <string name="arabic">Arabic</string>

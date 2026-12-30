@@ -9,8 +9,11 @@ sealed interface Load<out T> {
 
   data class Ready<T>(val value: T) : Load<T>
 
-  /** `connection` when the network was the reason and not the backend's answer. */
-  data class Failed(val connection: Boolean) : Load<Nothing>
+  /**
+   * `connection` when the network was the reason and not the backend's answer. `words` says a
+   * failure that has its own, as the iOS app's `failed` carries them: a verse that is not there.
+   */
+  data class Failed(val connection: Boolean, val words: String? = null) : Load<Nothing>
 
   companion object {
     /** The read's outcome; a cancelled read stays cancelled. */

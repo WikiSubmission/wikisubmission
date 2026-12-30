@@ -90,12 +90,17 @@ fun VerseSheet(
   LaunchedEffect(key) { visits?.noteVerse(key) }
   ReadingVisit(HistoryKind.Verse, key.toString())
 
+  val missing = stringResource(R.string.no_such_verse, key.toString(), key.chapter, chapter?.verseCount ?: 0)
   val verse by produceState<Load<HeldVerse>>(Load.Waiting, key, tries, translation, choices.besides) {
     value = Load.Waiting
     val here = held?.takeIf { it.numbered.firstOrNull()?.chapter == key.chapter }?.let { HeldVerse.of(it, key.verse) }
-    value = here?.let { Load.Ready(it) } ?: Load.of {
-      HeldVerse.of(quran.verse(key, translation, choices.besides), key.verse) ?: throw NoSuchElementException(key.toString())
-    }
+    value = here?.let { Load.Ready(it) }
+      ?: when (val read = Load.of { HeldVerse.of(quran.verse(key, translation, choices.besides), key.verse) }) {
+        // A verse that is not in the book, as a link's 2:999, is said so rather than as a read that failed.
+        is Load.Ready -> read.value?.let { Load.Ready(it) } ?: Load.Failed(connection = false, words = missing)
+        is Load.Failed -> read
+        Load.Waiting -> Load.Waiting
+      }
   }
   val study by produceState(VerseStudy.empty, key, translation) {
     value = VerseStudy.empty

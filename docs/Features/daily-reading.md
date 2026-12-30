@@ -197,8 +197,8 @@ neither app calls them. Deleted with the account.
   `apps/web/content/daily.ts` the words. The Quran front's card is
   `apps/web/app/quran/_explore/daily-card.tsx` over `apps/web/components/day-cover.tsx`.
 - iOS: `apps/ios/WikiSubmission/Features/Daily/` (`DailyView`, `DailyCover`, `DailyCard`,
-  `StudySheet`, `Deck.swift`), the route `.daily` in the Quran room. The Quran tab's head row
-  leads with the day's card; Flashcards opens the deck on a full-screen cover over the rooms
+  `StudySheet`, `Deck.swift`), the route `.daily` in the Quran room. The Quran tab's row of
+  cards leads with the day's card; Flashcards opens the deck on a full-screen cover over the rooms
   (`DeckCover`, raised by `Router.deck`, no address of its own), which on iOS 18 and later
   zooms out of the day's cover and closes under a pull down, as Now Playing does; Learn is a sheet. The deck's
   back is the solid card (`solidSurface`), as the site's is, since glass turned in perspective

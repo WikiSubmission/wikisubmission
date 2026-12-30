@@ -84,8 +84,9 @@ interface Row {
 /**
  * The front page, and the base every sheet opens over. There is no page header: the navbar's
  * second row says where the reader is and switches between the works. The page opens on the
- * work's name over the veil (hero.tsx), then where the reader is today, then the book a row
- * each, as the app's Quran tab lays it out: every sura and the introduction and the appendices,
+ * work's name over the veil (hero.tsx), then the suras with the ways in under them, then the
+ * day's cards and where the reader is, then the rest of the book a row each, as the app's Quran
+ * tab lays it out: every sura and the introduction and the appendices,
  * each a shelf that scrolls sideways under its heading (the suras as rows, the documents as posters), the title the way to the whole set
  * in its sheet and a search glyph at its end, then Explore, the subjects a row a kind, each kind's name the way to all of it; then the
  * way into the chat. The rows alternate between the page and
@@ -158,20 +159,24 @@ export function Explore({
     // row lands clear of both.
     <main id="content" className="under-bars flex-1">
       <QuranHero />
-      {/* The book first: where the reader is today, then its chapters. */}
+      {/* The book leads: its chapters and the ways in, then the day's cards. */}
       <Section padding="sm">
         <VStack spacing="lg">
           <VStack spacing="md">
-            <QuranHead
-              day={day}
-              suggestions={suggestions}
-              chapters={chapters}
-              appendices={appendices}
-            />
-            {/* The ways in that need no choosing, under the head row as the app's
-                `QuranHead` sets them: the languages it is read in first, then what the
-                reader keeps and a verse at random. Three labels outgrow a phone's width, so the
-                row scrolls sideways, each label whole, rather than breaking onto a second line. */}
+            <BookRow
+              id="chapters"
+              title="Chapters"
+              href={chaptersHref(plainState)}
+              list="Suras as a list"
+              listHref={withView(chaptersHref(plainState), "list")}
+              control={<SuraOrderButton />}
+            >
+              <ShownSuraShelf chapters={chapters} rows={5} />
+            </BookRow>
+            {/* The ways in that need no choosing, close under the suras as on Home: the languages
+                it is read in first, then what the reader keeps and a verse at random. Three labels
+                outgrow a phone's width, so the row scrolls sideways, each label whole, rather than
+                breaking onto a second line. */}
             <Rail className="gap-sm">
               <LanguagesButton />
               <ButtonLink variant="glass" href={bookmarksHref(plainState)}>
@@ -184,17 +189,13 @@ export function Explore({
               />
             </Rail>
           </VStack>
-          <BookRow
-            id="chapters"
-            title="Chapters"
-            href={chaptersHref(plainState)}
-            list="Suras as a list"
-            listHref={withView(chaptersHref(plainState), "list")}
-            control={<SuraOrderButton />}
-          >
-            <ShownSuraShelf chapters={chapters} />
-          </BookRow>
-          {/* Under the suras, every kind of history with the latest chats, as the app's front. */}
+          <QuranHead
+            day={day}
+            suggestions={suggestions}
+            chapters={chapters}
+            appendices={appendices}
+          />
+          {/* Under the cards, every kind of history with the latest chats, as the app's front. */}
           <QuranRecent />
         </VStack>
       </Section>

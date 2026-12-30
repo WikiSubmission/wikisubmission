@@ -96,7 +96,7 @@ question whose chat cannot be opened says so in the list's status line.
 **The way there** on the site is History in the account menu, the Scripture bar beside
 Bookmarks, or the button under the book on home when there are readings.
 History opens as a sheet (`?open=history`) or a page (`/quran/history`). The Quran page
-shows Continue in the opening row and Recent under Chapters. Search shows five Recent chips.
+shows Continue among the day's cards and Recent beneath them. Search shows five Recent chips.
 The apps keep History in the Quran and Search bars and eight Recent cards on Search,
 the Quran tab and Explore, including works, searches and chats. The latest chats stand in Recent
 with the rest, never as pills of their own beside Ask, where Chats (the site and the iOS app)

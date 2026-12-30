@@ -8,8 +8,8 @@ import { DailyCard } from "./daily-card";
 import { DayVerse } from "./day-verse";
 
 /**
- * The head of the Quran's front, as the app's `QuranHead` opens it and Apple Books opens on
- * Reading Now: a row that swipes, each card most of the width so the next shows at the edge, one
+ * The day's cards on the Quran's front, under the suras and the buttons, as the app's `TodayRow`
+ * sets them: a row that swipes, each card most of the width so the next shows at the edge, one
  * height. First the Daily reading, its cover, title and passage, opening its page (`DailyCard`);
  * then the day's verse, whole, under the day's theme (`DayVerse`); then where the reader is, the
  * latest of the Quran in their history (`ContinueTile`). A day with no verse chosen, or whose

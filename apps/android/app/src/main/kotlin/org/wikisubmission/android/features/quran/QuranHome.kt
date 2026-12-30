@@ -66,11 +66,11 @@ import org.wikisubmission.tokens.WSTokens
 import org.wikisubmission.tokens.color
 
 /**
- * The Quran's front, as the iOS app's `QuranHome` opens: the head (the day's verse, where the
- * reader is, Bookmarks and Random) on the page, then Chapters on the band, every sura a row with
- * its cover, four to a column that swipes; then Appendices on the page, the introduction and the
- * appendices as rows in the same way, in wider columns for their titles; Explore's subjects on the
- * band, and last Ask SubmissionAI. Search stands beside the avatar.
+ * The Quran's front, as the iOS app's `QuranHome` opens: on the page, Chapters, every sura a row
+ * with its cover, five to a column that swipes, the languages, Bookmarks and Random beneath
+ * (`BookRow`), then the day's row and Recent; then Appendices on the band, the introduction and
+ * the appendices as cards in wider columns for their titles; Explore's subjects on the page, and
+ * last Ask SubmissionAI on the band. Search stands beside the avatar.
  */
 @Composable
 fun QuranHome(
@@ -148,27 +148,25 @@ fun QuranHome(
             bottom = bars.calculateBottomPadding() + WSTokens.Space.xl,
           ),
       ) {
-        item(key = "head") {
-          PageSection(band = false) { QuranHead(list, quran, catalog, days, daily, bookmarks, places, onVerse, onBookmarks, onDaily, history, onVisit) }
-        }
-        // Recent under the suras, in their band, so the rows keep alternating; it draws nothing
-        // while History is empty.
+        // The book leads, then the day's row and Recent, which draws nothing while History is empty.
         item(key = "chapters") {
-          PageSection(band = true) {
+          PageSection(band = false) {
             Column(verticalArrangement = Arrangement.spacedBy(WSTokens.Space.lg)) {
               Column(verticalArrangement = Arrangement.spacedBy(WSTokens.Space.md)) {
                 SectionHeader(stringResource(R.string.chapters), more = { sheet = BookShelf.Chapters }) {
                   SuraOrderButton(order, ordering::set, glass = true)
                   GlassAction(null, R.drawable.list_glyph, { sheet = BookShelf.Chapters }, description = stringResource(R.string.list))
                 }
-                RowShelf(order.ordered(list), key = { it.number }) { chapter -> SuraRow(chapter, onClick = { onOpen(chapter) }, shelf = true) }
+                RowShelf(order.ordered(list), key = { it.number }, rows = 5) { chapter -> SuraRow(chapter, onClick = { onOpen(chapter) }, shelf = true) }
+                BookRow(list, quran, onBookmarks, onVerse)
               }
+              QuranToday(list, quran, catalog, days, daily, bookmarks, places, onVerse, onDaily, history, onVisit)
               RecentShelf(history, catalog, onVisit, onSearch, onHistory)
             }
           }
         }
         item(key = "documents") {
-          PageSection(band = false) {
+          PageSection(band = true) {
             Column(verticalArrangement = Arrangement.spacedBy(WSTokens.Space.md)) {
               SectionHeader(stringResource(R.string.appendices), more = { sheet = BookShelf.Documents }) {
                 GlassAction(null, R.drawable.list_glyph, { sheet = BookShelf.Documents }, description = stringResource(R.string.list))
@@ -179,14 +177,14 @@ fun QuranHome(
             }
           }
         }
-        // What the book teaches by subject, in the band, so the rows keep alternating.
+        // What the book teaches by subject, on the page, so the rows keep alternating.
         item(key = "explore") {
-          PageSection(band = true) { ExploreGrid(topics, onTopic, onAll = onTopics) }
+          PageSection(band = false) { ExploreGrid(topics, onTopic, onAll = onTopics) }
         }
         // The card says what it is: no heading over it. Where nothing opens a chat, there is none.
         opener?.let { open ->
           item(key = "ask") {
-            PageSection(band = false) { AskSection { draft -> open(Route.Chat(draft = draft)) } }
+            PageSection(band = true) { AskSection { draft -> open(Route.Chat(draft = draft)) } }
           }
         }
       }

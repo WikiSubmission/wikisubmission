@@ -26,13 +26,13 @@ import { DocumentArtwork, SuraArtwork } from "./cover-image";
 import { ShelfName } from "./shelf-name";
 
 /**
- * Read down each column, three suras on home and four on the Quran page.
+ * Read down each column, three suras on Home and five on the Quran page.
  */
 export function SuraShelf({
   chapters,
   rows,
 }: {
-  rows: 3 | 4;
+  rows: 3 | 5;
   chapters: ReadonlyArray<{ number: number; title: string; transliterated: string }>;
 }) {
   return (

@@ -2,12 +2,12 @@ import Combine
 import SwiftUI
 import WSTokens
 
-/// The Quran's front on the backdrop, as Apple Books opens on Reading Now: a row that swipes, the
-/// day's card, the day's verse on glass, whole, then the sura being read on its cover, where it
-/// stands and how far through, which opens it there; Bookmarks, Random and the languages beneath. Then the book
-/// laid out as the site's Quran front sets it, a row each, alternating between the band and the
-/// page: Chapters, every sura a poster, with Recent beneath (`RecentShelf`), every kind of history
-/// together; Appendices, the introduction and the appendices in the same
+/// The Quran's front on the backdrop, laid out as the site's Quran front sets it. The book leads:
+/// Chapters, every sura a row, five to a column, with the languages, Bookmarks and Random beneath
+/// (`BookWays`); then the row that swipes (`TodayRow`), the day's card, the day's verse on glass,
+/// whole, and the sura being read on its cover, which opens it there; then Recent
+/// (`RecentShelf`), every kind of history together. The rest is a row each, alternating between
+/// the band and the page: Appendices, the introduction and the appendices in the same
 /// cards; Explore, the topics, themes and figures as Search's grid of cards, two dozen at random
 /// (`ExploreGrid`). The first two headings open their shelf whole in a sheet of cards
 /// (`BookSheet`), and the list button at their end in a sheet of rows, where the suras and the
@@ -26,41 +26,42 @@ struct QuranHome: View {
     LoadState(state: catalog.chapters, retry: catalog.load) { all in
       ScrollView {
         VStack(alignment: .leading, spacing: 0) {
-          QuranHead()
-            .pageSection(band: false)
-            // The backdrop the site's Quran front opens on, reaching up under the title and the
-            // status bar, and staying behind at half speed, fading, as the page scrolls.
-            .background(alignment: .top) {
-              Backdrop(drawing: .flourish, prominence: 1.5)
-                .frame(height: WSTokens.Figure.hero * 1.6)
-                .offset(y: -WSTokens.Figure.hero * 0.9)
-                .visualEffect { content, proxy in
-                  let risen = max(0, -proxy.frame(in: .scrollView).minY)
-                  return content.offset(y: risen * 0.5).opacity(1 - min(1, risen / 360))
-                }
-            }
-          // Recent under the suras, in their band, so the rows keep alternating; it draws nothing
-          // while History is empty.
           VStack(alignment: .leading, spacing: WSTokens.Space.lg) {
-            shelf(.chapters, order: $order) {
-              ChapterGrid(chapters: order.ordered(all))
+            VStack(alignment: .leading, spacing: WSTokens.Space.md) {
+              shelf(.chapters, order: $order) {
+                ChapterGrid(chapters: order.ordered(all), rows: 5)
+              }
+              BookWays()
             }
+            TodayRow()
+            // It draws nothing while History is empty.
             if !RecentShelf.latest(history).isEmpty {
               RecentShelf(search: { router.show(.search($0)) }, more: { router.show(.history()) })
             }
           }
-          .pageSection(band: true)
+          .pageSection(band: false)
+          // The backdrop the site's Quran front opens on, reaching up under the title and the
+          // status bar, and staying behind at half speed, fading, as the page scrolls.
+          .background(alignment: .top) {
+            Backdrop(drawing: .flourish, prominence: 1.5)
+              .frame(height: WSTokens.Figure.hero * 1.6)
+              .offset(y: -WSTokens.Figure.hero * 0.9)
+              .visualEffect { content, proxy in
+                let risen = max(0, -proxy.frame(in: .scrollView).minY)
+                return content.offset(y: risen * 0.5).opacity(1 - min(1, risen / 360))
+              }
+          }
           shelf(.documents) {
             LoadState(state: catalog.documents, retry: catalog.loadDocuments) { documents in
               DocumentCards(documents: documents)
             }
           }
-          .pageSection(band: false)
+          .pageSection(band: true)
           ExploreGrid()
-            .pageSection(band: true)
+            .pageSection(band: false)
           // The card says what it is: no heading over it.
           AskSection()
-            .pageSection(band: false)
+            .pageSection(band: true)
         }
         .padding(.bottom, WSTokens.Space.xl)
       }
@@ -102,47 +103,44 @@ struct QuranHome: View {
   }
 }
 
-/// The head of the Quran's front: the day's row (`TodayRow`), then the ways in that need no
-/// choosing, Bookmarks and Random, and the languages the Quran is read in.
-private struct QuranHead: View {
+/// The ways in that need no choosing, under the suras: the languages the Quran is read in,
+/// Bookmarks and Random.
+private struct BookWays: View {
   @Environment(Router.self) private var router
   @Environment(\.pageMargin) private var margin
   private let catalog = Catalog.shared
   @State private var choosingLanguages = false
 
   var body: some View {
-    VStack(alignment: .leading, spacing: WSTokens.Space.md) {
-      TodayRow()
-      // Three labels outgrow a phone's width, which broke each onto two lines; the row scrolls
-      // sideways instead, as the head row above does, each label whole on one line.
-      ScrollView(.horizontal) {
-        HStack(spacing: WSTokens.Space.sm) {
-          // The languages read first, by name, raising their choices (`LanguagesSheet`).
-          Button(ReaderSettings.shared.languagesMark, systemImage: "globe") { choosingLanguages = true }
-            .glassAction(size: .small)
-            .accessibilityLabel("Languages, \(ReaderSettings.shared.languagesLabel)")
-          Button("Bookmarks", systemImage: "bookmark") { router.show(.bookmarks) }
-            .glassAction(size: .small)
-          Button("Random", systemImage: "dice") {
-            if let key = Suggestions.random(from: catalog.chapters.value ?? []) { router.show(.sura(key.chapter, verse: key.verse)) }
-          }
+    // Three labels outgrow a phone's width, which broke each onto two lines; the row scrolls
+    // sideways instead, each label whole on one line.
+    ScrollView(.horizontal) {
+      HStack(spacing: WSTokens.Space.sm) {
+        // The languages read first, by name, raising their choices (`LanguagesSheet`).
+        Button(ReaderSettings.shared.languagesMark, systemImage: "globe") { choosingLanguages = true }
           .glassAction(size: .small)
-          .accessibilityLabel("Random verse")
+          .accessibilityLabel("Languages, \(ReaderSettings.shared.languagesLabel)")
+        Button("Bookmarks", systemImage: "bookmark") { router.show(.bookmarks) }
+          .glassAction(size: .small)
+        Button("Random", systemImage: "dice") {
+          if let key = Suggestions.random(from: catalog.chapters.value ?? []) { router.show(.sura(key.chapter, verse: key.verse)) }
         }
-        .lineLimit(1)
-        .fixedSize()
+        .glassAction(size: .small)
+        .accessibilityLabel("Random verse")
       }
-      .contentMargins(.horizontal, margin, for: .scrollContent)
-      .scrollIndicators(.hidden)
-      .scrollClipDisabled()
-      .sheet(isPresented: $choosingLanguages) { LanguagesSheet() }
+      .lineLimit(1)
+      .fixedSize()
     }
+    .contentMargins(.horizontal, margin, for: .scrollContent)
+    .scrollIndicators(.hidden)
+    .scrollClipDisabled()
+    .sheet(isPresented: $choosingLanguages) { LanguagesSheet() }
   }
 }
 
 /// The day's row that swipes, as the site's: the Daily reading, its painting, title and passage,
 /// opening its screen (`DailyCard`), where a day is written for today; the day's verse
-/// (`DayVerse`); then where the reader is (`ContinueTile`). Whole at the head of the Quran tab;
+/// (`DayVerse`); then where the reader is (`ContinueTile`). Whole on the Quran tab, under the suras;
 /// compact on Explore, under Ask SubmissionAI: the same cards, a little lower, as the site's. The
 /// row stands the height of its tallest card and at least 280 points, 240 compact, as the site's
 /// `day-row` holds it, so a short verse or a day with no card never leaves it too low. The Daily

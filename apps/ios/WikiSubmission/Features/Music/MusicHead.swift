@@ -1,7 +1,7 @@
 import SwiftUI
 import WSTokens
 
-/// The head of a Music page, as the Quran tab opens (`QuranHead`): under the title Featured, the
+/// The head of a Music page, its row of cards as the Quran tab's (`TodayRow`): under the title Featured, the
 /// featured tracks as a row of
 /// cards that swipes, close together, each the width of the page less a little so the next shows
 /// at the edge; then the ways in that need no choosing, in glass: Favorites, on all of Music, and

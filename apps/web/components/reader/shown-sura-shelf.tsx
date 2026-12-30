@@ -12,9 +12,9 @@ import { ordered, useSuraOrder } from "./sura-order";
  */
 export function ShownSuraShelf({
   chapters,
-  rows = 4,
+  rows,
 }: {
-  rows?: 3 | 4;
+  rows: 3 | 5;
   chapters: readonly (ChapterSummary & { revelationOrder?: number | null })[];
 }) {
   return <SuraShelf rows={rows} chapters={ordered(useShownChapters(chapters), useSuraOrder())} />;

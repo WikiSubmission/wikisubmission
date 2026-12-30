@@ -81,32 +81,6 @@ import org.wikisubmission.tokens.Tone
 import org.wikisubmission.tokens.WSTokens
 import org.wikisubmission.tokens.color
 
-/**
- * The head of the Quran's front, as the iOS app's `QuranHead`: the day's row (the day's verse,
- * then where the reader is), then the languages read, which raise their choices, and the ways in
- * that need no choosing, Bookmarks and Random.
- */
-@Composable
-fun QuranHead(
-  chapters: List<Chapter>,
-  quran: QuranSource,
-  catalog: Catalog,
-  days: DayVerses,
-  daily: DailyReads,
-  bookmarks: Bookmarks,
-  places: List<VerseKey>,
-  onVerse: (VerseKey) -> Unit,
-  onBookmarks: () -> Unit,
-  onDaily: () -> Unit,
-  history: History,
-  onVisit: (Visit) -> Unit,
-) {
-  Column(verticalArrangement = Arrangement.spacedBy(WSTokens.Space.md)) {
-    QuranToday(chapters, quran, catalog, days, daily, bookmarks, places, onVerse, onDaily, history, onVisit)
-    BookRow(chapters, quran, onBookmarks, onVerse)
-  }
-}
-
 /** Keep the leading card in place when returning to Explore or Quran while today's row refreshes. */
 private class TodayCards : ViewModel() {
   var reading: QuranDay? = null

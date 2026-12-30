@@ -12,7 +12,7 @@ reads verse by verse or as prose, with every word and root open to study; see
 In Reading mode on wide web pages, the two columns share a first baseline. The taller line sets
 the space below the subtitle so highlighted Arabic stays clear of it.
 
-The 114 chapters fill three rows on Home and four on the Quran front page, ordered down each column,
+The 114 chapters fill three rows on Home and five on the Quran front page, ordered down each column,
 each a list row: its painting with its number over the lower right, its name and its name as it
 is said. On a phone a column takes a tile's share, the next column's names showing at the edge.
 Pointing at a row gives it a soft fill. On Home, the Chapters and Appendices chips carry
@@ -37,7 +37,7 @@ asks for its one size and its double, so each row carries two addresses, not the
 painting that fills a fluid box lists.
 
 The iOS and Android apps' Quran tab and Explore set both shelves the same way: the chapters
-four to a column with the number on the painting, each row padded to its own height and the
+five to a column on the Quran tab and four on Explore, with the number on the painting, each row padded to its own height and the
 shelf adding none, so they stand as close as the site's; the documents as the same cards in two
 rows (`DocumentCard`), the introduction opening on its first paragraph. An iPad pointer lights a row,
 as the site's hover does. The full directories and the apps' sheets and search keep the number
@@ -330,20 +330,7 @@ Scripture and the open work, with the History and Bookmarks glyphs at its traili
 order (`_explore/explore.tsx`):
 
 1. A short band (`hero.tsx`): the work's name over the `flourish` backdrop (`backdrops.md`).
-2. The head (`head.tsx`), a shelf that swipes: the Daily reading's card (`daily-card.tsx`,
-   `daily-reading.md`); the day's verse (`day-verse.tsx`) with Another verse, which draws one
-   from the whole book in its place (`/api/verse`). The page is rendered on UTC's day; where the
-   reader's own calendar is on another, that day's card is read from `/api/verse?day=` once the
-   page is in and takes the rendered one's place. And Continue (`continue-tile.tsx`), the
-   latest of the Quran in the reader's history (`history.md`). Before history is known, and with
-   none, Continue shows the place the browser keeps (`ws.quran.lastVerse`, written by
-   `useVerseInView` as the reader scrolls); before anything is read, Begin and the first sura.
-3. The languages first (`LanguagesButton`: each by its two letters, the one read first, "EN ·
-   FA", raising the languages sheet), then Bookmarks and Random verse (`RandomVerseButton`: any
-   verse of the book, each as likely, chosen in the browser after the page loads), in the app's
-   order, in glass, in a row that scrolls sideways where the three outgrow a phone (`Rail`), each label
-   whole; the app's row does the same.
-4. Chapters, Appendices and Explore, each a heading over a shelf that scrolls sideways. The
+2. Chapters, five to a column, and, after Recent, Appendices and Explore, each a heading over a shelf that scrolls sideways. The
    heading's title opens the whole set in its sheet; a list glyph at its trailing end
    (`data-find`) opens the same set as a list with its field taking the caret
    (`lib/reader/find.ts`). Before the Chapters' list glyph, a menu sets
@@ -352,9 +339,23 @@ order (`_explore/explore.tsx`):
    tab, Explore and the suras' sheet share theirs. Explore's subjects are the Library's topics, themes and figures
    together, with no distinction made (`SubjectWall` in `components/book-shelves.tsx`): four dozen
    at random on every visit, in three rows, each title at the heading's size on a phone too. Home
-   has a separate Topics section. The apps keep their smaller tiles (`landing-page.md`). Under the Chapters' shelf stands Recent (`components/recent-row.tsx`), every
-   kind of history with the latest chats, as a shelf of the app's low cards (`history.md`).
-5. Ask SubmissionAI, where the site has an AI service: the composer, New chat, then the day's
+   has a separate Topics section. The apps keep their smaller tiles (`landing-page.md`).
+3. Close under the suras, the languages first (`LanguagesButton`: each by its two letters, the
+   one read first, "EN · FA", raising the languages sheet), then Bookmarks and Random verse (`RandomVerseButton`: any
+   verse of the book, each as likely, chosen in the browser after the page loads), in the app's
+   order, in glass, in a row that scrolls sideways where the three outgrow a phone (`Rail`), each label
+   whole; the app's row does the same.
+4. The day's cards (`head.tsx`), a shelf that swipes: the Daily reading's card (`daily-card.tsx`,
+   `daily-reading.md`); the day's verse (`day-verse.tsx`) with Another verse, which draws one
+   from the whole book in its place (`/api/verse`). The page is rendered on UTC's day; where the
+   reader's own calendar is on another, that day's card is read from `/api/verse?day=` once the
+   page is in and takes the rendered one's place. And Continue (`continue-tile.tsx`), the
+   latest of the Quran in the reader's history (`history.md`). Before history is known, and with
+   none, Continue shows the place the browser keeps (`ws.quran.lastVerse`, written by
+   `useVerseInView` as the reader scrolls); before anything is read, Begin and the first sura.
+5. Recent (`components/recent-row.tsx`), every kind of history with the latest chats, as a shelf of
+   the app's low cards (`history.md`).
+6. Ask SubmissionAI, where the site has an AI service: the composer, New chat, then the day's
    questions as tiles that start the chat (`suggestions.md`).
 
 ### Topics
@@ -510,6 +511,10 @@ overview, the accounts, the chat) and site search are its own parts, each with a
 
 ## Decisions
 
+- 2026-12-29: At the owner's request, the Quran's front leads with the book: Chapters first, five
+  to a column where there were four, the languages, Bookmarks and Random under them, then the
+  day's cards and Recent. The day's cards had stood over the suras. The apps' Quran tab follows,
+  its bands moved along one so they still alternate; Explore keeps four to a column and Home three.
 - 2026-12-29: At the owner's request, on a member's suggestion, a verse's card in both apps is
   headed by its key on a row of its own, and its words, its text and the languages beneath take
   the card's whole width, as the site's card already set them (`VerseRow`, `VerseBody`). The

@@ -23,10 +23,11 @@ there. Both are the stores' own artwork, black in both appearances. The Discord 
 
 ## How it works
 
-One glass card holds both downloads and, below a hairline, the Discord bot. The store
+One glass card, on the page's leading margin, holds three rows parted by hairlines: iPhone and
+iPad, Android and the Discord bot. The store
 badges match in size. Apple's frame is widened to Google Play's shape, its mark and words
-untouched. On phones, each platform name sits beside its badge. From tablet width up,
-the two platforms sit side by side, each with a QR code between its name and badge.
+untouched. On phones, each name sits beside its badge. From tablet width up, the name stands
+over its badge, so every name and badge shares one left edge, and each store's QR code ends its row.
 The iPad and iPhone picture sits below the card until there is room beside it on desktop.
 A platform's name carries no mark: its badge already shows it.
 
@@ -48,6 +49,8 @@ The Library group in the footer and on the landing page, the pages sitemap and t
 
 ## Decisions
 
+- 2026-12-29: The card's two centered columns over a Discord row became three rows of one shape, on
+  the title's margin.
 - 2026-12-22: At the owner's request, the Discord button takes the store badges' frame and size, its
   lettering matched to Apple's, with an arrow after "Add to server".
 - 2026-12-22: At the owner's request, the two store badges match in width and height, Apple's frame widened.

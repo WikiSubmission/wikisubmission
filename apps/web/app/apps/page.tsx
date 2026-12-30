@@ -28,6 +28,10 @@ const meta: PageMeta = {
 };
 export const metadata = pageMeta(meta);
 
+/**
+ * One thing to install: its name over its badge, and at the row's end the code that opens the same
+ * page on a phone. On a phone there is nothing to scan, so the badge takes the row's end.
+ */
 function Download({
   id,
   name,
@@ -36,16 +40,28 @@ function Download({
 }: {
   id: string;
   name: string;
-  code: StaticImageData;
+  code?: StaticImageData;
   children: ReactNode;
 }) {
   return (
-    <HStack as="section" spacing="md" className="justify-between md:flex-col" aria-labelledby={id}>
-      <Text as="h2" id={id} font="label" color="primary">
-        {name}
-      </Text>
-      <Image src={code} alt="" className="hidden h-auto w-2/3 rounded-control md:block" />
-      {children}
+    <HStack
+      as="section"
+      spacing="md"
+      className="justify-between py-md md:py-lg"
+      aria-labelledby={id}
+    >
+      <HStack
+        spacing="md"
+        className="flex-1 justify-between md:flex-col md:items-start md:justify-start"
+      >
+        <Text as="h2" id={id} font="label" color="primary">
+          {name}
+        </Text>
+        {children}
+      </HStack>
+      {code ? (
+        <Image src={code} alt="" className="hidden size-32 shrink-0 rounded-control md:block" />
+      ) : null}
     </HStack>
   );
 }
@@ -61,30 +77,17 @@ export default function Apps() {
     >
       <JsonLd page={meta} />
       <Grid cols={1} lg={2} spacing="xl" alignment="center">
-        <VStack width="sheet" className="w-full justify-self-center">
-          <Card padding="none" className="p-md md:p-lg">
-            <VStack spacing="lg">
-              <Grid cols={2} spacing="lg">
-                <Download id="ios" name="iPhone and iPad" code={appStoreCode}>
-                  <AppStoreBadge />
-                </Download>
-                <Download id="android" name="Android" code={googlePlayCode}>
-                  <GooglePlayBadge />
-                </Download>
-              </Grid>
-              <HStack
-                as="section"
-                aria-labelledby="discord"
-                className="justify-between border-t border-hairline-1 pt-lg"
-              >
-                <Text as="h2" id="discord" font="label" color="primary">
-                  Discord bot
-                </Text>
-                <DiscordBotButton />
-              </HStack>
-            </VStack>
-          </Card>
-        </VStack>
+        <Card padding="none" className="divide-y divide-hairline-1 px-md md:px-lg">
+          <Download id="ios" name="iPhone and iPad" code={appStoreCode}>
+            <AppStoreBadge />
+          </Download>
+          <Download id="android" name="Android" code={googlePlayCode}>
+            <GooglePlayBadge />
+          </Download>
+          <Download id="discord" name="Discord bot">
+            <DiscordBotButton />
+          </Download>
+        </Card>
         <VStack width="status" className="w-full justify-self-center">
           <ReadingDevices />
         </VStack>

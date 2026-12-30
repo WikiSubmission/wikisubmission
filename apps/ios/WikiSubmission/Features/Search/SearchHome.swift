@@ -835,7 +835,7 @@ struct SearchHome: View {
       // The heading is the way into the sura, at the passage, its chevron saying so.
       Button { open(.sura(ref.chapter, verse: ref.first)) } label: {
         HStack(spacing: WSTokens.Space.sm) {
-          SectionTitle(text: "\(sura?.title ?? "Sura \(ref.chapter)") \(ref.label)")
+          SectionTitle(text: ref.heading(sura?.title ?? "Sura \(ref.chapter)"))
           Spacer(minLength: 0)
           OpensChevron()
         }

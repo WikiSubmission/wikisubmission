@@ -8,6 +8,11 @@ import { type ReactNode, useState } from "react";
  * a verse reference) and a chevron that folds the set away. A set of passages folds under it.
  * The chevron is in the quiet ink: folding is an affordance, not a live state, so it does not
  * spend the accent.
+ *
+ * The figure has a direction of its own (`dir="auto"`). The two are one run of text, and digits
+ * that follow Arabic letters take their direction: after a sura's name in Persian, Urdu or Arabic
+ * a key stood before the name, and a range, whose hyphen parts it into two numbers, read from the
+ * right ("4-112:1" for 112:1-4).
  */
 export function FoldingSection({
   title,
@@ -33,7 +38,7 @@ export function FoldingSection({
             {meta !== undefined ? (
               <>
                 {" "}
-                <Text as="span" font="label" color="tertiary" className="tabular-nums">
+                <Text as="span" font="label" color="tertiary" className="tabular-nums" dir="auto">
                   {meta}
                 </Text>
               </>

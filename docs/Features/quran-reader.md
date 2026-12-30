@@ -529,6 +529,15 @@ overview, the accounts, the chat) and site search are its own parts, each with a
   its own over the verse, at the reading edge, and the text takes the full width at every width.
   It is still the link that raises the sura at that verse. A short verse stands a line taller for
   it. The wider margin for a whole key (`margin="key"`, `.key-column`) went with it.
+- 2026-12-29: At the owner's request, a passage's heading reads its range the right way in a
+  translation written from the right. Under a sura's name in Persian, Urdu or Arabic the Passages
+  page read "4-112:1" for 112:1-4, and a single key stood before the name. The name and the
+  figure were one run of text, and digits that follow Arabic letters take their direction, which
+  a range's hyphen then parts into two numbers. The figure now has a direction of its own
+  (`dir="auto"` in `FoldingSection`). The apps' search builds the same heading as one string and
+  sets the range in a left-to-right isolate (`Reference.heading`). A range alone on a line, or
+  leading one, was never at fault. A translation's own footnotes, whose ranges are typed for a
+  line read from the right, are left as they are.
 - 2026-12-27: At the owner's request, a sura's language button raises the languages as rows
   rather than the list of translations: Primary, each language read with it by its place, and
   Add second language (then third, and on), in place of a More translations row, which read as

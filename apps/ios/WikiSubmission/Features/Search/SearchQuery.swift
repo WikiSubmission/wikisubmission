@@ -143,6 +143,12 @@ enum SearchQuery {
     let last: Int
     var isRange: Bool { last != first }
     var label: String { isRange ? "\(chapter):\(first)-\(last)" : "\(chapter):\(first)" }
+
+    /// The label after its sura's name, as a passage's heading says it. The label stands in a
+    /// direction of its own (a left-to-right isolate), since digits that follow Arabic letters take
+    /// their direction: after a name in Persian, Urdu or Arabic a range, whose hyphen parts it into
+    /// two numbers, read from the right ("4-112:1" for 112:1-4).
+    func heading(_ name: String) -> String { "\(name) \u{2066}\(label)\u{2069}" }
   }
 
   static func reference(_ text: String) -> Reference? {

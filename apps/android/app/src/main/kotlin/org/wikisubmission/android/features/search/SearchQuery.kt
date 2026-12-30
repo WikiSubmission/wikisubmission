@@ -16,6 +16,14 @@ object SearchQuery {
   data class Reference(val chapter: Int, val first: Int, val last: Int) {
     val isRange: Boolean get() = last != first
     val label: String get() = if (isRange) "$chapter:$first-$last" else "$chapter:$first"
+
+    /**
+     * The label after its sura's name, as a passage's heading says it. The label stands in a direction
+     * of its own (a left-to-right isolate), since digits that follow Arabic letters take their
+     * direction: after a name in Persian, Urdu or Arabic a range, whose hyphen parts it into two
+     * numbers, read from the right ("4-112:1" for 112:1-4).
+     */
+    fun heading(name: String?): String = listOfNotNull(name, "\u2066$label\u2069").joinToString(", ")
   }
 
   private val referencePattern = Regex("""^(\d{1,3})(?:\s*[:.]\s*|\s+)(\d{1,3})(?:\s*-\s*(\d{1,3}))?$""")

@@ -752,6 +752,10 @@ same change.
 - A verse's number or key heads it on a line of its own, on a card and on the page alike. A
   column or a margin for it beside the text takes that width from every line on a phone and
   stands empty under it.
+- A verse key or a range set after a name on one line has a direction of its own: `dir="auto"`
+  on its element on the site, a left-to-right isolate in a string an app builds. After a sura's
+  name in Persian, Urdu or Arabic the digits take the name's direction, and a range reads from
+  the right ("4-112:1" for 112:1-4). Check such a heading in a translation written from the right.
 - Controls for the whole page stand with the header. They do not get a strip of their own under
   it.
 - A sample person in the gallery or a demo has a plain invented name (Grace Miller, Daniel Reed),

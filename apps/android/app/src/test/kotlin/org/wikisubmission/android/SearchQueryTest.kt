@@ -1,10 +1,12 @@
 package org.wikisubmission.android
 
 import java.io.File
+import java.text.Bidi
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -20,6 +22,11 @@ import org.wikisubmission.android.features.search.Suggestion
 
 /** A query is read as the site and the iOS app read it (`SearchQuery`, `Suggestion.list`). */
 class SearchQueryTest {
+  private companion object {
+    /** The left-to-right isolate and the mark that ends it. */
+    const val ISOLATES = "\u2066\u2069"
+  }
+
   @get:Rule val folder = TemporaryFolder()
 
   private val heifer = Chapter(2, 286, 87, "The Heifer", "البقرة", "Al-Baqarah", mapOf(Translation.Turkish to "Düve"))
@@ -32,6 +39,29 @@ class SearchQueryTest {
     assertEquals(Reference(2, 255, 255), SearchQuery.reference(" 2.255 "))
     assertNull(SearchQuery.reference("115:1"))
     assertNull(SearchQuery.reference("2:7-3"))
+  }
+
+  @Test
+  fun `a passage's range reads left to right after a name written from the right`() {
+    // The names are Persian, spelled by code point so that this file reads one way.
+    val plain = "\u0645\u0637\u0644\u0642, 112:1-4"
+    val heading = Reference(112, 1, 4).heading("\u0645\u0637\u0644\u0642")
+    assertEquals(plain, heading.filterNot { it in ISOLATES })
+    assertTrue(drawn(heading).contains("112:1-4"))
+    // The label alone after the name is what read from the right.
+    assertTrue(drawn(plain).contains("4-112:1"))
+    assertTrue(drawn(Reference(2, 255, 255).heading("\u06AF\u0648\u0633\u0627\u0644\u0647")).contains("2:255"))
+    assertEquals("The Heifer, 2:284-286", drawn(Reference(2, 284, 286).heading("The Heifer")))
+    assertEquals("1:1-7", drawn(Reference(1, 1, 7).heading(null)))
+  }
+
+  /** A line's characters in the order they are drawn, left to right, its isolates dropped. */
+  private fun drawn(text: String): String {
+    val bidi = Bidi(text, Bidi.DIRECTION_DEFAULT_LEFT_TO_RIGHT)
+    val levels = ByteArray(text.length) { bidi.getLevelAt(it).toByte() }
+    val chars = text.map { it.toString() }.toTypedArray<Any>()
+    Bidi.reorderVisually(levels, 0, chars, 0, chars.size)
+    return chars.joinToString("").filterNot { it in ISOLATES }
   }
 
   @Test

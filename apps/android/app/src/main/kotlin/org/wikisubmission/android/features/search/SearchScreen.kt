@@ -769,7 +769,7 @@ private fun Passages(refs: List<SearchQuery.Reference>, quran: QuranSource, tran
         item(key = "h${ref.label}") {
           val name = catalog.chapter(ref.chapter)?.title(translation)
           Box(Modifier.rowPress(onClick = { onVerse(VerseKey(ref.chapter, ref.first)) })) {
-            SectionTitle(listOfNotNull(name, ref.label).joinToString(", "))
+            SectionTitle(ref.heading(name))
           }
         }
         items(verses, key = { "${ref.label}-${it.number}" }) { verse ->

@@ -255,8 +255,7 @@ export function Navbar({ areas }: { areas: Promise<PanelRow[]> }) {
                         href={entry.href}
                         font="caption"
                         color="tertiary"
-                        weight={within ? "semibold" : "regular"}
-                        selectedColor="primary"
+                        weight="regular"
                         selected={within}
                         // The group holds the page; only its own address is the page itself.
                         {...(within && path !== entry.href ? { "aria-current": "true" } : {})}
@@ -291,7 +290,7 @@ export function Navbar({ areas }: { areas: Promise<PanelRow[]> }) {
                               "aria-keyshortcuts": "ArrowDown",
                             }
                           : {})}
-                        className="h-hit px-sm transition-colors duration-fast motion-reduce:transition-none"
+                        className="h-hit px-sm transition-colors duration-snap motion-reduce:transition-none"
                       >
                         {entry.label}
                       </NavLink>

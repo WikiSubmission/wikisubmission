@@ -179,8 +179,6 @@ export type NavLinkProps<T extends ElementType = "a"> = TextProps<T> & {
    * the page).
    */
   selected?: boolean;
-  /** Use primary when weight distinguishes the current link in a row of plain names. */
-  selectedColor?: "accent" | "primary";
 };
 
 /**
@@ -195,7 +193,6 @@ export function NavLink<T extends ElementType = "a">({
   font = "subhead",
   color = "secondary",
   selected = false,
-  selectedColor = "accent",
   className,
   ...rest
 }: NavLinkProps<T>) {
@@ -203,7 +200,7 @@ export function NavLink<T extends ElementType = "a">({
     <Text
       as={(as ?? LinkElement) as ElementType}
       font={font}
-      color={selected ? selectedColor : color}
+      color={selected ? "accent" : color}
       {...(selected ? { "aria-current": "page" } : {})}
       className={cn(
         "inline-flex items-center rounded-control",

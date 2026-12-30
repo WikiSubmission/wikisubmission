@@ -51,7 +51,8 @@ the front page; the open page's own bar stands beneath it (`page-sheet.md`, Push
   and Escape returns to the link that opened it. The wordmark fits from the small tablet
   breakpoint and the group links appear at desktop width. The bar shows section names alone.
   The names spread evenly across a row as wide as the reading column. The current section
-  stays semibold in the primary ink. The other names use the tertiary ink and take the primary
+  uses the accent. The color fades between sections unless Reduce Motion is on. All names
+  keep the same weight so they stay in place. The other names use the tertiary ink and take the primary
   ink on hover. Each link is clickable across the full height of the bar.
 - The root layout carries the skip link to `#content`, which the `Page` primitive's `main` owns.
 - A notice of high priority stands above the bar as a thin strip in the accent and scrolls away

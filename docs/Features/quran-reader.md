@@ -515,9 +515,14 @@ overview, the accounts, the chat) and site search are its own parts, each with a
   the card's whole width, as the site's card already set them (`VerseRow`, `VerseBody`). The
   apps had kept the key in a column of its own beside the text, which took a fifth of a phone's
   card from the translation and the Arabic alike and stood empty under the key. The mark of a
-  verse being chosen moved from under the key to the end of the key's row. The site's other
-  register, a verse on the page with its number in the margin (the Passages page, a verse named
-  outright in a search), is as it was.
+  verse being chosen moved from under the key to the end of the key's row.
+- 2026-12-29: At the owner's request, the site's other register follows, so a verse is set one
+  way wherever it stands. A verse on the page (`Verse` without a card: the Passages page, the
+  brand page's specimens) had its number in a margin beside the text, 34 pixels with its gap: a
+  tenth of the text's width on a phone and a twentieth on a desk. The number now has a line of
+  its own over the verse, at the reading edge, and the text takes the full width at every width.
+  It is still the link that raises the sura at that verse. A short verse stands a line taller for
+  it. The wider margin for a whole key (`margin="key"`, `.key-column`) went with it.
 - 2026-12-27: At the owner's request, a sura's language button raises the languages as rows
   rather than the list of translations: Primary, each language read with it by its place, and
   Add second language (then third, and on), in place of a More translations row, which read as

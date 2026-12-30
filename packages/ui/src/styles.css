@@ -2103,12 +2103,6 @@
     height: 1em;
   }
 
-  /* A margin wide enough for any verse key ("11:100" is six figures) in the readout face. */
-  .key-column {
-    width: 7ch;
-    flex-shrink: 0;
-  }
-
   /* A margin wide enough for any sura or appendix number, three figures, in the readout face. */
   .ordinal-column {
     width: 3ch;

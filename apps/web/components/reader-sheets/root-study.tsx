@@ -74,7 +74,6 @@ function RootVerseCard({ v, state }: { v: RootVerse; state: ReaderState }) {
       verseKey={v.key}
       anchor={false}
       number={v.key}
-      margin="key"
       text={v.text}
       footnoteMark={FOOTNOTE_MARK}
       wordCount={words.length}

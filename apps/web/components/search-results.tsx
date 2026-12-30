@@ -235,7 +235,6 @@ export function SearchResults({
                     <Verse
                       verseKey={v.key}
                       number={v.key}
-                      margin="key"
                       text={v.text}
                       arabic={v.arabic}
                       subtitle={v.subtitle}

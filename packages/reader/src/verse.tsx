@@ -15,10 +15,11 @@ export { Highlight, Marked, MarkedText } from "./marked.tsx";
 interface VerseProps {
   /** Chapter and verse, such as "1:1". */
   verseKey: string;
-  /** What sits in the margin: the verse number in a sura, or the whole key out of context. */
+  /**
+   * What heads the verse on the plain surface, on a line of its own: the verse number in a sura,
+   * or the whole key out of context. A card is headed by its `verseKey`.
+   */
   number: number | string;
-  /** "key" widens the margin for a whole key such as "114:6". */
-  margin?: "number" | "key" | undefined;
   /** The translation, with footnote marks where footnotes attach. */
   text: string;
   arabic?: string | undefined;
@@ -57,7 +58,7 @@ interface VerseProps {
    * then leaves its key as an id to the verse on the page.
    */
   anchor?: boolean | undefined;
-  /** Where the number in the margin links, on the plain surface. A card's links are its actions. */
+  /** Where the number links, on the plain surface. A card's links are its actions. */
   href?: string | undefined;
   /**
    * On a card that shows the verse out of its sura: where it stands in the sura. The key becomes a
@@ -67,7 +68,7 @@ interface VerseProps {
   contextHref?: string | undefined;
   /**
    * "card" is the reference register: the verse on a soft shape of the inset tone, its full key on
-   * a row of its own; "plain" sits on the page with its number in the margin.
+   * a row of its own; "plain" sits on the page under its number, which has a line of its own too.
    */
   surface?: "plain" | "card" | undefined;
   /** On a card, what the verse offers, as GlyphButtons at the end of its key's row. */
@@ -126,10 +127,13 @@ function NoteBody({
 
 /**
  * The signature object, in the book order the apps share: a centered subtitle in the accent when
- * a section begins, the verse number in the margin beside the translation with its footnote
- * marks, other translations and then the Arabic beneath, then the footnotes in italic as one run of text led by the asterisk
+ * a section begins, the verse's number or key on a line of its own, the translation with its
+ * footnote marks across the full width beneath it, other translations and then the Arabic, then
+ * the footnotes in italic as one run of text led by the asterisk
  * and key. Landed on from a link (`live`), it is washed for a moment and let go
- * (`.verse-landed`), plain or on a card. Plain, it sits on the page. On a card, the subtitle sits
+ * (`.verse-landed`), plain or on a card. Plain, it sits on the page, its number a link where the
+ * page gives it one (`href`). A margin for the number beside the text was tried and retired: it
+ * took its width from every line. On a card, the subtitle sits
  * above a soft borderless shape and the footnotes beneath it, on the page in line with its text;
  * the verse's full key heads it on a row with its actions, which are the card's only controls (an
  * info glyph among them opens the verse's sheet), but for the key itself where the verse stands
@@ -151,7 +155,6 @@ export function Verse({
   phrase,
   footnoteMark,
   meta,
-  margin = "number",
   live,
   anchor = true,
   href,
@@ -171,51 +174,32 @@ export function Verse({
   );
   const scoped = (node: ReactNode) => (glossed ? <GlossScope>{node}</GlossScope> : node);
   const card = surface === "card";
-  // The ink is the number's wrapper's, so a link can take the accent on hover.
-  const num = (
-    <span
-      className={cn(
-        "text-subhead block text-end tabular-nums",
-        margin === "key" ? "key-column" : "w-icon-lg",
-      )}
-    >
-      {number}
-    </span>
-  );
+  // The ink is the number's wrapper's, so a link can take the accent on hover. As wide as what
+  // it holds and never narrower than a glyph, so a single figure is still a target to press.
+  const num = <span className="text-subhead block min-w-icon-lg tabular-nums">{number}</span>;
   const heading = subtitle ? (
-    <Text
-      as="h3"
-      font="subhead"
-      color="accent"
-      className={cn("col-span-2 text-center", card && "pt-md")}
-    >
+    <Text as="h3" font="subhead" color="accent" className={cn("text-center", card && "pt-md")}>
       {subtitle}
     </Text>
   ) : null;
   const content = (
     <>
+      {/* The number on a line of its own at the reading edge, as wide as it is and no wider, so
+          only the number is the link. */}
       {href ? (
         <a
           href={href}
-          className={cn(
-            "col-start-1 self-baseline rounded-control text-ink-2 hover:text-accent",
-            focusRing,
-          )}
+          className={cn("self-start rounded-control text-ink-2 hover:text-accent", focusRing)}
           aria-label={UI_COPY.verse(verseKey)}
         >
           {num}
         </a>
       ) : (
-        <span className="col-start-1 self-baseline text-ink-2">{num}</span>
+        <span className="self-start text-ink-2">{num}</span>
       )}
-      {words ? <div className="col-start-2 min-w-0">{words}</div> : null}
-      {/* Baseline too, so the number in the margin sits on the first line rather than above it. */}
+      {words ? <div className="min-w-0">{words}</div> : null}
       {/* No `pretty` wrap: WebKit balances the whole paragraph with it and ends every line short. */}
-      <Text
-        font="verse"
-        weight="book"
-        className={cn("col-start-2 min-w-0", !words && "self-baseline")}
-      >
+      <Text font="verse" weight="book" className="min-w-0">
         {translated}
       </Text>
       {alternates?.map((a) => (
@@ -224,7 +208,7 @@ export function Verse({
           font="verse"
           weight="book"
           color="secondary"
-          className="col-start-2 min-w-0"
+          className="min-w-0"
           dir={a.dir}
           lang={a.lang}
         >
@@ -232,14 +216,14 @@ export function Verse({
         </Text>
       ))}
       {showArabic && arabicWords ? (
-        <div className="col-start-2 min-w-0">{arabicWords}</div>
+        <div className="min-w-0">{arabicWords}</div>
       ) : showArabic && arabic ? (
-        <Text font="arabic" className="verse-arabic col-start-2 min-w-0">
+        <Text font="arabic" className="verse-arabic min-w-0">
           {arabic}
         </Text>
       ) : null}
       {showTransliteration && transliteration ? (
-        <Text font="verse" color="secondary" className="verse-translit col-start-2 min-w-0">
+        <Text font="verse" color="secondary" className="verse-translit min-w-0">
           {transliteration}
         </Text>
       ) : null}
@@ -249,14 +233,14 @@ export function Verse({
               key={note.id}
               font="caption"
               color="secondary"
-              className="col-start-2 min-w-0 whitespace-pre-line italic"
+              className="min-w-0 whitespace-pre-line italic"
             >
               <NoteBody verseKey={verseKey} text={note.text} highlight={highlight} />
             </Text>
           ))
         : null}
       {meta ? (
-        <Text font="caption" className="col-start-2 min-w-0">
+        <Text font="caption" className="min-w-0">
           {meta}
         </Text>
       ) : null}
@@ -369,7 +353,7 @@ export function Verse({
       id={anchor ? verseKey : undefined}
       className={cn(
         anchor && "verse-anchor",
-        "grid grid-cols-[auto_1fr] gap-x-sm gap-y-sm border-s border-transparent py-md ps-md",
+        "flex flex-col gap-sm border-s border-transparent py-md ps-md",
         live && "verse-landed",
         className,
       )}

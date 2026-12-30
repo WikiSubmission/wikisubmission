@@ -8,10 +8,11 @@ import {
   publishedOnline,
 } from "../../lib/communities";
 import { areaOrder, areaTitle } from "../../lib/communities/areas";
-import { cityOf } from "../../lib/communities/labels";
+import { cityOf, placeOf } from "../../lib/communities/labels";
 import { together } from "../../lib/communities/order";
 import {
   bySoonest,
+  countryName,
   listed,
   scheduleWords,
   startWords,
@@ -76,6 +77,8 @@ export async function CommunitiesSection() {
             latitude: c.latitude,
             longitude: c.longitude,
             city: cityOf(c),
+            location: [placeOf(c), countryName(c.country)].filter(Boolean).join(", "),
+            description: c.description,
             vicinity: c.vicinity,
             at: at(c),
             meets: meets(c, now),

@@ -40,14 +40,18 @@ scriptures' own words, and the app.
   communities and their countries. The areas are a
   list beside a map of the world in dots, over the hero's meridians laid flat, and each community
   is a point of light on it in the accent, rimmed in the page's tone so near ones stay apart. Choose an area
-  and its points brighten in a halo; its places stand beneath the map by name, each a link. Communities that
+  and its points brighten in a halo; its places appear by name beneath the map. Communities that
   share a vicinity go by its one name (Greater Los Angeles), in the names and on the map, with a
-  line to each point; the vicinity opens its page, or its one community while it holds only one.
+  line to each point. A dot and its name open the same sheet. Where dots are close together,
+  the nearest one takes the click. A single community shows its location, description and next
+  gathering when listed, with a button to open its page. An area or a vicinity with several
+  communities lists the places with links to each and a button for the whole area or vicinity.
+  Choosing an area also updates the names beneath the map.
   One name stands on the map with its cities and the gathering it holds next: the one pointed at or
   focused. While none is, the map wanders: it opens on the reader's own or the nearest, then every
   few seconds that name fades for one in another area, picked at random, or in the chosen area once
   one is chosen. Asked for less motion, it stays where it opened. The list opens on the reader's
-  area and ends with Online groups, a link to their page.
+  area and ends with a divider before the link to Online groups.
   Every area's names keep the same room, so nothing beneath moves. On a phone and a tablet the
   areas are a row that scrolls, and on a phone the name stands above the map. A place past the
   map's crop (the far south, the mid Pacific) goes by its name alone.

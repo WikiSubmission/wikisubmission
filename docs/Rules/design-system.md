@@ -449,6 +449,9 @@ rows in light and dark appearances. For shared features, compare web, iOS and An
 
 ## Small things that get sent back
 
+- On the home page, a community dot opens the same details as its name. Keep a divider
+  between the areas and Online groups, above the link in a column and before it in a row.
+
 - Every page ends on the site's footer but the chat's. A page that scrolls on its own over
   another (a sura pushed over the Quran's front page) carries the footer inside its own scroller.
 

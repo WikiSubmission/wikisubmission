@@ -1,8 +1,27 @@
 "use client";
 
-import { ArrowOutGlyph, NavLink, Rail, Text, VStack } from "@ws/ui";
-import { type CSSProperties, type ReactNode, useEffect, useState } from "react";
+import {
+  ArrowOutGlyph,
+  ButtonLink,
+  ChevronGlyph,
+  List,
+  NavLink,
+  Rail,
+  Row,
+  Sheet,
+  Text,
+  VStack,
+} from "@ws/ui";
+import {
+  type CSSProperties,
+  type MouseEvent,
+  type ReactNode,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { YOUR_COMMUNITY } from "../../content/communities";
+import { areaHref } from "../../lib/communities/areas";
 import {
   type AreaGroup,
   countryNear,
@@ -18,6 +37,8 @@ import { WORLD } from "../../lib/communities/world";
 /** A community as the home page's map holds it, its words and its place settled on the server. */
 export interface HomePlace extends Placed {
   city: string;
+  location: string;
+  description: string | null;
   vicinity: string | null;
   /** Where it stands on the map, in its cells; null where it keeps no coordinates. */
   at: { x: number; y: number } | null;
@@ -61,6 +82,76 @@ function nameOf(p: ListedPlace<HomePlace, HomeVicinity>): Name {
     where: vicinity.where,
     members,
   };
+}
+
+type Preview = HomeArea | Name;
+
+function CommunitySheet({ preview, onClose }: { preview: Preview | null; onClose: () => void }) {
+  const area = preview && "area" in preview ? preview : null;
+  const place = preview && "members" in preview ? preview : null;
+  const members = area?.rows ?? place?.members ?? [];
+  const only = !area && members.length === 1 ? members[0] : null;
+  const href = area ? areaHref(area.area) : place?.href;
+  return (
+    <Sheet
+      open={!!preview}
+      onClose={onClose}
+      title={preview?.title}
+      note={
+        only ? undefined : `${members.length} ${members.length === 1 ? "community" : "communities"}`
+      }
+      footer={
+        href ? (
+          <ButtonLink variant="primary" href={href}>
+            {only ? "View community" : area ? "View area" : "View vicinity"}
+          </ButtonLink>
+        ) : null
+      }
+    >
+      {only ? (
+        <VStack spacing="sm">
+          <Text font="body" color="secondary">
+            {[only.city !== place?.title && only.city, only.location].filter(Boolean).join(", ")}
+          </Text>
+          {only.description ? <Text font="body">{only.description}</Text> : null}
+          {only.meets ? <Text font="label">{only.meets.when}</Text> : null}
+        </VStack>
+      ) : (
+        <List variant="plain">
+          {members.map((c) => (
+            <Row
+              key={c.id}
+              wrap
+              title={c.city}
+              href={`/communities/${c.id}`}
+              meta={[c.location, c.meets?.when].filter(Boolean).join(" · ")}
+              trailing={<ChevronGlyph color="secondary" aria-hidden />}
+            />
+          ))}
+        </List>
+      )}
+    </Sheet>
+  );
+}
+
+/** Nearby halos overlap. Use the closest dot, regardless of which halo was drawn last. */
+function closestPoint(event: MouseEvent<SVGGElement>, places: HomePlace[]) {
+  const svg = event.currentTarget.ownerSVGElement;
+  if (!svg) return;
+  const bounds = svg.getBoundingClientRect();
+  const x = ((event.clientX - bounds.left) / bounds.width) * WORLD.width;
+  const y = ((event.clientY - bounds.top) / bounds.height) * WORLD.height;
+  let closest: HomePlace | undefined;
+  let distance = Infinity;
+  for (const place of places) {
+    if (!place.at) continue;
+    const d = Math.hypot(place.at.x - x, place.at.y - y);
+    if (d < distance) {
+      closest = place;
+      distance = d;
+    }
+  }
+  return closest;
 }
 
 /** A community's reach from its middle, in the map's cells: a point, a little over the land's dots. */
@@ -111,6 +202,7 @@ export function CommunitiesMap({
       country,
     ),
   });
+  const [preview, setPreview] = useState<Preview | null>(null);
   const [chosen, setChosen] = useState<string | null>(null);
   const [hovered, setHovered] = useState<string | null>(null);
   // The community or the vicinity under the pointer or the focus.
@@ -131,7 +223,7 @@ export function CommunitiesMap({
   );
   const active = chosen ?? places[0]?.area ?? areas[0]?.area ?? "";
   const all = [...names.values()].flat();
-  const under = all.find((n) => n.id === pointed || n.members.some((c) => c.id === pointed));
+  const under = all.find((n) => n.id === pointed);
   const resting = !under && !hovered;
   const wandered = resting ? all.find((n) => n.id === rest.id) : undefined;
   const shining = (under ?? wandered)?.members[0]?.area ?? hovered ?? active;
@@ -147,8 +239,15 @@ export function CommunitiesMap({
     const to = next[Math.floor(Math.random() * next.length)];
     setRest(({ turn }) => ({ id: to?.id ?? named?.id ?? null, turn: turn + 1 }));
   };
-  const choose = (area: string) => {
-    setChosen(area);
+  // A touch browser can shift the click to a neighboring halo after the finger lifts.
+  const released = useRef<Name | undefined>(undefined);
+  const pointName = (event: MouseEvent<SVGGElement>) => {
+    const closest = closestPoint(event, places);
+    return all.find((n) => closest && n.members.includes(closest));
+  };
+  const show = (selection: Preview) => {
+    setPreview(selection);
+    setChosen("area" in selection ? selection.area : (selection.members[0]?.area ?? null));
     setRest({ id: null, turn: 0 });
   };
   const visit = resting ? `rest-${rest.turn}` : "held";
@@ -178,7 +277,8 @@ export function CommunitiesMap({
             color={g.area === active ? "accent" : "secondary"}
             aria-pressed={g.area === active}
             className="inline-flex shrink-0 items-baseline gap-xs whitespace-nowrap rounded-control font-light"
-            onClick={() => choose(g.area)}
+            aria-haspopup="dialog"
+            onClick={() => show(g)}
             onPointerEnter={() => setHovered(g.area)}
             onPointerLeave={() => setHovered(null)}
           >
@@ -189,15 +289,17 @@ export function CommunitiesMap({
           </NavLink>
         ))}
         {online ? (
-          <NavLink
-            href="/communities/online"
-            font="heading"
-            color="secondary"
-            className="inline-flex shrink-0 items-center gap-xs whitespace-nowrap rounded-control font-light"
-          >
-            Online groups
-            <ArrowOutGlyph color="tertiary" aria-hidden />
-          </NavLink>
+          <div className="shrink-0 border-hairline-2 border-l pl-md lg:border-l-0 lg:border-t lg:pl-0 lg:pt-xs lg:mt-xs">
+            <NavLink
+              href="/communities/online"
+              font="heading"
+              color="secondary"
+              className="inline-flex shrink-0 items-center gap-xs whitespace-nowrap rounded-control font-light"
+            >
+              Online groups
+              <ArrowOutGlyph color="tertiary" aria-hidden />
+            </NavLink>
+          </div>
         ) : null}
       </Rail>
       <VStack spacing="md" className="home-world-map min-w-0">
@@ -254,28 +356,39 @@ export function CommunitiesMap({
                 <path d={leaders(top, named.members)} className="home-world-leader" />
               </g>
             ) : null}
-            {places.map((c) =>
-              c.at ? (
-                // biome-ignore lint/a11y/noStaticElementInteractions: the names beneath are the way in; a point only answers the pointer
-                <g
-                  key={c.id}
-                  className="home-world-light"
-                  data-shining={c.area === shining || undefined}
-                  onPointerEnter={() => setPointed(c.id)}
-                  onPointerLeave={() => setPointed(null)}
-                  onClick={() => choose(c.area)}
-                >
-                  <circle
-                    cx={c.at.x}
-                    cy={c.at.y}
-                    r="4"
-                    fill="url(#home-world-glow)"
-                    className="home-world-halo"
-                  />
-                  <circle cx={c.at.x} cy={c.at.y} r={POINT} className="home-world-point" />
-                </g>
-              ) : null,
-            )}
+            {/* The buttons below provide the same choices for keyboard and screen reader users. */}
+            {/* biome-ignore lint/a11y/noStaticElementInteractions: pointer shortcut for the place buttons */}
+            <g
+              onPointerUp={(event) => {
+                released.current = pointName(event);
+              }}
+              onPointerMove={(event) => setPointed(pointName(event)?.id ?? null)}
+              onPointerLeave={() => setPointed(null)}
+              onClick={(event) => {
+                const name = released.current ?? pointName(event);
+                released.current = undefined;
+                if (name) show(name);
+              }}
+            >
+              {places.map((c) =>
+                c.at ? (
+                  <g
+                    key={c.id}
+                    className="home-world-light"
+                    data-shining={c.area === shining || undefined}
+                  >
+                    <circle
+                      cx={c.at.x}
+                      cy={c.at.y}
+                      r="4"
+                      fill="url(#home-world-glow)"
+                      className="home-world-halo"
+                    />
+                    <circle cx={c.at.x} cy={c.at.y} r={POINT} className="home-world-point" />
+                  </g>
+                ) : null,
+              )}
+            </g>
           </svg>
         </div>
         <div className="grid">
@@ -289,7 +402,10 @@ export function CommunitiesMap({
               {names.get(g.area)?.map((n) => (
                 <li key={n.id}>
                   <NavLink
-                    href={n.href}
+                    as="button"
+                    type="button"
+                    aria-haspopup="dialog"
+                    onClick={() => show(n)}
                     font="body"
                     {...(n.where ? { "aria-description": n.where } : {})}
                     onPointerEnter={() => setPointed(n.id)}
@@ -305,6 +421,7 @@ export function CommunitiesMap({
           ))}
         </div>
       </VStack>
+      <CommunitySheet preview={preview} onClose={() => setPreview(null)} />
     </div>
   );
 }

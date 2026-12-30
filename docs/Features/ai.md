@@ -18,7 +18,7 @@ SubmissionAI, a name kept in one place (`apps/web/content/assistant.ts`). The us
   (`search.md`).
 - **Library search**, no model at all: passages from the sources beside the Quran. No part of
   the site calls it today.
-- **Written ahead**, not when a reader asks: the accounts, overviews, verse notes and other
+- **Written ahead**, not when a reader asks: the accounts, verse notes and other
   content `pnpm db ai:write` leaves as SQL, and what the writers keep filled (`writers.md`).
 
 ## Where it lives
@@ -84,8 +84,8 @@ SubmissionAI, a name kept in one place (`apps/web/content/assistant.ts`). The us
   cannot answer with thinking off thinks at low effort with 6000 tokens of room. Each new
   overview, asked live or written ahead, is read against the verses it quotes (`misquotedIn` in
   `quotes.ts`, the check the topic pages have): one that misquotes goes back to the model once with
-  the verses' own words, and is not useful if it still does or if the verses cannot be read. A
-  stored row is served as it stands.
+  the verses' own words, and is not useful if it still does or if the verses cannot be read. No
+  row is stored now, so every overview is written live; a row added is served as it stands.
 - **Ask a follow-up** carries the search and its overview into the chat as its first exchange,
   in the same scope, with nothing asked. A useful overview carries the service's seal
   (`seal.ts`, an HMAC keyed with `AI_GUEST_SECRET`). A signed-in reader's first follow-up hands
@@ -567,7 +567,9 @@ repository.
 ## Decisions
 
 - 2026-12-29: The prompt alone did not keep an overview's quotations exact, so every new overview
-  is held to the topic pages' check and written again once when it fails.
+  is held to the topic pages' check and written again once when it fails. The owner had the
+  stored overviews removed, so each is written fresh: do not run `pnpm db ai:write overviews`
+  again without asking.
 - 2026-12-29: The apps wait out a `busy` send and read a kept answer back. Leaving the iOS app
   while an answer was written suspended it within seconds; the connection was lost while the
   service wrote on, and the send asked again was refused as busy, then as answered, with the

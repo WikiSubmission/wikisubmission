@@ -73,6 +73,13 @@ data class Recorded(val chapter: Int, val verses: List<Int>) {
 }
 
 /**
+ * Whose own sheet is up (`ReciterSheet`), and the sura the reader had open where the list of
+ * voices was the reader's own, which a voice played from the sheet starts at while nothing is
+ * recited.
+ */
+data class Described(val reciter: Reciter, val sura: Int? = null)
+
+/**
  * A sura recited verse by verse, as the iOS app's `Recitation` and the site's reader recite it:
  * the Basmalah, verse 0, first where the sura opens with one, then every verse; at its end the
  * next sura, or the same again when the reader has it repeat, and after the last sura nothing.
@@ -90,7 +97,7 @@ class Recitation(private val context: Context, val player: Player, private val c
    * Whose own sheet is up (`ReciterSheet`), set by the info button beside a voice and raised at
    * the app's root, over whatever holds the list of voices; null while none is.
    */
-  val described = MutableStateFlow<Reciter?>(null)
+  val described = MutableStateFlow<Described?>(null)
 
   suspend fun loadReciters() = catalog.loadReciters()
 
@@ -98,6 +105,29 @@ class Recitation(private val context: Context, val player: Player, private val c
   fun restart() {
     val key = player.now.value.current?.verse ?: return
     play(key.chapter, maxOf(1, key.verse))
+  }
+
+  /**
+   * Takes a voice from its own sheet and recites in it, as the iOS app's list of voices does.
+   * One in progress plays the verses it has from a sura on (the first recorded where null). A
+   * whole one takes up the verse being recited, from its start where the voice is new and from
+   * where it stood paused where it is the same; with nothing recited it starts `sura`, the
+   * reader's own, or the book. Answers the sura the reader should open, null where it stays.
+   */
+  fun take(voice: Reciter, suras: List<Recorded>?, from: Int? = null, sura: Int? = null): Int? {
+    val same = settings.choices.value.reciter == voice.id
+    if (!same) settings.update { it.reciting(voice) }
+    if (!suras.isNullOrEmpty()) {
+      playRecorded(suras, from)
+      return from ?: suras.first().chapter
+    }
+    val now = player.now.value
+    if (now.current?.verse == null) {
+      play(sura ?: 1)
+      return if (sura == null) 1 else null
+    }
+    if (!same) restart() else if (!now.playing) player.toggle()
+    return null
   }
 
   /** Plays sura `chapter` from `verse` in the reciter chosen; verse 1 starts at the Basmalah where there is one. */

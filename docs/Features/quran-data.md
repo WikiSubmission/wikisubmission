@@ -182,9 +182,10 @@ is why correcting what is stored lives in Developer and growing it lives in Cont
   - A recitation can be **in progress** (`quran_reciters.in_progress`, "as it is recorded" in its sentence): it
     may go live with at least one file instead of every verse, so a reciter can listen to it as
     it grows. The player pauses at a verse with no file and says so, offering Browse all: a
-    sheet of every sura with any verse recorded and how many (`quran_recorded`, which answers
+    sheet of every sura with any verse recorded (`quran_recorded`, which answers
     for a published recitation alone, each verse once, the opening as verse 0 where the sura has
-    one), with Play all and a row a sura, each playing only the
+    one), with Play all and a row a sura, a bar under the name of one not yet whole and nothing
+    more on a whole one, each playing only the
     recorded verses from there on through every recorded sura after it, and opening the reader
     at the verse it starts with, so the page follows from there; the full player, if up, stays
     up. It offers no Play next: the gaps are many, and going on a verse at a time walks into
@@ -237,20 +238,30 @@ is why correcting what is stored lives in Developer and growing it lives in Cont
     (`is_default`), so a change of default reaches everyone who has not chosen. Files stream from
     `<backend>/storage/v1/object/public/quran-audio/<id>/<c>-<v>.mp3`. A new reciter takes up
     the verse playing from its start.
+  - The reciter chosen is the live row of that list on the site and in both apps: the accent
+    wash, as the track playing takes in a list of them, and its check in the accent (an
+    Option's `live` on the site).
   - Beside each reciter in that list an info glyph ("About Mishary") raises the reciter's own
     sheet and chooses nothing (`ReciterSheet` on the site and in both apps): their portrait where
-    they have one, then their facts, the name where the list shows a shorter one, the language,
-    and Suras and Verses. A recitation that is not in progress reads "All 114" and "All 6,234",
-    since it is published only with every verse. One in progress carries the In progress pill
-    under the portrait and reads what `quran_recorded` answers, "6 of 114" and "954 of 6,234",
-    with a bar of the verses in the accent and each recorded sura beneath with its count, as
-    Browse all lists them but with nothing to press. The site reads it as the menu opens, at
-    most once a minute a reciter, so the sheet opens whole. On the site and Android the list
-    closes as the sheet rises and is opened again to choose; in the iOS app the sheet rises
-    over the list, which is there again once it is lowered. To fit the glyph,
-    the iOS app's list and the Android popovers that hold the voices are 300 wide. Every
-    recitation is a file a verse, streamed, with no word timings and no offline copy, so the
-    sheet says none of that.
+    they have one, Play, the name where the list shows a shorter one, the language, and one bar
+    of how much of the Quran is recorded, under the word Recorded. A recitation that is not in
+    progress has a full bar and Complete beneath it, since it is published only with every
+    verse. One in progress carries the In progress pill under the portrait, a bar of what
+    `quran_recorded` answers with the share of the verses beneath it ("48%"), and each recorded
+    sura, listed as Browse all lists them. No count of suras or verses is written out: a sura
+    that is whole is its name alone, and one that is not has a bar under its name.
+  - Play takes the voice and recites in it. A whole one takes up the verse being recited, from
+    its start where the voice is new and from where it stood paused where it is the same; with
+    nothing recited it starts the sura the reader has open in the apps, or the book. One in
+    progress plays what it has from its first recorded sura, or from the sura pressed, and the
+    reader opens there. The voice's language is turned on in the reader as a voice chosen in
+    the list turns it on.
+  - The site reads `quran_recorded` as the menu opens, at most once a minute a reciter, so the
+    sheet opens whole. On the site and Android the list closes as the sheet rises; in the iOS
+    app the sheet rises over the list, which is there again once it is lowered and goes with
+    it on Play. To fit the glyph, the iOS app's list and the Android popovers that hold the
+    voices are 300 wide. Every recitation is a file a verse, streamed, with no word timings and
+    no offline copy, so the sheet says none of that.
 - **The PDF editions.**
   - `pnpm db quran:pdf <edition,...|all> [--prod] [--translator bengali=Name,...]` reads
     the text as it stands with the anon key, from the local stack or, with `--prod`, production,
@@ -370,11 +381,18 @@ recitation should take you to its verse.
 
 ## Decisions
 
+- 2026-12-29: The owner sent the first reciter sheet back the same day. It wrote out counts
+  ("59 of 114", "286 of 286"); it is now bars, as the dashboard draws a recitation's suras,
+  with no count written. It had nothing to press; it now has Play and suras that play. The
+  chosen voice's check stood beside the new info glyph and was lost; the chosen row is now the
+  live one, in the accent wash with its check in the accent. The In progress pill keeps its
+  words.
+
 - 2026-12-29: At the owner's request, an info glyph beside each reciter in the list raises a
   sheet about that reciter on the site and in both apps. It is built from what the reciter's
   row and `quran_recorded` already say, with no new column. A reciter with no portrait shows
-  none, and the sheet is then their facts: the stand-in an artwork draws is a music note, which
-  says the wrong thing of a recitation. Nothing in the sheet chooses the reciter.
+  none: the stand-in an artwork draws is a music note, which says the wrong thing of a
+  recitation.
 
 - 2026-12-28: A portrait is the only artwork offered for a recitation. The editor chooses the
   voice first. Stubble and short beards follow each face, and the palette colors the paper,

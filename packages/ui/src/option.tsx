@@ -88,6 +88,11 @@ export type OptionProps<T extends ElementType = "button"> = {
   /** Chosen: the check in the first ink at the trailing end. Leave unset on a row that opens rather than chooses. */
   selected?: boolean;
   /**
+   * The choice is what plays now (the voice reciting): the accent wash and the check in the
+   * accent, as a Row's `live`. A choice that is only made keeps the first ink.
+   */
+  live?: boolean;
+  /**
    * One of several that can be chosen together (the translations each verse carries): the
    * selection mark at the trailing end, a ring that fills once chosen, in place of the check, so
    * the list reads as more than one choice.
@@ -108,8 +113,9 @@ export type OptionProps<T extends ElementType = "button"> = {
  * One choice: the title in the interface face, its subtitle stacked beneath in the smaller second
  * ink, a leading number where the set is numbered, and the check in the first ink at the trailing
  * end once chosen, or where several can be chosen the selection mark, ringed until chosen. At least 44 tall; the slot for the check is kept so nothing moves as the choice
- * changes. Hover darkens the whole row a step, edge to edge; it never scales. The voice face stays
- * for reading, not for choices.
+ * changes. Hover darkens the whole row a step, edge to edge; it never scales. The one that plays
+ * now is `live`, in the accent wash with its check in the accent. The voice face stays for
+ * reading, not for choices.
  */
 export function Option<T extends ElementType = "button">({
   as,
@@ -117,6 +123,7 @@ export function Option<T extends ElementType = "button">({
   subtitle,
   leading,
   selected,
+  live = false,
   multiple = false,
   value,
   opens = false,
@@ -135,6 +142,7 @@ export function Option<T extends ElementType = "button">({
       {...(Tag !== "button" && selected ? { "aria-current": "page" } : {})}
       className={cn(
         "option flex min-h-hit items-center gap-sm py-rail-margin text-start disabled:opacity-disabled",
+        live && "bg-accent-wash",
         focusRing,
         className,
       )}
@@ -181,7 +189,7 @@ export function Option<T extends ElementType = "button">({
         <span
           className={cn(
             "flex size-icon-md shrink-0 items-center justify-center",
-            selected ? "text-ink-1" : "text-transparent",
+            selected ? (live ? "text-accent" : "text-ink-1") : "text-transparent",
           )}
           aria-hidden
         >

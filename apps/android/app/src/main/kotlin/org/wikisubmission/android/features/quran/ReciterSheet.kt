@@ -6,15 +6,12 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
@@ -29,8 +26,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.text.NumberFormat
 import org.wikisubmission.android.R
@@ -38,6 +35,7 @@ import org.wikisubmission.android.backend.Load
 import org.wikisubmission.android.design.BarGlyph
 import org.wikisubmission.android.design.GroupedRow
 import org.wikisubmission.android.design.GroupedSection
+import org.wikisubmission.android.design.Meter
 import org.wikisubmission.android.design.Remote
 import org.wikisubmission.android.design.RoleText
 import org.wikisubmission.android.design.Sheet
@@ -51,18 +49,21 @@ import org.wikisubmission.tokens.color
 /**
  * A reciter's own sheet, raised by the info button beside their name in the list of voices
  * (`ReciterChoices`) without choosing them, as the iOS app's `ReciterSheet`: their portrait where
- * they have one, the name where the list shows a shorter one, the language, and how much of the
- * Quran they have recorded. A recitation is whole unless it is in progress, since one is
- * published only with every verse or as in progress; one in progress says how many suras and
- * verses it has (`quran_recorded`), with a bar of the verses and each recorded sura beneath.
+ * they have one, Play, which takes the voice and recites in it, the name where the list shows a
+ * shorter one, the language, and how much of the Quran they have recorded as one bar. A
+ * recitation is whole unless it is in progress, since one is published only with every verse or
+ * as in progress: a whole one's bar is full, and one in progress shows the share of the verses it
+ * has (`quran_recorded`) and, beneath, each recorded sura to play from (`RecordedRow`). No count
+ * of suras or verses is written out. `onPlay` is given the verses of one in progress and the sura
+ * to start at, the first recorded where null; null verses for a whole one.
  */
 @Composable
-fun ReciterSheet(reciter: Reciter, catalog: Catalog, onClose: () -> Unit) {
+fun ReciterSheet(reciter: Reciter, catalog: Catalog, onPlay: (List<Recorded>?, Int?) -> Unit, onClose: () -> Unit) {
   val quran = LocalQuran.current
   var suras by remember(reciter.id) { mutableStateOf<List<Recorded>?>(null) }
   var failed by remember(reciter.id) { mutableStateOf(false) }
   LaunchedEffect(reciter.id) {
-    // The suras' lengths, which every count here is set against.
+    // The suras' lengths, which the bars here are set against.
     catalog.load()
     if (!reciter.inProgress) return@LaunchedEffect
     runCatching { quran?.recorded(reciter.id) ?: throw IllegalStateException() }
@@ -70,34 +71,16 @@ fun ReciterSheet(reciter: Reciter, catalog: Catalog, onClose: () -> Unit) {
       .onFailure { failed = true }
   }
   val chapters = (catalog.chapters.collectAsStateWithLifecycle().value as? Load.Ready)?.value.orEmpty()
-  val numbers = remember { NumberFormat.getIntegerInstance() }
-  val allSuras = numbers.format(chapters.size)
-  val everyVerse = chapters.sumOf { it.verseCount }
-  val allVerses = numbers.format(everyVerse)
+  val every = chapters.sumOf { it.verseCount }
   val found = suras
-  val have = found?.sumOf { it.numbered } ?: 0
+  // Every verse for a whole recitation; for one in progress those recorded, none until read.
+  val have = if (reciter.inProgress) found?.sumOf { it.numbered } else every
+  val ready = !reciter.inProgress || !found.isNullOrEmpty()
   val arabic = stringResource(R.string.arabic)
   val facts =
     buildList<@Composable () -> Unit> {
       if (reciter.shown != reciter.name) add { GroupedRow(stringResource(R.string.name), value = reciter.name) }
       add { GroupedRow(stringResource(R.string.language), value = reciter.languageLabel(arabic)) }
-      when {
-        !reciter.inProgress -> {
-          add { GroupedRow(stringResource(R.string.suras), value = stringResource(R.string.recorded_all, allSuras)) }
-          add { GroupedRow(stringResource(R.string.verses), value = stringResource(R.string.recorded_all, allVerses)) }
-        }
-        found != null -> {
-          add { GroupedRow(stringResource(R.string.suras), value = stringResource(R.string.recorded_some, numbers.format(found.size), allSuras)) }
-          add { GroupedRow(stringResource(R.string.verses), value = stringResource(R.string.recorded_some, numbers.format(have), allVerses)) }
-        }
-        failed -> add { RoleText(stringResource(R.string.recorded_failed), WSTokens.Role.body, Modifier.padding(WSTokens.Space.md), tone = WSTokens.Color.ink2) }
-        else ->
-          add {
-            Box(Modifier.fillMaxWidth().heightIn(min = WSTokens.Space.hit), contentAlignment = Alignment.Center) {
-              CircularProgressIndicator(Modifier.size(WSTokens.Icon.md))
-            }
-          }
-      }
     }
   Sheet(onDismiss = onClose, ground = groundOfGroups) {
     SheetBar(
@@ -109,12 +92,22 @@ fun ReciterSheet(reciter: Reciter, catalog: Catalog, onClose: () -> Unit) {
       verticalArrangement = Arrangement.spacedBy(WSTokens.Space.lg),
     ) {
       if (reciter.picture != null || reciter.inProgress) Head(reciter)
+      GroupedSection(
+        rows =
+          listOf {
+            GroupedRow(stringResource(R.string.play), R.drawable.play_glyph, tone = WSTokens.Color.accent, onClick = { if (ready) onPlay(if (reciter.inProgress) found else null, null) })
+          },
+      )
       GroupedSection(rows = facts)
-      if (!found.isNullOrEmpty()) {
-        Column(verticalArrangement = Arrangement.spacedBy(WSTokens.Space.md)) {
-          RecordedBar(have, everyVerse, stringResource(R.string.recorded_verses, numbers.format(have), allVerses))
-          GroupedSection(rows = found.map { recorded -> { RecordedRow(recorded, catalog) } })
-        }
+      if (have != null) RecordedBar(have, every, reciter.inProgress)
+      when {
+        !reciter.inProgress -> {}
+        !found.isNullOrEmpty() -> GroupedSection(rows = found.map { recorded -> { RecordedRow(recorded, catalog) { onPlay(found, recorded.chapter) } } })
+        failed -> RoleText(stringResource(R.string.recorded_failed), WSTokens.Role.body, Modifier.padding(horizontal = WSTokens.Space.md), tone = WSTokens.Color.ink2)
+        found == null ->
+          Box(Modifier.fillMaxWidth().heightIn(min = WSTokens.Space.hit), contentAlignment = Alignment.Center) {
+            CircularProgressIndicator(Modifier.size(WSTokens.Icon.md))
+          }
       }
     }
   }
@@ -148,21 +141,23 @@ private fun Head(reciter: Reciter) {
 }
 
 /**
- * How far a recitation in progress has come, verses recorded against all there are, as the site's
- * `Meter` on a page and the prayer times' bar: a capsule track with the part run in the accent,
- * as wide as the panels it stands between.
+ * How much of the Quran is recorded, on the sheet's own ground as the site sets it: the word, the
+ * bar (`Meter`), and beneath it Complete or the share of the verses, never a whole hundred while
+ * a verse is missing and never nothing once one is in. As wide as the panels it stands between.
  */
 @Composable
-private fun RecordedBar(have: Int, all: Int, heard: String) {
-  val run = (have.toFloat() / maxOf(1, all)).coerceIn(0f, 1f)
-  Box(
+private fun RecordedBar(have: Int, all: Int, inProgress: Boolean) {
+  val share = if (have == 0) 0 else (have * 100 / maxOf(1, all)).coerceIn(1, 99)
+  val said = if (inProgress) remember(share) { NumberFormat.getPercentInstance().format(share / 100.0) } else stringResource(R.string.complete)
+  val label = stringResource(R.string.recorded)
+  Column(
     Modifier.fillMaxWidth()
       .padding(horizontal = WSTokens.Space.md)
-      .height(WSTokens.Space.xs)
-      .clip(CircleShape)
-      .background(WSTokens.Color.fill2.color)
-      .semantics { contentDescription = heard },
+      .clearAndSetSemantics { contentDescription = "$label, $said" },
+    verticalArrangement = Arrangement.spacedBy(WSTokens.Space.xs),
   ) {
-    Box(Modifier.fillMaxHeight().fillMaxWidth(run).clip(CircleShape).background(WSTokens.Color.accent.color))
+    RoleText(label, WSTokens.Role.label)
+    Meter(have.toFloat() / maxOf(1, all))
+    RoleText(said, WSTokens.Role.caption, tone = WSTokens.Color.ink2)
   }
 }

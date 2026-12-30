@@ -1,6 +1,6 @@
 "use client";
 
-import { Button, Option, OptionList, PlayGlyph, Sheet, Text, VStack } from "@ws/ui";
+import { Button, Meter, Option, OptionList, PlayGlyph, Sheet, Text, VStack } from "@ws/ui";
 import { useEffect, useState } from "react";
 import { UNRECORDED } from "../../content/quran";
 import { browserAuth } from "../../lib/auth/client";
@@ -9,12 +9,64 @@ import { type Reciter, shortName } from "../../lib/quran/recitations";
 type Suras = ReadonlyMap<number, readonly number[]>;
 
 /**
+ * The suras a recitation still being recorded has any verse of, each a press that plays from it:
+ * its number and name, and under the name of one not yet whole a bar of the verses it has, as the
+ * dashboard draws a sura part way in. A whole sura says nothing more, so the list reads as what
+ * there is to hear. The recorded verses' sheet and a reciter's own (`ReciterSheet`) list them the
+ * same.
+ */
+export function RecordedSuras({
+  suras,
+  counts,
+  titles,
+  onPlay,
+}: {
+  suras: Suras;
+  /** Each sura's count of numbered verses, by its number less one. */
+  counts: readonly number[];
+  /** Each sura's name, by its number less one. */
+  titles: readonly string[];
+  onPlay: (chapter: number) => void;
+}) {
+  return (
+    <OptionList>
+      {[...suras].map(([chapter, verses]) => {
+        const title = titles[chapter - 1] ?? `Sura ${chapter}`;
+        const has = verses.filter((v) => v > 0).length;
+        const whole = counts[chapter - 1] ?? 0;
+        return (
+          <Option
+            key={chapter}
+            leading={chapter}
+            title={title}
+            subtitle={
+              has < whole ? (
+                <span className="block pt-xs">
+                  <Meter
+                    label={title}
+                    value={has}
+                    max={whole}
+                    surface="page"
+                    spoken={UNRECORDED.count(has, whole)}
+                  />
+                </span>
+              ) : undefined
+            }
+            onClick={() => onPlay(chapter)}
+          />
+        );
+      })}
+    </OptionList>
+  );
+}
+
+/**
  * Every sura a recitation still being recorded has any verse of, the sheet Browse all raises from
- * the note that a verse is not recorded yet: Play all, then each sura with how many of its verses
- * are in. A press plays the recorded verses from that sura on, through every recorded sura after
- * it, so the reader hears what there is without walking into each gap. Read as it opens, so a
- * verse added since is there. The reader opens where it starts, at that verse, so the page
- * follows the recitation from there. The app offers the same (`RecordedSheet.swift`).
+ * the note that a verse is not recorded yet: Play all, then each sura (`RecordedSuras`). A press
+ * plays the recorded verses from that sura on, through every recorded sura after it, so the
+ * reader hears what there is without walking into each gap. Read as it opens, so a verse added
+ * since is there. The reader opens where it starts, at that verse, so the page follows the
+ * recitation from there. The app offers the same (`RecordedSheet.swift`).
  */
 export function RecordedSheet({
   open,
@@ -66,20 +118,12 @@ export function RecordedSheet({
             <PlayGlyph aria-hidden />
             {UNRECORDED.playAll}
           </Button>
-          <OptionList>
-            {[...suras].map(([chapter, verses]) => (
-              <Option
-                key={chapter}
-                leading={chapter}
-                title={titles[chapter - 1] ?? `Sura ${chapter}`}
-                value={UNRECORDED.count(
-                  verses.filter((v) => v > 0).length,
-                  counts[chapter - 1] ?? 0,
-                )}
-                onClick={() => onPlay(suras, chapter)}
-              />
-            ))}
-          </OptionList>
+          <RecordedSuras
+            suras={suras}
+            counts={counts}
+            titles={titles}
+            onPlay={(chapter) => onPlay(suras, chapter)}
+          />
         </VStack>
       ) : null}
     </Sheet>

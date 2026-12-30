@@ -2,12 +2,12 @@
 
 import {
   Artwork,
+  Button,
   Fact,
   Facts,
-  List,
   Meter,
   Pill,
-  Row,
+  PlayGlyph,
   Sheet,
   Text,
   ThinkingStar,
@@ -24,6 +24,7 @@ import {
   recordedTotals,
   shortName,
 } from "../../lib/quran/recitations";
+import { RecordedSuras } from "./recorded-sheet";
 
 type Suras = ReadonlyMap<number, readonly number[]>;
 
@@ -61,11 +62,13 @@ export function readRecorded(reciter: string): Promise<void> {
 
 /**
  * A reciter's own sheet, raised by the info glyph beside their name in the reciter menu without
- * choosing them: their portrait where they have one, the name where the menu shows a shorter
- * one, the language, and how much of the Quran they have recorded. A recitation is whole unless
- * it is in progress, since one is published only with every verse or as in progress
- * (`save_quran_reciter`); one in progress says how many suras and verses it has, with a bar of
- * the verses and each recorded sura beneath. The apps raise the same (`ReciterSheet`).
+ * choosing them: their portrait where they have one, Play, which takes the voice and recites in
+ * it, the name where the menu shows a shorter one, the language, and how much of the Quran they
+ * have recorded as one bar. A recitation is whole unless it is in progress, since one is
+ * published only with every verse or as in progress (`save_quran_reciter`): a whole one's bar is
+ * full, and one in progress shows the share of the verses it has and, beneath, each recorded
+ * sura to play from (`RecordedSuras`). No count of suras or verses is written out. The apps
+ * raise the same (`ReciterSheet`).
  */
 export function ReciterSheet({
   reciter,
@@ -73,6 +76,7 @@ export function ReciterSheet({
   counts,
   titles,
   onClose,
+  onPlay,
 }: {
   /** Whose sheet is up; null lowers it. */
   reciter: Reciter | null;
@@ -83,6 +87,11 @@ export function ReciterSheet({
   /** Each sura's name, by its number less one. */
   titles: readonly string[];
   onClose: () => void;
+  /**
+   * Takes the voice and recites in it: for one in progress the verses it has (`suras`), from a
+   * sura on or the first recorded where none is named; for a whole one, null.
+   */
+  onPlay: (reciter: Reciter, suras: Suras | null, chapter?: number) => void;
 }) {
   // The last one shown stays while the sheet lowers.
   const [shown, setShown] = useState(reciter);
@@ -102,12 +111,14 @@ export function ReciterSheet({
 
   if (!shown) return null;
   const voice = shortName(shown);
-  // One with no portrait shows none: the sheet is then its facts.
+  // One with no portrait shows none: the sheet is then its words and its bar.
   const picture = reciterPicture(backend, shown);
-  const whole = { suras: counts.length, verses: counts.reduce((sum, n) => sum + n, 0) };
+  const every = counts.reduce((sum, n) => sum + n, 0);
   // Undefined while it is read, null where it could not be.
   const suras = shown.in_progress ? read.get(shown.id)?.suras : undefined;
-  const has = suras ? recordedTotals(suras) : null;
+  const has = shown.in_progress ? (suras ? recordedTotals(suras).verses : null) : every;
+  // Never a whole hundred while a verse is missing, never nothing once one is in.
+  const share = has ? Math.min(99, Math.max(1, Math.floor((has / Math.max(1, every)) * 100))) : 0;
 
   return (
     <Sheet open={reciter !== null} onClose={onClose} title={voice}>
@@ -122,48 +133,40 @@ export function ReciterSheet({
             {shown.in_progress ? <Pill tone="outline">{ABOUT_RECITER.inProgress}</Pill> : null}
           </VStack>
         ) : null}
+        <Button
+          variant="primary"
+          disabled={shown.in_progress && !suras?.size}
+          onClick={() => onPlay(shown, shown.in_progress ? (suras ?? null) : null)}
+        >
+          <PlayGlyph aria-hidden />
+          {ABOUT_RECITER.play}
+        </Button>
         <Facts label={voice}>
           {voice === shown.name ? null : <Fact name={ABOUT_RECITER.name}>{shown.name}</Fact>}
           <Fact name={ABOUT_RECITER.language}>{languageLabel(shown.language)}</Fact>
-          {!shown.in_progress ? (
-            <>
-              <Fact name={ABOUT_RECITER.suras}>{ABOUT_RECITER.all(count(whole.suras))}</Fact>
-              <Fact name={ABOUT_RECITER.verses}>{ABOUT_RECITER.all(count(whole.verses))}</Fact>
-            </>
-          ) : has ? (
-            <>
-              <Fact name={ABOUT_RECITER.suras}>
-                {ABOUT_RECITER.of(count(has.suras), count(whole.suras))}
-              </Fact>
-              <Fact name={ABOUT_RECITER.verses}>
-                {ABOUT_RECITER.of(count(has.verses), count(whole.verses))}
-              </Fact>
-            </>
-          ) : null}
         </Facts>
-        {!shown.in_progress ? null : suras && has ? (
-          <>
+        {has === null ? null : (
+          <VStack spacing="xs">
+            <Text font="label">{ABOUT_RECITER.recorded}</Text>
             <Meter
-              label={ABOUT_RECITER.verses}
-              value={has.verses}
-              max={whole.verses}
+              label={ABOUT_RECITER.recorded}
+              value={has}
+              max={every}
               surface="page"
-              spoken={ABOUT_RECITER.recorded(count(has.verses), count(whole.verses))}
+              spoken={ABOUT_RECITER.spoken(count(has), count(every))}
             />
-            <List>
-              {[...suras].map(([chapter, verses]) => (
-                <Row
-                  key={chapter}
-                  leading={chapter}
-                  title={titles[chapter - 1] ?? `Sura ${chapter}`}
-                  trailing={UNRECORDED.count(
-                    verses.filter((v) => v > 0).length,
-                    counts[chapter - 1] ?? 0,
-                  )}
-                />
-              ))}
-            </List>
-          </>
+            <Text font="caption">
+              {shown.in_progress ? ABOUT_RECITER.share(share) : ABOUT_RECITER.complete}
+            </Text>
+          </VStack>
+        )}
+        {!shown.in_progress ? null : suras ? (
+          <RecordedSuras
+            suras={suras}
+            counts={counts}
+            titles={titles}
+            onPlay={(chapter) => onPlay(shown, suras, chapter)}
+          />
         ) : suras === null ? (
           <Text color="secondary">{UNRECORDED.failed}</Text>
         ) : (

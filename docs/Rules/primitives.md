@@ -248,7 +248,9 @@ The words are SwiftUI's wherever SwiftUI has one.
   subtitle stacked beneath in `subhead` and the second ink, never beside it, a leading number where
   the set is numbered, and the check in the first ink at the trailing end in a kept slot; where
   several are chosen together (`multiple`, More translations), the SelectionMark in its place,
-  a ring until chosen, so the list reads as more than one choice (2026-12-10). At least 44 tall;
+  a ring until chosen, so the list reads as more than one choice (2026-12-10). The choice that
+  plays now (the voice reciting) is `live`: the accent wash and its check in the accent, as a
+  Row's `live` (2026-12-29); a choice only made keeps the first ink. At least 44 tall;
   hover darkens a step. A button, or a link where the choice is an address. A choice that ends or
   removes something is `destructive`, its title and leading glyph in the danger ink (the account
   menu's Sign out, 2026-10-10); a row may lead with a number, a glyph or a person's picture. A glyph
@@ -326,8 +328,9 @@ The words are SwiftUI's wherever SwiftUI has one.
 - **Meter** is a value against its whole as a capsule track, with the count read aloud from a
   hidden `meter`. On a tile, a balance against its allowance: the track a fifth of the tile's white
   ink, the remainder in the ink itself (the AI allowances). On the page (`surface="page"`), how far
-  a span has run: the track in the fill, the part run in the accent, what is live (Practices' head,
-  from one prayer to the next, as the app's).
+  a span has run or how much of a whole is there: the track in the fill, the part in the accent,
+  what is live (Practices' head, from one prayer to the next; a reciter's sheet, what is
+  recorded). Both apps draw the same track from one view each (`Meter`).
 - **Help** is a short explanation beside a label: a `HelpGlyph` in a 26 capsule in the third ink
   that shows the words in a Popover on hover, keyboard focus or a tap, and lets go on Escape. It
   reads "About" and the label. One caller, the AI limits; it stays because a setting whose name

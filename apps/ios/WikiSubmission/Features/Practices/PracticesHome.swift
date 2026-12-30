@@ -377,13 +377,7 @@ struct PrayerProgress: View {
     let whole = max(1, to.at.timeIntervalSince(from.at))
     let run = min(1, max(0, now.timeIntervalSince(from.at) / whole))
     VStack(spacing: WSTokens.Space.xs) {
-      GeometryReader { place in
-        ZStack(alignment: .leading) {
-          Capsule().fill(WSTokens.Color.fill2)
-          Capsule().fill(WSTokens.Color.accent).frame(width: max(WSTokens.Space.xs, place.size.width * run))
-        }
-      }
-      .frame(height: WSTokens.Space.xs)
+      Meter(run: run)
       HStack(alignment: .top) {
         end(from, alignment: .leading)
         Spacer()

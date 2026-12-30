@@ -1,5 +1,6 @@
 "use client";
 
+import { isTranslation } from "@ws/quran";
 import { markVerse } from "@ws/reader";
 import { designTokens } from "@ws/tokens";
 import { useToast } from "@ws/ui";
@@ -24,6 +25,8 @@ import {
   recitedVerses,
   shortName,
 } from "../../lib/quran/recitations";
+import { readerStateFrom, withSettings } from "../../lib/reader/href";
+import { quranQuery } from "../../lib/reader/params";
 import { localStore } from "../../lib/storage";
 import {
   leaveSystem,
@@ -54,6 +57,7 @@ const DELIBERATE = designTokens.space.xl * 2;
 const SCROLL_KEYS = new Set(["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End", " "]);
 
 type Place = { chapter: number; verse: number };
+type Suras = ReadonlyMap<number, readonly number[]>;
 
 /**
  * A sura's page at a verse, which it lands on, keeping the reader's query but a verse or chat
@@ -64,6 +68,26 @@ export function suraAt({ chapter, verse }: Place) {
   for (const k of ["open", "ask"]) query.delete(k);
   query.set("verse", String(Math.max(1, verse)));
   return `/quran/${chapter}?${query}`;
+}
+
+/**
+ * A reader's address with a voice's language turned on where the reader does not show it, as the
+ * app does: a Persian reciter brings the Persian in beneath the verses, an Arabic one the Arabic.
+ * Only on the reader's own pages, whose address holds its settings; any other address, and one
+ * that shows the language already, comes back as it is.
+ */
+function voiced(href: string, language: string | undefined) {
+  if (!language || !href.startsWith("/quran")) return href;
+  const shown = readerStateFrom(quranQuery(new URL(href, "http://reader").searchParams));
+  const next =
+    language === "arabic"
+      ? shown.arabic
+        ? null
+        : { ...shown, arabic: true }
+      : isTranslation(language) && language !== shown.primary && !shown.also.includes(language)
+        ? { ...shown, also: [...shown.also, language] }
+        : null;
+  return next ? withSettings(href, next) : href;
 }
 
 /** What a verse scrolls in, the sheet's body it is drawn in or the window, and the part in view. */
@@ -97,6 +121,10 @@ export interface RecitationValue {
   /** Where their pictures are served from. */
   backend: string;
   reciter: Reciter | null;
+  /**
+   * Takes a voice, which takes up the verse playing from its start, and in a language the reader
+   * does not show turns that language on in the reader's settings.
+   */
   choose: (id: string) => void;
   /** Raises a reciter's own sheet (`ReciterSheet`), choosing nothing. */
   about: (id: string) => void;
@@ -118,7 +146,7 @@ export interface RecitationValue {
    * recorded sura to its verses, in order. Playing from a verse (`play`) ends it. Returns the
    * verse it starts at, null where there is none.
    */
-  playRecorded: (suras: ReadonlyMap<number, readonly number[]>, chapter?: number) => Place | null;
+  playRecorded: (suras: Suras, chapter?: number) => Place | null;
   toggle: () => void;
   /** The verse before or after. */
   step: (by: 1 | -1) => void;
@@ -217,7 +245,7 @@ export function RecitationProvider({
   const ahead = useRef<HTMLAudioElement | null>(null);
   const at = useRef<Place | null>(null);
   // While set, only these verses play: a recitation in progress heard without its gaps.
-  const only = useRef<ReadonlyMap<number, readonly number[]> | null>(null);
+  const only = useRef<Suras | null>(null);
   const [browsing, setBrowsing] = useState(false);
   // Whose sheet is up (`ReciterSheet`), by id; null while none is.
   const [described, setDescribed] = useState<string | null>(null);
@@ -367,7 +395,7 @@ export function RecitationProvider({
     [load],
   );
   const playRecorded = useCallback(
-    (suras: ReadonlyMap<number, readonly number[]>, chapter?: number) => {
+    (suras: Suras, chapter?: number) => {
       const from = chapter ?? suras.keys().next().value;
       const verse = from === undefined ? undefined : suras.get(from)?.[0];
       if (from === undefined || verse === undefined) return null;
@@ -418,24 +446,78 @@ export function RecitationProvider({
   // The site's music beginning stops the recitation; a sound in another tab pauses it.
   const rest = useCallback(() => audio.current?.pause(), []);
   useEffect(() => holdAudio("recitation", stop, rest), [stop, rest]);
-  const choose = useCallback((id: string) => {
+  const voice = useCallback((id: string) => {
     write(KEPT_RECITER, id);
     setChosen(id);
   }, []);
+  const choose = useCallback(
+    (id: string) => {
+      voice(id);
+      const here = `${window.location.pathname}${window.location.search}`;
+      const shown = voiced(here, reciters.find((r) => r.id === id)?.language);
+      if (shown !== here) router.replace(shown, { scroll: false });
+    },
+    [voice, reciters, router],
+  );
   const setRepeat = useCallback((on: boolean) => {
     write(KEPT_REPEAT, on ? "on" : "off");
     setRepeatState(on);
   }, []);
 
-  // A new reciter takes up the verse playing, from its start.
+  // A voice played from its own sheet (`ReciterSheet`), once it is the one reciting. One in
+  // progress plays the verses it has from a sura on, and the reader goes where that starts, so
+  // the page follows. A whole one takes up the verse being recited, from its start where the
+  // voice is new and from where it stood paused where it is the same; with nothing recited it
+  // starts the book. Its language is turned on in the reader as a voice chosen in the menu's is.
+  const begin = useCallback(
+    (suras: Suras | null, chapter: number | undefined, fresh: boolean) => {
+      const here = `${window.location.pathname}${window.location.search}`;
+      const shown = voiced(here, reciter?.language);
+      const place = at.current;
+      if (suras?.size || !place) {
+        // It starts in a sura of its own and the reader goes there. The address takes the
+        // language first, since what follows the recitation into another sura
+        // (`RecitationRow`) goes by the address as it stands.
+        if (shown !== here) window.history.replaceState(window.history.state, "", shown);
+        const first = versesOf(1)[0] ?? 1;
+        const from = suras?.size ? playRecorded(suras, chapter) : { chapter: 1, verse: first };
+        if (!suras?.size) play(1, first);
+        if (from) router.push(suraAt(from));
+        return;
+      }
+      if (shown !== here) router.replace(shown, { scroll: false });
+      if (fresh) load(place);
+      else if (audio.current?.paused) toggle();
+    },
+    [reciter?.language, versesOf, playRecorded, play, load, toggle, router],
+  );
+  // What a voice taken from its own sheet starts with, kept until it is the one reciting.
+  const taken = useRef<{ suras: Suras | null; chapter: number | undefined } | null>(null);
+  const take = useCallback(
+    (id: string, suras: Suras | null, chapter?: number) => {
+      setDescribed(null);
+      if (id === reciter?.id) begin(suras, chapter, false);
+      else {
+        taken.current = { suras, chapter };
+        voice(id);
+      }
+    },
+    [reciter?.id, begin, voice],
+  );
+
+  // A new reciter takes up the verse playing, from its start; one taken from its own sheet
+  // begins as that sheet asked.
   const playingWith = useRef(reciter?.id);
   useEffect(() => {
     if (playingWith.current === reciter?.id) return;
     playingWith.current = reciter?.id;
     // Another reciter has its own verses: the whole sura again.
     only.current = null;
-    if (at.current) load(at.current);
-  }, [reciter?.id, load]);
+    const start = taken.current;
+    taken.current = null;
+    if (start) begin(start.suras, start.chapter, true);
+    else if (at.current) load(at.current);
+  }, [reciter?.id, load, begin]);
 
   // The verse playing, marked on the page; glided to as playing starts, then kept at the steady
   // place while the page follows it.
@@ -633,6 +715,7 @@ export function RecitationProvider({
         counts={counts}
         titles={titles}
         onClose={() => setDescribed(null)}
+        onPlay={(r, suras, chapter) => take(r.id, suras, chapter)}
       />
       {reciter?.in_progress ? (
         <RecordedSheet

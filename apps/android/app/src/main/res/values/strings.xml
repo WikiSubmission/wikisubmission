@@ -148,9 +148,8 @@
   <string name="reciter_in_progress">%1$s, in progress</string>
   <string name="about_reciter">About %1$s</string>
   <string name="language">Language</string>
-  <string name="recorded_all">All %1$s</string>
-  <string name="recorded_some">%1$s of %2$s</string>
-  <string name="recorded_verses">%1$s of %2$s verses recorded</string>
+  <string name="recorded">Recorded</string>
+  <string name="complete">Complete</string>
   <string name="repeat_sura">Repeat the sura</string>
   <string name="repeating_sura">Repeating the sura</string>
   <string name="open_in_reader">Open in reader</string>
@@ -431,6 +430,7 @@
   <string name="recorded_failed">The recorded verses could not be read.</string>
   <string name="recorded_of">%1$d of %2$d</string>
   <string name="recorded_row">Sura %1$d, %2$s, %3$s verses</string>
+  <string name="recorded_row_whole">Sura %1$d, %2$s</string>
   <string name="recites_from_basmalah">Recites from the Basmalah</string>
   <string name="recites_from_verse">Recites from verse %1$d</string>
   <string name="in_progress">In progress</string>

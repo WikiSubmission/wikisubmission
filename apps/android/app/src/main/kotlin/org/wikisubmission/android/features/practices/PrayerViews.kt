@@ -8,7 +8,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -50,6 +49,7 @@ import java.time.format.FormatStyle
 import java.util.Locale
 import org.wikisubmission.android.R
 import org.wikisubmission.android.design.GlassAction
+import org.wikisubmission.android.design.Meter
 import org.wikisubmission.android.design.RoleText
 import org.wikisubmission.android.design.glassSurface
 import org.wikisubmission.tokens.Tone
@@ -148,9 +148,7 @@ fun PrayerProgress(from: PrayerMoment, to: PrayerMoment, zone: ZoneId, now: Inst
   val whole = maxOf(1L, Duration.between(from.at, to.at).seconds).toFloat()
   val run = (Duration.between(from.at, now).seconds / whole).coerceIn(0f, 1f)
   Column(verticalArrangement = Arrangement.spacedBy(WSTokens.Space.xs)) {
-    BoxWithConstraints(Modifier.fillMaxWidth().height(WSTokens.Space.xs).clip(CircleShape).background(WSTokens.Color.fill2.color)) {
-      Box(Modifier.width(maxOf(WSTokens.Space.xs, maxWidth * run)).height(WSTokens.Space.xs).clip(CircleShape).background(WSTokens.Color.accent.color))
-    }
+    Meter(run)
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
       ProgressEnd(from, zone, Alignment.Start)
       ProgressEnd(to, zone, Alignment.End)

@@ -705,19 +705,24 @@ struct ReciterMenu<Label: View>: View {
   }
 }
 
-/// The voices under their languages ("English", "Arabic"), in the order the catalog keeps, the
-/// chosen one checked, each with the picture the dashboard gave it. A voice still being recorded
-/// carries a compact "In progress" pill beside its name, as the site's and Android's menus set it.
-/// After each an info button raises that reciter's own sheet (`ReciterSheet`) over the list and
-/// chooses nothing; the list stands beneath it, to choose from once the sheet is lowered.
+/// The voices under their languages ("English", "Arabic"), in the order the catalog keeps, each
+/// with the picture the dashboard gave it. The chosen one is the live row, as the site's menu
+/// marks it: the accent wash, as the track playing takes in a list of them, and its check in the
+/// accent. A voice still being recorded carries a compact "In progress" pill beside its name, as
+/// the site's and Android's menus set it. After each an info button raises that reciter's own
+/// sheet (`ReciterSheet`) over the list and chooses nothing; the list stands beneath it, to
+/// choose from once the sheet is lowered, and goes with it once the sheet's Play is pressed.
 /// A popover of the app's own (as `ChoiceList` is), since the system's menu takes only text and an
 /// image that stands before the name: the words fell to a second line there.
 struct ReciterList: View {
+  /// The sura a voice played from its sheet starts at while nothing is recited: the reader's own.
+  var sura: Int? = nil
   /// Told once a new voice is taken; the one already chosen only closes the list.
   let chosen: () -> Void
   private let catalog = Catalog.shared
   private let settings = ReaderSettings.shared
   @Environment(\.dismiss) private var dismiss
+  @Environment(Player.self) private var player
   /// Whose sheet is up.
   @State private var about: Reciter?
 
@@ -730,7 +735,9 @@ struct ReciterList: View {
     // Wide enough for a name, its pill, the check and the info button on one line.
     .frame(width: 300) // tokens-allow: a menu's width, as the system's own
     .presentationCompactAdaptation(.popover)
-    .sheet(item: $about) { ReciterSheet(reciter: $0) }
+    .sheet(item: $about) { r in
+      ReciterSheet(reciter: r) { suras, chapter in play(r, suras, from: chapter) }
+    }
   }
 
   private var voices: some View {
@@ -764,7 +771,7 @@ struct ReciterList: View {
           }
           Spacer(minLength: 0)
           if on {
-            Image(systemName: "checkmark").font(.body.weight(.semibold)).foregroundStyle(WSTokens.Color.ink1)
+            Image(systemName: "checkmark").font(.body.weight(.semibold)).foregroundStyle(WSTokens.Color.accent)
           }
         }
         .padding(.leading, WSTokens.Space.md)
@@ -785,6 +792,31 @@ struct ReciterList: View {
       .buttonStyle(.plain)
       .accessibilityLabel("About \(r.shown)")
     }
+    // The wash is the row's, so it runs under the voice and the info button alike.
+    .background(on ? WSTokens.Color.accentWash : .clear)
+  }
+
+  /// A voice played from its own sheet: it is taken, as a tap on its row takes it, and recited
+  /// in. One in progress plays the verses it has from a sura on (the first recorded where nil),
+  /// and the reader opens where that starts. A whole one takes up the verse being recited, from
+  /// its start where the voice is new and from where it stood paused where it is the same; with
+  /// nothing recited it starts the sura the reader has open, or the book. The list goes, and
+  /// the sheet over it with it.
+  private func play(_ r: Reciter, _ suras: [Recitation.Recorded]?, from chapter: Int?) {
+    let same = settings.reciter == r.id
+    if !same { settings.choose(r) }
+    if let suras, !suras.isEmpty {
+      player.opening = Recitation.playRecorded(suras, from: chapter, on: player)
+    } else if let key = player.current?.verse {
+      if !same {
+        Recitation.play(key.chapter, from: key.verse, on: player)
+      } else if !player.isPlaying {
+        player.toggle()
+      }
+    } else {
+      Recitation.play(sura ?? 1, on: player)
+    }
+    dismiss()
   }
 
   private func take(_ r: Reciter) {

@@ -458,7 +458,21 @@ fun AppRoot(app: WikiSubmissionApp, links: Flow<Route>, announced: kotlinx.corou
     }
     // A reciter's own sheet, over whatever held the list of voices: the reader, the bar or Now Playing.
     val described by app.recitation.described.collectAsStateWithLifecycle()
-    described?.let { reciter -> ReciterSheet(reciter, app.catalog, onClose = { app.recitation.described.value = null }) }
+    described?.let { (reciter, sura) ->
+      ReciterSheet(
+        reciter,
+        app.catalog,
+        onPlay = { suras, chapter ->
+          app.recitation.described.value = null
+          // The reader opens where a recitation of its own starts, so the page follows from there.
+          app.recitation.take(reciter, suras, chapter, sura)?.let { starts ->
+            room = Room.Quran
+            pending = Route.Sura(starts, 1)
+          }
+        },
+        onClose = { app.recitation.described.value = null },
+      )
+    }
     if (browsing) {
       RecordedSheet(
         app.catalog,

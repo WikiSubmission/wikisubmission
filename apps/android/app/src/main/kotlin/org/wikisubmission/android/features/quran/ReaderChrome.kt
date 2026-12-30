@@ -29,6 +29,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
@@ -315,7 +316,7 @@ fun ReaderMenu(chapter: Int, named: Chapter?, bookmarks: Bookmarks, onSelect: ()
           val chosen = voices.firstOrNull { it.id == choices.reciter }
           val name = chosen?.let { stringResource(R.string.reciter_in, it.shown, it.languageLabel(arabic)) } ?: stringResource(R.string.reciter)
           MenuDisclosure(name, R.drawable.reciter_glyph, unfolded == "reciter", { unfolded = if (unfolded == "reciter") null else "reciter" }) {
-            ReciterChoices(voices, choices.reciter, close = { open = false; unfolded = null }) { voice ->
+            ReciterChoices(voices, choices.reciter, close = { open = false; unfolded = null }, sura = chapter) { voice ->
               settings.update { it.reciting(voice) }
               recitation.restart()
             }
@@ -331,14 +332,17 @@ fun ReaderMenu(chapter: Int, named: Chapter?, bookmarks: Bookmarks, onSelect: ()
 }
 
 /**
- * The voices under their languages, each language's name over its voices, the one chosen
- * checked, a voice still being recorded marked by a pill, as the iOS app's `ReciterList`. Once
+ * The voices under their languages, each language's name over its voices, a voice still being
+ * recorded marked by a pill, as the iOS app's `ReciterList`. The one chosen is the live row, as
+ * there: the accent wash, as the track playing takes in a list of them, with its check. Once
  * one has a picture every name keeps its place beside one, drawn or not. After each an info
  * button raises that reciter's own sheet (`ReciterSheet`) and chooses nothing; `close` puts away
- * whatever holds the list as the sheet rises, so nothing is left standing beneath it.
+ * whatever holds the list as the sheet rises, so nothing is left standing beneath it. `sura` is
+ * the reader's own where the list is the reader's, which the sheet's Play starts at while
+ * nothing is recited.
  */
 @Composable
-fun ReciterChoices(voices: List<Reciter>, chosen: String, close: () -> Unit, choose: (Reciter) -> Unit) {
+fun ReciterChoices(voices: List<Reciter>, chosen: String, close: () -> Unit, sura: Int? = null, choose: (Reciter) -> Unit) {
   val arabic = stringResource(R.string.arabic)
   val pictured = voices.any { it.picture != null }
   for ((_, group) in voices.groupBy { it.language }) {
@@ -349,8 +353,12 @@ fun ReciterChoices(voices: List<Reciter>, chosen: String, close: () -> Unit, cho
       tone = WSTokens.Color.ink3,
     )
     for (voice in group) {
-      // A voice's row is two presses: the voice, and after it the way to its own sheet.
-      Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+      // A voice's row is two presses: the voice, and after it the way to its own sheet. The
+      // wash is the row's, so it runs under both.
+      Row(
+        Modifier.fillMaxWidth().background(if (voice.id == chosen) WSTokens.Color.accentWash.color else Color.Transparent),
+        verticalAlignment = Alignment.CenterVertically,
+      ) {
         Box(Modifier.weight(1f)) {
           // A voice still being recorded carries a compact pill rather than words after its name.
           MenuChoice(
@@ -364,7 +372,7 @@ fun ReciterChoices(voices: List<Reciter>, chosen: String, close: () -> Unit, cho
             leading = if (pictured) ({ ReciterPicture(voice.picture) }) else null,
           )
         }
-        AboutReciter(voice, close)
+        AboutReciter(voice, sura, close)
       }
     }
   }
@@ -375,7 +383,7 @@ fun ReciterChoices(voices: List<Reciter>, chosen: String, close: () -> Unit, cho
  * as the row and as wide as the mini player's own glyphs, so the name keeps the room it can.
  */
 @Composable
-private fun AboutReciter(voice: Reciter, close: () -> Unit) {
+private fun AboutReciter(voice: Reciter, sura: Int?, close: () -> Unit) {
   val recitation = LocalRecitation.current
   val label = stringResource(R.string.about_reciter, voice.shown)
   Box(
@@ -384,7 +392,7 @@ private fun AboutReciter(voice: Reciter, close: () -> Unit) {
       .clip(CircleShape)
       .clickable(onClickLabel = label, role = Role.Button) {
         close()
-        recitation.described.value = voice
+        recitation.described.value = Described(voice, sura)
       },
     contentAlignment = Alignment.Center,
   ) {

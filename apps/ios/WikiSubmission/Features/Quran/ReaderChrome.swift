@@ -129,7 +129,7 @@ struct ReaderMenu: View {
       Label("More", systemImage: "ellipsis.circle")
     }
     .popover(isPresented: $voicing) {
-      ReciterList {
+      ReciterList(sura: chapter.chapterNumber) {
         voicing = false
         restart()
       }

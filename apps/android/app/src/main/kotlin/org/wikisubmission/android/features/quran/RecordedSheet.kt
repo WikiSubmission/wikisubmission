@@ -30,6 +30,7 @@ import org.wikisubmission.android.R
 import org.wikisubmission.android.design.BarGlyph
 import org.wikisubmission.android.design.GroupedRow
 import org.wikisubmission.android.design.GroupedSection
+import org.wikisubmission.android.design.Meter
 import org.wikisubmission.android.design.RoleText
 import org.wikisubmission.android.design.Sheet
 import org.wikisubmission.android.design.SheetBar
@@ -40,7 +41,7 @@ import org.wikisubmission.tokens.WSTokens
 /**
  * Every sura a recitation still being recorded has any verse of, the sheet Browse All raises from
  * the notice that a verse is not recorded yet, as the iOS app's `RecordedSheet`: Play All, then
- * each sura with how many of its verses are in. A tap plays the recorded verses from that sura on,
+ * each sura (`RecordedRow`). A tap plays the recorded verses from that sura on,
  * through every recorded sura after it (`playRecorded`), lowers the sheet and opens the reader at
  * the sura it starts in (`onRead`), so the page follows from there.
  */
@@ -85,24 +86,27 @@ fun RecordedSheet(catalog: Catalog, onRead: (Int) -> Unit, onClose: () -> Unit) 
 }
 
 /**
- * One recorded sura: its number and name, and how many of its verses are in, in the third ink. A
- * press plays from it where the sheet plays (`onClick`); a reciter's own sheet only says it.
+ * One recorded sura, a press that plays from it: its number and name, and under the name of one
+ * not yet whole a bar of the verses it has (`Meter`), as the site's `RecordedSuras` and the iOS
+ * app's `RecordedRow` draw it. A whole sura says nothing more, so the list reads as what there
+ * is to hear. The recorded verses' sheet and a reciter's own (`ReciterSheet`) list them the same.
  */
 @Composable
-fun RecordedRow(recorded: Recorded, catalog: Catalog, onClick: (() -> Unit)? = null) {
+fun RecordedRow(recorded: Recorded, catalog: Catalog, onClick: () -> Unit) {
   val chapter = catalog.chapter(recorded.chapter)
   val name = chapter?.title(readingIn()).orEmpty()
-  val count = stringResource(R.string.recorded_of, recorded.numbered, chapter?.verseCount ?: 0)
-  val label = stringResource(R.string.recorded_row, recorded.chapter, name, count)
+  val all = chapter?.verseCount ?: 0
+  val partial = recorded.numbered < all
+  val label =
+    if (partial) stringResource(R.string.recorded_row, recorded.chapter, name, stringResource(R.string.recorded_of, recorded.numbered, all))
+    else stringResource(R.string.recorded_row_whole, recorded.chapter, name)
   Row(
     Modifier.fillMaxWidth()
-      .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
+      .clickable(role = Role.Button, onClick = onClick)
       .clearAndSetSemantics {
         contentDescription = label
-        if (onClick != null) {
-          role = Role.Button
-          onClick { onClick(); true }
-        }
+        role = Role.Button
+        onClick { onClick(); true }
       }
       .heightIn(min = WSTokens.Space.hit)
       .padding(horizontal = WSTokens.Space.md, vertical = WSTokens.Space.xs),
@@ -110,7 +114,9 @@ fun RecordedRow(recorded: Recorded, catalog: Catalog, onClick: (() -> Unit)? = n
     verticalAlignment = Alignment.CenterVertically,
   ) {
     RoleText("${recorded.chapter}", WSTokens.Role.label, tone = WSTokens.Color.ink3, features = TABULAR)
-    RoleText(name, WSTokens.Role.label, Modifier.weight(1f), maxLines = 1)
-    RoleText(count, WSTokens.Role.subhead, tone = WSTokens.Color.ink3, features = TABULAR)
+    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(WSTokens.Space.xs)) {
+      RoleText(name, WSTokens.Role.label, maxLines = 1)
+      if (partial) Meter(recorded.numbered.toFloat() / maxOf(1, all))
+    }
   }
 }

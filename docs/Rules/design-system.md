@@ -480,6 +480,11 @@ rows in light and dark appearances. For shared features, compare web, iOS and An
 - A page about one thing says few facts at once. What is optional is folded under one name, never a
   cloud of words to add.
 - A collection shows its standing in the same menu as a file. Public page is a primary button.
+- How much of a whole is there is a bar, as the dashboard draws it, never counts written out
+  ("59 of 114"). In a list of parts, a part that is whole is its name alone.
+- The one of a list that is live (the voice reciting, the track playing) is plain at a glance: the
+  accent wash and its mark in the accent, never a check alone beside another glyph.
+- A sheet about a thing that can be heard has the way to hear it.
 
 The owner has corrected each of these more than once. Check the ones that apply before
 handoff, on every platform the change touches. When a new one is corrected, add it here in the

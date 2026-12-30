@@ -1,8 +1,8 @@
 "use client";
 
-import { isTranslation } from "@ws/quran";
 import {
   Artwork,
+  cn,
   GlyphButton,
   InfoGlyph,
   Menu,
@@ -11,13 +11,9 @@ import {
   OptionList,
   Pill,
 } from "@ws/ui";
-import { useRouter } from "next/navigation";
 import { Fragment, type ReactNode, useEffect, useRef, useState } from "react";
 import { ABOUT_RECITER } from "../../content/quran";
 import { byLanguage, languageLabel, reciterPicture, shortName } from "../../lib/quran/recitations";
-import { readerStateFrom, withSettings } from "../../lib/reader/href";
-import { useAddressSearch } from "../../lib/reader/overlay";
-import { quranQuery } from "../../lib/reader/params";
 import { useRecitation } from "./recitation";
 import { readRecorded } from "./reciter-sheet";
 
@@ -25,10 +21,10 @@ import { readRecorded } from "./reciter-sheet";
  * Every recitation by language, hung from whatever control opens it: the full player's reciter
  * button and the mini player's glyph. Each language once, in the order it first comes, its voices
  * beneath in theirs, as the app's menu gathers them (`ReciterChoices`). A voice chosen takes up the
- * verse playing from its start (`useRecitation`), and in a language the reader does not show it
- * turns that language on in the reader's settings, as the app does: a Persian reciter brings the
- * Persian in beneath the verses, an Arabic one the Arabic. Only on the reader's own pages, whose
- * address holds its settings. Beside each voice an info glyph raises that reciter's own sheet
+ * verse playing from its start, and in a language the reader does not show it turns that language
+ * on in the reader's settings (`choose` of `useRecitation`). The voice reciting is the live row
+ * (an Option's `live`): the accent wash, as the track playing takes in a list of them, and its
+ * check in the accent. Beside each voice an info glyph raises that reciter's own sheet
  * (`ReciterSheet`) and chooses nothing.
  */
 export function ReciterMenu({
@@ -41,10 +37,8 @@ export function ReciterMenu({
   children: (menu: { open: boolean; toggle: () => void }) => ReactNode;
 }) {
   const recitation = useRecitation();
-  const router = useRouter();
   const [open, setOpen] = useState(false);
   const anchor = useRef<HTMLSpanElement>(null);
-  const languages = readerStateFrom(quranQuery(new URLSearchParams(useAddressSearch())));
   const reciter = recitation?.reciter;
   // What the voices in progress have recorded is read as the menu opens, so a sheet opens whole.
   const offered = recitation?.reciters;
@@ -55,24 +49,6 @@ export function ReciterMenu({
   if (!recitation || !reciter) return null;
   // Once one has a picture they all stand beside one, so the names keep a line.
   const pictured = recitation.reciters.some((r) => r.picture_path);
-
-  const choose = (id: string, language: string) => {
-    recitation.choose(id);
-    if (!window.location.pathname.startsWith("/quran")) return;
-    const { primary } = languages;
-    const next =
-      language === "arabic"
-        ? languages.arabic
-          ? null
-          : { ...languages, arabic: true }
-        : isTranslation(language) && language !== primary && !languages.also.includes(language)
-          ? { ...languages, also: [...languages.also, language] }
-          : null;
-    if (next)
-      router.replace(withSettings(`${window.location.pathname}${window.location.search}`, next), {
-        scroll: false,
-      });
-  };
 
   return (
     <>
@@ -93,10 +69,17 @@ export function ReciterMenu({
               <OptionHeading>{languageLabel(language)}</OptionHeading>
               {voices.map((r) => (
                 // The row is two presses: the voice, and after it the way to what it holds. The
-                // wash under the pointer is the row's, so it runs under both.
-                <div key={r.id} className="hover-wash flex items-center pe-xs">
+                // wash is the row's, so it runs under both, and the voice's own ground stays
+                // clear: the accent's on the voice reciting, the pointer's on the rest.
+                <div
+                  key={r.id}
+                  className={cn(
+                    "flex items-center pe-xs",
+                    r.id === reciter.id ? "bg-accent-wash" : "hover-wash",
+                  )}
+                >
                   <Option
-                    className="min-w-0 flex-1 hover:bg-transparent"
+                    className="min-w-0 flex-1 bg-transparent hover:bg-transparent"
                     {...(pictured
                       ? {
                           leading: (
@@ -124,8 +107,9 @@ export function ReciterMenu({
                     }
                     subtitle={shortName(r) === r.name ? undefined : r.name}
                     selected={r.id === reciter.id}
+                    live={r.id === reciter.id}
                     onClick={() => {
-                      choose(r.id, r.language);
+                      recitation.choose(r.id);
                       setOpen(false);
                     }}
                   />

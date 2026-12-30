@@ -3,8 +3,8 @@ import UIKit
 import WSTokens
 
 /// Every sura a recitation still being recorded has any verse of, the sheet Browse All raises from
-/// the alert that a verse is not recorded yet: Play All, then each sura with how many of its
-/// verses are in. A tap plays the recorded verses from that sura on, through every recorded sura
+/// the alert that a verse is not recorded yet: Play All, then each sura (`RecordedRow`). A tap
+/// plays the recorded verses from that sura on, through every recorded sura
 /// after it, so the reader hears what there is without walking into each gap (`playRecorded`).
 /// The reader opens where it starts, at that verse, so the page follows the recitation from
 /// there; Now Playing, if up, stays up. The site's reader offers the same (`RecordedSheet` in
@@ -82,26 +82,34 @@ struct RecordedSheet: View {
   }
 }
 
-/// One recorded sura: its number and name, and how many of its verses are in, in the third ink.
-/// The recorded verses' sheet makes it a button that plays from the sura; a reciter's own sheet
-/// (`ReciterSheet`) only says it.
+/// One recorded sura: its number and name, and under the name of one not yet whole a bar of the
+/// verses it has (`Meter`), as the site's `RecordedSuras` draws it. A whole sura says nothing
+/// more, so the list reads as what there is to hear. The recorded verses' sheet and a reciter's
+/// own (`ReciterSheet`) both make it a button that plays from the sura.
 struct RecordedRow: View {
   let recorded: Recitation.Recorded
 
   var body: some View {
     let chapter = Catalog.shared.chapter(recorded.chapterNumber)
     let name = chapter?.title ?? ""
-    let count = String(localized: "\(recorded.numbered) of \(chapter?.verseCount ?? 0)")
+    let all = chapter?.verseCount ?? 0
+    let partial = recorded.numbered < all
     HStack(spacing: WSTokens.Space.md) {
       Text("\(recorded.chapterNumber)")
         .role(WSTokens.Role.label)
         .monospacedDigit()
         .foregroundStyle(WSTokens.Color.ink3)
-      Text(name).role(WSTokens.Role.label).foregroundStyle(WSTokens.Color.ink1)
-      Spacer(minLength: WSTokens.Space.sm)
-      Text(count).role(WSTokens.Role.subhead).monospacedDigit().foregroundStyle(WSTokens.Color.ink3)
+      VStack(alignment: .leading, spacing: WSTokens.Space.xs) {
+        Text(name).role(WSTokens.Role.label).foregroundStyle(WSTokens.Color.ink1)
+        if partial { Meter(run: Double(recorded.numbered) / Double(max(1, all))) }
+      }
+      .frame(maxWidth: .infinity, alignment: .leading)
     }
-    .accessibilityElement(children: .combine)
-    .accessibilityLabel(String(localized: "Sura \(recorded.chapterNumber), \(name), \(count) verses"))
+    .accessibilityElement(children: .ignore)
+    .accessibilityLabel(
+      partial
+        ? String(localized: "Sura \(recorded.chapterNumber), \(name), \(recorded.numbered) of \(all) verses")
+        : String(localized: "Sura \(recorded.chapterNumber), \(name)")
+    )
   }
 }

@@ -18,7 +18,8 @@ makes it stale.
 - **Learn.** A short piece on the day: a paragraph that places the passage (where it sits in its
   sura, what came before, who speaks and to whom), then two to five paragraphs that teach the
   day's subject from its verses. The piece is built on the two or three things that matter most,
-  never a walk through the verses one by one, with the few words that carry a paragraph's point
+  never a walk through the verses one by one, and says each thing outright, never by setting up
+  an expectation to correct, with the few plain words that name what a paragraph teaches
   in bold, a verse key in parentheses only where a point needs one, and up to three verses
   between the paragraphs, each the reader's own verse card, led to by the paragraph before it.
   Then Read on, a row of sura covers, the day's own passage first and up to three readings
@@ -272,6 +273,14 @@ Notifications; the Daily verse on the Quran page.
 
 ## Decisions
 
+- 2026-12-30: The owner found the day's study built on antithesis. Read on the first four days
+  written under `today-10`, 19 of 20 paragraphs set a thing up to turn from it ("You might
+  expect", "was never between", "A sound is not an answer"), and several held their point back
+  for the verse card. `today-11` says each thing outright: the opening on what people commonly
+  assume is gone, bold names what a paragraph teaches and is never a saying made to be
+  remembered, the paragraph before a quoted verse says what it establishes, and two things stand
+  against each other only where the verses set them so. The same four days written again held
+  no such paragraph in 19, with the keys, the bold and every check as before.
 - 2026-12-25: With the owner's approval, a day's study takes the topic pages' form
   (`today-10`): it teaches two or three things from the day's verses and no longer goes through
   them one by one, sets few verse keys, in parentheses, and bolds the words that carry a

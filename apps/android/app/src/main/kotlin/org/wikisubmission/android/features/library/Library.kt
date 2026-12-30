@@ -505,6 +505,19 @@ class LibraryReads(
     revisions.value += 1
   }
 
+  private val readers = MutableStateFlow(0)
+
+  /**
+   * Counts the changes of who is signed in since launch. A member reads what a guest does not, so
+   * the screens read again as it moves, and what one reader's read held is not shown to the next.
+   */
+  val reader: StateFlow<Int> = readers
+
+  fun readerChanged() {
+    readers.value += 1
+    revisions.value += 1
+  }
+
   /** The sections with their series; `listed` keeps to those the browsing surfaces show. */
   suspend fun sections(listed: Boolean = true): List<LibrarySection> {
     val all = tables.rows("library_shelves", "select" to "id,parent_id,slug,title,description,position,sort,listed,visibility,card_line", "order" to "position,title", "limit" to "500")
@@ -556,14 +569,15 @@ class LibraryReads(
 
   /**
    * A work's record beyond its row: standing, editor, an issue's articles, and whether every
-   * credit is an author's. One read before is kept and stands in with no connection (`Kept`).
+   * credit is an author's. One read before is kept and stands in with no connection (`Kept`),
+   * a signed-in reader's apart, as on iOS.
    */
   suspend fun details(work: String): WorkDetails {
-    val record = kept.reading("work-record-$work") { of(work).rows("library_works", "select" to "authority,editor:meta->>editor,contents:meta->contents", "id" to "eq.$work", "limit" to "1") }
+    val record = kept.reading("work-record-$work", account = true) { of(work).rows("library_works", "select" to "authority,editor:meta->>editor,contents:meta->contents", "id" to "eq.$work", "limit" to "1") }
     val row = (record as? JsonArray)?.objects()?.firstOrNull() ?: return WorkDetails()
     val roles =
       runCatching {
-        val credits = kept.reading("work-credits-$work") { of(work).rows("library_work_authors", "select" to "role", "work_id" to "eq.$work", "limit" to "100") }
+        val credits = kept.reading("work-credits-$work", account = true) { of(work).rows("library_work_authors", "select" to "role", "work_id" to "eq.$work", "limit" to "100") }
         (credits as? JsonArray)?.objects().orEmpty().map { it.text("role") ?: "author" }
       }.getOrDefault(emptyList())
     val articles = (row["contents"] as? JsonArray)?.mapNotNull { item ->

@@ -68,6 +68,7 @@ import org.wikisubmission.android.features.quran.VerseSheet
 import org.wikisubmission.tokens.WSTokens
 import org.wikisubmission.tokens.color
 import org.wikisubmission.tokens.style
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 /**
  * A topic's page, as the site's (`/topics/<slug>`) and the iOS app's `TopicView` set it, one
@@ -96,7 +97,9 @@ fun TopicScreen(
   onAsk: () -> Unit,
 ) {
   var tries by remember { mutableIntStateOf(0) }
-  val load by produceState<Load<TopicPage?>>(Load.Waiting, slug, tries) { value = Load.of { topics.page(slug) } }
+  // Read again as who is signed in changes: a member's page holds what a guest's does not.
+  val reader by topics.revision.collectAsStateWithLifecycle()
+  val load by produceState<Load<TopicPage?>>(Load.Waiting, slug, tries, reader) { value = Load.of { topics.page(slug) } }
   var part by rememberSaveable { mutableStateOf<TopicPage.Part?>(null) }
   var kind by rememberSaveable { mutableStateOf<String?>(null) }
   var choosing by remember { mutableStateOf(false) }

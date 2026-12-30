@@ -51,6 +51,9 @@ import org.wikisubmission.android.design.GlassAction
 import org.wikisubmission.android.design.RoleText
 import org.wikisubmission.tokens.WSTokens
 import org.wikisubmission.tokens.color
+import org.wikisubmission.android.backend.AppConfig
+import org.wikisubmission.android.app.WikiSubmissionApp
+import org.wikisubmission.android.backend.fileBearer
 
 /**
  * A file the Library keeps, fetched once into the app's cache and read from there after, as the iOS
@@ -64,12 +67,17 @@ object FileFetch {
     return File(File(context.cacheDir, "library/works").apply { mkdirs() }, "$name.pdf")
   }
 
-  suspend fun fetch(context: Context, url: String, progress: (Long, Long) -> Unit): File =
+  /** What a request for `url` carries for whoever is signed in on this phone now (`fileBearer`). */
+  suspend fun bearer(context: Context, url: String): String? =
+    fileBearer(url, AppConfig.siteUrl, (context.applicationContext as? WikiSubmissionApp)?.account?.accessToken())
+
+  suspend fun fetch(context: Context, url: String, bearer: String? = null, progress: (Long, Long) -> Unit): File =
     withContext(Dispatchers.IO) {
       val file = cached(context, url)
       if (file.exists() && file.length() > 0) return@withContext file
       val part = File(file.path + ".part")
-      http.newCall(Request.Builder().url(url).build()).execute().use { response ->
+      val request = Request.Builder().url(url).apply { if (bearer != null) header("Authorization", bearer) }.build()
+      http.newCall(request).execute().use { response ->
         if (!response.isSuccessful) throw java.io.IOException("The file answered ${response.code}")
         val total = response.body.contentLength()
         var done = 0L
@@ -134,7 +142,7 @@ fun WorkPdf(url: String, page: Int, onPage: (Int) -> Unit, onFile: (File) -> Uni
   var received by remember { mutableStateOf(0L to 0L) }
   var tries by remember { mutableStateOf(0) }
   val file by produceState<Result<File>?>(null, url, tries) {
-    value = runCatching { FileFetch.fetch(context, url) { done, all -> received = done to all } }
+    value = runCatching { FileFetch.fetch(context, url, FileFetch.bearer(context, url)) { done, all -> received = done to all } }
   }
   LaunchedEffect(file) { file?.getOrNull()?.let(onFile) }
   Box(

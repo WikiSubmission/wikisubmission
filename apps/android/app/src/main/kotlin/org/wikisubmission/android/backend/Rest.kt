@@ -34,6 +34,31 @@ interface Tables {
 }
 
 /**
+ * The tables as whoever is signed in reads them, and as the public does for a guest, as the iOS
+ * app's `Backend.client` reads: a row's policies answer to the account, so a member is given what
+ * the public never sees, a private source in the Library among it. `signed` is the account's own
+ * reader now, null for a guest. A token the backend no longer takes (401) reads as the public
+ * does, so a page anyone may read never fails on it.
+ */
+class AccountTables(private val open: Tables, private val signed: suspend () -> Tables?) : Tables {
+  private suspend fun <T> read(ask: suspend (Tables) -> T): T {
+    val account = signed() ?: return ask(open)
+    return try {
+      ask(account)
+    } catch (refused: RestException) {
+      if (refused.status != 401) throw refused
+      ask(open)
+    }
+  }
+
+  override suspend fun rows(table: String, vararg query: Pair<String, String>): JsonArray = read { it.rows(table, *query) }
+
+  override suspend fun call(function: String, arguments: JsonObject): JsonArray = read { it.call(function, arguments) }
+
+  override suspend fun value(function: String, arguments: JsonObject): JsonElement = read { it.value(function, arguments) }
+}
+
+/**
  * The tables as the public reads them, through PostgREST with the anon key, as `Backend.reader`
  * does on iOS; `signed` reads and writes as the account whose token it carries, which the rows'
  * policies then answer to.

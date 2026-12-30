@@ -159,6 +159,15 @@ data class TopicPage(
 
 /** The subjects' reads, as the site and the iOS app make them. */
 class TopicReads(private val tables: Tables, private val kept: org.wikisubmission.android.offline.Kept? = null) {
+  private val revisions = MutableStateFlow(0)
+
+  /** Counts the changes of who is signed in since launch: a topic's page reads again as it moves, since a member's holds what a guest's does not. */
+  val revision: StateFlow<Int> = revisions
+
+  fun readerChanged() {
+    revisions.value += 1
+  }
+
   /**
    * Every subject with something on it, the most discussed first (`library_topic_counts`), as the
    * iOS app's `LibraryAPI.topics`; a theme or a figure with passages alone counts.
@@ -181,10 +190,11 @@ class TopicReads(private val tables: Tables, private val kept: org.wikisubmissio
 
   /**
    * A topic's page, or null where there is no such topic. No pack carries it: one opened before
-   * is kept and stands in with no connection (`Kept`), as on iOS.
+   * is kept and stands in with no connection (`Kept`), a signed-in reader's apart, since theirs
+   * may hold a private source, as on iOS.
    */
   suspend fun page(slug: String): TopicPage? =
-    TopicPage.from(kept.reading("library-topic-$slug") { tables.value("library_topic", buildJsonObject { put("p_slug", slug) }) })
+    TopicPage.from(kept.reading("library-topic-$slug", account = true) { tables.value("library_topic", buildJsonObject { put("p_slug", slug) }) })
 }
 
 /**

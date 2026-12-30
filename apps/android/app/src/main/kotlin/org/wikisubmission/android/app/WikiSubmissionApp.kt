@@ -217,9 +217,18 @@ class WikiSubmissionApp : Application() {
     val rest = Rest(AppConfig.supabaseUrl, AppConfig.supabaseAnonKey)
     val content = ContentStore.at(this)
     packs = Packs(content, AppConfig.siteUrl, metered = { connection.metered })
-    val tables = PackedTables(content, packs, rest) { this::account.isInitialized && account.user.value != null }
+    // The network as whoever is signed in reads it, as the iOS app's client does, so a member is
+    // given the Library's private sources; the people to reach and what else the public alone
+    // reads keep to `rest`.
+    val member = org.wikisubmission.android.backend.AccountTables(rest) { if (this::account.isInitialized) account.signedTables() else null }
+    val tables = PackedTables(content, packs, member) { this::account.isInitialized && account.user.value != null }
     // The last answers of the reads no pack carries, beside the packs' own store.
-    val kept = org.wikisubmission.android.offline.Kept(File(noBackupFilesDir, "kept"), online = { connection.online.value })
+    val kept =
+      org.wikisubmission.android.offline.Kept(
+        File(noBackupFilesDir, "kept"),
+        online = { connection.online.value },
+        owner = { if (this::account.isInitialized) account.user.value?.id else null },
+      )
     scope.launch { kept.prune() }
     quran = TableQuran(tables, kept)
     days = DayVerses(rest, kept)
@@ -328,7 +337,16 @@ class WikiSubmissionApp : Application() {
     // Read again as who is signed in changes: a notice may be for members, a role or one person.
     // Out of sight (the widget's process, a push's), they wait for the first screen.
     scope.launch {
+      var launched = false
       account.user.map { it?.id }.distinctUntilChanged().collect {
+        // What the last account read is its own: its copies go, and the Library reads again.
+        // Not at launch, when nothing has yet been read as anyone else.
+        kept.keepOnly(it)
+        if (launched) {
+          library.readerChanged()
+          topics.readerChanged()
+        }
+        launched = true
         if (started > 0) {
           notices.load()
           whatsNew.load()

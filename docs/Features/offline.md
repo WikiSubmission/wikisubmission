@@ -206,8 +206,11 @@ app implements the same thing against the same server.
   JSON in `no_backup/kept`, one file a read, given back when the read fails and at once while the
   phone knows it has no connection: the day's verse, an appendix's overview, a root's study and
   its verses as far as they were read, the subjects' opening lines, a topic's page and a work's
-  record. A copy not written again in 60 days is removed at launch. The app makes these reads
-  with the public key, so no copy is one account's and none is removed at sign-out.
+  record. A copy not written again in 60 days is removed at launch. What a signed-in reader
+  read of the Library (a topic's page, a work's record) is kept apart, under the account
+  (`kept/account/<id>`), never given to a guest or another account and removed once that
+  account is no longer the one signed in, as on iOS; an answer that lands after the reader
+  changed is neither kept nor shown.
 - Music's catalog is read once a launch and again each time Music's front comes onto the screen
   (`MusicCatalog.engaged`), as on iOS, its last copy kept in a file of its own. The day's verse
   is read each time its card is shown.
@@ -220,7 +223,8 @@ On the server, nothing new: the packs are built from the content tables and kept
 phone, each app's own database holds the packs' tables under their own names and the version of
 each pack it holds; on iOS, `Application Support/WikiSubmission/content.sqlite`, and the kept
 copies beside it in its `Kept` folder, a signed-in reader's in `Kept/Account/<id>`; on Android,
-`no_backup/content.sqlite`, and the kept copies in `no_backup/kept`.
+`no_backup/content.sqlite`, and the kept copies in `no_backup/kept`, a signed-in reader's in
+`no_backup/kept/account/<id>`.
 
 ## What it touches
 
@@ -247,7 +251,8 @@ contacts of people stay out of the packs altogether, read online as the public r
 
 - 2026-12-29: The Android app keeps the last answer of the reads no pack carries (`Kept.kt`), as
   the iOS app has: until now a topic, a root or an appendix's overview opened before did not open
-  with no connection there. Its copies have no owner, since it reads them with the public key.
+  with no connection there. It reads the Library as the account from the same day, so a
+  signed-in reader's copies are filed apart as the iOS app files them.
 - 2026-12-23: The pack's import and `PackReader` moved out of `Packs.swift` into
   `PackImport.swift`, and the store takes the file it opens, so Quran Study compiles the same two
   files and no second importer is written. Nothing of what the app does changed.

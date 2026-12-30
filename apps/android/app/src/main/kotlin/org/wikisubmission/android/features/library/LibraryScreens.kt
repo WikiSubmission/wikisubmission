@@ -67,6 +67,12 @@ import org.wikisubmission.tokens.WSTokens
 /** The catalog once read, so coming back to the Library finds it at once and refreshes behind. */
 private object CatalogKept {
   var catalog: LibraryCatalog? = null
+
+  /** Who was signed in when it was read (`LibraryReads.reader`). */
+  var reader = 0
+
+  /** The catalog for `reader`: one account's is never shown to the next, or to a guest. */
+  fun of(reader: Int): LibraryCatalog? = catalog.takeIf { this.reader == reader }
 }
 
 /**
@@ -79,9 +85,15 @@ fun LibraryHome(reads: LibraryReads, onBack: () -> Unit, onSection: (String, Str
   var tries by remember { mutableIntStateOf(0) }
   // Read again as a newer copy of the Library comes down.
   val revision by reads.revision.collectAsStateWithLifecycle()
-  val load by produceState<Load<LibraryCatalog>>(CatalogKept.catalog?.let { Load.Ready(it) } ?: Load.Waiting, tries, revision) {
+  val load by produceState<Load<LibraryCatalog>>(CatalogKept.of(reads.reader.value)?.let { Load.Ready(it) } ?: Load.Waiting, tries, revision) {
+    val reader = reads.reader.value
+    // What stands was another reader's once who is signed in has changed.
+    if (CatalogKept.of(reader) == null) value = Load.Waiting
     val fresh = Load.of { reads.catalog() }
-    if (fresh is Load.Ready) CatalogKept.catalog = fresh.value
+    if (fresh is Load.Ready && reads.reader.value == reader) {
+      CatalogKept.catalog = fresh.value
+      CatalogKept.reader = reader
+    }
     if (fresh is Load.Ready || value !is Load.Ready) value = fresh
   }
   var searching by remember { mutableStateOf(false) }

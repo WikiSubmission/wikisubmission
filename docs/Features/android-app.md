@@ -101,7 +101,7 @@ site's own file, `apps/web/app/fonts/AmiriQuran-Regular.ttf`, bundled as an asse
   beside this one. The `check` workflow compiles the app and runs its unit tests when a change
   touches it; no dependency updates are scheduled for Gradle, a recurring cost to agree first.
 - **Reads.** `QuranSource` is what a screen asks: every sura, one sura's text, single verses by
-  key. `TableQuran` answers from the tables through PostgREST with the public key, the reads
+  key. `TableQuran` answers from the tables through PostgREST, the reads
   the site and the iOS app make: `quran_chapters`, `quran_verses`, `quran_subtitles` and
   `quran_footnotes`, a translation being its column. Where the phone holds the `quran` pack, the
   same reads are answered from it first (`offline/PackedTables.kt`), so the Quran reads and
@@ -121,7 +121,15 @@ site's own file, `apps/web/app/fonts/AmiriQuran-Regular.ttf`, bundled as an asse
   screens decode one shape either way. A pack's version follows its tables, so a change on the
   server comes down at the next check, and the Library's screens read again as it lands
   (`LibraryReads.revision`). The Library's packs hold what anyone may see, so a member signed in
-  reads the network first and the phone's copy only where it fails, as on iOS. The Library's text
+  reads the network first and the phone's copy only where it fails, as on iOS, and reads it as
+  the account (`AccountTables` in `backend/Rest.kt`), as the iOS app's client does: the rows'
+  policies give staff the works kept from readers, and give any other member what a guest reads.
+  The Quran's, the Library's and the topics' reads go that way; the people to reach, the
+  activity counts and an unlisted work named by its link stay the public's (`rest`). A token the
+  backend no longer takes reads as the public does. The Library and a topic's page read again
+  as who is signed in changes (`readerChanged`), and what the last reader's read held in memory
+  is let go. A work's PDF and its downloads are asked of the site with the account's token
+  (`fileBearer`), so staff open such a work's file as themselves. The Library's text
   (about 17 MB) is taken only off a metered connection, as on iOS; on one it waits for Wi-Fi.
   Settings' Offline row says the whole (Ready, Downloading, Waiting for Wi-Fi, how many of the
   kinds, Not downloaded yet or Needs a connection) and opens a page of each kind, where Download
@@ -130,8 +138,10 @@ site's own file, `apps/web/app/fonts/AmiriQuran-Regular.ttf`, bundled as an asse
   the day's verse, an appendix's overview, a root's study and its verses as far as they were
   read, the subjects' opening lines, a topic's page and a work's record, each one file in
   `no_backup/kept`, given back when the read fails and at once with no connection, and removed
-  when not written again in 60 days. The app makes these reads as the public does, so no copy is
-  one account's, where the iOS app files a signed-in reader's apart.
+  when not written again in 60 days. A topic's page and a work's record are read as the
+  account, so a signed-in reader's copies are filed apart (`no_backup/kept/account/<id>`), never
+  given to a guest or another account, and removed once that account is no longer the one signed
+  in (`Kept.keepOnly`); an answer that lands after the reader changed is neither kept nor shown.
   The communities are read from their packs as iOS reads them (`offline/PackedCommunities.kt`):
   each community with its gatherings and each gathering with its place, gathered into the
   network's shape, the groups online with the people to ask read online beside them; the people
@@ -465,6 +475,11 @@ geocoder and fused location, and Google's map where the build has its key (`ANDR
 
 ## Decisions
 
+- 2026-12-29: The Library, the topics and the Quran are read as whoever is signed in, as the iOS
+  app reads them; they had been read with the public key alone. The database gives a member
+  what it gives a guest and gives staff the works kept from readers, so staff now see those
+  here as on iOS, their PDFs and downloads included. The site's own Library pages read as the
+  public on purpose, which is a difference from both apps.
 - 2026-12-29: Three differences from the iOS app closed. A search is kept with the scope it ran
   in, which History's row says under its words; the screen had sent none, so an account's search
   in a section was kept as Everything. A verse that is not in the book says so, where it had read

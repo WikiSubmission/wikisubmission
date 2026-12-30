@@ -175,7 +175,13 @@ fun WorkScreen(
   var tries by remember { mutableIntStateOf(0) }
   // Read again as a newer copy of the Library comes down, the page standing as it was meanwhile.
   val revision by reads.revision.collectAsStateWithLifecycle()
+  var readAs by remember { mutableIntStateOf(reads.reader.value) }
   val load by produceState<Load<Study?>>(Load.Waiting, slug, tries, revision) {
+    // What stands was another reader's once who is signed in has changed.
+    if (readAs != reads.reader.value) {
+      readAs = reads.reader.value
+      value = Load.Waiting
+    }
     val fresh = Load.of { Study.read(reads, slug) }
     if (fresh is Load.Ready || value !is Load.Ready) value = fresh
   }
@@ -309,7 +315,10 @@ fun WorkScreen(
               })
             }
             for (file in found.downloads) {
-              GlassAction(downloadLabel(file, found.downloads), R.drawable.download_glyph, { context.download(file.fileUrl(work.title), work.title) })
+              GlassAction(downloadLabel(file, found.downloads), R.drawable.download_glyph, {
+                val url = file.fileUrl(work.title)
+                scope.launch { context.download(url, work.title, bearer = FileFetch.bearer(context, url)) }
+              })
             }
             if (found.links.isNotEmpty() && (found.hosted != null || found.pdf != null || found.reader != null)) {
               Box {

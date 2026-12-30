@@ -286,8 +286,8 @@ recording, dated by its month, and an article, always its day.
 `apps/web/app/library/file/[...file]/route.ts` serves a kept file from the site's own origin.
 It reads the resource as the viewer, then asks Storage for the object with the viewer's token,
 so the row and the object each answer only under the work's policy. The viewer is the browser's
-session, or the iOS app's token (`Authorization: Bearer`), so staff open a private work's PDF
-in the app too; a token Auth no longer takes answers 401. The bytes stream through, and a single
+session, or an app's token (`Authorization: Bearer`), so staff open a private work's PDF
+in the apps too; a token Auth no longer takes answers 401. The bytes stream through, and a single
 byte range passes through as a 206; `HEAD` answers the same headers; a range past the end is a
 416. The validator is the file's hash, so a repeat visit is a 304. A public work's file may be
 cached for five minutes and is then asked about again; anything else is private.

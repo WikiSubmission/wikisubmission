@@ -114,6 +114,115 @@ class KeptTest {
     assertTrue(kept.file("young").exists())
   }
 
+  @Test fun anAccountsCopiesAreItsOwn() = runTest {
+    var who: String? = "a"
+    val kept = Kept(folder.root, owner = { who })
+    kept.read("library-topic-mercy", account = true) { json("""{"private":true}""") }
+    assertTrue(kept.file("library-topic-mercy", "a").exists())
+    assertFalse(kept.file("library-topic-mercy").exists())
+    // The account reads its own copy back; a guest and another account are never given it.
+    assertEquals(json("""{"private":true}"""), kept.read("library-topic-mercy", account = true) { throw IOException("offline") })
+    for (other in listOf(null, "b")) {
+      who = other
+      assertTrue(runCatching { kept.read("library-topic-mercy", account = true) { throw IOException("offline") } }.exceptionOrNull() is IOException)
+    }
+    // A guest's read of the same is the public's, kept where anyone's is.
+    who = null
+    kept.read("library-topic-mercy", account = true) { json("""{"private":false}""") }
+    assertEquals(json("""{"private":false}"""), kept.read("library-topic-mercy", account = true) { throw IOException("offline") })
+    who = "a"
+    assertEquals(json("""{"private":true}"""), kept.read("library-topic-mercy", account = true) { throw IOException("offline") })
+    // A read that is nobody's own stays in the shared folder whoever is signed in.
+    kept.read("root-x") { json("[1]") }
+    assertTrue(kept.file("root-x").exists())
+  }
+
+  @Test fun anAnswerThatLandsAfterTheReaderChangedIsNeitherKeptNorShown() = runTest {
+    var who: String? = "a"
+    val kept = Kept(folder.root, owner = { who })
+    // Signed out while the read ran: the account's answer goes nowhere.
+    assertTrue(runCatching { kept.read("t", account = true) { who = null; json("""{"private":true}""") } }.exceptionOrNull() is Kept.OwnerChanged)
+    assertFalse(kept.file("t", "a").exists())
+    assertFalse(kept.file("t").exists())
+    // Signed in while a guest's read ran: what came back may be the account's, so it is not filed as anyone's.
+    assertTrue(runCatching { kept.read("t", account = true) { who = "b"; json("""{"private":true}""") } }.exceptionOrNull() is Kept.OwnerChanged)
+    assertFalse(kept.file("t").exists())
+    assertFalse(kept.file("t", "b").exists())
+    // A read that failed as the reader changed gives no one's copy.
+    who = "a"
+    kept.read("t", account = true) { json("[1]") }
+    assertTrue(runCatching { kept.read("t", account = true) { who = null; throw IOException("offline") } }.exceptionOrNull() is Kept.OwnerChanged)
+  }
+
+  @Test fun onlyTheAccountSignedInKeepsItsCopies() = runTest {
+    var who: String? = "a"
+    var now = 1_000_000_000_000L
+    val kept = Kept(folder.root, owner = { who }, now = { now })
+    kept.read("t", account = true) { json("[1]") }
+    kept.read("shared") { json("[0]") }
+    who = "b"
+    kept.read("t", account = true) { json("[2]") }
+    kept.keepOnly("b")
+    assertFalse(kept.file("t", "a").exists())
+    assertTrue(kept.file("t", "b").exists())
+    // An account's copies age as the shared ones do.
+    now += Kept.LIFE + 1
+    kept.prune()
+    assertFalse(kept.file("t", "b").exists())
+    assertFalse(kept.file("shared").exists())
+    // Signed out, every account's go, and what anyone may read stays.
+    kept.read("t", account = true) { json("[2]") }
+    kept.read("shared") { json("[0]") }
+    kept.keepOnly(null)
+    assertFalse(kept.file("t", "b").exists())
+    assertTrue(kept.file("shared").exists())
+  }
+
+  @Test fun theTablesAreReadAsWhoeverIsSignedIn() = runTest {
+    class Named(val name: String, val refuses: Int? = null) : Tables {
+      var asked = 0
+
+      override suspend fun rows(table: String, vararg query: Pair<String, String>): JsonArray {
+        asked++
+        refuses?.let { throw org.wikisubmission.android.backend.RestException(it, "refused") }
+        return json("""["$name"]""").jsonArray
+      }
+
+      override suspend fun call(function: String, arguments: JsonObject): JsonArray = rows(function)
+
+      override suspend fun value(function: String, arguments: JsonObject): JsonElement = rows(function)
+    }
+    val open = Named("public")
+    var account: Tables? = null
+    val tables = org.wikisubmission.android.backend.AccountTables(open) { account }
+    // A guest reads as the public does.
+    assertEquals(json("""["public"]"""), tables.rows("library_works"))
+    // A member reads as the account, by table, function and value alike.
+    account = Named("member")
+    assertEquals(json("""["member"]"""), tables.rows("library_works"))
+    assertEquals(json("""["member"]"""), tables.call("library_topic_lines", JsonObject(emptyMap())))
+    assertEquals(json("""["member"]"""), tables.value("library_topic", JsonObject(emptyMap())))
+    assertEquals(1, open.asked)
+    // A token the backend no longer takes reads as the public does; any other refusal stands.
+    account = Named("expired", refuses = 401)
+    assertEquals(json("""["public"]"""), tables.rows("library_works"))
+    account = Named("failing", refuses = 500)
+    assertTrue(runCatching { tables.rows("library_works") }.exceptionOrNull() is org.wikisubmission.android.backend.RestException)
+    assertEquals(2, open.asked)
+  }
+
+  @Test fun aFileIsAskedForAsTheAccountOnlyOfTheSiteThatKeepsIt() {
+    val site = "https://wikisubmission.org"
+    val file = "https://wikisubmission.org/library/file/01a1/Book.pdf"
+    assertEquals("Bearer abc", org.wikisubmission.android.backend.fileBearer(file, site, "abc"))
+    // Signed out, or for an address elsewhere, the request carries nothing.
+    assertNull(org.wikisubmission.android.backend.fileBearer(file, site, null))
+    assertNull(org.wikisubmission.android.backend.fileBearer(file, site, ""))
+    assertNull(org.wikisubmission.android.backend.fileBearer("https://example.com/library/file/01a1/Book.pdf", site, "abc"))
+    assertNull(org.wikisubmission.android.backend.fileBearer("https://wikisubmission.org.example.com/x.pdf", site, "abc"))
+    assertNull(org.wikisubmission.android.backend.fileBearer("not an address", site, "abc"))
+  }
+
   @Test fun aReaderWithoutCopiesReadsAsBefore() = runTest {
     val none: Kept? = null
     assertEquals(json("[1]"), none.reading("one") { json("[1]") })

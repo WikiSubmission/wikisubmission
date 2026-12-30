@@ -20,7 +20,7 @@ async function serve(request: Request, { params }: { params: Promise<{ id: strin
       album.title,
       album.files.map((file, i) => ({
         bucket: BUCKET,
-        link: id,
+        link: album.code,
         path: file.id,
         name: names[i] ?? file.filename,
         size: file.bytes,

@@ -54,8 +54,8 @@ begin
   exception when check_violation then null; end;
   asset := public.start_studio_asset(clips,'sea.mp4',100,'footage','Sea');
   check_asset := asset;
-  if (select code from public.studio_assets where id = asset) !~ '^[2-9a-hjkmnp-z]{8}$'
-    or (select code from public.studio_albums where id = clips) !~ '^[2-9a-hjkmnp-z]{8}$'
+  if (select code from public.studio_assets where id = asset) !~ '^[B-DF-HJ-NP-TV-Z][2-9B-DF-HJ-NP-TV-Z]{5}$'
+    or (select code from public.studio_albums where id = clips) !~ '^[B-DF-HJ-NP-TV-Z][2-9B-DF-HJ-NP-TV-Z]{5}$'
     then raise exception 'No short code'; end if;
   begin
     perform public.start_studio_asset(clips,'sea.png',100,'photo','Sea');

@@ -107,9 +107,15 @@ export const recentHref = (about?: string) =>
   `${site.studio}/recent${about ? `?about=${encodeURIComponent(about)}` : ""}`;
 export const shelfAt = (slug: string): Shelf | null =>
   (Object.keys(shelves) as Shelf[]).find((s) => shelves[s].toLowerCase() === slug) ?? null;
-/** A file's or a collection's short public code (`studio_code` in the database). */
-export const isCode = (v: string) => /^[2-9a-hjkmnp-z]{8}$/.test(v);
-/** Pages are addressed by the code. They answer the id too, and send it on to the code. */
+/**
+ * A file's or a collection's short public code (`studio_code` in the database), such as M4X7QT, as it
+ * is stored however it was typed, or null for anything else.
+ */
+export function codeOf(v: string) {
+  const code = v.toUpperCase();
+  return /^[B-DF-HJ-NP-TV-Z][2-9B-DF-HJ-NP-TV-Z]{5}$/.test(code) ? code : null;
+}
+/** Pages are addressed by the code. They answer the id and small letters too, and send them on to it. */
 export const albumHref = (a: { code: string }, style?: string) =>
   `${site.studio}/collection/${a.code}${style ? `?style=${encodeURIComponent(style)}` : ""}`;
 export const fileHref = (a: { code: string }) => `${site.studio}/file/${a.code}`;

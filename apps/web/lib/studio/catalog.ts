@@ -12,9 +12,9 @@ import {
   type Asset,
   albumHref,
   BUCKET,
+  codeOf,
   fileHref,
   inTurns,
-  isCode,
   orderedShelves,
   type Shelf,
   type StudioAlbum,
@@ -486,31 +486,37 @@ export async function studioShelf(
   };
 }
 
-/** Which column an address names a file or a collection by, or null where it names neither. */
-const keyOf = (v: string) => (isUuid(v) ? "id" : isCode(v) ? "code" : null);
+/** The column an address names a file or a collection by and its value there, or null where it names neither. */
+function keyOf(v: string) {
+  if (isUuid(v)) return { by: "id", key: v } as const;
+  const key = codeOf(v);
+  return key ? ({ by: "code", key } as const) : null;
+}
 
 /** One live file, by its id or its code, or null. */
 export const studioFile = cache(async (id: string): Promise<StudioFile | null> => {
-  const by = keyOf(id);
-  if (!by) return null;
+  const named = keyOf(id);
+  if (!named) return null;
+  const { by, key } = named;
   // The database gives a guest what is live, and the unlisted file this address names.
-  const { data, error } = await guest(id)
+  const { data, error } = await guest(key)
     .from("studio_assets")
     .select(FIELDS)
-    .eq(by, id)
+    .eq(by, key)
     .maybeSingle();
   if (error) throw error;
-  return data ? ((await shown([data], id))[0] ?? null) : null;
+  return data ? ((await shown([data], key))[0] ?? null) : null;
 });
 
 /** What serving a live file from its own address asks of it, or null. It signs nothing. */
 export async function studioRaw(id: string) {
-  const by = keyOf(id);
-  if (!by) return null;
-  const { data, error } = await guest(id)
+  const named = keyOf(id);
+  if (!named) return null;
+  const { by, key } = named;
+  const { data, error } = await guest(key)
     .from("studio_assets")
     .select("id,code,filename,bytes,mime,rights,terms,updated_at")
-    .eq(by, id)
+    .eq(by, key)
     .maybeSingle();
   if (error) throw error;
   return data;
@@ -548,15 +554,16 @@ const ALBUM = 1000;
 
 /** A live album, by its id or its code, and its files in their order, a style after another; null when none is live. */
 export const studioAlbum = cache(async (id: string) => {
-  const by = keyOf(id);
-  if (!by) return null;
-  const db = guest(id);
+  const named = keyOf(id);
+  if (!named) return null;
+  const { by, key } = named;
+  const db = guest(key);
   const album = await db
     .from("studio_albums")
     .select(
       "id,code,title,shelf,credit,ai_label,language,picture_path,about,contributors,link,sort_by",
     )
-    .eq(by, id)
+    .eq(by, key)
     .maybeSingle();
   if (album.error) throw album.error;
   if (!album.data) return null;

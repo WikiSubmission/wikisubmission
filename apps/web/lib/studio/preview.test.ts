@@ -4,7 +4,7 @@ import { cardMark, previewHref, previewSeconds, previewSize } from "./preview.ts
 
 const clip = {
   id: "01a2a605-bf2c-7830-9e41-9f277641c78a",
-  code: "k3f9xq2m",
+  code: "M4X7QT",
   mime: "video/quicktime",
   bytes: 16_000_000,
   width: 854,
@@ -25,7 +25,7 @@ test("a clip's preview is small, in even numbers, and stands as the clip does", 
 });
 
 test("only a clip that has been measured and is not too large has one", () => {
-  assert.match(previewHref(clip) ?? "", /^\/studio\/file\/k3f9xq2m\/preview\.mp4\?v=[0-9a-f]{16}$/);
+  assert.match(previewHref(clip) ?? "", /^\/studio\/file\/M4X7QT\/preview\.mp4\?v=[0-9a-f]{16}$/);
   assert.equal(previewHref({ ...clip, mime: "image/png" }), null);
   assert.equal(previewHref({ ...clip, width: null }), null);
   assert.equal(previewHref({ ...clip, bytes: 4_000_000_000 }), null);

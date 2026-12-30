@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   acceptOf,
+  codeOf,
   fields,
   fileInfo,
   holds,
@@ -76,9 +77,18 @@ test("every medium but a community share offers types and details, with archival
   }
   assert.equal(media.archives, undefined);
 });
+test("a code is six capitals and digits led by a letter, however it is typed", () => {
+  assert.equal(codeOf("M4X7QT"), "M4X7QT");
+  assert.equal(codeOf("m4x7qt"), "M4X7QT");
+  for (const other of ["4MX7QT", "M4X7Q", "M4X7QTB", "M4X0QT", "MAX7QT", "k3f9xq2m", "recent", ""])
+    assert.equal(codeOf(other), null);
+});
 test("a file link is the code and the extension, whatever the file is called", () => {
-  assert.equal(rawHref({ code: "x", filename: "Dawn #1. A long name.WEBP" }), "/studio/raw/x.webp");
-  assert.equal(rawHref({ code: "x", filename: "Dawn" }), "/studio/raw/x");
+  assert.equal(
+    rawHref({ code: "M4X7QT", filename: "Dawn #1. A long name.WEBP" }),
+    "/studio/raw/M4X7QT.webp",
+  );
+  assert.equal(rawHref({ code: "M4X7QT", filename: "Dawn" }), "/studio/raw/M4X7QT");
 });
 test("files keep their names in a collection's ZIP, and no two share one", () => {
   const of = (filename: string, style = "") => ({ filename, style });

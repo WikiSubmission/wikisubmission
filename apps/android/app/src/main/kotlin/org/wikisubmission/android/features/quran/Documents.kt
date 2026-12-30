@@ -10,6 +10,7 @@ import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonObject
 import org.wikisubmission.android.backend.Tables
+import org.wikisubmission.android.offline.reading
 
 /** The introduction or an appendix (`quran_documents`), as the iOS app's `BookDocument`. */
 data class BookDocument(val key: String, val appendixNumber: Int?, val title: String, val preview: String?) {
@@ -125,7 +126,7 @@ data class DocBlock(val position: Int, val kind: String, val content: JsonObject
  * The documents' reads, as the site's `getDocument` makes them, a thousand blocks a page: from
  * the phone's copy of the `quran` pack where it is held, else the network (`PackedTables`).
  */
-class DocumentReads(private val rest: Tables) {
+class DocumentReads(private val rest: Tables, private val kept: org.wikisubmission.android.offline.Kept? = null) {
   suspend fun documents(): List<BookDocument> =
     rest.rows("quran_documents", "select" to BookDocument.COLUMNS, "order" to "position")
       .map { BookDocument.from(it.jsonObject) }
@@ -169,9 +170,15 @@ class DocumentReads(private val rest: Tables) {
   /**
    * The overview written ahead of a document (`quran_overviews`), which its menu's Overview opens
    * the chat on, as the iOS app's `QuranAPI.overview("document", key)`; null where there is none.
+   * No pack carries it: one read before is kept and stands in with no connection (`Kept`),
+   * though the chat it opens still needs one.
    */
   suspend fun overview(key: String): org.wikisubmission.android.features.search.Overview? {
-    val row = rest.rows("quran_overviews", "select" to "text,sources", "kind" to "eq.document", "name" to "eq.$key", "limit" to "1").firstOrNull()?.jsonObject ?: return null
+    val rows =
+      kept.reading("overview-document-$key") {
+        rest.rows("quran_overviews", "select" to "text,sources", "kind" to "eq.document", "name" to "eq.$key", "limit" to "1")
+      }
+    val row = (rows as? JsonArray)?.firstOrNull()?.jsonObject ?: return null
     val text = row.text("text")?.takeIf { it.isNotEmpty() } ?: return null
     val sources = (row["sources"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonObject)?.let(org.wikisubmission.android.features.assistant.AssistantClient.Source::of) }
     return org.wikisubmission.android.features.search.Overview(text, sources, seal = null)

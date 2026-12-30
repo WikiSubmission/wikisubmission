@@ -7,26 +7,33 @@ import kotlin.random.Random
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.jsonArray
 import org.wikisubmission.android.backend.Tables
+import org.wikisubmission.android.offline.Kept
+import org.wikisubmission.android.offline.reading
 
 /** The day's verse and its theme, as the nightly run wrote them (`quran_days`). */
 data class DayVerse(val theme: String, val key: VerseKey)
 
 /**
  * The day's verse for the Quran's front, as the iOS app's `Suggestions` reads it: the row the
- * nightly run wrote for today, by the date in UTC as the site reads it. A read that fails, or a day
- * with none written, gives null, and the front draws one for the day from the whole book.
+ * nightly run wrote for today, by the date in UTC as the site reads it. No pack carries it: the
+ * last read is kept and stands in with no connection (`Kept`), as on iOS. A read that fails with
+ * none kept, or a day with none written, gives null, and the front draws one for the day from the
+ * whole book.
  */
-class DayVerses(private val tables: Tables) {
+class DayVerses(private val tables: Tables, private val kept: Kept? = null) {
   suspend fun today(now: Instant = Instant.now()): DayVerse? =
     runCatching {
       val row =
-        tables.rows(
-          "quran_days",
-          "select" to "theme,verse_id",
-          "date" to "eq.${utcDate(now)}",
-          "limit" to "1",
-        ).firstOrNull()?.jsonObject ?: return null
+        kept.reading("quran-day") {
+          tables.rows(
+            "quran_days",
+            "select" to "theme,verse_id",
+            "date" to "eq.${utcDate(now)}",
+            "limit" to "1",
+          )
+        }.jsonArray.firstOrNull()?.jsonObject ?: return null
       val theme = row["theme"]?.jsonPrimitive?.contentOrNull ?: return null
       val key = row["verse_id"]?.jsonPrimitive?.contentOrNull?.let(VerseKey::parse) ?: return null
       DayVerse(theme, key)

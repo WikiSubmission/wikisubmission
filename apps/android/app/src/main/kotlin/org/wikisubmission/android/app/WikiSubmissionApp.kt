@@ -218,12 +218,15 @@ class WikiSubmissionApp : Application() {
     val content = ContentStore.at(this)
     packs = Packs(content, AppConfig.siteUrl, metered = { connection.metered })
     val tables = PackedTables(content, packs, rest) { this::account.isInitialized && account.user.value != null }
-    quran = TableQuran(tables)
-    days = DayVerses(rest)
+    // The last answers of the reads no pack carries, beside the packs' own store.
+    val kept = org.wikisubmission.android.offline.Kept(File(noBackupFilesDir, "kept"), online = { connection.online.value })
+    scope.launch { kept.prune() }
+    quran = TableQuran(tables, kept)
+    days = DayVerses(rest, kept)
     daily = DailyReads(rest)
-    topics = TopicReads(tables)
-    library = org.wikisubmission.android.features.library.LibraryReads(tables) { rest.naming(it) }
-    catalog = Catalog(quran, DocumentReads(tables), onReciters = { settings.takeDefault(it) })
+    topics = TopicReads(tables, kept)
+    library = org.wikisubmission.android.features.library.LibraryReads(tables, kept) { rest.naming(it) }
+    catalog = Catalog(quran, DocumentReads(tables, kept), onReciters = { settings.takeDefault(it) })
     val store = LocalStore(File(filesDir, "local.json"))
     bookmarks = Bookmarks(store, scope)
     music = MusicCatalog(rest, AppConfig.supabaseUrl, File(cacheDir, "music.json")) { rest.naming(it) }

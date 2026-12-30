@@ -198,12 +198,19 @@ app implements the same thing against the same server.
 - The screens' reads are PostgREST's, answered from the store first where the pack is held
   (`PackedTables.kt`), and from the network where it is not or the read fails, so a screen is
   the same either way. `quran_chapter_words` and the word search (`LocalSearch.kt`) are worked
-  out on the phone as on iOS. The day's verse, recitations and everything an account keeps stay
+  out on the phone as on iOS. Recitations and everything an account keeps stay
   online; bookmarks are kept on the phone (`LocalStore.kt`). The account's profile is kept too,
   sealed in the vault beside the session and read back only for its owner, so a signed-in
   reader's name, picture and role show with no connection.
+- What is kept (`Kept.kt`), as on iOS: the last answer of a read the packs do not carry, as
+  JSON in `no_backup/kept`, one file a read, given back when the read fails and at once while the
+  phone knows it has no connection: the day's verse, an appendix's overview, a root's study and
+  its verses as far as they were read, the subjects' opening lines, a topic's page and a work's
+  record. A copy not written again in 60 days is removed at launch. The app makes these reads
+  with the public key, so no copy is one account's and none is removed at sign-out.
 - Music's catalog is read once a launch and again each time Music's front comes onto the screen
-  (`MusicCatalog.engaged`), as on iOS. The day's verse is read each time its card is shown.
+  (`MusicCatalog.engaged`), as on iOS, its last copy kept in a file of its own. The day's verse
+  is read each time its card is shown.
 - Settings has the Offline row (Ready, Downloading, Not downloaded yet, Needs a connection), which
   opens a page of each kind of content the phone keeps (`OfflineList`).
 
@@ -213,7 +220,7 @@ On the server, nothing new: the packs are built from the content tables and kept
 phone, each app's own database holds the packs' tables under their own names and the version of
 each pack it holds; on iOS, `Application Support/WikiSubmission/content.sqlite`, and the kept
 copies beside it in its `Kept` folder, a signed-in reader's in `Kept/Account/<id>`; on Android,
-`no_backup/content.sqlite`.
+`no_backup/content.sqlite`, and the kept copies in `no_backup/kept`.
 
 ## What it touches
 
@@ -238,6 +245,9 @@ contacts of people stay out of the packs altogether, read online as the public r
 
 ## Decisions
 
+- 2026-12-29: The Android app keeps the last answer of the reads no pack carries (`Kept.kt`), as
+  the iOS app has: until now a topic, a root or an appendix's overview opened before did not open
+  with no connection there. Its copies have no owner, since it reads them with the public key.
 - 2026-12-23: The pack's import and `PackReader` moved out of `Packs.swift` into
   `PackImport.swift`, and the store takes the file it opens, so Quran Study compiles the same two
   files and no second importer is written. Nothing of what the app does changed.

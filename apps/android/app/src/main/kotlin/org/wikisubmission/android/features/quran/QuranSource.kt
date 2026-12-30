@@ -13,6 +13,8 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.wikisubmission.android.backend.Load
 import org.wikisubmission.android.backend.Tables
+import org.wikisubmission.android.offline.reading
+import kotlinx.serialization.json.jsonArray
 
 /**
  * Where the Quran is read from. The screens ask this and nothing behind it, so the phone's copy
@@ -79,7 +81,7 @@ val LocalQuran = androidx.compose.runtime.staticCompositionLocalOf<QuranSource?>
  * The Quran from the tables, the reads the site and the iOS app make: through PostgREST, or the
  * phone's copy of the `quran` pack where it is held (`PackedTables`), which answers the same reads.
  */
-class TableQuran(private val rest: Tables) : QuranSource {
+class TableQuran(private val rest: Tables, private val kept: org.wikisubmission.android.offline.Kept? = null) : QuranSource {
   override suspend fun chapters(): List<Chapter> =
     rest.rows("quran_chapters", "select" to Chapter.columns, "order" to "chapter_number")
       .map { Chapter.from(it.jsonObject) }
@@ -164,8 +166,10 @@ class TableQuran(private val rest: Tables) : QuranSource {
   override suspend fun recorded(reciter: String): List<Recorded> =
     rest.rows("rpc/quran_recorded", "p_reciter" to reciter).mapNotNull { Recorded.from(it.jsonObject) }
 
+  // No pack carries the roots: a root studied before is kept and opens with no connection
+  // (`Kept`), its verses as far as they were read, as on iOS.
   override suspend fun root(root: String): RootStudy? =
-    RootStudy.of(root, rest.rows("rpc/quran_root", "p_root" to root).map { it.jsonObject })
+    RootStudy.of(root, kept.reading("root-$root") { rest.rows("rpc/quran_root", "p_root" to root) }.jsonArray.map { it.jsonObject })
 
   override suspend fun rootVerses(root: String, form: String?, translation: Translation, skip: Int): List<RootVerse> {
     val query =
@@ -176,7 +180,8 @@ class TableQuran(private val rest: Tables) : QuranSource {
         "p_skip" to "$skip",
         "p_max_rows" to "$ROOT_PAGE",
       )
-    return rest.rows("rpc/quran_root_verses", *query.toTypedArray()).mapNotNull { RootVerse.from(it.jsonObject) }
+    return kept.reading("root-verses-$root-${form.orEmpty()}-${translation.column}-$skip") { rest.rows("rpc/quran_root_verses", *query.toTypedArray()) }
+      .jsonArray.mapNotNull { RootVerse.from(it.jsonObject) }
   }
 
   override suspend fun notes(keys: Collection<VerseKey>): Map<VerseKey, VerseNote> {

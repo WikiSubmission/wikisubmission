@@ -16,6 +16,7 @@ import org.wikisubmission.android.app.LocalStore
 import org.wikisubmission.android.backend.Tables
 import org.wikisubmission.tokens.Tone
 import org.wikisubmission.tokens.WSTokens
+import org.wikisubmission.android.offline.reading
 
 /**
  * A kind of subject as stored: the Library's topics, the book's themes, or its figures. The app
@@ -157,7 +158,7 @@ data class TopicPage(
 }
 
 /** The subjects' reads, as the site and the iOS app make them. */
-class TopicReads(private val tables: Tables) {
+class TopicReads(private val tables: Tables, private val kept: org.wikisubmission.android.offline.Kept? = null) {
   /**
    * Every subject with something on it, the most discussed first (`library_topic_counts`), as the
    * iOS app's `LibraryAPI.topics`; a theme or a figure with passages alone counts.
@@ -168,15 +169,22 @@ class TopicReads(private val tables: Tables) {
       .filter { it.positions > 0 || it.works > 0 || it.passages > 0 }
       .sortedWith(compareByDescending<Subject> { it.positions }.thenByDescending { it.works }.thenBy { it.title })
 
-  /** Each subject's opening, by slug, for a list to show under its name; none where it cannot be read. */
+  /**
+   * Each subject's opening, by slug, for a list to show under its name, kept for a phone with no
+   * connection (`Kept`); none where it cannot be read.
+   */
   suspend fun lines(): Map<String, String> =
-    runCatching { tables.call("library_topic_lines", JsonObject(emptyMap())) }.getOrDefault(JsonArray(emptyList()))
+    runCatching { kept.reading("library-topic-lines") { tables.call("library_topic_lines", JsonObject(emptyMap())) } as? JsonArray }.getOrNull().orEmpty()
       .mapNotNull { it as? JsonObject }
       .mapNotNull { row -> row.text("slug")?.let { slug -> row.text("line")?.let { slug to it } } }
       .toMap()
 
-  /** A topic's page, or null where there is no such topic. */
-  suspend fun page(slug: String): TopicPage? = TopicPage.from(tables.value("library_topic", buildJsonObject { put("p_slug", slug) }))
+  /**
+   * A topic's page, or null where there is no such topic. No pack carries it: one opened before
+   * is kept and stands in with no connection (`Kept`), as on iOS.
+   */
+  suspend fun page(slug: String): TopicPage? =
+    TopicPage.from(kept.reading("library-topic-$slug") { tables.value("library_topic", buildJsonObject { put("p_slug", slug) }) })
 }
 
 /**

@@ -23,6 +23,7 @@ import org.wikisubmission.android.backend.AppConfig
 import org.wikisubmission.android.backend.Tables
 import org.wikisubmission.tokens.Tone
 import org.wikisubmission.tokens.WSTokens
+import org.wikisubmission.android.offline.reading
 
 /**
  * `library_shelves`: a section (no parent) or a series within one, each sorting its works its own
@@ -478,7 +479,11 @@ data class LibraryCatalog(val sections: List<LibrarySection>, val counts: Map<St
  * The Library's reads, the site's (`packages/db/src/library.ts`), through the public rows, as the
  * iOS app's `LibraryAPI`. Android has no `library` pack yet, so they come from the network alone.
  */
-class LibraryReads(private val tables: Tables, private val naming: ((String) -> Tables)? = null) {
+class LibraryReads(
+  private val tables: Tables,
+  private val kept: org.wikisubmission.android.offline.Kept? = null,
+  private val naming: ((String) -> Tables)? = null,
+) {
   /**
    * The unlisted works a link has opened since launch. No pack holds one, so every read of one
    * goes to the network, naming it (`x-ws-link`).
@@ -549,11 +554,18 @@ class LibraryReads(private val tables: Tables, private val naming: ((String) -> 
     return WorkExtras(covers, contents)
   }
 
-  /** A work's record beyond its row: standing, editor, an issue's articles, and whether every credit is an author's. */
+  /**
+   * A work's record beyond its row: standing, editor, an issue's articles, and whether every
+   * credit is an author's. One read before is kept and stands in with no connection (`Kept`).
+   */
   suspend fun details(work: String): WorkDetails {
-    val row = of(work).rows("library_works", "select" to "authority,editor:meta->>editor,contents:meta->contents", "id" to "eq.$work", "limit" to "1").objects().firstOrNull()
-      ?: return WorkDetails()
-    val roles = runCatching { of(work).rows("library_work_authors", "select" to "role", "work_id" to "eq.$work", "limit" to "100").objects().map { it.text("role") ?: "author" } }.getOrDefault(emptyList())
+    val record = kept.reading("work-record-$work") { of(work).rows("library_works", "select" to "authority,editor:meta->>editor,contents:meta->contents", "id" to "eq.$work", "limit" to "1") }
+    val row = (record as? JsonArray)?.objects()?.firstOrNull() ?: return WorkDetails()
+    val roles =
+      runCatching {
+        val credits = kept.reading("work-credits-$work") { of(work).rows("library_work_authors", "select" to "role", "work_id" to "eq.$work", "limit" to "100") }
+        (credits as? JsonArray)?.objects().orEmpty().map { it.text("role") ?: "author" }
+      }.getOrDefault(emptyList())
     val articles = (row["contents"] as? JsonArray)?.mapNotNull { item ->
       val article = item as? JsonObject ?: return@mapNotNull null
       val title = article.text("title")?.ifEmpty { null } ?: return@mapNotNull null

@@ -93,7 +93,11 @@ export function SoundPage({
   const sound = sounds.find((s) => s.id === chosen) ?? (sounds[0] as SoundRecord);
   const choose = (id: string) => {
     setChosen(id);
-    window.history.replaceState(null, "", `?${new URLSearchParams({ variant: id })}`);
+    window.history.replaceState(
+      null,
+      "",
+      `?${new URLSearchParams({ variant: sounds.find((s) => s.id === id)?.code ?? id })}`,
+    );
   };
   const set = (fact: string) => (v: string) => setSound(sound.id, fact, v);
   const drafted = sound.wanted.length > 0;
@@ -152,7 +156,7 @@ export function SoundPage({
           acts={
             <>
               <EditOnly>
-                <ButtonLink href={trackIn(sound.id)} size="large" variant="primary">
+                <ButtonLink href={trackIn(sound)} size="large" variant="primary">
                   Make a track
                 </ButtonLink>
                 <Shuffle sound={sound} />
@@ -162,7 +166,7 @@ export function SoundPage({
                   label={sibling ? "Remove variant" : "Remove preset"}
                   note="Its samples go with it. This cannot be undone."
                   remove={() => removeSound(sound.id)}
-                  back={sibling ? soundPage(sibling.id) : musicHome}
+                  back={sibling ? soundPage(sibling) : musicHome}
                   size="large"
                 />
               )}
@@ -270,7 +274,7 @@ function Variants({
       {sounds.map((s) => (
         <CardTab
           key={s.id}
-          href={soundPage(s.id)}
+          href={soundPage(s)}
           picture={<Artwork seed={s.id} drawing={s.drawing} />}
           label={variantName(s)}
           note={makingOf(s.jobs, month) ?? trainedBy(s.samples)}

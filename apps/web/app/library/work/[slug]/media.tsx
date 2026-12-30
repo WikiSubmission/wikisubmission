@@ -16,6 +16,7 @@ import type { Playable } from "../../../../lib/music";
  */
 export function Recording({
   id,
+  code,
   slug,
   title,
   credit,
@@ -25,6 +26,8 @@ export function Recording({
 }: {
   /** The work's id, which reads its transcript. */
   id: string;
+  /** Its code, which its captions are addressed by. */
+  code: string;
   slug: string;
   title: string;
   /** Who or what it is by, beneath its title in the players. */
@@ -46,7 +49,7 @@ export function Recording({
     src,
     duration: 0,
     lyrics: false,
-    work: { id, slug, credit },
+    work: { id, code, slug, credit },
     video,
   };
   const live = music.current?.id === item.id;

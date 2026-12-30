@@ -6,6 +6,7 @@
 import { isUuid, librarySlug } from "@ws/db";
 import { isCreditRole } from "@ws/db/contract";
 import { authClient, requireViewer } from "../../../../../lib/auth/server";
+import { justMade } from "../../../../../lib/dashboard/coded";
 import { authorHref } from "../links";
 import { credit, refusal } from "./common";
 
@@ -26,7 +27,7 @@ export async function creditAuthor(work: string, author: string | null, name: st
   await requireViewer("contributor");
   if (!isUuid(work)) return { error: "Choose a work." };
   const done = await credit(await authClient(), work, author, name);
-  return "error" in done ? done : { href: authorHref(done.id) };
+  return "error" in done ? done : { href: authorHref(justMade(done.id)) };
 }
 
 export async function uncreditAuthor(work: string, author: string) {
@@ -63,7 +64,7 @@ export async function addAuthor(name: string) {
     p_slug: librarySlug(given),
   });
   const why = refusal(error);
-  return why || !data ? { error: why ?? "Not added." } : { href: authorHref(data) };
+  return why || !data ? { error: why ?? "Not added." } : { href: authorHref(justMade(data)) };
 }
 
 export async function renameAuthor(id: string, revision: number, name: string) {

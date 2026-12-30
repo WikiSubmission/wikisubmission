@@ -395,7 +395,7 @@ export function MusicProvider({ children }: { children: ReactNode }) {
   // element for what it is, the other let go. A video recording carries its transcript as
   // captions, as its page's player did.
   const src = current?.src;
-  const captionsOf = video ? current?.work?.id : undefined;
+  const captionsOf = video ? (current?.work?.code ?? current?.work?.id) : undefined;
   useEffect(() => {
     const player = video ? picture.current : sound.current;
     if (!player || !src) return;

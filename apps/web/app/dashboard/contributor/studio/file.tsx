@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useMemo, useRef, useState } from "react";
 import { FileHeard, FileWhole } from "../../../../components/studio/file-whole";
 import { StudioPicture } from "../../../../components/studio/studio-picture";
+import { justMade } from "../../../../lib/dashboard/coded";
 import {
   accept,
   fileHref,
@@ -95,10 +96,8 @@ function Page({ file, featured, said, account }: FileProps) {
     }
   };
   const all = [file];
-  const above = useMemo(
-    () => wayTo(said.collections.find((c) => c.id === file.album)),
-    [said, file.album],
-  );
+  const collection = said.collections.find((c) => c.id === file.album);
+  const above = useMemo(() => wayTo(collection), [collection]);
   const parts = useSentence(all, said);
   const from = useSuggestions(all);
   useStills(all, editable);
@@ -136,7 +135,8 @@ function Page({ file, featured, said, account }: FileProps) {
           (file.state === "review"
             ? await saveFiles([{ id: file.id, patch: { state: "draft" } }])
             : null) ?? removeFiles([file.id]),
-        onRemoved: () => router.push(collectionPage(file.album), { scroll: false }),
+        onRemoved: () =>
+          router.push(collectionPage(collection ?? justMade(file.album)), { scroll: false }),
       }}
     />
   );

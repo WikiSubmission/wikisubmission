@@ -34,7 +34,7 @@ export const VOICE_LABELS: Record<Voice, string> = {
 
 export type PositionRow = Pick<
   Row<"ai_positions">,
-  "id" | "statement" | "voice" | "state" | "work_id" | "created_at"
+  "id" | "code" | "statement" | "voice" | "state" | "work_id" | "created_at"
 > & {
   library_works: { title: string } | null;
 };
@@ -50,7 +50,7 @@ export async function positionsPage(db: WsClient, filters: PositionsFilters) {
   const page = Math.max(1, Number(filters.page) || 1);
   const [counted, topics, ...wholes] = await Promise.all([
     db.rpc("ai_position_counts", q ? { p_query: q } : {}),
-    db.from("library_topics").select("id,title").order("title").limit(1000),
+    db.from("library_topics").select("id,code,title").order("title").limit(1000),
     // A position under two topics counts once in the whole.
     ...STATES.map((s) => {
       let whole = db
@@ -76,14 +76,15 @@ export async function positionsPage(db: WsClient, filters: PositionsFilters) {
     if (c.state !== state) continue;
     perTopic[c.topic_id ?? ""] = (perTopic[c.topic_id ?? ""] ?? 0) + Number(c.positions);
   }
-  const topic = topics.data?.find((t) => t.id === filters.topic) ?? null;
+  const topic =
+    topics.data?.find((t) => t.code === filters.topic || t.id === filters.topic) ?? null;
   // Every position in the state, or the ones filed under no topic, where the address asks.
   const scope = filters.topic === "all" || filters.topic === "none" ? filters.topic : null;
   let rows: PositionRow[] = [];
   let more = false;
   const listing = !!(topic || scope || (q && filters.topic !== "topics"));
   if (listing) {
-    const columns = "id,statement,voice,state,work_id,created_at,library_works(title)";
+    const columns = "id,code,statement,voice,state,work_id,created_at,library_works(title)";
     const from = (page - 1) * PAGE_SIZE;
     const to = page * PAGE_SIZE;
     const found = topic
@@ -140,6 +141,7 @@ export async function positionsPage(db: WsClient, filters: PositionsFilters) {
     more = data.length > PAGE_SIZE;
     rows = data.slice(0, PAGE_SIZE).map((p) => ({
       id: p.id,
+      code: p.code,
       statement: p.statement,
       voice: p.voice,
       state: p.state,
@@ -157,7 +159,7 @@ export async function positionsPage(db: WsClient, filters: PositionsFilters) {
     topic,
     scope,
     topics: (topics.data ?? [])
-      .map((t) => ({ id: t.id, title: t.title, positions: perTopic[t.id] ?? 0 }))
+      .map((t) => ({ id: t.id, code: t.code, title: t.title, positions: perTopic[t.id] ?? 0 }))
       .filter((t) => t.positions > 0)
       .sort((a, b) => b.positions - a.positions || a.title.localeCompare(b.title)),
     unfiled: perTopic[""] ?? 0,

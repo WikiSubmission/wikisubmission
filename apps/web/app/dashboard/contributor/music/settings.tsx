@@ -120,7 +120,7 @@ function SoundPick({
       action={
         editable ? (
           <GlyphLink
-            href={soundPage(sound.id)}
+            href={soundPage(sound)}
             variant="glass"
             aria-label={`Manage ${sound.artist}`}
             title="Manage preset"

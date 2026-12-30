@@ -18,6 +18,12 @@ const STATUS: Record<string, string> = {
   dismissed: "Dismissed",
 };
 
+type Item =
+  | { kind: "permission"; request: Awaited<ReturnType<typeof editRequests>>[number] }
+  | { kind: "suggestion"; request: Awaited<ReturnType<typeof suggestions>>[number] };
+const placeOf = (item: Item) =>
+  item.kind === "permission" ? memberHref(item.request.profile_id) : suggestionHref(item.request);
+
 /** Open requests and suggestions together, followed by their shared decision history. */
 export async function RequestsBase() {
   const [requests, suggestionsRead] = await Promise.all([editRequests(), suggestions()]);
@@ -51,11 +57,10 @@ export async function RequestsBase() {
         >
           {open.map((item) => {
             const r = item.request;
-            const permission = item.kind === "permission";
             return (
               <TableRow
                 key={`${item.kind}-${r.id}`}
-                href={permission ? memberHref(r.profile_id) : suggestionHref(r.id)}
+                href={placeOf(item)}
                 cells={{
                   request: <RequestTitle item={item} />,
                   when: <When iso={r.created_at} />,
@@ -91,12 +96,11 @@ export async function RequestsBase() {
           >
             {history.map((item) => {
               const r = item.request;
-              const permission = item.kind === "permission";
               const decision = STATUS[r.status] ?? r.status;
               return (
                 <TableRow
                   key={`${item.kind}-${r.id}`}
-                  href={permission ? memberHref(r.profile_id) : suggestionHref(r.id)}
+                  href={placeOf(item)}
                   cells={{
                     request: <RequestTitle item={item} answer={r.answer} />,
                     decision: (
@@ -115,10 +119,6 @@ export async function RequestsBase() {
     </VStack>
   );
 }
-
-type Item =
-  | { kind: "permission"; request: Awaited<ReturnType<typeof editRequests>>[number] }
-  | { kind: "suggestion"; request: Awaited<ReturnType<typeof suggestions>>[number] };
 
 /**
  * What a request or a suggestion is, with who sent it beneath and what they said beneath that,

@@ -1,6 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { type NextRequest, NextResponse } from "next/server";
 import { COOKIES, supabaseEnv } from "./lib/auth/env";
+import { namedById } from "./lib/dashboard/addresses";
 import { sessionFetch } from "./lib/db-fetch";
 import { BASE } from "./lib/reader/href";
 import { KEPT, keptAction } from "./lib/reader/page-cache";
@@ -16,6 +17,9 @@ import { MODE_COOKIE } from "./lib/reader/params";
  * Every request also carries its own address on to the server as `x-ws-path`. A layout cannot
  * read the URL, and the dashboard's sends a stranger to sign in before any page's gate runs, so
  * `requireViewer` reads the address there to bring them back to the page they asked for.
+ *
+ * A dashboard record asked for by its id goes on to its code (`lib/dashboard/addresses.ts`), here
+ * because a page would have to say so after it had begun to stream.
  *
  * A Quran page whose address carries what its server render reads is served from another form of
  * it, and the address in the browser stays (`lib/reader/page-cache.ts`): one translation, or a
@@ -99,7 +103,20 @@ export async function proxy(request: NextRequest) {
   // project's public keys when Auth signs with asymmetric keys, so no round trip is made, or with
   // Auth itself when it signs with a shared secret, as getUser would.
   await supabase.auth.getClaims();
-  return response;
+  const named = namedById(`${request.nextUrl.pathname}${request.nextUrl.search}`);
+  if (!named || request.method !== "GET") return response;
+  const { data } = await supabase
+    .from(named.table)
+    .select("code")
+    .eq("id", named.id)
+    .maybeSingle<{ code: string }>();
+  // Unread, by the viewer's rule or a failure, it is the page's to answer.
+  if (!data) return response;
+  const [path = "", search = ""] = named.at(data.code).split("?");
+  const onward = NextResponse.redirect(at(path, search && `?${search}`), 308);
+  for (const cookie of response.cookies.getAll()) onward.cookies.set(cookie);
+  onward.headers.set("Cache-Control", "private, no-store");
+  return onward;
 }
 
 /*

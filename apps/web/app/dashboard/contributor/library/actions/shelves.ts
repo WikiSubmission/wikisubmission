@@ -5,6 +5,7 @@
 
 import { isUuid, librarySlug, SHELF_CARD_LINES, SHELF_VISIBILITIES } from "@ws/db";
 import { authClient, requireViewer } from "../../../../../lib/auth/server";
+import { justMade } from "../../../../../lib/dashboard/coded";
 import { shelfHref } from "../links";
 import { refusal } from "./common";
 
@@ -19,7 +20,7 @@ async function addShelf(title: string, parent: string | null) {
     p_data: { title: name, slug: librarySlug(name), ...(parent ? { parent } : {}) },
   });
   const why = refusal(error, false);
-  return why || !data ? { error: why ?? "Not added." } : { href: shelfHref(data) };
+  return why || !data ? { error: why ?? "Not added." } : { href: shelfHref(justMade(data)) };
 }
 
 const SORTS = ["title", "position", "date_asc", "date_desc", "custom"];

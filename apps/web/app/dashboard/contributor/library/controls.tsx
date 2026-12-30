@@ -350,7 +350,7 @@ export function PartEditor({
             label="Remove part"
             note={`${libraryLocation(part)} will be gone from the text.`}
             remove={() => removePart(work.id, work.revision, part.position)}
-            back={textHref(work.id)}
+            back={textHref(work)}
           />
         </div>
         {previous ? (

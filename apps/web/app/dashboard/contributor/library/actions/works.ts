@@ -6,6 +6,7 @@
 import { isUuid, type Json, LIBRARY_FORMATS, librarySlug } from "@ws/db";
 import { isCreditRole } from "@ws/db/contract";
 import { authClient, requireViewer } from "../../../../../lib/auth/server";
+import { justMade } from "../../../../../lib/dashboard/coded";
 import { toolById } from "../../../../../lib/dashboard/tools";
 import { workHref } from "../links";
 import { credit, refusal, sourceRefused } from "./common";
@@ -74,7 +75,11 @@ export async function addWork(input: NewWork, source: SourceInput | null) {
   });
   const why = refusal(error);
   if (why || !work) return { error: why ?? "Not added." };
-  return { href: workHref(work), work, ...(await attach(db, work, input.credit, source)) };
+  return {
+    href: workHref(justMade(work)),
+    work,
+    ...(await attach(db, work, input.credit, source)),
+  };
 }
 
 /** Try again what an added work lacks: its credit, its source, or both. */
@@ -87,7 +92,11 @@ export async function finishWork(
   if (!isUuid(work)) return { error: "Choose a work." };
   const refused = given(first, source);
   if (refused) return { error: refused };
-  return { href: workHref(work), work, ...(await attach(await authClient(), work, first, source)) };
+  return {
+    href: workHref(justMade(work)),
+    work,
+    ...(await attach(await authClient(), work, first, source)),
+  };
 }
 
 /** Why a credit or a source cannot be taken as given, or null. */

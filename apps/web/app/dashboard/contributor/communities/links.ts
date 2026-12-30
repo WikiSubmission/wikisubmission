@@ -1,5 +1,6 @@
-import { groupAnchor } from "../../../../lib/communities/labels";
-import { toolById } from "../../../../lib/dashboard/tools";
+import { groupAnchor } from "../../../../lib/communities/labels.ts";
+import type { Coded } from "../../../../lib/dashboard/coded.ts";
+import { toolById } from "../../../../lib/dashboard/tools.ts";
 
 /** A community's own page on the public site, which shows it once it is public. */
 export const publicHref = (id: string) => `/communities/${encodeURIComponent(id)}`;
@@ -9,8 +10,8 @@ export const publicOnlineHref = (id: string) => `/communities/online#${groupAnch
 export const communityHref = (id: string) =>
   `${toolById("physical").href}/${encodeURIComponent(id)}`;
 /** A contact's page, within the community's sheet. */
-export const contactHref = (community: string, id: string) =>
-  `${communityHref(community)}/contacts/${id}`;
+export const contactHref = (community: string, contact: Coded) =>
+  `${communityHref(community)}/contacts/${contact.code}`;
 /** Physical's Contacts view: every contact across the communities, by region. */
 export const everyContactHref = `${toolById("physical").href}/contacts`;
 /** Physical's Locations view: every location across the communities, by region. */
@@ -28,13 +29,13 @@ export const contactsHref = (community: string) => `${communityHref(community)}/
 /** A community's locations as a list, within its sheet. */
 export const locationsHref = (community: string) => `${communityHref(community)}/locations`;
 /** A gathering's page, within the community's sheet. */
-export const meetupHref = (community: string, id: string) =>
-  `${communityHref(community)}/gatherings/${id}`;
+export const meetupHref = (community: string, meetup: Coded) =>
+  `${communityHref(community)}/gatherings/${meetup.code}`;
 /** A location's page, within the community's sheet. */
-export const locationHref = (community: string, id: string) =>
-  `${communityHref(community)}/locations/${id}`;
+export const locationHref = (community: string, location: Coded) =>
+  `${communityHref(community)}/locations/${location.code}`;
 /** An online community's sheet, over Online. */
 export const onlineHref = (id: string) => `${toolById("online").href}/${encodeURIComponent(id)}`;
 /** A contact's page, within a group's sheet. */
-export const onlineContactHref = (online: string, id: string) =>
-  `${onlineHref(online)}/contacts/${id}`;
+export const onlineContactHref = (online: string, contact: Coded) =>
+  `${onlineHref(online)}/contacts/${contact.code}`;

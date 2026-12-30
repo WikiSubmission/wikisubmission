@@ -6,6 +6,7 @@
 import { isUuid, librarySlug } from "@ws/db";
 import { revalidateTag } from "next/cache";
 import { authClient, requireViewer } from "../../../../../lib/auth/server";
+import { justMade } from "../../../../../lib/dashboard/coded";
 import { CACHE_TAG } from "../../../../../lib/quran";
 import { topicHref } from "../links";
 import { refusal } from "./common";
@@ -42,7 +43,7 @@ export async function fileUnderTopic(work: string, topic: string | null, title: 
   if (!isUuid(id)) return { error: "Choose a topic." };
   const { error } = await db.rpc("set_library_topic", { p_work: work, p_topic: id, p_link: true });
   const why = refusal(error);
-  return why ? { error: why } : { href: topicHref(id) };
+  return why ? { error: why } : { href: topicHref(justMade(id)) };
 }
 
 export async function unfileTopic(work: string, topic: string) {
@@ -66,7 +67,7 @@ export async function addTopic(title: string) {
     p_slug: librarySlug(name),
   });
   const why = refusal(error);
-  return why || !data ? { error: why ?? "Not added." } : { href: topicHref(data) };
+  return why || !data ? { error: why ?? "Not added." } : { href: topicHref(justMade(data)) };
 }
 
 /** An admin writes a topic's entry, or rewrites one: it returns to proposed to be read again. */

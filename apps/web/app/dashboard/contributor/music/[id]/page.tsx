@@ -1,5 +1,5 @@
-import { isUuid } from "@ws/db";
 import { notFound } from "next/navigation";
+import { addressed } from "../../../../../lib/dashboard/codes";
 import { pageMeta } from "../../../../../lib/meta/page-meta";
 import { requireTool } from "../../../_frame/access";
 import { trackPage } from "../links";
@@ -14,15 +14,15 @@ export async function generateMetadata({ params }: Params) {
     title: "Track",
     description:
       "One track: its cover, who it is by and how it was made, its takes and its words, and whether listeners hear it.",
-    path: trackPage((await params).id),
+    path: trackPage({ code: (await params).id }),
     index: false,
   });
 }
 
 export default async function Track({ params }: Params) {
-  const { id } = await params;
-  await requireTool("music", trackPage(id));
-  if (!isUuid(id)) notFound();
+  const asked = (await params).id;
+  await requireTool("music", trackPage({ code: asked }));
+  const id = await addressed("music_tracks", asked);
   const [track, artists, genres, sounds, month] = await Promise.all([
     trackRecord(id),
     artistLines(),

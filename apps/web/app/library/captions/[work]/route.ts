@@ -1,4 +1,4 @@
-import { isUuid } from "@ws/db";
+import { namedBy } from "@ws/db";
 import { authClient } from "../../../../lib/auth/server";
 import { refusal } from "../../../../lib/library/files";
 import { everyRow } from "../../../../lib/rows";
@@ -28,7 +28,8 @@ const cueText = (body: string) =>
  */
 export async function GET(_request: Request, { params }: { params: Promise<{ work: string }> }) {
   const { work } = await params;
-  if (!isUuid(work)) return refusal(404, "Not found");
+  const named = namedBy(work);
+  if (!named) return refusal(404, "Not found");
   const db = await authClient();
   let parts: { body: string; start_seconds: number | null; end_seconds: number | null }[];
   try {
@@ -36,8 +37,8 @@ export async function GET(_request: Request, { params }: { params: Promise<{ wor
       (from, to) =>
         db
           .from("library_text_parts")
-          .select("position,body,start_seconds,end_seconds")
-          .eq("work_id", work)
+          .select("position,body,start_seconds,end_seconds,library_works!inner()")
+          .eq(named.by === "id" ? "work_id" : "library_works.code", named.key)
           .eq("location_kind", "time")
           .order("position")
           .order("id")

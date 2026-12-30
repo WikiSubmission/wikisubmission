@@ -1,9 +1,10 @@
-import { atLeast, COMMUNITY_ID, isUuid } from "@ws/db";
+import { atLeast, COMMUNITY_ID } from "@ws/db";
 import { PageSheetFooter } from "@ws/reader";
 import { VStack } from "@ws/ui";
 import { notFound } from "next/navigation";
 import { MapLinks } from "../../../../../../../../components/map-links";
 import { locationName } from "../../../../../../../../lib/communities/address";
+import { addressed } from "../../../../../../../../lib/dashboard/codes";
 import { pageMeta } from "../../../../../../../../lib/meta/page-meta";
 import { requireTool } from "../../../../../../_frame/access";
 import { RemoveRecord } from "../../../../../../_frame/remove-record";
@@ -24,7 +25,7 @@ export async function generateMetadata({ params }: Params) {
     title: "Location",
     description:
       "One place a community gathers: its address, placed on the map, and what to know about it.",
-    path: locationHref(decodeURIComponent(p.id), decodeURIComponent(p.location)),
+    path: locationHref(decodeURIComponent(p.id), { code: p.location }),
     index: false,
   });
 }
@@ -38,9 +39,9 @@ export async function generateMetadata({ params }: Params) {
 export default async function LocationPage({ params }: Params) {
   const p = await params;
   const id = decodeURIComponent(p.id);
-  const n = decodeURIComponent(p.location);
-  const { viewer } = await requireTool("physical", locationHref(id, n));
-  if (!COMMUNITY_ID.test(id) || !isUuid(n)) notFound();
+  const { viewer } = await requireTool("physical", locationHref(id, { code: p.location }));
+  if (!COMMUNITY_ID.test(id)) notFound();
+  const n = await addressed("locations", p.location);
   const [c, l, linked] = await Promise.all([
     community(id),
     location(n),

@@ -1,8 +1,9 @@
-import { atLeast, isUuid } from "@ws/db";
+import { atLeast } from "@ws/db";
 import { PageSheetFooter } from "@ws/reader";
 import { ButtonLink, VStack } from "@ws/ui";
 import { notFound } from "next/navigation";
 import { authClient } from "../../../../../../lib/auth/server";
+import { addressed } from "../../../../../../lib/dashboard/codes";
 import { toolById } from "../../../../../../lib/dashboard/tools";
 import { requireTool } from "../../../../_frame/access";
 import { RemoveRecord } from "../../../../_frame/remove-record";
@@ -22,17 +23,19 @@ import { AddEvidence, EvidenceList, PositionFacts } from "../position-controls";
  */
 export default async function PositionPage({ params }: { params: Promise<{ id: string }> }) {
   const { viewer } = await requireTool("library-positions");
-  const { id } = await params;
-  if (!isUuid(id)) notFound();
+  const id = await addressed("ai_positions", (await params).id);
   const db = await authClient();
   const [position, evidence, filed] = await Promise.all([
     db
       .from("ai_positions")
-      .select("*,library_works(id,title,slug,format,domain_ref)")
+      .select("*,library_works(id,code,title,slug,format,domain_ref)")
       .eq("id", id)
       .maybeSingle(),
     db.from("ai_position_evidence").select("*").eq("position_id", id).order("part").order("id"),
-    db.from("ai_position_topics").select("topic_id,library_topics(id,title)").eq("position_id", id),
+    db
+      .from("ai_position_topics")
+      .select("topic_id,library_topics(id,code,title)")
+      .eq("position_id", id),
   ]);
   if (position.error) throw position.error;
   if (evidence.error) throw evidence.error;
@@ -41,7 +44,15 @@ export default async function PositionPage({ params }: { params: Promise<{ id: s
   const { library_works: work, ...record } = position.data;
   const topics = (filed.data ?? [])
     .flatMap((f) =>
-      f.library_topics ? [{ id: f.library_topics.id, name: f.library_topics.title }] : [],
+      f.library_topics
+        ? [
+            {
+              id: f.library_topics.id,
+              code: f.library_topics.code,
+              name: f.library_topics.title,
+            },
+          ]
+        : [],
     )
     .sort((a, b) => a.name.localeCompare(b.name));
   const state = isState(record.state) ? STATE_LABELS[record.state] : record.state;
@@ -59,7 +70,7 @@ export default async function PositionPage({ params }: { params: Promise<{ id: s
             />
           </div>
         ) : null}
-        {work ? <ButtonLink href={workHref(work.id)}>Open the work</ButtonLink> : null}
+        {work ? <ButtonLink href={workHref(work)}>Open the work</ButtonLink> : null}
       </PageSheetFooter>
       <VStack spacing="lg">
         <PositionFacts
@@ -90,7 +101,7 @@ export default async function PositionPage({ params }: { params: Promise<{ id: s
         >
           <EvidenceList
             position={record.id}
-            work={work ? { id: work.id, document: !!work.domain_ref } : null}
+            work={work ? { code: work.code, document: !!work.domain_ref } : null}
             evidence={evidence.data ?? []}
           />
         </Group>

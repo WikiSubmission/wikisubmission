@@ -1,5 +1,5 @@
-import { isUuid } from "@ws/db";
 import { notFound } from "next/navigation";
+import { addressed } from "../../../../../../lib/dashboard/codes";
 import { pageMeta } from "../../../../../../lib/meta/page-meta";
 import { requireTool } from "../../../../_frame/access";
 import { ArtistPage } from "../../artist";
@@ -14,15 +14,15 @@ export async function generateMetadata({ params }: Params) {
     title: "Artist",
     description:
       "One artist tracks are credited to: their picture, their name, a few words about them, where they stand among the others, and their tracks.",
-    path: artistPage((await params).id),
+    path: artistPage({ code: (await params).id }),
     index: false,
   });
 }
 
 export default async function Artist({ params }: Params) {
-  const { id } = await params;
-  await requireTool("music-artists", artistPage(id));
-  if (!isUuid(id)) notFound();
+  const asked = (await params).id;
+  await requireTool("music-artists", artistPage({ code: asked }));
+  const id = await addressed("music_artists", asked);
   const [artists, tracks] = await Promise.all([artistLines(), trackLines({ artist: id })]);
   const artist = artists.find((a) => a.id === id);
   if (!artist) notFound();

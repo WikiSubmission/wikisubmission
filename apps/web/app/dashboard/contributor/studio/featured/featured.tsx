@@ -129,7 +129,7 @@ function PieceRow({
   return (
     <FlowRow
       {...rest}
-      href={file ? filePage(id) : collectionPage(id)}
+      href={file ? filePage(file) : collectionPage(held)}
       picture={
         file ? (
           <StudioPicture file={file} shape="row" />

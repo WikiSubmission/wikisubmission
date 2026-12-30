@@ -5,6 +5,7 @@
 
 import { isUuid, librarySlug } from "@ws/db";
 import { authClient, requireViewer } from "../../../../../lib/auth/server";
+import { justMade } from "../../../../../lib/dashboard/coded";
 import { positionHref, topicHref } from "../links";
 import { refusal } from "./common";
 
@@ -30,7 +31,7 @@ export async function addPosition(work: string, statement: string) {
     p_data: { work, statement: words },
   });
   const why = positionRefusal(error);
-  return why || !data ? { error: why ?? "Not written." } : { href: positionHref(data) };
+  return why || !data ? { error: why ?? "Not written." } : { href: positionHref(justMade(data)) };
 }
 
 /** Change one fact of a position: its statement or its voice. */
@@ -85,7 +86,7 @@ export async function filePositionTopic(position: string, topic: string | null, 
     p_on: true,
   });
   const why = refusal(error);
-  return why ? { error: why } : { href: topicHref(id) };
+  return why ? { error: why } : { href: topicHref(justMade(id)) };
 }
 
 export async function unfilePositionTopic(position: string, topic: string) {

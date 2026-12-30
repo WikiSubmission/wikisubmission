@@ -23,6 +23,7 @@ export async function NoticeTable({ add }: { add: ReactNode }) {
       <SortedNotices
         rows={rows.map((n) => ({
           id: n.id,
+          code: n.code,
           title: n.title,
           state: noticeState(n, now),
           priority: n.priority,

@@ -321,6 +321,7 @@ export default async function WorkPage({ params, searchParams }: Props) {
           {entry || reader ? null : hosted ? (
             <Recording
               id={w.id}
+              code={w.code}
               slug={slug}
               title={v.title}
               credit={author || v.publisher || libraryFormat(v.format)}

@@ -69,7 +69,7 @@ export async function stalled(db: Awaited<ReturnType<typeof authClient>>, jobs: 
 const CREDITS =
   "credits:music_track_artists(position, artist:music_artists(id, slug, name, image_path))";
 const LINE =
-  `id, slug, title, duration, published, audio_path, cover_path, rights, rights_note, created_at, released, genre:music_genres(id, name), ${CREDITS}, piece:music_pieces(track_id, idea:score->>idea, sound:music_sounds(id, artist, work, pattern, tone), takes:music_takes!music_takes_track_id_fkey(let_go)), jobs:music_jobs(kind, status, created_at)` as const;
+  `id, code, slug, title, duration, published, audio_path, cover_path, rights, rights_note, created_at, released, genre:music_genres(id, name), ${CREDITS}, piece:music_pieces(track_id, idea:score->>idea, sound:music_sounds(id, artist, work, pattern, tone), takes:music_takes!music_takes_track_id_fkey(let_go)), jobs:music_jobs(kind, status, created_at)` as const;
 
 export async function studioMonth() {
   const { data, error } = await (await authClient()).rpc("music_studio_state");
@@ -109,6 +109,7 @@ export async function trackLines(
     const jobs = t.jobs as Job[];
     return {
       id: t.id,
+      code: t.code,
       title: t.title,
       live: t.published,
       created: t.created_at,
@@ -280,7 +281,7 @@ export type Take = Piece["takes"][number];
 export async function artistLines() {
   const { data, error } = await (await authClient())
     .from("music_artists")
-    .select("id, slug, name, bio, image_path, music_track_artists(count)")
+    .select("id, code, slug, name, bio, image_path, music_track_artists(count)")
     .order("position")
     .order("name");
   if (error) throw error;
@@ -296,7 +297,7 @@ export type ArtistLine = Awaited<ReturnType<typeof artistLines>>[number];
 export async function genreLines() {
   const { data, error } = await (await authClient())
     .from("music_genres")
-    .select("id, slug, name, music_tracks(count)")
+    .select("id, code, slug, name, music_tracks(count)")
     .order("position")
     .order("name");
   if (error) throw error;
@@ -313,7 +314,7 @@ export async function soundLines() {
   const { data, error } = await db
     .from("music_sounds")
     .select(
-      "id, artist, work, pattern, tone, picture_path, jobs:music_jobs(status), samples:music_samples(id, audio_path, kept, let_go)",
+      "id, code, artist, work, pattern, tone, picture_path, jobs:music_jobs(status), samples:music_samples(id, audio_path, kept, let_go)",
     )
     .order("artist")
     .order("work")
@@ -332,6 +333,7 @@ export async function soundLines() {
     const from = sample && src.get(sample.audio_path);
     return {
       id: s.id,
+      code: s.code,
       artist: s.artist,
       work: s.work,
       drawing: drawingOf(s) as Drawing,

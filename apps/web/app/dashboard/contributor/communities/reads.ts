@@ -131,7 +131,8 @@ let guestClient: WsClient | undefined;
 const guest = () => (guestClient ??= createWsClient({ ...serverSupabaseEnv(), fetch: timedFetch }));
 
 /** A contact's columns a guest may read: its name through `short_name`, the column the public reads. */
-const GUEST_CONTACT = "id, short_name, phone, email, instagram, discord, created_at, updated_at";
+const GUEST_CONTACT =
+  "id, code, short_name, phone, email, instagram, discord, created_at, updated_at";
 
 /** A contact as a guest reads it, its name from the column the public reads. */
 const asContact = (t: Omit<Contact, "name">): Contact => ({ ...t, name: t.short_name ?? "" });

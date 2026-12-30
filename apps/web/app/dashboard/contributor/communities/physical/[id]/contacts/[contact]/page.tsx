@@ -1,7 +1,8 @@
-import { atLeast, COMMUNITY_ID, isUuid } from "@ws/db";
+import { atLeast, COMMUNITY_ID } from "@ws/db";
 import { PageSheetFooter } from "@ws/reader";
 import { VStack } from "@ws/ui";
 import { notFound } from "next/navigation";
+import { addressed } from "../../../../../../../../lib/dashboard/codes";
 import { pageMeta } from "../../../../../../../../lib/meta/page-meta";
 import { requireTool } from "../../../../../../_frame/access";
 import { RemoveRecord } from "../../../../../../_frame/remove-record";
@@ -21,7 +22,7 @@ export async function generateMetadata({ params }: Params) {
     kind: "page",
     title: "Contact",
     description: "One person to reach for a community, and the ways to reach them.",
-    path: contactHref(decodeURIComponent(p.id), decodeURIComponent(p.contact)),
+    path: contactHref(decodeURIComponent(p.id), { code: p.contact }),
     index: false,
   });
 }
@@ -34,9 +35,9 @@ export async function generateMetadata({ params }: Params) {
 export default async function ContactPage({ params }: Params) {
   const p = await params;
   const id = decodeURIComponent(p.id);
-  const n = decodeURIComponent(p.contact);
-  const { viewer } = await requireTool("physical", contactHref(id, n));
-  if (!COMMUNITY_ID.test(id) || !isUuid(n)) notFound();
+  const { viewer } = await requireTool("physical", contactHref(id, { code: p.contact }));
+  if (!COMMUNITY_ID.test(id)) notFound();
+  const n = await addressed("contacts", p.contact);
   const [c, t, linked] = await Promise.all([
     community(id),
     contact(n),

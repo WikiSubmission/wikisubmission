@@ -1,8 +1,8 @@
-import { isUuid } from "@ws/db";
 import { PageSheetFooter } from "@ws/reader";
 import { VStack } from "@ws/ui";
 import { notFound } from "next/navigation";
 import { authClient } from "../../../../../../../lib/auth/server";
+import { addressed } from "../../../../../../../lib/dashboard/codes";
 import { toolById } from "../../../../../../../lib/dashboard/tools";
 import { requireTool } from "../../../../../_frame/access";
 import { RemoveRecord } from "../../../../../_frame/remove-record";
@@ -15,14 +15,13 @@ import { AuthorFacts } from "../../shelf-facts";
 /** One author: the name, the works that credit them, and Remove, which takes them off every one. */
 export default async function AuthorPage({ params }: { params: Promise<{ id: string }> }) {
   await requireTool("library-shelves");
-  const { id } = await params;
-  if (!isUuid(id)) notFound();
+  const id = await addressed("library_authors", (await params).id);
   const db = await authClient();
   const [author, works] = await Promise.all([
     db.from("library_authors").select("*").eq("id", id).maybeSingle(),
     db
       .from("library_catalog")
-      .select("id,title,author,section_title")
+      .select("id,code,title,author,section_title")
       .contains("author_ids", [id])
       .order("title")
       .limit(200),

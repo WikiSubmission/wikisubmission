@@ -1,6 +1,6 @@
-import { isUuid } from "@ws/db";
 import { Fact, Facts, Text, VStack } from "@ws/ui";
 import { notFound } from "next/navigation";
+import { addressed } from "../../../../../../lib/dashboard/codes";
 import { pageMeta } from "../../../../../../lib/meta/page-meta";
 import { requireTool } from "../../../../_frame/access";
 import { When } from "../../../../_frame/local-time";
@@ -20,7 +20,7 @@ export async function generateMetadata({ params }: Params) {
     title: "Suggestion",
     description:
       "One change someone suggested to a thing the site shows: who sent it, what it is about, what they said, and its answer.",
-    path: suggestionHref(decodeURIComponent((await params).id)),
+    path: suggestionHref({ code: (await params).id }),
     index: false,
   });
 }
@@ -32,9 +32,9 @@ export async function generateMetadata({ params }: Params) {
  * and when. The bar names the subject alone, since the facts beneath say who sent it.
  */
 export default async function SuggestionSheet({ params }: Params) {
-  const id = decodeURIComponent((await params).id);
-  if (!isUuid(id)) notFound();
-  await requireTool("requests", suggestionHref(id));
+  const asked = (await params).id;
+  await requireTool("requests", suggestionHref({ code: asked }));
+  const id = await addressed("suggestions", asked);
   const s = await suggestion(id);
   if (!s) notFound();
   const open = s.status === "open";

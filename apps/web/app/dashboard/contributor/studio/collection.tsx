@@ -4,6 +4,7 @@ import { ButtonLink, EmptyState, Grid, Pagination } from "@ws/ui";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import type { Collaborator } from "../../../../lib/collaborators";
+import { justMade } from "../../../../lib/dashboard/coded";
 import { tried } from "../../../../lib/dashboard/refusals";
 import {
   acceptOf,
@@ -50,7 +51,7 @@ import { transfer } from "./transfer";
 import { capital, keptBy } from "./yours";
 
 interface CollectionProps {
-  collection: Collection & { code: string };
+  collection: Collection;
   /** The recitation whose suras this is, which alone says whether they are in Studio. */
   recitation: string | null;
   standingInfo: { live: string[]; ready: string[]; total: number };
@@ -117,7 +118,7 @@ function Page({
       setChanging(false);
     }
   };
-  const at = (page: number) => homeHref({ album: c.id, state: filters.state, page });
+  const at = (page: number) => homeHref({ album: c.code, state: filters.state, page });
   const sorts = Object.entries(collectionSorts).map(([value, label]) => ({ value, label }));
   if (c.keeps)
     parts.push(
@@ -225,7 +226,7 @@ function Page({
             state={filters.state}
             go={(state) => {
               setChosen([]);
-              router.push(collectionPage(c.id, state), { scroll: false });
+              router.push(collectionPage(c, state), { scroll: false });
             }}
           />
         </div>
@@ -420,7 +421,9 @@ function AddFiles({
     setNow(null);
     const [first] = sent;
     if (!failed.length && first && sent.length <= MOST_TOGETHER)
-      return router.push(sent.length === 1 ? filePage(first) : setPage(sent));
+      return router.push(
+        sent.length === 1 ? filePage(justMade(first)) : setPage(sent.map(justMade)),
+      );
     router.refresh();
     if (sent.length > 1) onPart(sent.slice(0, MOST_TOGETHER));
     if (failed.length)

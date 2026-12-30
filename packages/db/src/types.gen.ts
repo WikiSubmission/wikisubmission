@@ -67,14 +67,14 @@ isOneToOne: false
                   ]
                 },"ai_documents": {
                   Row: {
-                    "content_hash": string,"enabled": boolean,"id": string,"indexed_at": string,"key": string,"last_error": string | null,"last_error_at": string | null,"library_work_id": string | null,"meta": NonNullable<Json>,"passage_count": number,"source_id": string,"title": string,"url": string | null
+                    "code": string,"content_hash": string,"enabled": boolean,"id": string,"indexed_at": string,"key": string,"last_error": string | null,"last_error_at": string | null,"library_work_id": string | null,"meta": NonNullable<Json>,"passage_count": number,"source_id": string,"title": string,"url": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "content_hash": string,"enabled"?: boolean,"id"?: string,"indexed_at"?: string,"key": string,"last_error"?: string | null,"last_error_at"?: string | null,"library_work_id"?: string | null,"meta"?: NonNullable<Json>,"passage_count"?: number,"source_id": string,"title": string,"url"?: string | null
+                    "code"?: string,"content_hash": string,"enabled"?: boolean,"id"?: string,"indexed_at"?: string,"key": string,"last_error"?: string | null,"last_error_at"?: string | null,"library_work_id"?: string | null,"meta"?: NonNullable<Json>,"passage_count"?: number,"source_id": string,"title": string,"url"?: string | null
                   }
                   Update: {
-                    "content_hash"?: string,"enabled"?: boolean,"id"?: string,"indexed_at"?: string,"key"?: string,"last_error"?: string | null,"last_error_at"?: string | null,"library_work_id"?: string | null,"meta"?: NonNullable<Json>,"passage_count"?: number,"source_id"?: string,"title"?: string,"url"?: string | null
+                    "code"?: string,"content_hash"?: string,"enabled"?: boolean,"id"?: string,"indexed_at"?: string,"key"?: string,"last_error"?: string | null,"last_error_at"?: string | null,"library_work_id"?: string | null,"meta"?: NonNullable<Json>,"passage_count"?: number,"source_id"?: string,"title"?: string,"url"?: string | null
                   }
                   Relationships: [
                     {
@@ -239,14 +239,14 @@ isOneToOne: true
                   ]
                 },"ai_positions": {
                   Row: {
-                    "created_at": string,"id": string,"model": string,"revision": number,"search": unknown,"state": string,"statement": string,"updated_at": string,"voice": string,"work_id": string
+                    "code": string,"created_at": string,"id": string,"model": string,"revision": number,"search": unknown,"state": string,"statement": string,"updated_at": string,"voice": string,"work_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"id"?: string,"model"?: string,"revision"?: number,"search"?: never,"state"?: string,"statement": string,"updated_at"?: string,"voice"?: string,"work_id": string
+                    "code"?: string,"created_at"?: string,"id"?: string,"model"?: string,"revision"?: number,"search"?: never,"state"?: string,"statement": string,"updated_at"?: string,"voice"?: string,"work_id": string
                   }
                   Update: {
-                    "created_at"?: string,"id"?: string,"model"?: string,"revision"?: number,"search"?: never,"state"?: string,"statement"?: string,"updated_at"?: string,"voice"?: string,"work_id"?: string
+                    "code"?: string,"created_at"?: string,"id"?: string,"model"?: string,"revision"?: number,"search"?: never,"state"?: string,"statement"?: string,"updated_at"?: string,"voice"?: string,"work_id"?: string
                   }
                   Relationships: [
                     {
@@ -279,14 +279,14 @@ isOneToOne: false
                   ]
                 },"ai_runs": {
                   Row: {
-                    "detail": NonNullable<Json>,"documents_changed": number,"documents_failed": number,"documents_removed": number,"documents_seen": number,"error": string | null,"finished_at": string | null,"id": string,"ok": boolean,"passages_embedded": number,"positions_embedded": number,"sources": (string)[],"started_at": string
+                    "code": string,"detail": NonNullable<Json>,"documents_changed": number,"documents_failed": number,"documents_removed": number,"documents_seen": number,"error": string | null,"finished_at": string | null,"id": string,"ok": boolean,"passages_embedded": number,"positions_embedded": number,"sources": (string)[],"started_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "detail"?: NonNullable<Json>,"documents_changed"?: number,"documents_failed"?: number,"documents_removed"?: number,"documents_seen"?: number,"error"?: string | null,"finished_at"?: string | null,"id"?: string,"ok": boolean,"passages_embedded"?: number,"positions_embedded"?: number,"sources"?: (string)[],"started_at": string
+                    "code"?: string,"detail"?: NonNullable<Json>,"documents_changed"?: number,"documents_failed"?: number,"documents_removed"?: number,"documents_seen"?: number,"error"?: string | null,"finished_at"?: string | null,"id"?: string,"ok": boolean,"passages_embedded"?: number,"positions_embedded"?: number,"sources"?: (string)[],"started_at": string
                   }
                   Update: {
-                    "detail"?: NonNullable<Json>,"documents_changed"?: number,"documents_failed"?: number,"documents_removed"?: number,"documents_seen"?: number,"error"?: string | null,"finished_at"?: string | null,"id"?: string,"ok"?: boolean,"passages_embedded"?: number,"positions_embedded"?: number,"sources"?: (string)[],"started_at"?: string
+                    "code"?: string,"detail"?: NonNullable<Json>,"documents_changed"?: number,"documents_failed"?: number,"documents_removed"?: number,"documents_seen"?: number,"error"?: string | null,"finished_at"?: string | null,"id"?: string,"ok"?: boolean,"passages_embedded"?: number,"positions_embedded"?: number,"sources"?: (string)[],"started_at"?: string
                   }
                   Relationships: [
 
@@ -551,14 +551,14 @@ isOneToOne: false
                   ]
                 },"community_meetups": {
                   Row: {
-                    "community_id": string,"created_at": string,"ends_at": string | null,"from_date": string | null,"id": string,"kind": string,"location_id": string | null,"name": string,"notes": string,"nth": number | null,"on_date": string | null,"position": number,"repeat": string,"starts_at": string,"sun": string | null,"sun_offset": number | null,"tags": (string)[],"updated_at": string,"url": string | null,"weekday": number
+                    "code": string,"community_id": string,"created_at": string,"ends_at": string | null,"from_date": string | null,"id": string,"kind": string,"location_id": string | null,"name": string,"notes": string,"nth": number | null,"on_date": string | null,"position": number,"repeat": string,"starts_at": string,"sun": string | null,"sun_offset": number | null,"tags": (string)[],"updated_at": string,"url": string | null,"weekday": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "community_id": string,"created_at"?: string,"ends_at"?: string | null,"from_date"?: string | null,"id"?: string,"kind"?: string,"location_id"?: string | null,"name"?: string,"notes"?: string,"nth"?: number | null,"on_date"?: string | null,"position"?: number,"repeat"?: string,"starts_at"?: string,"sun"?: string | null,"sun_offset"?: number | null,"tags"?: (string)[],"updated_at"?: string,"url"?: string | null,"weekday"?: number
+                    "code"?: string,"community_id": string,"created_at"?: string,"ends_at"?: string | null,"from_date"?: string | null,"id"?: string,"kind"?: string,"location_id"?: string | null,"name"?: string,"notes"?: string,"nth"?: number | null,"on_date"?: string | null,"position"?: number,"repeat"?: string,"starts_at"?: string,"sun"?: string | null,"sun_offset"?: number | null,"tags"?: (string)[],"updated_at"?: string,"url"?: string | null,"weekday"?: number
                   }
                   Update: {
-                    "community_id"?: string,"created_at"?: string,"ends_at"?: string | null,"from_date"?: string | null,"id"?: string,"kind"?: string,"location_id"?: string | null,"name"?: string,"notes"?: string,"nth"?: number | null,"on_date"?: string | null,"position"?: number,"repeat"?: string,"starts_at"?: string,"sun"?: string | null,"sun_offset"?: number | null,"tags"?: (string)[],"updated_at"?: string,"url"?: string | null,"weekday"?: number
+                    "code"?: string,"community_id"?: string,"created_at"?: string,"ends_at"?: string | null,"from_date"?: string | null,"id"?: string,"kind"?: string,"location_id"?: string | null,"name"?: string,"notes"?: string,"nth"?: number | null,"on_date"?: string | null,"position"?: number,"repeat"?: string,"starts_at"?: string,"sun"?: string | null,"sun_offset"?: number | null,"tags"?: (string)[],"updated_at"?: string,"url"?: string | null,"weekday"?: number
                   }
                   Relationships: [
                     {
@@ -591,14 +591,14 @@ isOneToOne: false
                   ]
                 },"contacts": {
                   Row: {
-                    "created_at": string,"discord": string | null,"email": string | null,"id": string,"instagram": string | null,"name": string,"phone": string | null,"short_name": string | null,"updated_at": string
+                    "code": string,"created_at": string,"discord": string | null,"email": string | null,"id": string,"instagram": string | null,"name": string,"phone": string | null,"short_name": string | null,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"discord"?: string | null,"email"?: string | null,"id"?: string,"instagram"?: string | null,"name": string,"phone"?: string | null,"short_name"?: never,"updated_at"?: string
+                    "code"?: string,"created_at"?: string,"discord"?: string | null,"email"?: string | null,"id"?: string,"instagram"?: string | null,"name": string,"phone"?: string | null,"short_name"?: never,"updated_at"?: string
                   }
                   Update: {
-                    "created_at"?: string,"discord"?: string | null,"email"?: string | null,"id"?: string,"instagram"?: string | null,"name"?: string,"phone"?: string | null,"short_name"?: never,"updated_at"?: string
+                    "code"?: string,"created_at"?: string,"discord"?: string | null,"email"?: string | null,"id"?: string,"instagram"?: string | null,"name"?: string,"phone"?: string | null,"short_name"?: never,"updated_at"?: string
                   }
                   Relationships: [
 
@@ -825,28 +825,28 @@ isOneToOne: false
                   ]
                 },"library_authors": {
                   Row: {
-                    "created_at": string,"id": string,"name": string,"revision": number,"slug": string
+                    "code": string,"created_at": string,"id": string,"name": string,"revision": number,"slug": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"id"?: string,"name": string,"revision"?: number,"slug": string
+                    "code"?: string,"created_at"?: string,"id"?: string,"name": string,"revision"?: number,"slug": string
                   }
                   Update: {
-                    "created_at"?: string,"id"?: string,"name"?: string,"revision"?: number,"slug"?: string
+                    "code"?: string,"created_at"?: string,"id"?: string,"name"?: string,"revision"?: number,"slug"?: string
                   }
                   Relationships: [
 
                   ]
                 },"library_resources": {
                   Row: {
-                    "created_at": string,"extraction_error": string | null,"file_hash": string | null,"id": string,"kind": string,"label": string,"media_type": string | null,"size_bytes": number | null,"storage_path": string | null,"url": string | null,"work_id": string
+                    "code": string,"created_at": string,"extraction_error": string | null,"file_hash": string | null,"id": string,"kind": string,"label": string,"media_type": string | null,"size_bytes": number | null,"storage_path": string | null,"url": string | null,"work_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"extraction_error"?: string | null,"file_hash"?: string | null,"id"?: string,"kind": string,"label"?: string,"media_type"?: string | null,"size_bytes"?: number | null,"storage_path"?: string | null,"url"?: string | null,"work_id": string
+                    "code"?: string,"created_at"?: string,"extraction_error"?: string | null,"file_hash"?: string | null,"id"?: string,"kind": string,"label"?: string,"media_type"?: string | null,"size_bytes"?: number | null,"storage_path"?: string | null,"url"?: string | null,"work_id": string
                   }
                   Update: {
-                    "created_at"?: string,"extraction_error"?: string | null,"file_hash"?: string | null,"id"?: string,"kind"?: string,"label"?: string,"media_type"?: string | null,"size_bytes"?: number | null,"storage_path"?: string | null,"url"?: string | null,"work_id"?: string
+                    "code"?: string,"created_at"?: string,"extraction_error"?: string | null,"file_hash"?: string | null,"id"?: string,"kind"?: string,"label"?: string,"media_type"?: string | null,"size_bytes"?: number | null,"storage_path"?: string | null,"url"?: string | null,"work_id"?: string
                   }
                   Relationships: [
                     {
@@ -865,14 +865,14 @@ isOneToOne: false
                   ]
                 },"library_shelves": {
                   Row: {
-                    "ai_enabled": boolean,"ai_weight": number | null,"card_line": string,"created_at": string,"description": string,"id": string,"listed": boolean | null,"parent_id": string | null,"position": number,"revision": number,"slug": string,"sort": string,"title": string,"visibility": string
+                    "ai_enabled": boolean,"ai_weight": number | null,"card_line": string,"code": string,"created_at": string,"description": string,"id": string,"listed": boolean | null,"parent_id": string | null,"position": number,"revision": number,"slug": string,"sort": string,"title": string,"visibility": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "ai_enabled"?: boolean,"ai_weight"?: number | null,"card_line"?: string,"created_at"?: string,"description"?: string,"id"?: string,"listed"?: never,"parent_id"?: string | null,"position"?: number,"revision"?: number,"slug": string,"sort"?: string,"title": string,"visibility"?: string
+                    "ai_enabled"?: boolean,"ai_weight"?: number | null,"card_line"?: string,"code"?: string,"created_at"?: string,"description"?: string,"id"?: string,"listed"?: never,"parent_id"?: string | null,"position"?: number,"revision"?: number,"slug": string,"sort"?: string,"title": string,"visibility"?: string
                   }
                   Update: {
-                    "ai_enabled"?: boolean,"ai_weight"?: number | null,"card_line"?: string,"created_at"?: string,"description"?: string,"id"?: string,"listed"?: never,"parent_id"?: string | null,"position"?: number,"revision"?: number,"slug"?: string,"sort"?: string,"title"?: string,"visibility"?: string
+                    "ai_enabled"?: boolean,"ai_weight"?: number | null,"card_line"?: string,"code"?: string,"created_at"?: string,"description"?: string,"id"?: string,"listed"?: never,"parent_id"?: string | null,"position"?: number,"revision"?: number,"slug"?: string,"sort"?: string,"title"?: string,"visibility"?: string
                   }
                   Relationships: [
                     {
@@ -931,14 +931,14 @@ isOneToOne: false
                   ]
                 },"library_topics": {
                   Row: {
-                    "id": string,"kind": string,"revision": number,"slug": string,"title": string
+                    "code": string,"id": string,"kind": string,"revision": number,"slug": string,"title": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "id"?: string,"kind"?: string,"revision"?: number,"slug": string,"title": string
+                    "code"?: string,"id"?: string,"kind"?: string,"revision"?: number,"slug": string,"title": string
                   }
                   Update: {
-                    "id"?: string,"kind"?: string,"revision"?: number,"slug"?: string,"title"?: string
+                    "code"?: string,"id"?: string,"kind"?: string,"revision"?: number,"slug"?: string,"title"?: string
                   }
                   Relationships: [
 
@@ -1009,14 +1009,14 @@ isOneToOne: false
                   ]
                 },"library_works": {
                   Row: {
-                    "access": string,"ai_allowed": boolean,"ai_preface": string,"attention": string | null,"authority": string,"created_at": string,"description": string,"domain_ref": Json | null,"format": string,"id": string,"import_hash": string | null,"meta": NonNullable<Json>,"position": number | null,"published_on": string | null,"publisher": string,"revision": number,"shelf_id": string,"slug": string,"source_id": string,"source_key": string,"status": string,"title": string,"updated_at": string,"was_live": boolean
+                    "access": string,"ai_allowed": boolean,"ai_preface": string,"attention": string | null,"authority": string,"code": string,"created_at": string,"description": string,"domain_ref": Json | null,"format": string,"id": string,"import_hash": string | null,"meta": NonNullable<Json>,"position": number | null,"published_on": string | null,"publisher": string,"revision": number,"shelf_id": string,"slug": string,"source_id": string,"source_key": string,"status": string,"title": string,"updated_at": string,"was_live": boolean
                   }
                   ComputedFields: never
                   Insert: {
-                    "access"?: string,"ai_allowed"?: boolean,"ai_preface"?: string,"attention"?: string | null,"authority"?: string,"created_at"?: string,"description"?: string,"domain_ref"?: Json | null,"format": string,"id"?: string,"import_hash"?: string | null,"meta"?: NonNullable<Json>,"position"?: number | null,"published_on"?: string | null,"publisher"?: string,"revision"?: number,"shelf_id": string,"slug": string,"source_id": string,"source_key": string,"status"?: string,"title": string,"updated_at"?: string,"was_live"?: boolean
+                    "access"?: string,"ai_allowed"?: boolean,"ai_preface"?: string,"attention"?: string | null,"authority"?: string,"code"?: string,"created_at"?: string,"description"?: string,"domain_ref"?: Json | null,"format": string,"id"?: string,"import_hash"?: string | null,"meta"?: NonNullable<Json>,"position"?: number | null,"published_on"?: string | null,"publisher"?: string,"revision"?: number,"shelf_id": string,"slug": string,"source_id": string,"source_key": string,"status"?: string,"title": string,"updated_at"?: string,"was_live"?: boolean
                   }
                   Update: {
-                    "access"?: string,"ai_allowed"?: boolean,"ai_preface"?: string,"attention"?: string | null,"authority"?: string,"created_at"?: string,"description"?: string,"domain_ref"?: Json | null,"format"?: string,"id"?: string,"import_hash"?: string | null,"meta"?: NonNullable<Json>,"position"?: number | null,"published_on"?: string | null,"publisher"?: string,"revision"?: number,"shelf_id"?: string,"slug"?: string,"source_id"?: string,"source_key"?: string,"status"?: string,"title"?: string,"updated_at"?: string,"was_live"?: boolean
+                    "access"?: string,"ai_allowed"?: boolean,"ai_preface"?: string,"attention"?: string | null,"authority"?: string,"code"?: string,"created_at"?: string,"description"?: string,"domain_ref"?: Json | null,"format"?: string,"id"?: string,"import_hash"?: string | null,"meta"?: NonNullable<Json>,"position"?: number | null,"published_on"?: string | null,"publisher"?: string,"revision"?: number,"shelf_id"?: string,"slug"?: string,"source_id"?: string,"source_key"?: string,"status"?: string,"title"?: string,"updated_at"?: string,"was_live"?: boolean
                   }
                   Relationships: [
                     {
@@ -1041,14 +1041,14 @@ isOneToOne: false
                   ]
                 },"locations": {
                   Row: {
-                    "address": string,"approximate": boolean,"created_at": string,"email": string | null,"id": string,"instagram": string | null,"latitude": number | null,"longitude": number | null,"name": string,"notes": string,"phone": string | null,"place_id": string,"updated_at": string,"website": string | null
+                    "address": string,"approximate": boolean,"code": string,"created_at": string,"email": string | null,"id": string,"instagram": string | null,"latitude": number | null,"longitude": number | null,"name": string,"notes": string,"phone": string | null,"place_id": string,"updated_at": string,"website": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "address"?: string,"approximate"?: boolean,"created_at"?: string,"email"?: string | null,"id"?: string,"instagram"?: string | null,"latitude"?: number | null,"longitude"?: number | null,"name": string,"notes"?: string,"phone"?: string | null,"place_id"?: string,"updated_at"?: string,"website"?: string | null
+                    "address"?: string,"approximate"?: boolean,"code"?: string,"created_at"?: string,"email"?: string | null,"id"?: string,"instagram"?: string | null,"latitude"?: number | null,"longitude"?: number | null,"name": string,"notes"?: string,"phone"?: string | null,"place_id"?: string,"updated_at"?: string,"website"?: string | null
                   }
                   Update: {
-                    "address"?: string,"approximate"?: boolean,"created_at"?: string,"email"?: string | null,"id"?: string,"instagram"?: string | null,"latitude"?: number | null,"longitude"?: number | null,"name"?: string,"notes"?: string,"phone"?: string | null,"place_id"?: string,"updated_at"?: string,"website"?: string | null
+                    "address"?: string,"approximate"?: boolean,"code"?: string,"created_at"?: string,"email"?: string | null,"id"?: string,"instagram"?: string | null,"latitude"?: number | null,"longitude"?: number | null,"name"?: string,"notes"?: string,"phone"?: string | null,"place_id"?: string,"updated_at"?: string,"website"?: string | null
                   }
                   Relationships: [
 
@@ -1069,14 +1069,14 @@ isOneToOne: false
                   ]
                 },"music_artists": {
                   Row: {
-                    "bio": string,"created_at": string,"id": string,"image_path": string | null,"name": string,"position": number,"slug": string,"updated_at": string
+                    "bio": string,"code": string,"created_at": string,"id": string,"image_path": string | null,"name": string,"position": number,"slug": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "bio"?: string,"created_at"?: string,"id"?: string,"image_path"?: string | null,"name": string,"position"?: number,"slug": string,"updated_at"?: string
+                    "bio"?: string,"code"?: string,"created_at"?: string,"id"?: string,"image_path"?: string | null,"name": string,"position"?: number,"slug": string,"updated_at"?: string
                   }
                   Update: {
-                    "bio"?: string,"created_at"?: string,"id"?: string,"image_path"?: string | null,"name"?: string,"position"?: number,"slug"?: string,"updated_at"?: string
+                    "bio"?: string,"code"?: string,"created_at"?: string,"id"?: string,"image_path"?: string | null,"name"?: string,"position"?: number,"slug"?: string,"updated_at"?: string
                   }
                   Relationships: [
 
@@ -1129,14 +1129,14 @@ isOneToOne: false
                   ]
                 },"music_genres": {
                   Row: {
-                    "created_at": string,"id": string,"name": string,"position": number,"slug": string,"updated_at": string
+                    "code": string,"created_at": string,"id": string,"name": string,"position": number,"slug": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"id"?: string,"name": string,"position"?: number,"slug": string,"updated_at"?: string
+                    "code"?: string,"created_at"?: string,"id"?: string,"name": string,"position"?: number,"slug": string,"updated_at"?: string
                   }
                   Update: {
-                    "created_at"?: string,"id"?: string,"name"?: string,"position"?: number,"slug"?: string,"updated_at"?: string
+                    "code"?: string,"created_at"?: string,"id"?: string,"name"?: string,"position"?: number,"slug"?: string,"updated_at"?: string
                   }
                   Relationships: [
 
@@ -1245,14 +1245,14 @@ isOneToOne: false
                   ]
                 },"music_sounds": {
                   Row: {
-                    "artist": string,"created_at": string,"description": string,"id": string,"look": string,"pattern": string,"picture_path": string | null,"refused": (string)[],"tempo_high": number,"tempo_low": number,"tone": string,"updated_at": string,"wanted": (string)[],"work": string
+                    "artist": string,"code": string,"created_at": string,"description": string,"id": string,"look": string,"pattern": string,"picture_path": string | null,"refused": (string)[],"tempo_high": number,"tempo_low": number,"tone": string,"updated_at": string,"wanted": (string)[],"work": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "artist": string,"created_at"?: string,"description"?: string,"id"?: string,"look"?: string,"pattern"?: string,"picture_path"?: string | null,"refused"?: (string)[],"tempo_high"?: number,"tempo_low"?: number,"tone"?: string,"updated_at"?: string,"wanted"?: (string)[],"work"?: string
+                    "artist": string,"code"?: string,"created_at"?: string,"description"?: string,"id"?: string,"look"?: string,"pattern"?: string,"picture_path"?: string | null,"refused"?: (string)[],"tempo_high"?: number,"tempo_low"?: number,"tone"?: string,"updated_at"?: string,"wanted"?: (string)[],"work"?: string
                   }
                   Update: {
-                    "artist"?: string,"created_at"?: string,"description"?: string,"id"?: string,"look"?: string,"pattern"?: string,"picture_path"?: string | null,"refused"?: (string)[],"tempo_high"?: number,"tempo_low"?: number,"tone"?: string,"updated_at"?: string,"wanted"?: (string)[],"work"?: string
+                    "artist"?: string,"code"?: string,"created_at"?: string,"description"?: string,"id"?: string,"look"?: string,"pattern"?: string,"picture_path"?: string | null,"refused"?: (string)[],"tempo_high"?: number,"tempo_low"?: number,"tone"?: string,"updated_at"?: string,"wanted"?: (string)[],"work"?: string
                   }
                   Relationships: [
 
@@ -1325,14 +1325,14 @@ isOneToOne: false
                   ]
                 },"music_tracks": {
                   Row: {
-                    "audio_path": string | null,"cover_path": string | null,"created_at": string,"duration": number | null,"featured": boolean,"former_slugs": (string)[],"genre_id": string | null,"id": string,"lyrics": string,"published": boolean,"released": string | null,"rights": string | null,"rights_note": string,"slug": string,"title": string,"updated_at": string,"was_live": boolean
+                    "audio_path": string | null,"code": string,"cover_path": string | null,"created_at": string,"duration": number | null,"featured": boolean,"former_slugs": (string)[],"genre_id": string | null,"id": string,"lyrics": string,"published": boolean,"released": string | null,"rights": string | null,"rights_note": string,"slug": string,"title": string,"updated_at": string,"was_live": boolean
                   }
                   ComputedFields: never
                   Insert: {
-                    "audio_path"?: string | null,"cover_path"?: string | null,"created_at"?: string,"duration"?: number | null,"featured"?: boolean,"former_slugs"?: (string)[],"genre_id"?: string | null,"id"?: string,"lyrics"?: string,"published"?: boolean,"released"?: string | null,"rights"?: string | null,"rights_note"?: string,"slug": string,"title": string,"updated_at"?: string,"was_live"?: boolean
+                    "audio_path"?: string | null,"code"?: string,"cover_path"?: string | null,"created_at"?: string,"duration"?: number | null,"featured"?: boolean,"former_slugs"?: (string)[],"genre_id"?: string | null,"id"?: string,"lyrics"?: string,"published"?: boolean,"released"?: string | null,"rights"?: string | null,"rights_note"?: string,"slug": string,"title": string,"updated_at"?: string,"was_live"?: boolean
                   }
                   Update: {
-                    "audio_path"?: string | null,"cover_path"?: string | null,"created_at"?: string,"duration"?: number | null,"featured"?: boolean,"former_slugs"?: (string)[],"genre_id"?: string | null,"id"?: string,"lyrics"?: string,"published"?: boolean,"released"?: string | null,"rights"?: string | null,"rights_note"?: string,"slug"?: string,"title"?: string,"updated_at"?: string,"was_live"?: boolean
+                    "audio_path"?: string | null,"code"?: string,"cover_path"?: string | null,"created_at"?: string,"duration"?: number | null,"featured"?: boolean,"former_slugs"?: (string)[],"genre_id"?: string | null,"id"?: string,"lyrics"?: string,"published"?: boolean,"released"?: string | null,"rights"?: string | null,"rights_note"?: string,"slug"?: string,"title"?: string,"updated_at"?: string,"was_live"?: boolean
                   }
                   Relationships: [
                     {
@@ -1359,14 +1359,14 @@ isOneToOne: false
                   ]
                 },"notices": {
                   Row: {
-                    "action_href": string | null,"action_label": string | null,"audience": NonNullable<Json>,"body": string,"created_at": string,"dismissible": boolean,"ends_at": string | null,"id": string,"priority": string,"published": boolean,"starts_at": string,"title": string,"updated_at": string
+                    "action_href": string | null,"action_label": string | null,"audience": NonNullable<Json>,"body": string,"code": string,"created_at": string,"dismissible": boolean,"ends_at": string | null,"id": string,"priority": string,"published": boolean,"starts_at": string,"title": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "action_href"?: string | null,"action_label"?: string | null,"audience"?: NonNullable<Json>,"body"?: string,"created_at"?: string,"dismissible"?: boolean,"ends_at"?: string | null,"id"?: string,"priority"?: string,"published"?: boolean,"starts_at"?: string,"title": string,"updated_at"?: string
+                    "action_href"?: string | null,"action_label"?: string | null,"audience"?: NonNullable<Json>,"body"?: string,"code"?: string,"created_at"?: string,"dismissible"?: boolean,"ends_at"?: string | null,"id"?: string,"priority"?: string,"published"?: boolean,"starts_at"?: string,"title": string,"updated_at"?: string
                   }
                   Update: {
-                    "action_href"?: string | null,"action_label"?: string | null,"audience"?: NonNullable<Json>,"body"?: string,"created_at"?: string,"dismissible"?: boolean,"ends_at"?: string | null,"id"?: string,"priority"?: string,"published"?: boolean,"starts_at"?: string,"title"?: string,"updated_at"?: string
+                    "action_href"?: string | null,"action_label"?: string | null,"audience"?: NonNullable<Json>,"body"?: string,"code"?: string,"created_at"?: string,"dismissible"?: boolean,"ends_at"?: string | null,"id"?: string,"priority"?: string,"published"?: boolean,"starts_at"?: string,"title"?: string,"updated_at"?: string
                   }
                   Relationships: [
 
@@ -2175,14 +2175,14 @@ isOneToOne: true
                   ]
                 },"suggestions": {
                   Row: {
-                    "answer": string,"body": string,"created_at": string,"decided_at": string | null,"decided_by": string | null,"id": string,"kind": string,"profile_id": string,"status": string,"subject": string,"title": string
+                    "answer": string,"body": string,"code": string,"created_at": string,"decided_at": string | null,"decided_by": string | null,"id": string,"kind": string,"profile_id": string,"status": string,"subject": string,"title": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "answer"?: string,"body": string,"created_at"?: string,"decided_at"?: string | null,"decided_by"?: string | null,"id"?: string,"kind": string,"profile_id": string,"status"?: string,"subject": string,"title"?: string
+                    "answer"?: string,"body": string,"code"?: string,"created_at"?: string,"decided_at"?: string | null,"decided_by"?: string | null,"id"?: string,"kind": string,"profile_id": string,"status"?: string,"subject": string,"title"?: string
                   }
                   Update: {
-                    "answer"?: string,"body"?: string,"created_at"?: string,"decided_at"?: string | null,"decided_by"?: string | null,"id"?: string,"kind"?: string,"profile_id"?: string,"status"?: string,"subject"?: string,"title"?: string
+                    "answer"?: string,"body"?: string,"code"?: string,"created_at"?: string,"decided_at"?: string | null,"decided_by"?: string | null,"id"?: string,"kind"?: string,"profile_id"?: string,"status"?: string,"subject"?: string,"title"?: string
                   }
                   Relationships: [
                     {
@@ -2201,14 +2201,14 @@ isOneToOne: false
                   ]
                 },"whats_new_editions": {
                   Row: {
-                    "created_at": string,"id": string,"platform": string,"published_at": string | null,"title": string,"updated_at": string,"version": string
+                    "code": string,"created_at": string,"id": string,"platform": string,"published_at": string | null,"title": string,"updated_at": string,"version": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"id"?: string,"platform"?: string,"published_at"?: string | null,"title"?: string,"updated_at"?: string,"version": string
+                    "code"?: string,"created_at"?: string,"id"?: string,"platform"?: string,"published_at"?: string | null,"title"?: string,"updated_at"?: string,"version": string
                   }
                   Update: {
-                    "created_at"?: string,"id"?: string,"platform"?: string,"published_at"?: string | null,"title"?: string,"updated_at"?: string,"version"?: string
+                    "code"?: string,"created_at"?: string,"id"?: string,"platform"?: string,"published_at"?: string | null,"title"?: string,"updated_at"?: string,"version"?: string
                   }
                   Relationships: [
 
@@ -2274,7 +2274,7 @@ isOneToOne: false
                   ]
                 },"library_catalog": {
                   Row: {
-                    "access": string,"ai_allowed": boolean,"attention": string | null,"author": string | null,"author_ids": (string)[] | null,"card_line": string | null,"created_at": string,"description": string,"format": string,"hosted": (string)[] | null,"id": string,"linked": (string)[] | null,"position": number | null,"published_on": string | null,"publisher": string,"section_id": string | null,"section_slug": string | null,"section_title": string | null,"shelf_id": string,"shelf_slug": string,"shelf_title": string,"slug": string,"status": string,"title": string,"topic_ids": (string)[] | null,"updated_at": string
+                    "access": string,"ai_allowed": boolean,"attention": string | null,"author": string | null,"author_ids": (string)[] | null,"card_line": string | null,"code": string,"created_at": string,"description": string,"format": string,"hosted": (string)[] | null,"id": string,"linked": (string)[] | null,"position": number | null,"published_on": string | null,"publisher": string,"section_id": string | null,"section_slug": string | null,"section_title": string | null,"shelf_id": string,"shelf_slug": string,"shelf_title": string,"slug": string,"status": string,"title": string,"topic_ids": (string)[] | null,"updated_at": string
                   }
                   ComputedFields: never
                   Relationships: [
@@ -2729,6 +2729,11 @@ isOneToOne: false
                            },
 "library_document_allowed":
 { Args: { "p_document": string,"p_private": boolean,"p_work": string }; Returns: boolean
+                           },
+"library_file_led":
+{ Args: { "p_address": string }; Returns: {
+              "file": string,"slug": string
+            }[]
                            },
 "library_file_moved":
 { Args: { "p_id": string }; Returns: {
@@ -3416,6 +3421,9 @@ isOneToOne: false
 "share_guest_conversation":
 { Args: { "p_messages": Json,"p_scope": string,"p_work": string }; Returns: string
                            },
+"short_code":
+{ Args: { "p_length"?: number,"p_table"?: unknown }; Returns: string
+                           },
 "show_studio_asset":
 { Args: { "p_height": number,"p_id": string,"p_still": boolean,"p_width": number }; Returns: undefined
                            },
@@ -3449,12 +3457,9 @@ isOneToOne: false
 "studio_album_linked":
 { Args: { "p_album": string }; Returns: boolean
                            },
-"studio_code":
-{ Args: Record<PropertyKey, never>; Returns: string
-                           },
 "studio_collections":
 { Args: { "p_query"?: string,"p_shelf"?: string,"p_states"?: (string)[] }; Returns: {
-              "adds": boolean,"ai_label": boolean,"credit": string,"firsts": (string)[],"id": string,"invite_only": boolean,"invited": boolean,"keeper": string,"keeps": boolean,"mine": boolean,"newest": string,"open": boolean,"pieces": number,"rights": string,"shelf": string,"source": string,"terms": string,"title": string
+              "adds": boolean,"ai_label": boolean,"code": string,"credit": string,"firsts": (string)[],"id": string,"invite_only": boolean,"invited": boolean,"keeper": string,"keeps": boolean,"mine": boolean,"newest": string,"open": boolean,"pieces": number,"rights": string,"shelf": string,"source": string,"terms": string,"title": string
             }[]
                            },
 "studio_edits":
@@ -3499,7 +3504,7 @@ isOneToOne: false
                            },
 "suggestion_list":
 { Args: { "p_limit"?: number }; Returns: {
-              "answer": string,"body": string,"created_at": string,"decided_at": string,"decided_by": string,"id": string,"kind": string,"person": string,"profile_id": string,"status": string,"subject": string,"title": string
+              "answer": string,"body": string,"code": string,"created_at": string,"decided_at": string,"decided_by": string,"id": string,"kind": string,"person": string,"profile_id": string,"status": string,"subject": string,"title": string
             }[]
                            },
 "suggestion_open_limit":

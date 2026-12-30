@@ -13,6 +13,7 @@ import {
 import { revalidatePath } from "next/cache";
 import { NOT_SAVED_SHORT } from "../../../../content/errors";
 import { authClient, requireViewer } from "../../../../lib/auth/server";
+import { justMade } from "../../../../lib/dashboard/coded";
 import { tabById, toolById } from "../../../../lib/dashboard/tools";
 import { refreshNotices } from "../../../../lib/notices/server";
 import type { NoticeDraft, NoticePerson } from "./fields";
@@ -156,7 +157,7 @@ export async function saveNotice(
     }
   }
   refresh();
-  return { href: noticeHref(data) };
+  return { href: noticeHref(justMade(data)) };
 }
 
 /** Shows or hides a notice: shown, it starts now unless it is set to start later. */

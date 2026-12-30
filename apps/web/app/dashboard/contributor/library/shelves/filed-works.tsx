@@ -10,7 +10,12 @@ export function FiledWorks({
   works,
   empty,
 }: {
-  works: Array<{ id: string | null; title: string | null; section_title: string | null }>;
+  works: Array<{
+    id: string | null;
+    code: string | null;
+    title: string | null;
+    section_title: string | null;
+  }>;
   empty: string;
 }) {
   return (
@@ -18,7 +23,7 @@ export function FiledWorks({
       {works.map((w) => (
         <TableRow
           key={w.id}
-          href={workHref(w.id ?? "")}
+          href={workHref({ code: w.code ?? "" })}
           cells={{
             title: w.section_title ? (
               <HStack spacing="xs" wrap>

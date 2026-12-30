@@ -6,6 +6,7 @@
 import { COMMUNITY_ID, isUuid } from "@ws/db";
 import { NOT_SAVED_SHORT } from "../../../../../content/errors";
 import { authClient, requireViewer } from "../../../../../lib/auth/server";
+import { justMade } from "../../../../../lib/dashboard/coded";
 import { requireTool } from "../../../_frame/access";
 import { CONTACT_FIELDS, instagramHandle, phoneAsKept } from "../fields";
 import { contactHref } from "../links";
@@ -28,7 +29,7 @@ export async function addContact(
   });
   if (error) return { error: said(error) };
   refresh();
-  return { href: contactHref(community, data) };
+  return { href: contactHref(community, justMade(data)) };
 }
 
 export async function setContact(

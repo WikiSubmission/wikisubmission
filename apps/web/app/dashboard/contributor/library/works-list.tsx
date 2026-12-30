@@ -229,7 +229,7 @@ export function WorksList({ filters, page }: { filters: WorksFilters; page: Work
           {(custom ? order.ordered : rows).map((w) => (
             <TableRow
               key={w.id}
-              href={workHref(w.id)}
+              href={workHref(w)}
               selected={custom && order.landing(w.id)}
               {...(custom && order.dragging === w.id ? { className: "opacity-disabled" } : {})}
               rowProps={custom ? order.target(w.id) : {}}

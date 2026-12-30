@@ -289,7 +289,7 @@ export function WorkLabels({
 }: {
   kind: LabelKind;
   work: string;
-  labels: ReadonlyArray<{ id: string; name: string; role?: string | null }>;
+  labels: ReadonlyArray<{ id: string; code: string; name: string; role?: string | null }>;
 }) {
   const words = KINDS[kind];
   const router = useRouter();
@@ -313,7 +313,7 @@ export function WorkLabels({
         {labels.map((l) => (
           <TableRow
             key={l.id}
-            href={words.href(l.id)}
+            href={words.href(l)}
             cells={{
               name: l.name,
               ...(kind === "author"

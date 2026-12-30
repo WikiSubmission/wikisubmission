@@ -20,7 +20,7 @@ export async function AddressesByRegion() {
       const address = addressLines(location.address).slice(1).join(", ");
       return {
         id: location.id,
-        ...(first ? { href: locationHref(first.id, location.id) } : {}),
+        ...(first ? { href: locationHref(first.id, location) } : {}),
         search: `${name} ${address} ${location.here.map((c) => c.name).join(" ")}`,
         cells: { name, address, communities: <CommunityNames communities={location.here} /> },
       };

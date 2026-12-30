@@ -146,6 +146,7 @@ expect 200 /library/sitemap.xml
 expect 404 /library/work/nope
 # A kept file: a malformed id, and one that names nothing, are not found, never a server error.
 expect 404 /library/file/nope
+expect 404 /library/file/M4X7QTB
 expect 404 /library/file/0192a3b4-c5d6-7e8f-9a0b-1c2d3e4f5a6b
 expect 404 /library/file/0192a3b4-c5d6-7e8f-9a0b-1c2d3e4f5a6b -I
 expect 200 /scripture --link /quran
@@ -181,7 +182,7 @@ expect 200 /transparency
 expect 200 /signin
 expect 200 /auth/me
 # The dashboard turns a stranger to sign in at every level: the front, a section, a tool, a record.
-# A record is addressed by a UUID, as the database keys it; a community and a source by a short id.
+# A record is addressed by its code, and by its UUID from before codes; a community and a source by a short id.
 # The signed-in gates are at the end; the policy checks in packages/db cover what each role may read.
 expect 307 /dashboard
 expect 307 /dashboard/member/profile
@@ -200,6 +201,7 @@ expect 307 /dashboard/contributor/music/genres
 expect 307 /dashboard/contributor/studio
 expect 307 /dashboard/contributor/communities/physical/la/contacts
 expect 307 /dashboard/contributor/communities/physical/la/locations
+expect 307 /dashboard/contributor/communities/physical/la/contacts/M4X7QT
 expect 307 /dashboard/contributor/communities/physical/la/contacts/0192a3b4-c5d6-7e8f-9a0b-1c2d3e4f5a6b
 expect 307 /dashboard/contributor/communities/physical/la/locations/0192a3b4-c5d6-7e8f-9a0b-1c2d3e4f5a6b
 expect 307 /dashboard/contributor/communities/online
@@ -482,6 +484,9 @@ elif [ "$(storage -X POST -H 'content-type: audio/mpeg' --data-binary @"$SESSION
 else
   sql "insert into public.library_resources (id, work_id, kind, label, storage_path, media_type, size_bytes)
     values ('$MEDIA_ID', '$media_work', 'audio', 'Smoke', '$MEDIA_PATH', 'audio/mpeg', $MEDIA_SIZE)" >/dev/null
+  # By its code, as the site links it; what follows asks by its id, as the apps do.
+  media_code=$(sql "select code from public.library_resources where id = '$MEDIA_ID'")
+  expect 200 "/library/file/$media_code/smoke.mp3"
   media="$BASE/library/file/$MEDIA_ID/smoke.mp3"
   head=$(curl -s -I "$media" | tr -d '\r')
   case "$head" in
@@ -587,6 +592,17 @@ for role in "$opens" "$changes"; do
     *) echo "FAIL $role adds a notice: $adds"; failed=1 ;;
   esac
 done
+
+# A record opens at its code, and an address from before codes is sent there before anything renders.
+record=$(sql "select id || ' ' || code from public.library_works order by id limit 1")
+works=$(tool library-works)
+gate opens contributor "$works/${record#* }"
+led=$(curl -s -m 20 -o /dev/null -w "%{http_code} %{redirect_url}" -H "Cookie: $(cookie contributor)" "$BASE$works/${record% *}")
+if [ "$led" = "308 $BASE$works/${record#* }" ]; then
+  echo "ok   a work's id leads to its code"
+else
+  echo "FAIL a work's id answered $led"; failed=1
+fi
 
 # Renewal: a session whose access token ran out an hour ago but whose refresh token holds is
 # renewed by the proxy, which writes the new session into the response, and the page renders it.

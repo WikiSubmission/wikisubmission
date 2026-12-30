@@ -1,6 +1,6 @@
-import { isUuid } from "@ws/db";
 import { Fact, Facts, Pill, Text, VStack } from "@ws/ui";
 import { notFound } from "next/navigation";
+import { addressed } from "../../../../../../../../lib/dashboard/codes";
 import { running, stopped } from "../../../../../../../../lib/dashboard/index-runs";
 import { count } from "../../../../../../../../lib/format";
 import { pageMeta } from "../../../../../../../../lib/meta/page-meta";
@@ -15,13 +15,13 @@ import { indexRun } from "../../../../reads";
 type Params = { params: Promise<{ id: string }> };
 
 export async function generateMetadata({ params }: Params) {
-  const id = decodeURIComponent((await params).id);
+  const code = (await params).id;
   return pageMeta({
     kind: "page",
     title: "Index run",
     description:
       "One run of the AI library indexer: whether it finished clean, how long it took, what it changed, and why it stopped.",
-    path: runHref(id),
+    path: runHref({ code }),
     index: false,
   });
 }
@@ -32,9 +32,9 @@ export async function generateMetadata({ params }: Params) {
  * failed.
  */
 export default async function IndexRun({ params }: Params) {
-  const id = decodeURIComponent((await params).id);
-  if (!isUuid(id)) notFound();
-  await requireTool("submissionai", runHref(id));
+  const asked = (await params).id;
+  await requireTool("submissionai", runHref({ code: asked }));
+  const id = await addressed("ai_runs", asked);
   const run = await indexRun(id);
   if (!run) notFound();
   const reasons = Array.isArray(run.detail)

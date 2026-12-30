@@ -16,6 +16,7 @@ import { noticeHref } from "./links";
 /** A notice as the table shows it, taken ready from the server in the order it reads them. */
 export interface NoticeLine {
   id: string;
+  code: string;
   title: string;
   state: NoticeState;
   priority: NoticePriority;
@@ -79,7 +80,7 @@ export function SortedNotices({
         return (
           <TableRow
             key={n.id}
-            href={noticeHref(n.id)}
+            href={noticeHref(n)}
             cells={{
               title: (
                 <HStack spacing="xs" wrap className="min-w-0 max-w-full py-xs">

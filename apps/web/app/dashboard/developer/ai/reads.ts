@@ -9,7 +9,7 @@ import { DOCUMENT_PAGE, type DocumentShow, documentPattern } from "./state";
  * `lib/dashboard/index-runs.ts`).
  */
 const RUN_COLUMNS =
-  "id, started_at, finished_at, ok, sources, documents_seen, documents_changed, documents_removed, documents_failed, passages_embedded, positions_embedded, error, detail" as const;
+  "id, code, started_at, finished_at, ok, sources, documents_seen, documents_changed, documents_removed, documents_failed, passages_embedded, positions_embedded, error, detail" as const;
 
 /** The indexer's latest runs, newest first. */
 export async function indexRuns(limit: number) {
@@ -44,7 +44,7 @@ export async function librarySources() {
 export type LibrarySource = Awaited<ReturnType<typeof librarySources>>[number];
 
 const DOCUMENT_COLUMNS =
-  "id, source_id, title, key, url, enabled, passage_count, indexed_at, last_error" as const;
+  "id, code, source_id, title, key, url, enabled, passage_count, indexed_at, last_error" as const;
 
 /**
  * One page of a source's documents, those that match a search and, with `show`, only those turned
@@ -81,7 +81,7 @@ export async function failedDocuments(limit: number) {
   const db = await authClient();
   const { data, error } = await db
     .from("ai_documents")
-    .select("id, source_id, title, last_error, last_error_at, source:ai_sources(title)")
+    .select("id, code, source_id, title, last_error, last_error_at, source:ai_sources(title)")
     .not("last_error", "is", null)
     .order("last_error_at", { ascending: false, nullsFirst: false })
     .limit(limit);

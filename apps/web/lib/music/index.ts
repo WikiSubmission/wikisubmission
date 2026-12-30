@@ -107,7 +107,7 @@ export interface Playable {
    * A Library recording rather than a track, by its work: it skips within itself rather than
    * between tracks, shows its transcript where a track shows its lyrics, and is no one's favorite.
    */
-  work?: { id: string; slug: string; credit: string } | undefined;
+  work?: { id: string; code?: string; slug: string; credit: string } | undefined;
   /**
    * A sound from Studio, by its file: it steps along its collection as a track does, but plays once
    * and in order whatever shuffle and repeat are set to, is shared by its page there, and is no one's

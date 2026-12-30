@@ -276,7 +276,7 @@ export default async function StudioFilePage({ params }: Props) {
                           {
                             title: "Separate verses",
                             says: `${plural(recitation.verses.length, "MP3", "MP3s")} in a ZIP, ${recitation.size}`,
-                            href: versesSaveHref(file.id),
+                            href: versesSaveHref(file.code),
                           },
                         ]}
                       />
@@ -386,7 +386,7 @@ export default async function StudioFilePage({ params }: Props) {
                         name="Managed by"
                         accessory={
                           <AtEnd>
-                            <ButtonLink href={filePage(file.id)} size="small" variant="glass">
+                            <ButtonLink href={filePage(file)} size="small" variant="glass">
                               Manage
                             </ButtonLink>
                           </AtEnd>

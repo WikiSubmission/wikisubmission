@@ -34,7 +34,7 @@ export async function EditionTable({ add }: { add: ReactNode }) {
         {rows.map((e) => (
           <TableRow
             key={e.id}
-            href={editionHref(e.id)}
+            href={editionHref(e)}
             cells={{
               version: e.version,
               title: e.title || defaultTitle(e.version),

@@ -1,8 +1,9 @@
-import { isUuid, libraryCounts, libraryShelves } from "@ws/db";
+import { libraryCounts, libraryShelves } from "@ws/db";
 import { PageSheetFooter } from "@ws/reader";
 import { ButtonLink, Table, TableRow, VStack } from "@ws/ui";
 import { notFound } from "next/navigation";
 import { authClient } from "../../../../../../lib/auth/server";
+import { addressed } from "../../../../../../lib/dashboard/codes";
 import { toolById } from "../../../../../../lib/dashboard/tools";
 import { count, plural } from "../../../../../../lib/format";
 import { requireTool } from "../../../../_frame/access";
@@ -19,8 +20,7 @@ import { ShelfFacts } from "../shelf-facts";
  */
 export default async function ShelfPage({ params }: { params: Promise<{ id: string }> }) {
   await requireTool("library-shelves");
-  const { id } = await params;
-  if (!isUuid(id)) notFound();
+  const id = await addressed("library_shelves", (await params).id);
   const db = await authClient();
   const [sections, counts] = await Promise.all([libraryShelves(db), libraryCounts(db)]);
   const all = sections.flatMap((s) => [s, ...s.series]);
@@ -68,7 +68,7 @@ export default async function ShelfPage({ params }: { params: Promise<{ id: stri
               {series.map((s) => (
                 <TableRow
                   key={s.id}
-                  href={shelfHref(s.id)}
+                  href={shelfHref(s)}
                   cells={{ title: s.title, works: count(counts[s.id]) }}
                 />
               ))}

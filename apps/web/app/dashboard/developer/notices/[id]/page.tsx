@@ -4,6 +4,7 @@ import { PageSheetFooter } from "@ws/reader";
 import { ButtonLink, Fact, Facts, TextLink, VStack } from "@ws/ui";
 import { notFound } from "next/navigation";
 import { Fragment } from "react";
+import { addressed } from "../../../../../lib/dashboard/codes";
 import { pageMeta } from "../../../../../lib/meta/page-meta";
 import { requireTool } from "../../../_frame/access";
 import { LiveSwitch } from "../../../_frame/live-switch";
@@ -25,7 +26,7 @@ export async function generateMetadata({ params }: Params) {
     title: "Alert",
     description:
       "One notice: who sees it and where, whether it is shown and when it holds, and every place it is seen.",
-    path: noticeHref((await params).id),
+    path: noticeHref({ code: (await params).id }),
     index: false,
   });
 }
@@ -38,8 +39,9 @@ export async function generateMetadata({ params }: Params) {
  * composer's steps filled in.
  */
 export default async function NoticeSheet({ params }: Params) {
-  const id = (await params).id;
-  const { tool, viewer } = await requireTool("notices", noticeHref(id));
+  const asked = (await params).id;
+  const { tool, viewer } = await requireTool("notices", noticeHref({ code: asked }));
+  const id = await addressed("notices", asked);
   const n = await noticeById(id);
   if (!n) notFound();
   const editable = atLeast(viewer.role, tool.changes ?? tool.minimum);
@@ -59,7 +61,7 @@ export default async function NoticeSheet({ params }: Params) {
               back={tool.href}
             />
           </div>
-          <ButtonLink href={editNoticeHref(n.id)}>Edit</ButtonLink>
+          <ButtonLink href={editNoticeHref(n)}>Edit</ButtonLink>
         </PageSheetFooter>
       ) : null}
       <VStack spacing="lg">

@@ -1,10 +1,11 @@
-import { COMMUNITY_ID, isUuid } from "@ws/db";
+import { COMMUNITY_ID } from "@ws/db";
 import { PageSheetFooter } from "@ws/reader";
 import { VStack } from "@ws/ui";
 import { notFound } from "next/navigation";
 import { MapLinks } from "../../../../../../../../components/map-links";
 import { locationName } from "../../../../../../../../lib/communities/address";
 import { gatheringName } from "../../../../../../../../lib/communities/time";
+import { addressed } from "../../../../../../../../lib/dashboard/codes";
 import { pageMeta } from "../../../../../../../../lib/meta/page-meta";
 import { requireTool } from "../../../../../../_frame/access";
 import { PublicPage } from "../../../../../../_frame/public-page";
@@ -23,7 +24,7 @@ export async function generateMetadata({ params }: Params) {
     kind: "page",
     title: "Gathering",
     description: "One of a community's gatherings: its name, when it falls and where.",
-    path: meetupHref(decodeURIComponent(p.id), decodeURIComponent(p.meetup)),
+    path: meetupHref(decodeURIComponent(p.id), { code: p.meetup }),
     index: false,
   });
 }
@@ -37,9 +38,9 @@ export async function generateMetadata({ params }: Params) {
 export default async function MeetupPage({ params }: Params) {
   const p = await params;
   const id = decodeURIComponent(p.id);
-  const n = decodeURIComponent(p.meetup);
-  await requireTool("physical", meetupHref(id, n));
-  if (!COMMUNITY_ID.test(id) || !isUuid(n)) notFound();
+  await requireTool("physical", meetupHref(id, { code: p.meetup }));
+  if (!COMMUNITY_ID.test(id)) notFound();
+  const n = await addressed("community_meetups", p.meetup);
   const [c, m, locations, kinds, words] = await Promise.all([
     community(id),
     meetup(n),

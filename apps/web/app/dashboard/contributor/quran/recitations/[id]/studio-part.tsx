@@ -182,7 +182,7 @@ export function InStudio({
         <VStack spacing="md">
           <FlowRows>
             <FlowRow
-              href={collectionPage(r.studio.id)}
+              href={collectionPage(r.studio)}
               picture={<Artwork src={picture} seed={r.id} />}
               title={r.studio.title}
               note={note.filter(Boolean).join(", ")}

@@ -242,8 +242,8 @@ export function DocumentTable({
         {found.documents.map((d) => (
           <TableRow
             key={d.id}
-            href={documentHref(source, d.id)}
-            selected={path === documentHref(source, d.id)}
+            href={documentHref(source, d)}
+            selected={path === documentHref(source, d)}
             cells={{
               title: (
                 <MarkedName name={d.title}>

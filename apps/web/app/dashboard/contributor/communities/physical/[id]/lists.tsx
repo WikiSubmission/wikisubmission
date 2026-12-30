@@ -157,7 +157,7 @@ export function MeetupList({
           return (
             <TableRow
               key={m.id}
-              href={meetupHref(community, m.id)}
+              href={meetupHref(community, m)}
               selected={order.landing(m.id)}
               {...(order.dragging === m.id ? { className: "opacity-disabled" } : {})}
               rowProps={draggable ? order.target(m.id) : {}}
@@ -210,7 +210,7 @@ export function LocationList({
         {locations.map((l) => (
           <TableRow
             key={l.id}
-            href={locationHref(community, l.id)}
+            href={locationHref(community, l)}
             cells={{
               name: locationName(l) || "Not placed",
               rest: addressLines(l.address).slice(1).join(", "),
@@ -264,7 +264,7 @@ export function ContactList({
         {order.ordered.map((t) => (
           <TableRow
             key={t.id}
-            href={contactHref(community, t.id)}
+            href={contactHref(community, t)}
             selected={order.landing(t.id)}
             {...(order.dragging === t.id ? { className: "opacity-disabled" } : {})}
             rowProps={draggable ? order.target(t.id) : {}}

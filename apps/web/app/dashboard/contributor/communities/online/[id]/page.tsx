@@ -96,7 +96,7 @@ export default async function OnlineSheet({ params }: Params) {
               {contacts.map((t) => (
                 <TableRow
                   key={t.id}
-                  href={onlineContactHref(o.id, t.id)}
+                  href={onlineContactHref(o.id, t)}
                   cells={{
                     name: t.name,
                     reach: [t.phone, t.email, t.instagram, t.discord].filter(Boolean).join(", "),

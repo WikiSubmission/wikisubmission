@@ -1,16 +1,16 @@
-import { toolById } from "../../../../lib/dashboard/tools";
+import type { Coded } from "../../../../lib/dashboard/coded.ts";
+import { toolById } from "../../../../lib/dashboard/tools.ts";
 
 /** A source's sheet, over Internal. */
 export const sourceHref = (id: string) =>
   `${toolById("submissionai").href}/sources/${encodeURIComponent(id)}`;
 
 /** A document's page, within its source's sheet. */
-export const documentHref = (source: string, id: string) =>
-  `${sourceHref(source)}/documents/${encodeURIComponent(id)}`;
+export const documentHref = (source: string, document: Coded) =>
+  `${sourceHref(source)}/documents/${document.code}`;
 
 /** An index run's page, in the sheet over Internal. */
-export const runHref = (id: string) =>
-  `${toolById("submissionai").href}/runs/${encodeURIComponent(id)}`;
+export const runHref = (run: Coded) => `${toolById("submissionai").href}/runs/${run.code}`;
 
 /** SubmissionAI's views beside its base (usage): the shelves, the indexing, the prompts and the limits. */
 export const usageHref = `${toolById("submissionai").href}/usage`;

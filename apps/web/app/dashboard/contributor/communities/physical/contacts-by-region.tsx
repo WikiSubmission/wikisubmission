@@ -18,7 +18,7 @@ export async function ContactsByRegion() {
       const reach = [t.phone, t.email, t.instagram, t.discord].filter(Boolean).join(", ");
       return {
         id: t.id,
-        ...(first ? { href: contactHref(first.id, t.id) } : {}),
+        ...(first ? { href: contactHref(first.id, t) } : {}),
         search: `${t.name} ${reach} ${t.here.map((c) => c.name).join(" ")}`,
         cells: {
           name: t.name,

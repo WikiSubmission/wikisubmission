@@ -37,8 +37,9 @@ preview and a production preview never share their catalog.
 - /library, /library/<section>, /library/<section>/<series>: public browsing.
 - /library/work/<slug>: a work's page.
 - /library/file/<file>/<name>: a kept file, inline unless `?download`. The name is the work's
-  title with the file's extension; only the id is read.
-- /library/captions/<work>: a recording's timed text as WebVTT.
+  title with the file's extension; only `<file>` is read, the file's code or, from before codes, its id
+  (`dashboard.md`).
+- /library/captions/<work>: a recording's timed text as WebVTT, by the work's code or its id.
 - /library/sitemap.xml: the index, and every section, series and work that holds or is a
   published public work.
 - /dashboard/contributor/library: Works, with `new` to add one, `<work>` for a work's sheet
@@ -294,9 +295,9 @@ byte range passes through as a 206; `HEAD` answers the same headers; a range pas
 cached for five minutes and is then asked about again; anything else is private.
 
 A file's address outlives the file. Replace the file, in a kept source's menu on the dashboard,
-puts a newer file of the same type in its place under the same id (`replace_library_resource`).
+puts a newer file of the same type in its place under the same code and id (`replace_library_resource`).
 Where a source was removed and another added instead, the old address leads on (307) to the
-work's one kept file of that type, else to the work's page (`library_file_moved`, read from the
+work's one kept file of that type, else to the work's page (`library_file_led`, read from the
 log of content's changes), and says nothing of a work the viewer may not see. A missing file or one the viewer may not read is
 404; the database or Storage failing is 503 or 502 and logged. The rules are pure functions in
 `apps/web/lib/library/files.ts`, with tests, and `scripts/smoke.sh` proves the ranges on the
@@ -350,6 +351,8 @@ reader for scripture works and topic pages, the music player, and Storage.
 
 ## Decisions
 
+- 2026-12-30: At the owner's request a kept file is addressed by a short code. The apps and every link
+  already shared use its id, which goes on opening it.
 - 2026-12-29: At the owner's request, a work's buttons close its head on the site and in both apps:
   title, subheading, topics, buttons, then the work. Where a recording or a PDF led the page they had stood after it, a screen or more down.
   The site's PDF reader is as tall as the window leaves, not as a whole page, which ran past most

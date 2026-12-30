@@ -1,7 +1,7 @@
 import { LIBRARY_MEDIA, libraryMedia, type Row } from "@ws/db";
 
 /**
- * How the site serves a kept Library file at /library/file/<id>, as pure rules the route applies:
+ * How the site serves a kept Library file at /library/file/<code>, as pure rules the route applies:
  * its name, type, disposition, cache policy and validator. The route streams the bytes; these say
  * what to call them.
  */
@@ -31,12 +31,12 @@ export function fileName(
 }
 
 /**
- * A kept file's address: its row's id, then its name as the download is saved, so a browser's
- * tab, its viewer and its history call the file by the work's title rather than by the id. The
- * route reads the id alone. `download` asks to save it rather than show it.
+ * A kept file's address: its row's code, then its name as the download is saved, so a browser's
+ * tab, its viewer and its history call the file by the work's title rather than by the code. The
+ * route reads the code alone. `download` asks to save it rather than show it.
  */
 export function fileHref(
-  file: Pick<Row<"library_resources">, "id" | "label" | "media_type" | "storage_path">,
+  file: Pick<Row<"library_resources">, "code" | "label" | "media_type" | "storage_path">,
   title: string | null | undefined,
   download = false,
   /** An unlisted work's id, which its page's address stands for. */
@@ -46,7 +46,7 @@ export function fileHref(
     fileName(title, file.label, file.media_type, file.storage_path ?? ""),
   );
   const query = [download ? "download" : "", link ? `link=${link}` : ""].filter(Boolean).join("&");
-  return `/library/file/${file.id}/${name}${query ? `?${query}` : ""}`;
+  return `/library/file/${file.code}/${name}${query ? `?${query}` : ""}`;
 }
 
 /**

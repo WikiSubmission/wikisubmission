@@ -1,6 +1,6 @@
 import "server-only";
 
-import { isUuid, type Returns } from "@ws/db";
+import { isUuid, namedBy, type Returns } from "@ws/db";
 import { authClient } from "../../../../lib/auth/server";
 import { collaboratorsOf } from "../../../../lib/collaborators/read";
 import type { Shelf, State, StudioAlbum, TagKey, TeamFile } from "../../../../lib/studio";
@@ -18,6 +18,7 @@ import { type Filters, filtersOf } from "./links";
 /** A collection as the team sees it: who keeps it, and what the viewer may do there. */
 export interface Collection {
   id: string;
+  code: string;
   title: string;
   shelf: Shelf;
   /** Who may add to it: every Studio contributor (`open`), those invited (`invite_only`), or its keeper alone. */
@@ -38,7 +39,7 @@ export interface Collection {
   keeps: boolean;
   adds: boolean;
 }
-export type Shown = Collection & Omit<StudioAlbum<TeamFile>, "code" | "language" | "picture">;
+export type Shown = Collection & Omit<StudioAlbum<TeamFile>, "language" | "picture">;
 
 /** Several files, and those of them the viewer may change. */
 export interface Files {
@@ -318,11 +319,7 @@ export async function studioCollection(id: string, filters: Filters, account: st
   const from = (filters.page - 1) * MOST_TOGETHER;
   const [album, told, featured, standingInfo, collaborators, invitees, kept] = await Promise.all([
     db.rpc("studio_collections", {}).eq("id", id).maybeSingle(),
-    db
-      .from("studio_albums")
-      .select("code,about,contributors,link,sort_by")
-      .eq("id", id)
-      .maybeSingle(),
+    db.from("studio_albums").select("about,contributors,link,sort_by").eq("id", id).maybeSingle(),
     featuredAt(id),
     standingOfAlbum(db, id),
     // Without them the page still stands, and one can still be added.
@@ -348,7 +345,7 @@ export async function studioCollection(id: string, filters: Filters, account: st
   failing(files);
   const shown = await recited(db, await opened(db, files.data ?? []));
   return {
-    collection: { ...held, code: told.data.code },
+    collection: held,
     recitation: kept.data?.reciter ?? null,
     standingInfo,
     featured,
@@ -365,6 +362,19 @@ export async function studioFiles(ids: readonly string[]): Promise<TeamFile[]> {
   if (!known.length) return [];
   const rows = await byId(known, teamRows(await authClient()));
   return known.flatMap((id) => rows.get(id) ?? []);
+}
+/** The files an address names together, by their codes or, for those just added, their ids. */
+export async function studioFilesAt(asked: readonly string[]): Promise<TeamFile[]> {
+  const named = asked.flatMap((v) => namedBy(v) ?? []);
+  const codes = named.flatMap((n) => (n.by === "code" ? [n.key] : []));
+  const { data, error } = codes.length
+    ? await (await authClient()).from("studio_assets").select("id,code").in("code", codes)
+    : { data: [], error: null };
+  if (error) throw error;
+  const of = new Map((data ?? []).map((f) => [f.code, f.id]));
+  return studioFiles([
+    ...new Set(named.flatMap((n) => (n.by === "id" ? n.key : (of.get(n.key) ?? [])))),
+  ]);
 }
 
 export async function studioSaid(): Promise<Said> {

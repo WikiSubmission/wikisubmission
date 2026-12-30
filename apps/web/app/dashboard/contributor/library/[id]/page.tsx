@@ -1,8 +1,9 @@
-import { atLeast, isUuid, libraryShelves, libraryText, libraryWork } from "@ws/db";
+import { atLeast, libraryShelves, libraryText, libraryWork } from "@ws/db";
 import { PageSheetFooter } from "@ws/reader";
 import { ButtonLink, EmptyState, Facts, HStack, Option, OptionList, VStack } from "@ws/ui";
 import { notFound } from "next/navigation";
 import { authClient } from "../../../../../lib/auth/server";
+import { addressed } from "../../../../../lib/dashboard/codes";
 import { toolById } from "../../../../../lib/dashboard/tools";
 import { count, plural } from "../../../../../lib/format";
 import { linkHostable, linkKindFor } from "../../../../../lib/library/files";
@@ -32,8 +33,7 @@ const PREVIEW = 6;
  */
 export default async function WorkPage({ params }: { params: Promise<{ id: string }> }) {
   const { viewer } = await requireTool("library-works");
-  const { id } = await params;
-  if (!isUuid(id)) notFound();
+  const id = await addressed("library_works", (await params).id);
   const db = await authClient();
   const [{ work, resources, topics, authors }, sections, text, positions] = await Promise.all([
     libraryWork(db, id),
@@ -41,7 +41,7 @@ export default async function WorkPage({ params }: { params: Promise<{ id: strin
     libraryText(db, id, 1, PREVIEW),
     db
       .from("ai_positions")
-      .select("id,statement,state")
+      .select("id,code,statement,state")
       .eq("work_id", id)
       .order("created_at", { ascending: false })
       .limit(500),
@@ -142,7 +142,7 @@ export default async function WorkPage({ params }: { params: Promise<{ id: strin
                     <WorkLabels
                       kind="topic"
                       work={work.id}
-                      labels={topics.map((t) => ({ id: t.id, name: t.title }))}
+                      labels={topics.map((t) => ({ id: t.id, code: t.code, name: t.title }))}
                     />
                   </Group>
                 </VStack>
@@ -200,7 +200,7 @@ export default async function WorkPage({ params }: { params: Promise<{ id: strin
                           {text.parts.map((p) => (
                             <Option
                               key={p.id}
-                              href={partHref(work.id, p.position)}
+                              href={partHref(work, p.position)}
                               title={libraryLocation(p)}
                               subtitle={p.body.slice(0, 200)}
                               opens
@@ -208,7 +208,7 @@ export default async function WorkPage({ params }: { params: Promise<{ id: strin
                           ))}
                         </OptionList>
                         {text.total > PREVIEW ? (
-                          <ButtonLink href={textHref(work.id)} className="self-start">
+                          <ButtonLink href={textHref(work)} className="self-start">
                             {`All ${plural(text.total, "part", "parts")}`}
                           </ButtonLink>
                         ) : null}

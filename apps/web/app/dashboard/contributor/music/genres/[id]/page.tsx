@@ -1,5 +1,5 @@
-import { isUuid } from "@ws/db";
 import { notFound } from "next/navigation";
+import { addressed } from "../../../../../../lib/dashboard/codes";
 import { pageMeta } from "../../../../../../lib/meta/page-meta";
 import { requireTool } from "../../../../_frame/access";
 import { GenrePage } from "../../genre";
@@ -14,15 +14,15 @@ export async function generateMetadata({ params }: Params) {
     title: "Genre",
     description:
       "One genre tracks are filed under: where it stands among the others, how the studio writes in it, and its tracks.",
-    path: genrePage((await params).id),
+    path: genrePage({ code: (await params).id }),
     index: false,
   });
 }
 
 export default async function Genre({ params }: Params) {
-  const { id } = await params;
-  await requireTool("music-genres", genrePage(id));
-  if (!isUuid(id)) notFound();
+  const asked = (await params).id;
+  await requireTool("music-genres", genrePage({ code: asked }));
+  const id = await addressed("music_genres", asked);
   const [genres, tracks] = await Promise.all([genreLines(), trackLines({ genre: id })]);
   const genre = genres.find((g) => g.id === id);
   if (!genre) notFound();

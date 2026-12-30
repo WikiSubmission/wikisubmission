@@ -1,6 +1,7 @@
-import { isUuid, libraryWork } from "@ws/db";
+import { libraryWork } from "@ws/db";
 import { notFound } from "next/navigation";
 import { authClient } from "../../../../../../../lib/auth/server";
+import { addressed } from "../../../../../../../lib/dashboard/codes";
 import { libraryLocation } from "../../../../../../../lib/library/labels";
 import { requireTool } from "../../../../../_frame/access";
 import { SheetTitle } from "../../../../../_frame/sheet-frame";
@@ -14,9 +15,10 @@ export default async function PartPage({
   params: Promise<{ id: string; position: string }>;
 }) {
   await requireTool("library-works");
-  const { id, position } = await params;
+  const { id: asked, position } = await params;
   const at = Number(position);
-  if (!isUuid(id) || !Number.isInteger(at) || at < 0) notFound();
+  if (!Number.isInteger(at) || at < 0) notFound();
+  const id = await addressed("library_works", asked);
   const db = await authClient();
   const [{ work }, part, after] = await Promise.all([
     libraryWork(db, id),
@@ -39,14 +41,14 @@ export default async function PartPage({
             : `Part ${at + 1}, ${libraryLocation(part.data).toLowerCase()}`
         }
         caption={work.title}
-        back={{ href: textHref(id), label: "Text" }}
+        back={{ href: textHref(work), label: "Text" }}
       />
       <PartEditor
         key={`${part.data.id}-${work.revision}`}
         work={work}
         part={part.data}
-        previous={at > 0 ? { href: partHref(id, at - 1), label: `Part ${at}` } : undefined}
-        next={after.count ? { href: partHref(id, at + 1), label: `Part ${at + 2}` } : undefined}
+        previous={at > 0 ? { href: partHref(work, at - 1), label: `Part ${at}` } : undefined}
+        next={after.count ? { href: partHref(work, at + 1), label: `Part ${at + 2}` } : undefined}
       />
     </>
   );

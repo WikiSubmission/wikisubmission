@@ -1,7 +1,8 @@
-import { atLeast, isUuid } from "@ws/db";
+import { atLeast } from "@ws/db";
 import { Fact, Facts, TextLink, VStack } from "@ws/ui";
 import { notFound } from "next/navigation";
 import { authClient } from "../../../../../../../../../../lib/auth/server";
+import { addressed } from "../../../../../../../../../../lib/dashboard/codes";
 import { pageMeta } from "../../../../../../../../../../lib/meta/page-meta";
 import { everyRow } from "../../../../../../../../../../lib/rows";
 import { requireTool } from "../../../../../../../../_frame/access";
@@ -22,7 +23,7 @@ export async function generateMetadata({ params }: Params) {
     title: `Document ${doc}`,
     description:
       "One document of the AI library: whether it is on, any indexing error, and every passage it holds.",
-    path: documentHref(decodeURIComponent(id), decodeURIComponent(doc)),
+    path: documentHref(decodeURIComponent(id), { code: doc }),
     index: false,
   });
 }
@@ -36,9 +37,8 @@ export async function generateMetadata({ params }: Params) {
 export default async function Document({ params }: Params) {
   const { id: sourceId, doc } = await params;
   const source = decodeURIComponent(sourceId);
-  const id = decodeURIComponent(doc);
-  if (!isUuid(id)) notFound();
-  const { tool, viewer } = await requireTool("submissionai", documentHref(source, id));
+  const { tool, viewer } = await requireTool("submissionai", documentHref(source, { code: doc }));
+  const id = await addressed("ai_documents", doc);
   const db = await authClient();
   const [found, passages] = await Promise.all([
     db

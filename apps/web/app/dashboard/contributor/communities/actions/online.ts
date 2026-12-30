@@ -6,6 +6,7 @@
 import { communityId, isUuid } from "@ws/db";
 import { NOT_SAVED_SHORT } from "../../../../../content/errors";
 import { authClient, requireViewer } from "../../../../../lib/auth/server";
+import { justMade } from "../../../../../lib/dashboard/coded";
 import { toolById } from "../../../../../lib/dashboard/tools";
 import { ACCESS, CONTACT_FIELDS, isPlatform, ONLINE_FIELDS, tagsFrom } from "../fields";
 import { onlineContactHref, onlineHref } from "../links";
@@ -91,7 +92,7 @@ export async function addOnlineContact(
   });
   if (error) return { error: said(error) };
   refresh();
-  return { href: onlineContactHref(online, data) };
+  return { href: onlineContactHref(online, justMade(data)) };
 }
 
 export async function linkOnlineContact(online: unknown, value: unknown): Promise<string | null> {

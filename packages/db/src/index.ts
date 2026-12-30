@@ -13,7 +13,7 @@ export {
   fromTunnel,
 } from "../supabase/functions/_shared/contract/caller.ts";
 export { COMMUNITY_ID, communityId } from "./community-id.ts";
-export { isUuid } from "./ids.ts";
+export { codeOf, isUuid, namedBy } from "./ids.ts";
 export {
   LIBRARY_FORMATS,
   LIBRARY_GAPS,

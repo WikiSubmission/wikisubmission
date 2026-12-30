@@ -517,6 +517,15 @@ database keeps its own names (`contribution_grants`, `contribution_requests`,
   whose page (or layout) calls `requireTool(id)` and exports `metadata = toolMeta(id)`. A tool
   whose records open in the sheet adds a layout with a `RecordSheet` and an `[id]/` page that
   names itself with `SheetTitle`.
+- A record's address is its code, six capitals and digits (`M4X7QT`), or eight where a table's rows run to
+  the many thousands. A new table that has pages adds `code text not null default
+  public.short_code(6, 'public.<table>')` with its shape and a unique constraint, as
+  `20261230150000_short_codes.sql` does. Its link builder takes the record (`Coded`), and its page reads the
+  address with `addressed` (`apps/web/lib/dashboard/codes.ts`). Its place in
+  `apps/web/lib/dashboard/addresses.ts` is what lets the proxy send an id on to the code before the page
+  renders; a redirect thrown after a read, once a page streams, can leave the response open. The id stays the
+  key, and is what a query, an action and a Storage path use. Members, devices and shared chats are
+  addressed by their id. `packages/db/scripts/sql/check-codes.sql` proves the codes.
 - A new section: an entry in `TABS` with its glyph, its place in a group, and a folder whose
   layout calls `requireTab` and draws a `ToolPanel`, and whose page opens the first tool.
 - A new part of Settings is an entry in `ACCOUNT_SECTIONS`
@@ -616,6 +625,8 @@ feature whose section it holds, and the navbar's account menu, which leads here.
 
 ## Decisions
 
+- 2026-12-30: At the owner's request a record's address is a short code, with the UUID kept as the key and
+  for links from before. Replacing the keys was looked at and set aside: the shipped apps read them as UUIDs.
 - 2026-12-25: At the owner's request the phone's picker was redrawn. Every group had a row for its overview
   that repeated its name, and one long column ran past the screen.
 - 2026-12-25: At the owner's request Signatures is set as the other pages are: each text by its name, with

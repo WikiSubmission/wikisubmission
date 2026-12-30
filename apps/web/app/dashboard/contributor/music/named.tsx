@@ -3,6 +3,7 @@
 import { Artwork } from "@ws/ui";
 import { useRouter } from "next/navigation";
 import { Failure } from "../../../../components/failure";
+import { justMade } from "../../../../lib/dashboard/coded";
 import { useDragOrder } from "../../_frame/drag-order";
 import { Flow, FlowBody, FlowRow, FlowRows } from "../../_frame/flow";
 import { addNamed, reorder } from "./actions";
@@ -49,7 +50,7 @@ export function Named(
         send: async (name) => {
           const made = await addNamed(props.kind, name);
           if ("error" in made) return made.error;
-          router.push(page(made.id));
+          router.push(page(justMade(made.id)));
           return null;
         },
       }}
@@ -60,7 +61,7 @@ export function Named(
             {order.ordered.map((one) => (
               <FlowRow
                 key={one.id}
-                href={page(one.id)}
+                href={page(one)}
                 picture={
                   "picture" in one ? (
                     <Artwork src={one.picture} seed={one.name} />

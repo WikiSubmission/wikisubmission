@@ -2,6 +2,7 @@ import { atLeast } from "@ws/db";
 import { PageSheetFooter } from "@ws/reader";
 import { Fact, Facts, VStack } from "@ws/ui";
 import { notFound } from "next/navigation";
+import { addressed } from "../../../../../lib/dashboard/codes";
 import { pageMeta } from "../../../../../lib/meta/page-meta";
 import { requireTool } from "../../../_frame/access";
 import { EditableFact } from "../../../_frame/editable-fact";
@@ -31,7 +32,7 @@ export async function generateMetadata({ params }: Params) {
     title: "Edition",
     description:
       "One edition of What's New: its version, its title, whether it is published, and its features in the order the apps draw them.",
-    path: editionHref((await params).id),
+    path: editionHref({ code: (await params).id }),
     index: false,
   });
 }
@@ -43,8 +44,9 @@ export async function generateMetadata({ params }: Params) {
  * draws it; and, for an admin, Remove edition at the leading end of the sheet's foot, asked first.
  */
 export default async function EditionSheet({ params }: Params) {
-  const id = (await params).id;
-  const { tool, viewer } = await requireTool("whats-new", editionHref(id));
+  const asked = (await params).id;
+  const { tool, viewer } = await requireTool("whats-new", editionHref({ code: asked }));
+  const id = await addressed("whats_new_editions", asked);
   const e = await editionById(id);
   if (!e) notFound();
   const editable = atLeast(viewer.role, tool.changes ?? tool.minimum);

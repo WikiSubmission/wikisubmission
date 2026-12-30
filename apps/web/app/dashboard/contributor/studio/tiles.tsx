@@ -6,6 +6,7 @@ import { useState } from "react";
 import { AlbumPicture } from "../../../../components/studio/album-picture";
 import { natureMark } from "../../../../components/studio/nature-mark";
 import { StudioPicture } from "../../../../components/studio/studio-picture";
+import { justMade } from "../../../../lib/dashboard/coded";
 import {
   countOf,
   mixes,
@@ -29,7 +30,7 @@ export function CollectionTile({ held, state }: { held: Shown; state: State | nu
   return (
     <MediaTile
       mark={natureMark(held.firsts)}
-      href={collectionPage(held.id, state)}
+      href={collectionPage(held, state)}
       artwork={
         held.firsts.length ? (
           <AlbumPicture album={{ ...held, picture: null }} marked />
@@ -78,7 +79,7 @@ export function useChosen({ files, yours }: Files, shelf: Shelf | null = null) {
     tile: (file: TeamFile) => (
       <MediaTile
         key={file.id}
-        href={filePage(file.id)}
+        href={filePage(file)}
         artwork={<StudioPicture file={file} marked={marked} />}
         mark={marked ? natureMark([file]) : null}
         title={file.title}
@@ -107,8 +108,10 @@ export function useChosen({ files, yours }: Files, shelf: Shelf | null = null) {
           variant="primary"
           disabled={chosen.length > MOST_TOGETHER}
           onClick={() => {
-            const [first] = chosen;
-            if (first) router.push(chosen.length === 1 ? filePage(first) : setPage(chosen));
+            // Those just added are chosen before the page has read them, so only their ids are known.
+            const all = chosen.map((id) => files.find((f) => f.id === id) ?? justMade(id));
+            const [first] = all;
+            if (first) router.push(all.length === 1 ? filePage(first) : setPage(all));
           }}
         >
           Edit

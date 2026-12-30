@@ -1,5 +1,6 @@
 import { atLeast } from "@ws/db";
 import { notFound } from "next/navigation";
+import { addressed } from "../../../../../../lib/dashboard/codes";
 import { pageMeta } from "../../../../../../lib/meta/page-meta";
 import { requireTool } from "../../../../_frame/access";
 import { SheetTitle } from "../../../../_frame/sheet-frame";
@@ -14,7 +15,7 @@ export async function generateMetadata({ params }: Params) {
     kind: "page",
     title: "Edit alert",
     description: "A notice rewritten in the steps it was written in, under its own id.",
-    path: editNoticeHref((await params).id),
+    path: editNoticeHref({ code: (await params).id }),
     index: false,
   });
 }
@@ -24,15 +25,16 @@ export async function generateMetadata({ params }: Params) {
  * returns to it. Its id is kept, so readers who closed or saw it keep it closed or seen.
  */
 export default async function EditNotice({ params }: Params) {
-  const id = (await params).id;
-  const { tool, viewer } = await requireTool("notices", editNoticeHref(id));
+  const asked = (await params).id;
+  const { tool, viewer } = await requireTool("notices", editNoticeHref({ code: asked }));
+  const id = await addressed("notices", asked);
   if (!atLeast(viewer.role, tool.changes ?? tool.minimum)) notFound();
   const n = await noticeById(id);
   if (!n) notFound();
   return (
     <>
-      <SheetTitle title="Edit" back={{ label: n.title, href: noticeHref(n.id) }} />
-      <NoticeComposer notice={n} done={noticeHref(n.id)} />
+      <SheetTitle title="Edit" back={{ label: n.title, href: noticeHref(n) }} />
+      <NoticeComposer notice={n} done={noticeHref(n)} />
     </>
   );
 }

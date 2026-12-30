@@ -8,6 +8,7 @@ import { dateAt } from "@ws/practices";
 import { NOT_SAVED_SHORT } from "../../../../../content/errors";
 import { authClient } from "../../../../../lib/auth/server";
 import { isSun, offsetAt, sunStart } from "../../../../../lib/communities/time";
+import { justMade } from "../../../../../lib/dashboard/coded";
 import { zoneAt } from "../../../../../lib/practices/zone";
 import { requireTool } from "../../../_frame/access";
 import {
@@ -195,7 +196,7 @@ export async function addMeetup(
   });
   if (error) return { error: said(error) };
   refresh();
-  return { href: meetupHref(community, data) };
+  return { href: meetupHref(community, justMade(data)) };
 }
 
 /** One field of a gathering: its name, a time on the clock, its link or its notes. */

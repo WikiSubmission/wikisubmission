@@ -15,7 +15,7 @@ export function TrackRows({ title, tracks }: { title: string; tracks: readonly T
         {tracks.map((t) => (
           <FlowRow
             key={t.id}
-            href={trackPage(t.id)}
+            href={trackPage(t)}
             picture={
               <Artwork
                 src={t.artwork}

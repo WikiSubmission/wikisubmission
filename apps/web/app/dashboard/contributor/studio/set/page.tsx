@@ -1,10 +1,11 @@
 import { notFound, redirect } from "next/navigation";
+import { justMade } from "../../../../../lib/dashboard/coded";
 import { pageMeta } from "../../../../../lib/meta/page-meta";
 import { getChapters } from "../../../../../lib/quran";
 import { requireTool } from "../../../_frame/access";
 import { MOST_TOGETHER, readable } from "../filing";
 import { filePage, setPage } from "../links";
-import { changeable, studioFiles, studioSaid } from "../reads";
+import { changeable, studioFilesAt, studioSaid } from "../reads";
 import { SetPage } from "../set";
 
 export const metadata = pageMeta({
@@ -26,9 +27,9 @@ export default async function StudioSetPage({
     0,
     MOST_TOGETHER,
   );
-  const { viewer } = await requireTool("studio", setPage(ids));
+  const { viewer } = await requireTool("studio", setPage(ids.map(justMade)));
   const [found, said, chapters] = await Promise.all([
-    studioFiles(ids),
+    studioFilesAt(ids),
     studioSaid(),
     // Only what names an album numbered by chapter; without it the files are set all the same.
     getChapters("english").catch(() => []),
@@ -36,7 +37,7 @@ export default async function StudioSetPage({
   const files = changeable(found.filter(readable), said, viewer.id);
   const [first] = files;
   if (!first) notFound();
-  if (files.length === 1) redirect(filePage(first.id));
+  if (files.length === 1) redirect(filePage(first));
   return (
     <SetPage key={ids.join()} files={files} said={said} chapters={chapters.map((c) => c.title)} />
   );

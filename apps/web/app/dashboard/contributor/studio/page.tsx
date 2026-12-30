@@ -1,4 +1,5 @@
 import { notFound, redirect } from "next/navigation";
+import { addressed } from "../../../../lib/dashboard/codes";
 import { requireTool, toolMeta } from "../../_frame/access";
 import { CollectionPage } from "./collection";
 import { StudioHome } from "./home";
@@ -19,18 +20,8 @@ export default async function StudioPage({
   if ((given.shelf && !filters.shelf) || (given.collection && !filters.album)) redirect(front);
   if (!filters.album)
     return <StudioHome {...(await studioHome(filters, viewer.id))} filters={filters} size={MANY} />;
-  const [held, said] = await Promise.all([
-    studioCollection(filters.album, filters, viewer.id),
-    studioSaid(),
-  ]);
+  const id = await addressed("studio_albums", String(given.collection));
+  const [held, said] = await Promise.all([studioCollection(id, filters, viewer.id), studioSaid()]);
   if (!held) notFound();
-  return (
-    <CollectionPage
-      key={filters.album}
-      {...held}
-      said={said}
-      filters={filters}
-      account={viewer.id}
-    />
-  );
+  return <CollectionPage key={id} {...held} said={said} filters={filters} account={viewer.id} />;
 }

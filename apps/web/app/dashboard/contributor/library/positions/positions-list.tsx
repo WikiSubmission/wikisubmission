@@ -111,7 +111,7 @@ function TopicsTable({
       {shown.map((t) => (
         <TableRow
           key={t.id}
-          href={href(t.id)}
+          href={href(t.code)}
           cells={{ title: t.title, positions: count(t.positions) }}
         />
       ))}
@@ -163,7 +163,7 @@ export function PositionsList({
               By topic
             </ChipLink>
             <ChipLink
-              href={boardHref(choices, { topic: topic?.id ?? "all" })}
+              href={boardHref(choices, { topic: topic?.code ?? "all" })}
               selected={listing && scope !== "none"}
             >
               Newest first
@@ -181,15 +181,15 @@ export function PositionsList({
             <Select
               className="min-w-0"
               aria-label="Filter statements by topic"
-              value={topic?.id ?? scope ?? "all"}
+              value={topic?.code ?? scope ?? "all"}
               onChange={(e) => navigate(boardHref(choices, { topic: e.currentTarget.value }))}
             >
               <option value="all">All topics</option>
               {topic && !page.topics.some((t) => t.id === topic.id) ? (
-                <option value={topic.id}>{topic.title} (0)</option>
+                <option value={topic.code}>{topic.title} (0)</option>
               ) : null}
               {page.topics.map((t) => (
-                <option key={t.id} value={t.id}>
+                <option key={t.id} value={t.code}>
                   {t.title} ({count(t.positions)})
                 </option>
               ))}
@@ -209,7 +209,7 @@ export function PositionsList({
               {page.rows.map((p) => (
                 <TableRow
                   key={p.id}
-                  href={positionHref(p.id)}
+                  href={positionHref(p)}
                   cells={{ statement: statementCell(p) }}
                 />
               ))}
@@ -244,7 +244,7 @@ export function PositionsList({
         <TopicsTable
           topics={page.topics}
           header={STATE_LABELS[state]}
-          href={(id) => boardHref(choices, { topic: id })}
+          href={(topic) => boardHref(choices, { topic })}
         />
       ) : (
         <EmptyState>

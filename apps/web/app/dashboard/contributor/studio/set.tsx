@@ -42,7 +42,8 @@ function Together({
   const { editable, need, say } = useFlow();
   const name = `${files.length} files`;
   const one = files.every((a) => a.album === files[0]?.album) ? files[0]?.album : null;
-  const above = useMemo(() => wayTo(said.collections.find((c) => c.id === one)), [said, one]);
+  const collection = said.collections.find((c) => c.id === one);
+  const above = useMemo(() => wayTo(collection), [collection]);
   const crumb = useRecordCrumb();
   const path = useDashboardPath();
   useEffect(() => {
@@ -98,7 +99,7 @@ function Together({
                 confirm="Delete"
                 note="They and everything said of them are deleted. This cannot be undone."
                 remove={() => removeFiles(files.map((a) => a.id))}
-                back={one ? collectionPage(one) : studioHome}
+                back={collection ? collectionPage(collection) : studioHome}
                 size="large"
               />
             )}
@@ -136,7 +137,7 @@ function Each({ file, from }: { file: TeamFile; from: Suggestions }) {
       </FlowPlay>
       <VStack spacing="xs" className="min-w-0 flex-1">
         <LinkElement
-          href={filePage(file.id)}
+          href={filePage(file)}
           className={`w-fit max-w-full rounded-control ${focusRing}`}
         >
           <Text as="span" font="label" color="primary" className="wrap-anywhere">

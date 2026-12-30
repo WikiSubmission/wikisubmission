@@ -27,21 +27,18 @@ test("a download is saved under the work's title with the file's extension", () 
   assert.equal(fileName('a"b\\c/d\r\ne', "", null, "files/x"), "a_b_c_d__e");
 });
 
-test("a file's address carries the work's title after its id", () => {
+test("a file's address carries the work's title after its code", () => {
   const file = {
-    id: "0f3b3c7e-1c2d-4e5f-8a9b-0c1d2e3f4a5b",
+    code: "M4X7QT",
     label: "",
     media_type: "application/pdf",
     storage_path: "files/a.pdf",
   };
   assert.equal(
     fileHref(file, "Quran: The Final Testament"),
-    "/library/file/0f3b3c7e-1c2d-4e5f-8a9b-0c1d2e3f4a5b/Quran%3A%20The%20Final%20Testament.pdf",
+    "/library/file/M4X7QT/Quran%3A%20The%20Final%20Testament.pdf",
   );
-  assert.equal(
-    fileHref(file, "Sermon", true),
-    "/library/file/0f3b3c7e-1c2d-4e5f-8a9b-0c1d2e3f4a5b/Sermon.pdf?download",
-  );
+  assert.equal(fileHref(file, "Sermon", true), "/library/file/M4X7QT/Sermon.pdf?download");
 });
 
 test("only a kept type is shown in place, and text says its encoding", () => {

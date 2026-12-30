@@ -61,10 +61,9 @@ function SeriesTable({
         {order.ordered.map((shelf) => (
           <TableRow
             key={shelf.id}
-            href={shelfHref(shelf.id)}
+            href={shelfHref(shelf)}
             selected={
-              path === shelfHref(shelf.id) ||
-              (order.over === shelf.id && order.dragging !== shelf.id)
+              path === shelfHref(shelf) || (order.over === shelf.id && order.dragging !== shelf.id)
             }
             {...(order.dragging === shelf.id ? { className: "opacity-disabled" } : {})}
             rowProps={draggable ? order.target(shelf.id) : {}}
@@ -129,7 +128,7 @@ export function SortedShelves({
               {sections.length > 1 ? order.grip(s) : null}
               <Text as="h2" id={`section-${s.slug}`} font="heading">
                 <NavLink
-                  href={shelfHref(s.id)}
+                  href={shelfHref(s)}
                   font="heading"
                   color="primary"
                   className="items-baseline gap-xs"

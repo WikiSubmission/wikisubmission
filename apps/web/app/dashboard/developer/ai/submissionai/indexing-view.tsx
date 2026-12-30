@@ -38,7 +38,7 @@ export async function IndexingView({ editable }: { editable: boolean }) {
             <Facts label="Runs">
               <Fact name="Schedule">Hourly, at half past</Fact>
               {latestStop ? (
-                <Fact name="Stopped" href={runHref(latestStop.id)}>
+                <Fact name="Stopped" href={runHref(latestStop)}>
                   {count(stoppedRuns.length)} of the last {count(runs.length)}, latest{" "}
                   {agoWords(latestStop.finished_at)}
                 </Fact>
@@ -72,7 +72,7 @@ export async function IndexingView({ editable }: { editable: boolean }) {
             {failures.map((d) => (
               <TableRow
                 key={d.id}
-                href={documentHref(d.source_id, d.id)}
+                href={documentHref(d.source_id, d)}
                 cells={{
                   title: d.title,
                   source: d.source?.title ?? d.source_id,

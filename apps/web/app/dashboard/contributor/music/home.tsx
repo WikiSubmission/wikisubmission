@@ -21,6 +21,7 @@ import {
 } from "@ws/ui";
 import { useRouter } from "next/navigation";
 import { type Ref, useDeferredValue, useEffect, useRef, useState } from "react";
+import { justMade } from "../../../../lib/dashboard/coded";
 import { tried } from "../../../../lib/dashboard/refusals";
 import { Flow, FlowBody, FlowPart, useFlow } from "../../_frame/flow";
 import { UploadCard, type UploadHandle } from "../../_frame/flow/upload-card";
@@ -118,7 +119,7 @@ function Home({ tracks, sounds, sound }: HomeProps) {
                   ) : null
                 }
                 key={t.id}
-                href={trackPage(t.id)}
+                href={trackPage(t)}
                 artwork={
                   <Artwork
                     src={t.artwork}
@@ -183,7 +184,7 @@ function AddRecording({ ref }: { ref: Ref<UploadHandle> }) {
           await removeTrack(track.id);
           return failed;
         }
-        router.push(trackPage(track.id));
+        router.push(trackPage(justMade(track.id)));
         return null;
       })(),
     );
@@ -297,7 +298,7 @@ function MakeLine({
         return say(typeof made === "string" ? made : made.error, "danger");
       setAdding(null);
       // It is trained on its own page, where its samples arrive.
-      return router.push(soundPage(made.id));
+      return router.push(soundPage(justMade(made.id)));
     }
     if (lyrics !== null && !lyrics.trim()) return say("Add the lyrics first.");
     if (lyrics === null && !draft.trim()) return say("Say what it should be.");
@@ -313,7 +314,7 @@ function MakeLine({
       return say(typeof started === "string" ? started : started.error, "danger");
     }
     // Its draft is written, read and recorded on its own page.
-    router.push(trackPage(started.id));
+    router.push(trackPage(justMade(started.id)));
   };
 
   const chosen = sounds.find((s) => s.id === sound);
@@ -376,7 +377,7 @@ function MakeLine({
           <HStack spacing="sm" wrap className="enter">
             {heard}
             {chosen ? (
-              <ButtonLink href={soundPage(chosen.id)}>
+              <ButtonLink href={soundPage(chosen)}>
                 <SlidersGlyph aria-hidden />
                 Manage preset
               </ButtonLink>

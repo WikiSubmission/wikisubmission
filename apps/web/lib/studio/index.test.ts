@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   acceptOf,
-  codeOf,
   fields,
   fileInfo,
   holds,
@@ -76,12 +75,6 @@ test("every medium but a community share offers types and details, with archival
     assert.ok(Object.keys(fields[medium] ?? {}).length);
   }
   assert.equal(media.archives, undefined);
-});
-test("a code is six capitals and digits led by a letter, however it is typed", () => {
-  assert.equal(codeOf("M4X7QT"), "M4X7QT");
-  assert.equal(codeOf("m4x7qt"), "M4X7QT");
-  for (const other of ["4MX7QT", "M4X7Q", "M4X7QTB", "M4X0QT", "MAX7QT", "k3f9xq2m", "recent", ""])
-    assert.equal(codeOf(other), null);
 });
 test("a file link is the code and the extension, whatever the file is called", () => {
   assert.equal(

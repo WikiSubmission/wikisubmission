@@ -3,6 +3,7 @@
 import { Menu, Option, OptionGroup, PlusGlyph } from "@ws/ui";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { justMade } from "../../../../lib/dashboard/coded";
 import { tried } from "../../../../lib/dashboard/refusals";
 import { type Shelf, shelves } from "../../../../lib/studio";
 import { useFlow } from "../../_frame/flow";
@@ -43,7 +44,7 @@ export function usePick(into: readonly Collection[]) {
         const made = await tried(startAlbum(shelf, title));
         if (typeof made === "string") return made;
         if ("why" in made) return made.why;
-        router.push(collectionPage(made.id));
+        router.push(collectionPage(justMade(made.id)));
         return null;
       },
     });
@@ -81,7 +82,7 @@ export function usePick(into: readonly Collection[]) {
                 {g.held.slice(0, NAMED).map((c) => (
                   <Option
                     key={c.id}
-                    href={collectionPage(c.id)}
+                    href={collectionPage(c)}
                     title={c.title}
                     subtitle={c.mine ? undefined : capital(keptBy(c))}
                     onClick={close}

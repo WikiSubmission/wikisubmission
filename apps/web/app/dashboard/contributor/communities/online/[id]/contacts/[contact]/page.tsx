@@ -1,6 +1,7 @@
-import { atLeast, COMMUNITY_ID, isUuid } from "@ws/db";
+import { atLeast, COMMUNITY_ID } from "@ws/db";
 import { PageSheetFooter } from "@ws/reader";
 import { notFound } from "next/navigation";
+import { addressed } from "../../../../../../../../lib/dashboard/codes";
 import { pageMeta } from "../../../../../../../../lib/meta/page-meta";
 import { requireTool } from "../../../../../../_frame/access";
 import { RemoveRecord } from "../../../../../../_frame/remove-record";
@@ -19,7 +20,7 @@ export async function generateMetadata({ params }: Params) {
     kind: "page",
     title: "Contact",
     description: "One person to ask for a group by invite, and the ways to reach them.",
-    path: onlineContactHref(decodeURIComponent(p.id), decodeURIComponent(p.contact)),
+    path: onlineContactHref(decodeURIComponent(p.id), { code: p.contact }),
     index: false,
   });
 }
@@ -28,9 +29,9 @@ export async function generateMetadata({ params }: Params) {
 export default async function OnlineContactPage({ params }: Params) {
   const p = await params;
   const id = decodeURIComponent(p.id);
-  const n = decodeURIComponent(p.contact);
-  const { viewer } = await requireTool("online", onlineContactHref(id, n));
-  if (!COMMUNITY_ID.test(id) || !isUuid(n)) notFound();
+  const { viewer } = await requireTool("online", onlineContactHref(id, { code: p.contact }));
+  if (!COMMUNITY_ID.test(id)) notFound();
+  const n = await addressed("contacts", p.contact);
   const [o, t, linked] = await Promise.all([onlineCommunity(id), contact(n), onlineContactsOf(id)]);
   if (!o || !t || !linked.some((x) => x.id === n)) notFound();
   // A group's community, where it has one, gives a phone number its country code.

@@ -1,5 +1,5 @@
-import { isUuid } from "@ws/db";
 import { notFound } from "next/navigation";
+import { addressed } from "../../../../../lib/dashboard/codes";
 import { pageMeta } from "../../../../../lib/meta/page-meta";
 import { requireTool } from "../../../_frame/access";
 import { FilePage } from "../file";
@@ -14,15 +14,15 @@ export async function generateMetadata({ params }: Params) {
     title: "File",
     description:
       "One file in Studio: what it is, who made it, how it may be used and the subjects it is filed under.",
-    path: filePage((await params).id),
+    path: filePage({ code: (await params).id }),
     index: false,
   });
 }
 
 export default async function StudioFilePage({ params }: Params) {
-  const { id } = await params;
-  const { viewer } = await requireTool("studio", filePage(id));
-  if (!isUuid(id)) notFound();
+  const asked = (await params).id;
+  const { viewer } = await requireTool("studio", filePage({ code: asked }));
+  const id = await addressed("studio_assets", asked);
   const [[file], said, featured] = await Promise.all([
     studioFiles([id]),
     studioSaid(),

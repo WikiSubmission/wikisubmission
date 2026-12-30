@@ -127,7 +127,7 @@ export function EvidenceList({
   evidence,
 }: {
   position: string;
-  work: { id: string; document: boolean } | null;
+  work: { code: string; document: boolean } | null;
   evidence: ReadonlyArray<Row<"ai_position_evidence">>;
 }) {
   const router = useRouter();
@@ -167,7 +167,7 @@ export function EvidenceList({
               ),
               where:
                 work && !work.document ? (
-                  <TextLink href={partHref(work.id, e.part)}>{e.location}</TextLink>
+                  <TextLink href={partHref(work, e.part)}>{e.location}</TextLink>
                 ) : (
                   e.location
                 ),
@@ -311,7 +311,7 @@ export function WorkPositions({
   positions,
 }: {
   work: string;
-  positions: ReadonlyArray<Pick<Position, "id" | "statement" | "state">>;
+  positions: ReadonlyArray<Pick<Position, "id" | "code" | "statement" | "state">>;
 }) {
   return positions.length ? (
     <Table
@@ -325,7 +325,7 @@ export function WorkPositions({
       {positions.map((p) => (
         <TableRow
           key={p.id}
-          href={positionHref(p.id)}
+          href={positionHref(p)}
           cells={{
             statement: p.statement,
             state:

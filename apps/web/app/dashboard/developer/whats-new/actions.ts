@@ -5,6 +5,7 @@ import { APP_VERSION } from "@ws/db/contract";
 import { revalidatePath } from "next/cache";
 import { NOT_SAVED_SHORT } from "../../../../content/errors";
 import { authClient, requireViewer } from "../../../../lib/auth/server";
+import { justMade } from "../../../../lib/dashboard/coded";
 import { GONE, type Refusal, refusalOf } from "../../../../lib/dashboard/refusals";
 import { tabById, toolById } from "../../../../lib/dashboard/tools";
 import {
@@ -74,7 +75,7 @@ export async function addEdition(
   });
   if (error || !data) return { error: said("edition", error ?? { message: "no id" }) };
   refresh();
-  return { href: editionHref(data) };
+  return { href: editionHref(justMade(data)) };
 }
 
 /** Changes an edition's version or its title. Null once saved, else why not. */

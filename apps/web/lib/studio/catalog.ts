@@ -1,6 +1,6 @@
 import "server-only";
 
-import { createWsClient, isUuid } from "@ws/db";
+import { createWsClient, isUuid, namedBy } from "@ws/db";
 import { cache } from "react";
 import { serverSupabaseEnv, supabaseEnv } from "../auth/env";
 import type { authClient } from "../auth/server";
@@ -12,7 +12,6 @@ import {
   type Asset,
   albumHref,
   BUCKET,
-  codeOf,
   fileHref,
   inTurns,
   orderedShelves,
@@ -486,16 +485,9 @@ export async function studioShelf(
   };
 }
 
-/** The column an address names a file or a collection by and its value there, or null where it names neither. */
-function keyOf(v: string) {
-  if (isUuid(v)) return { by: "id", key: v } as const;
-  const key = codeOf(v);
-  return key ? ({ by: "code", key } as const) : null;
-}
-
 /** One live file, by its id or its code, or null. */
 export const studioFile = cache(async (id: string): Promise<StudioFile | null> => {
-  const named = keyOf(id);
+  const named = namedBy(id);
   if (!named) return null;
   const { by, key } = named;
   // The database gives a guest what is live, and the unlisted file this address names.
@@ -510,7 +502,7 @@ export const studioFile = cache(async (id: string): Promise<StudioFile | null> =
 
 /** What serving a live file from its own address asks of it, or null. It signs nothing. */
 export async function studioRaw(id: string) {
-  const named = keyOf(id);
+  const named = namedBy(id);
   if (!named) return null;
   const { by, key } = named;
   const { data, error } = await guest(key)
@@ -554,7 +546,7 @@ const ALBUM = 1000;
 
 /** A live album, by its id or its code, and its files in their order, a style after another; null when none is live. */
 export const studioAlbum = cache(async (id: string) => {
-  const named = keyOf(id);
+  const named = namedBy(id);
   if (!named) return null;
   const { by, key } = named;
   const db = guest(key);

@@ -6,6 +6,7 @@
 import { isUuid } from "@ws/db";
 import { NOT_SAVED_SHORT } from "../../../../../content/errors";
 import { authClient, requireViewer } from "../../../../../lib/auth/server";
+import { justMade } from "../../../../../lib/dashboard/coded";
 import { geocode, PLACE_MARK, suggestPlaces } from "../../../../../lib/geocode";
 import { requireTool } from "../../../_frame/access";
 import {
@@ -58,7 +59,7 @@ export async function addLocation(
   });
   if (error) return { error: said(error) };
   refresh();
-  return { href: locationHref(community, data) };
+  return { href: locationHref(community, justMade(data)) };
 }
 
 /** One field of a location; a new address is the suggestion chosen, resolved and placed. */

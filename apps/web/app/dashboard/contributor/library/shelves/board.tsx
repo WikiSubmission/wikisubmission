@@ -26,7 +26,7 @@ export async function ShelvesBoard() {
         .range(from, to),
     ),
     readAll((from, to) =>
-      db.from("library_topics").select("id,title").order("title").order("id").range(from, to),
+      db.from("library_topics").select("id,code,title").order("title").order("id").range(from, to),
     ),
     readAll((from, to) =>
       db
@@ -37,7 +37,7 @@ export async function ShelvesBoard() {
         .range(from, to),
     ),
     readAll((from, to) =>
-      db.from("library_authors").select("id,name").order("name").order("id").range(from, to),
+      db.from("library_authors").select("id,code,name").order("name").order("id").range(from, to),
     ),
   ]);
 
@@ -90,7 +90,7 @@ export async function ShelvesBoard() {
               empty="No topics yet."
               rows={topics.map((t) => ({
                 id: t.id,
-                href: topicHref(t.id),
+                href: topicHref(t),
                 name: t.title,
                 figure: perTopic[t.id] ?? 0,
               }))}
@@ -111,7 +111,7 @@ export async function ShelvesBoard() {
               empty="No authors yet."
               rows={authors.map((a) => ({
                 id: a.id,
-                href: authorHref(a.id),
+                href: authorHref(a),
                 name: a.name,
                 figure: perAuthor[a.id] ?? 0,
               }))}

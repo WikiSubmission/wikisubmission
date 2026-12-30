@@ -461,12 +461,12 @@ export async function libraryWork(db: WsClient, id: string) {
     db.from("library_resources").select("*").eq("work_id", id).order("created_at").limit(100),
     db
       .from("library_work_topics")
-      .select("library_topics(id,slug,title)")
+      .select("library_topics(id,code,slug,title)")
       .eq("work_id", id)
       .limit(100),
     db
       .from("library_work_authors")
-      .select("position,role,library_authors(id,name)")
+      .select("position,role,library_authors(id,code,name)")
       .eq("work_id", id)
       .order("position")
       .limit(100),

@@ -14,8 +14,13 @@ import { tileImage } from "./tile-image.ts";
 export function LaidPicture({
   src,
   className,
+  eager = false,
   ...rest
-}: { src: string } & Pick<ComponentProps<"img">, "className" | "referrerPolicy">) {
+}: {
+  src: string;
+  /** Asked for with the page rather than as it nears the screen: what a page opens on. */
+  eager?: boolean;
+} & Pick<ComponentProps<"img">, "className" | "referrerPolicy">) {
   const [original, setOriginal] = useState<string | null>(null);
   const picture = original === src ? { src } : tileImage(src);
   return (
@@ -23,7 +28,7 @@ export function LaidPicture({
       key={src}
       {...picture}
       alt=""
-      loading="lazy"
+      loading={eager ? "eager" : "lazy"}
       decoding="async"
       ref={(img) => settleMounted(img, markIn)}
       onLoad={(e) => markIn(e.currentTarget)}

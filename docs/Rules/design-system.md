@@ -734,6 +734,8 @@ same change.
 
 - The first paint is the final state. A kept mode, view or filter is read before rendering,
   never corrected after it.
+- Pictures a page opens on (Studio's works) never stand as empty frames while they load. They are
+  asked for with the page and fade in together.
 - Choosing something never makes its container scroll, shift or clip.
 - A list and the record it opens are one place. The frame, the trail and the sidebar stay, and no
   skeleton or blank stands between them: a record's route has no `loading.tsx` of its own.

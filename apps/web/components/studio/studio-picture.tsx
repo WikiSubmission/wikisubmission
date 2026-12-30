@@ -15,6 +15,7 @@ export function StudioPicture({
   cover = file.collection?.picture ?? null,
   shape = "square",
   marked = false,
+  eager = false,
 }: {
   file: StudioFile;
   /** Its collection's own picture, which stands for a file that has none. */
@@ -22,6 +23,8 @@ export function StudioPicture({
   shape?: PictureShape;
   /** Its tile says what it is (`natureMark`), so its stand-in does not say so too. */
   marked?: boolean;
+  /** Asked for with the page rather than as it nears the screen. */
+  eager?: boolean;
 }) {
   if (file.src && isVideo(file)) return <Clip src={file.src} poster={file.poster} shape={shape} />;
   return (
@@ -31,6 +34,7 @@ export function StudioPicture({
       size={shape === "row" ? "regular" : "fill"}
       glyph={isAudio(file) && shape !== "cover" && !marked}
       className={SHAPE[shape]}
+      eager={eager}
     />
   );
 }
@@ -40,6 +44,28 @@ const REST = 0.1;
 
 function Clip({ src, poster, shape }: { src: string; poster: string | null; shape: PictureShape }) {
   const clip = useRef<HTMLVideoElement>(null);
+  // Marked once it has something to show, as a laid picture is, for what waits on it. A video says
+  // nothing of its poster, so the still is asked for once more to learn when it is in.
+  useEffect(() => {
+    const el = clip.current;
+    if (!el) return;
+    const settle = () => {
+      el.dataset.loaded = "";
+    };
+    if (poster) {
+      const still = new Image();
+      still.src = poster;
+      void still.decode().then(settle, settle);
+      return;
+    }
+    if (el.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) return settle();
+    el.addEventListener("loadeddata", settle);
+    el.addEventListener("error", settle);
+    return () => {
+      el.removeEventListener("loadeddata", settle);
+      el.removeEventListener("error", settle);
+    };
+  }, [poster]);
   useEffect(() => {
     const el = clip.current;
     const host = el?.closest("a, button, article");

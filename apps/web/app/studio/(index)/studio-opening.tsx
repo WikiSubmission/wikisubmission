@@ -106,7 +106,7 @@ export function StudioOpening({
               aria-label={file.title}
               className={cn("studio-piece", focusRing)}
             >
-              <StudioPicture file={file} shape="cover" />
+              <StudioPicture file={file} shape="cover" eager />
             </LinkElement>
           ))}
         </div>

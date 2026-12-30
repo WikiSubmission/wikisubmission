@@ -12,11 +12,32 @@
   isolation: isolate;
 }
 .studio-stage {
+  --studio-arrive: 0s;
   position: relative;
   container-type: size;
   height: calc(100svh - var(--spacing-hit));
   overflow: clip;
   pointer-events: none;
+  transition: opacity var(--studio-arrive) var(--ease-settle);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .studio-stage {
+    --studio-arrive: var(--duration-page);
+  }
+}
+/* The works come in as one, once each has its picture, so the page never opens on empty frames.
+   One still on its way after a few seconds is not waited on, and shows its plain fill. */
+@media (scripting: enabled) {
+  .studio-stage:has(.laid-picture:not([data-loaded]), video:not([data-loaded])) {
+    opacity: 0;
+    animation: studio-waited var(--studio-arrive) var(--ease-settle) calc(var(--duration-page) * 8)
+      forwards;
+  }
+}
+@keyframes studio-waited {
+  to {
+    opacity: 1;
+  }
 }
 .studio-name {
   position: relative;

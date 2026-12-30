@@ -74,6 +74,8 @@ export interface ArtworkProps {
    */
   making?: boolean;
   className?: string;
+  /** Its picture is asked for with the page: what a page opens on. */
+  eager?: boolean;
 }
 
 /**
@@ -93,6 +95,7 @@ export function Artwork({
   portrait = false,
   making = false,
   className,
+  eager = false,
 }: ArtworkProps) {
   const tone = drawing?.tone ?? geometryFor(seed).tone;
   return (
@@ -122,6 +125,7 @@ export function Artwork({
       {src ? (
         <LaidPicture
           src={src}
+          eager={eager}
           className={cn("absolute inset-0 size-full object-cover", portrait && "grayscale")}
         />
       ) : null}

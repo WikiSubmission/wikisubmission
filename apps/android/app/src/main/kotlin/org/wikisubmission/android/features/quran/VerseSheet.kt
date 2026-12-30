@@ -136,7 +136,7 @@ fun VerseSheet(
             if (choices.subtitles) here.subtitle?.let { SubtitleLine(it) }
             SelectionContainer {
               Column(verticalArrangement = Arrangement.spacedBy(WSTokens.Space.sm)) {
-                // The bar names the verse, so its text takes the card's whole width.
+                // The bar names the verse, so the card does not say it again.
                 VerseBody(
                   here.verse,
                   Modifier.fillMaxWidth().glassSurface().padding(WSTokens.Space.md),

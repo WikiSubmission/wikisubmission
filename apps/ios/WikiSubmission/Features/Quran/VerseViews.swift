@@ -123,7 +123,8 @@ struct SubtitleLine: View {
 }
 
 /// A verse as text on the page, for Verses (docs/Rules/ios.md, Text is the object): its number
-/// small at the leading edge, opening its sheet; the primary text with its marks; the languages
+/// small on a row of its own over the text, opening its sheet; the primary text with its marks,
+/// across the card; the languages
 /// beneath, the other translations before the Arabic (`beneath`), the Arabic a line, or with word by word its words (`WordsRow`);
 /// every block a `gap` from the next; its footnotes beneath the card, on the page. The verse recited or acted on takes the wash. A tap on the text offers its actions
 /// (`tap`), the card washed from the moment the finger lands; without one the text is selectable.
@@ -136,8 +137,8 @@ struct VerseRow: View {
   let picked: Bool
   let about: () -> Void
   var tap: (() -> Void)?
-  /// While verses are being chosen, whether this one is: a mark beside its key, and a tap anywhere
-  /// on the card (`tap`) chooses it rather than reaching the words within.
+  /// While verses are being chosen, whether this one is: a mark at the end of its key's row, and a
+  /// tap anywhere on the card (`tap`) chooses it rather than reaching the words within.
   var chosen: Bool?
   /// A verse in a root's sheet (`RootSheet`), as the site's root study draws one: word by word
   /// whatever the reader's settings, the root's words washed (`marked`, by place), then the first
@@ -154,7 +155,7 @@ struct VerseRow: View {
   /// One phrase of the translation to mark, where an answer points at part of the verse.
   var phrase: String?
   /// False leaves the key out where something else names the verse, as a verse's sheet's bar
-  /// does, so the text takes the card's whole width.
+  /// does.
   var keyed = true
   /// A finger on the text, washing the card before the tap is told from a scroll.
   @State private var pressing = false
@@ -194,42 +195,38 @@ struct VerseRow: View {
 
   /// The verse on its card of glass: its key, its text and the languages beneath.
   private var card: some View {
-    // The verse's key ("2:33") at the card's top, a step larger than a caption, as the card's own
-    // mark: beside the text, in a column wide enough for any key so every card's text starts on
-    // one line.
-    // In a root's sheet the key stands over the verse instead, so the words and the text take the
-    // card's whole width rather than a column beside it.
-    Group {
-      if study {
-        VStack(alignment: .leading, spacing: Self.gap) {
-          key
-          content
-        }
-      } else if !keyed {
-        content
-      } else {
-        HStack(alignment: .top, spacing: WSTokens.Space.sm) {
-          VStack(alignment: .leading, spacing: WSTokens.Space.sm) {
-            key
-            if let chosen { SelectionMark(chosen: chosen) }
-          }
-          .frame(width: WSTokens.Space.hit + WSTokens.Space.sm, alignment: .leading)
-          content
-        }
-      }
+    // The verse's key ("2:33") heads the card on a row of its own, a step larger than a caption,
+    // as the card's own mark, and the words and the text beneath take the card's whole width, as
+    // the site's card sets them. A column for the key beside the text took a fifth of a phone's
+    // card from every line.
+    VStack(alignment: .leading, spacing: Self.gap) {
+      if keyed { head }
+      content
     }
     .environment(\.layoutDirection, .leftToRight)
     // A card of glass, as an empty state stands on, tinted with the wash while the verse is
     // recited, picked or landed on.
     .padding(WSTokens.Space.md)
     .frame(maxWidth: .infinity, alignment: .leading)
-    // The whole card answers a tap: its padding and the room beneath the key open the verse as
+    // The whole card answers a tap: its padding and the room beside the key open the verse as
     // the text does; the key and the text keep their own buttons where they stand.
     .contentShape(RoundedRectangle(cornerRadius: WSTokens.Radius.card, style: .continuous))
     .onTapGesture { (tap ?? about)() }
     .glassSurface(tint: live || picked || pressing ? WSTokens.Color.accentWash : nil)
     // The wash takes the timing of whatever changed it (a tap's quick one, a landing's slow fade),
     // never a quick one of its own that would cut a slow fade short.
+  }
+
+  /// The key's row: the key at its leading end and, while verses are being chosen, this one's
+  /// mark at its trailing end, as a search result's card sets its own (`HitRow`). The mark lies
+  /// over the row and lends it no height, so a card stands as tall while choosing as before and
+  /// the page holds still as choosing begins.
+  private var head: some View {
+    key
+      .frame(maxWidth: .infinity, alignment: .leading)
+      .overlay(alignment: .trailing) {
+        if let chosen { SelectionMark(chosen: chosen) }
+      }
   }
 
   /// The key, which opens the verse's sheet.
@@ -240,7 +237,6 @@ struct VerseRow: View {
         .monospacedDigit()
         .foregroundStyle(live || picked ? WSTokens.Color.accent : WSTokens.Color.ink3)
         .lineLimit(1)
-        .minimumScaleFactor(0.8)
         .contentShape(Rectangle())
     }
     .buttonStyle(.plain)

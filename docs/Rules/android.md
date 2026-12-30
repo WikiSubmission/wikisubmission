@@ -43,9 +43,9 @@ is rewritten as its screens are.
 
 ## Text is the object
 
-- A verse in the reader is one card: its number small in the third ink, the text at the verse
-  role, the Arabic beneath from the right in the Quran face, the footnotes under the card in the
-  subhead. A section's subtitle separates sections, centered, in the accent. This is the iOS
+- A verse in the reader is one card: its number small in the third ink on a row of its own over
+  the text, the text at the verse role across the card, the Arabic beneath from the right in the
+  Quran face, the footnotes under the card in the subhead. A section's subtitle separates sections, centered, in the accent. This is the iOS
   reader's hierarchy.
 - A tap on a verse washes it and raises its sheet. The sheet holds the verse again, where its
   words can be selected with the system's own handles, and the actions as chips.

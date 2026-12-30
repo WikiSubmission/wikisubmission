@@ -149,7 +149,7 @@ struct VerseSheet: View {
         verse: study.verse, words: settings.sheetWords ? study.words : [],
         footnotes: settings.footnotes ? study.footnotes : [],
         live: false, picked: false, about: {}, byWord: settings.sheetWords,
-        // The bar names the verse, so its text takes the card's whole width.
+        // The bar names the verse, so the card does not say it again.
         keyed: false
       )
       // A footnote's references: a verse opens its own sheet over this one; an appendix or the

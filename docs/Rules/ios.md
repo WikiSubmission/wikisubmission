@@ -45,8 +45,9 @@ for a sheet about one thing.
 ## Text is the object
 
 - In Verses a verse stands on a card of glass (`glassSurface`), tinted with the wash
-  while recited or picked: its number small and in the third ink at its leading edge, the text in
-  the interface face at the verse role, the languages beneath in the second ink, the Arabic
+  while recited or picked: its number small and in the third ink on a row of its own over the
+  text, never in a column beside it, the text in the interface face at the verse role across the
+  card, the languages beneath in the second ink, the Arabic
   trailing, the footnotes beneath in the subhead. No row of glyphs at rest. Reading is the book:
   its paragraphs stay text on the page. A section's subtitle separates sections.
 - A container is glass, never a flat fill: a tile to browse, a sheet, a verse's card, a message

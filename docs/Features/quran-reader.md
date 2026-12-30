@@ -510,6 +510,14 @@ overview, the accounts, the chat) and site search are its own parts, each with a
 
 ## Decisions
 
+- 2026-12-29: At the owner's request, on a member's suggestion, a verse's card in both apps is
+  headed by its key on a row of its own, and its words, its text and the languages beneath take
+  the card's whole width, as the site's card already set them (`VerseRow`, `VerseBody`). The
+  apps had kept the key in a column of its own beside the text, which took a fifth of a phone's
+  card from the translation and the Arabic alike and stood empty under the key. The mark of a
+  verse being chosen moved from under the key to the end of the key's row. The site's other
+  register, a verse on the page with its number in the margin (the Passages page, a verse named
+  outright in a search), is as it was.
 - 2026-12-27: At the owner's request, a sura's language button raises the languages as rows
   rather than the list of translations: Primary, each language read with it by its place, and
   Add second language (then third, and on), in place of a More translations row, which read as

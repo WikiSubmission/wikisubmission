@@ -268,8 +268,10 @@ site's own file, `apps/web/app/fonts/AmiriQuran-Regular.ttf`, bundled as an asse
   the same words the iOS app does: the subtitle, the verse with its key, the Arabic and the
   footnotes. The verse in the sheet is selectable. It opens at half the screen whatever the
   verse's length and pulls up to the whole, as the iOS app's medium and large heights. In the
-  sheet the card leaves the key out (`keyed`), since the bar names the verse, so the verse takes
-  the card's whole width. A root's study is read from the network alone, where the iOS app keeps
+  sheet the card leaves the key out (`keyed`), since the bar names the verse. Wherever the card
+  keeps its key (`VerseBody`) the key heads it on a row of its own and the text beneath takes the
+  card's whole width, as the iOS app's and the site's cards set them, the mark of a verse being
+  chosen at that row's end. A root's study is read from the network alone, where the iOS app keeps
   a root studied once for reading offline.
 - **Recitation.** As the iOS app's `Recitation` and `Player`: a sura plays from a verse, the
   Basmalah first where the sura opens with one, each verse the file
@@ -475,6 +477,10 @@ geocoder and fused location, and Google's map where the build has its key (`ANDR
 
 ## Decisions
 
+- 2026-12-29: As on iOS, at the owner's request, a verse's card is headed by its key on a row of
+  its own and its text takes the card's whole width (`VerseBody`), in place of the key's column
+  beside the text. A root's verses, which kept the column here and not on iOS, follow. The mark of
+  a verse being chosen stands at the end of the key's row.
 - 2026-12-29: The Library, the topics and the Quran are read as whoever is signed in, as the iOS
   app reads them; they had been read with the public key alone. The database gives a member
   what it gives a guest and gives staff the works kept from readers, so staff now see those

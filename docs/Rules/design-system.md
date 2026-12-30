@@ -749,6 +749,8 @@ same change.
 - Text that holds an address shows a link, on every platform that shows the text.
 - A verse's card never stands as its key alone while its words are read. A page built on the
   server is sent with them; elsewhere the verse is read before its card is shown.
+- A verse's key heads its card on a row of its own. A column for it beside the text takes that
+  width from every line on a phone and stands empty under the key.
 - Controls for the whole page stand with the header. They do not get a strip of their own under
   it.
 - A sample person in the gallery or a demo has a plain invented name (Grace Miller, Daniel Reed),

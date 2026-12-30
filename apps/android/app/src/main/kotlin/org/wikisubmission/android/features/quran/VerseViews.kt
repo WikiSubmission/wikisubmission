@@ -26,7 +26,6 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
@@ -48,6 +47,7 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.LayoutDirection
 import org.wikisubmission.android.design.RoleText
 import org.wikisubmission.android.design.TABULAR
@@ -138,14 +138,15 @@ fun ArabicText(text: String, modifier: Modifier = Modifier) {
 private const val UNUSED_ASCENT = 0.45f
 
 /**
- * What a verse is, wherever it stands, as the iOS app's `VerseRow` sets it: its key ("2:255") at
- * the top of a column wide enough for any key, so every card's text starts on one line, and beside
- * it the text in the translation read, then beneath it what the reader's settings turn on, in the
- * order chosen: the Arabic (as its words, each over its meaning, where word by word is on and the
- * words are read), its transliteration, and the other translations. `compact` is the key and the
- * translation alone, for verses set side by side to compare. `keyed` false leaves the key out
- * where something else names the verse, as the sheet's bar does, so the text takes the card's
- * whole width. One implementation, on the reader's card and in the verse's sheet.
+ * What a verse is, wherever it stands, as the iOS app's `VerseRow` sets it: its key ("2:255") on
+ * a row of its own at the top, and beneath it, across the card's whole width, the text in the
+ * translation read, then what the reader's settings turn on, in the order chosen: the Arabic (as
+ * its words, each over its meaning, where word by word is on and the words are read), its
+ * transliteration, and the other translations. `compact` is the key and the translation alone,
+ * for verses set side by side to compare. `keyed` false leaves the key out where something else
+ * names the verse, as the sheet's bar does. While verses are being chosen, `chosen` sets this
+ * one's mark at the end of the key's row, as a search result's card sets its own. One
+ * implementation, on the reader's card and in the verse's sheet.
  */
 @Composable
 fun VerseBody(
@@ -175,38 +176,39 @@ fun VerseBody(
   val marks = highlight + glossTerms(glanced)
   // A key reads left to right whatever the translation's direction.
   CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-    Row(modifier, horizontalArrangement = Arrangement.spacedBy(WSTokens.Space.sm)) {
+    // The key heads the card and everything beneath takes its whole width, as the site's card
+    // sets them: a column for the key beside the text took a fifth of a phone's card from every
+    // line.
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(WSTokens.Space.sm)) {
       if (keyed) {
-        Column(Modifier.width(WSTokens.Space.hit + WSTokens.Space.sm), verticalArrangement = Arrangement.spacedBy(WSTokens.Space.sm)) {
-          RoleText(verse.key.toString(), WSTokens.Role.subhead, tone = WSTokens.Color.ink3, weight = FontWeight.SemiBold, features = TABULAR, maxLines = 1)
-          if (chosen != null) SelectionMark(chosen)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+          RoleText(verse.key.toString(), WSTokens.Role.subhead, Modifier.weight(1f), tone = WSTokens.Color.ink3, weight = FontWeight.SemiBold, features = TABULAR, maxLines = 1)
+          if (chosen != null) Box(Modifier.overRow()) { SelectionMark(chosen) }
         }
       }
-      Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(WSTokens.Space.sm)) {
-        val wordsLead = byWord && words.isNotEmpty()
-        if (wordsLead) WordsGrid(words, verse.key) { glanced = it }
-        Directed(choices.primary) { RoleText(highlighted(marked(text), marks, phrase), WSTokens.Role.verse, Modifier.fillMaxWidth()) }
-        if (study && words.isNotEmpty()) WordsGrid(words, verse.key, markedWords) { glanced = it }
-        if (!study && !compact && choices.mode == ReadingMode.Verses) {
-          for (language in choices.beneath) {
-            when (language) {
-              // Set in the Arabic's place.
-              Additional.Words -> Unit
-              Additional.Arabic ->
-                if (wordsLead) Unit
-                else if (choices.showsWords && words.isNotEmpty()) WordsGrid(words, verse.key) { glanced = it }
-                else if (verse.arabic.isNotBlank()) ArabicText(verse.arabic)
-              // A reading aid to the Arabic rather than a text of its own: light, in the second ink.
-              Additional.Transliteration ->
-                if (verse.transliterated.isNotBlank()) {
-                  RoleText(verse.transliterated, WSTokens.Role.verse, tone = WSTokens.Color.ink2, weight = FontWeight.Light)
-                }
-              is Additional.Other -> {
-                val other = verse.others[language.translation].orEmpty()
-                if (other.isNotBlank()) {
-                  Directed(language.translation) {
-                    RoleText(Marks.plain(other), WSTokens.Role.verse, Modifier.fillMaxWidth(), tone = WSTokens.Color.ink2)
-                  }
+      val wordsLead = byWord && words.isNotEmpty()
+      if (wordsLead) WordsGrid(words, verse.key) { glanced = it }
+      Directed(choices.primary) { RoleText(highlighted(marked(text), marks, phrase), WSTokens.Role.verse, Modifier.fillMaxWidth()) }
+      if (study && words.isNotEmpty()) WordsGrid(words, verse.key, markedWords) { glanced = it }
+      if (!study && !compact && choices.mode == ReadingMode.Verses) {
+        for (language in choices.beneath) {
+          when (language) {
+            // Set in the Arabic's place.
+            Additional.Words -> Unit
+            Additional.Arabic ->
+              if (wordsLead) Unit
+              else if (choices.showsWords && words.isNotEmpty()) WordsGrid(words, verse.key) { glanced = it }
+              else if (verse.arabic.isNotBlank()) ArabicText(verse.arabic)
+            // A reading aid to the Arabic rather than a text of its own: light, in the second ink.
+            Additional.Transliteration ->
+              if (verse.transliterated.isNotBlank()) {
+                RoleText(verse.transliterated, WSTokens.Role.verse, tone = WSTokens.Color.ink2, weight = FontWeight.Light)
+              }
+            is Additional.Other -> {
+              val other = verse.others[language.translation].orEmpty()
+              if (other.isNotBlank()) {
+                Directed(language.translation) {
+                  RoleText(Marks.plain(other), WSTokens.Role.verse, Modifier.fillMaxWidth(), tone = WSTokens.Color.ink2)
                 }
               }
             }
@@ -216,6 +218,17 @@ fun VerseBody(
     }
   }
 }
+
+/**
+ * What ends a row lies over it and lends it no height, centered on the row's line: a verse's mark
+ * while verses are being chosen, so its card stands as tall as before and the page holds still as
+ * choosing begins.
+ */
+private fun Modifier.overRow(): Modifier =
+  layout { measurable, constraints ->
+    val placed = measurable.measure(constraints.copy(minHeight = 0, maxHeight = Constraints.Infinity))
+    layout(placed.width, 0) { placed.place(0, -placed.height / 2) }
+  }
 
 /**
  * Words marked in a text, in the accent on its wash, wherever they stand and whatever their case,

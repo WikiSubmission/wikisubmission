@@ -216,8 +216,11 @@ in its own room.
 - In Reading the reader's header names the sura alone, without the verse reached: a line holds
   several verses, so the count would guess and could stand short of the last verse at the sura's
   end. Verses keeps it. Android does the same.
-- A verse's sheet sets its card without the key column (`VerseRow`'s `keyed`), so the verse takes
-  the card's whole width; the sheet's bar names the verse. Android does the same.
+- A verse's card (`VerseRow`) is headed by its key on a row of its own, and its words, its text
+  and the languages beneath take the card's whole width, as the site's card sets them. While
+  verses are being chosen the verse's mark stands at the end of that row, as a search result's
+  card sets its own, over the row so the card keeps its height. A verse's sheet leaves the key
+  out (`keyed`), since the sheet's bar names the verse. Android does the same.
 - Book in the reader menu raises the Quran as a PDF over the reader (`Features/Quran/EditionSheet.swift`),
   in the edition the menu's choices name: the translation, with the Arabic when it is on the
   page. The table says which build is current (`quran_editions`, its file's hash); the file is
@@ -568,6 +571,11 @@ Not tried on a device:
 
 ## Decisions
 
+- 2026-12-29: At the owner's request, on a member's suggestion, a verse's card is headed by its key
+  on a row of its own and its text takes the card's whole width (`VerseRow`). The key had stood in
+  a column beside the text, which took a fifth of a phone's card from every line; a root's sheet
+  already set its verses this way. The mark of a verse being chosen stands at the end of the key's
+  row, where it had stood under the key.
 - 2026-12-27: At the owner's request, Persian and Urdu are set in Amiri in place of Geeza Pro, which
   looked nothing like the Arabic beside it. The Verse of the day widget, a sura's subtitles, the
   Basmalah's translation and Reading's notes, which had left them in the system's face, take it too.

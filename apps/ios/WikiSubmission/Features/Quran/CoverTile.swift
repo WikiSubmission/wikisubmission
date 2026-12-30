@@ -19,16 +19,15 @@ extension CoverThumb {
   }
 }
 
-/// Every sura as a row on the book's shelf (`BookShelfRow`), four to a column on Explore and
-/// five on the Quran tab, the columns scrolling sideways in order, as the site's shelf sets them.
+/// Every sura as a row on the book's shelf (`BookShelfRow`), five to a column and the columns
+/// scrolling sideways in order (1 to 5, then 6 to 10), as the site's shelf sets them.
 /// The posters stand at the head of a sura's own page.
 struct ChapterGrid: View {
   let chapters: [Chapter]
-  var rows = 4
   @Environment(Router.self) private var router
 
   var body: some View {
-    RowShelf(items: chapters, rows: rows, size: .tiles) { chapter in
+    RowShelf(items: chapters, rows: 5, size: .tiles) { chapter in
       Button { router.show(.sura(chapter.chapterNumber)) } label: {
         BookShelfRow(title: chapter.title, meta: chapter.titleTransliterated) {
           CoverThumb(chapter: chapter.chapterNumber, number: chapter.chapterNumber)

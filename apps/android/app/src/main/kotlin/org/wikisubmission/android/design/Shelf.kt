@@ -139,7 +139,7 @@ fun SectionHeader(
  * between the columns (the iOS app's `ShelfSize.compactTiles`).
  */
 @Composable
-fun <T> RowShelf(items: List<T>, key: (T) -> Any, rows: Int = 4, tiles: Boolean = false, row: @Composable (T) -> Unit) {
+fun <T> RowShelf(items: List<T>, key: (T) -> Any, rows: Int = 5, tiles: Boolean = false, row: @Composable (T) -> Unit) {
   val columns = items.chunked(rows.coerceAtLeast(1))
   val list = rememberLazyListState()
   val margin = WSTokens.Space.pageMargin

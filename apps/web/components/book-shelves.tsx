@@ -26,17 +26,15 @@ import { DocumentArtwork, SuraArtwork } from "./cover-image";
 import { ShelfName } from "./shelf-name";
 
 /**
- * Read down each column, three suras on Home and five on the Quran page.
+ * The suras on Home and the Quran page, read down each column, five to one.
  */
 export function SuraShelf({
   chapters,
-  rows,
 }: {
-  rows: 3 | 5;
   chapters: ReadonlyArray<{ number: number; title: string; transliterated: string }>;
 }) {
   return (
-    <Shelf label="Suras" size="large" rows={rows} flow="column" cards className="book-shelf">
+    <Shelf label="Suras" size="large" rows={5} flow="column" cards className="book-shelf">
       {chapters.map((c) => (
         <CardLink
           key={c.number}

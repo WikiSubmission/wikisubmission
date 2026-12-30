@@ -12,7 +12,7 @@ reads verse by verse or as prose, with every word and root open to study; see
 In Reading mode on wide web pages, the two columns share a first baseline. The taller line sets
 the space below the subtitle so highlighted Arabic stays clear of it.
 
-The 114 chapters fill three rows on Home and five on the Quran front page, ordered down each column,
+The 114 chapters fill five rows on Home and on the Quran front page, ordered down each column,
 each a list row: its painting with its number over the lower right, its name and its name as it
 is said. On a phone a column takes a tile's share, the next column's names showing at the edge.
 Pointing at a row gives it a soft fill. On Home, the Chapters and Appendices chips carry
@@ -37,7 +37,7 @@ asks for its one size and its double, so each row carries two addresses, not the
 painting that fills a fluid box lists.
 
 The iOS and Android apps' Quran tab and Explore set both shelves the same way: the chapters
-five to a column on the Quran tab and four on Explore, with the number on the painting, each row padded to its own height and the
+five to a column with the number on the painting, each row padded to its own height and the
 shelf adding none, so they stand as close as the site's; the documents as the same cards in two
 rows (`DocumentCard`), the introduction opening on its first paragraph. An iPad pointer lights a row,
 as the site's hover does. The full directories and the apps' sheets and search keep the number
@@ -514,7 +514,8 @@ overview, the accounts, the chat) and site search are its own parts, each with a
 - 2026-12-29: At the owner's request, the Quran's front leads with the book: Chapters first, five
   to a column where there were four, the languages, Bookmarks and Random under them, then the
   day's cards and Recent. The day's cards had stood over the suras. The apps' Quran tab follows,
-  its bands moved along one so they still alternate; Explore keeps four to a column and Home three.
+  its bands moved along one so they still alternate. Home, which had three to a column, and the
+  apps' Explore, which had four, take five as well.
 - 2026-12-29: At the owner's request, on a member's suggestion, a verse's card in both apps is
   headed by its key on a row of its own, and its words, its text and the languages beneath take
   the card's whole width, as the site's card already set them (`VerseRow`, `VerseBody`). The

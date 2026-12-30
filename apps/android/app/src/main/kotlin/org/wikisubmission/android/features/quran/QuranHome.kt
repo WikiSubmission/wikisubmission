@@ -157,7 +157,7 @@ fun QuranHome(
                   SuraOrderButton(order, ordering::set, glass = true)
                   GlassAction(null, R.drawable.list_glyph, { sheet = BookShelf.Chapters }, description = stringResource(R.string.list))
                 }
-                RowShelf(order.ordered(list), key = { it.number }, rows = 5) { chapter -> SuraRow(chapter, onClick = { onOpen(chapter) }, shelf = true) }
+                RowShelf(order.ordered(list), key = { it.number }) { chapter -> SuraRow(chapter, onClick = { onOpen(chapter) }, shelf = true) }
                 BookRow(list, quran, onBookmarks, onVerse)
               }
               QuranToday(list, quran, catalog, days, daily, bookmarks, places, onVerse, onDaily, history, onVisit)

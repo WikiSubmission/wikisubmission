@@ -30,7 +30,7 @@ scriptures' own words, and the app.
   and the devices beneath with the App Store and Google Play badges. The Apps page's link card draws the same
   suite (`devicesPicture` in `apps/web/lib/meta/card.tsx`).
 - **The Final Testament** opens the Quran page from its heading. Chapters and Appendices
-  switch between three rows of painted suras and the introduction and appendices. The order
+  switch between five rows of painted suras and the introduction and appendices. The order
   menu appears with Chapters. A single row of glass buttons under either shelf holds Languages,
   Bookmarks, Random and, when History has Quran readings and is active, History.
   The daily cards, Continue and Recent stay on the Quran page. Topics has its own section below.

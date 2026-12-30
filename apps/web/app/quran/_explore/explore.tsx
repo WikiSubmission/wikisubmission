@@ -171,7 +171,7 @@ export function Explore({
               listHref={withView(chaptersHref(plainState), "list")}
               control={<SuraOrderButton />}
             >
-              <ShownSuraShelf chapters={chapters} rows={5} />
+              <ShownSuraShelf chapters={chapters} />
             </BookRow>
             {/* The ways in that need no choosing, close under the suras as on Home: the languages
                 it is read in first, then what the reader keeps and a verse at random. Three labels

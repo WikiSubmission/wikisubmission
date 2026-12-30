@@ -29,7 +29,7 @@ struct QuranHome: View {
           VStack(alignment: .leading, spacing: WSTokens.Space.lg) {
             VStack(alignment: .leading, spacing: WSTokens.Space.md) {
               shelf(.chapters, order: $order) {
-                ChapterGrid(chapters: order.ordered(all), rows: 5)
+                ChapterGrid(chapters: order.ordered(all))
               }
               BookWays()
             }

@@ -110,7 +110,7 @@ export async function BookSection({ treatment }: Placed) {
                 id: "chapters",
                 label: "Chapters",
                 icon: <BookGlyph />,
-                row: <ShownSuraShelf chapters={chapters} rows={3} />,
+                row: <ShownSuraShelf chapters={chapters} />,
                 control: <SuraOrderButton />,
               },
               {

@@ -950,7 +950,7 @@
    * after the one before, as the app's rows arrive. Only the first eight are held back, and only
    * those that can be on screen rise, so a long row never drags; at once under reduced motion.
    */
-  .shelf-arrive :where(.shelf-row > :nth-child(-n + 24)) {
+  .shelf-arrive :where(.shelf-row > :nth-child(-n + 25)) {
     animation: ws-enter var(--duration-page) var(--ease-settle) both;
   }
   .shelf-arrive :where(.shelf-row > :nth-child(2)) {
@@ -975,7 +975,7 @@
     animation-delay: 350ms;
   }
   @media (prefers-reduced-motion: reduce) {
-    .shelf-arrive :where(.shelf-row > :nth-child(-n + 24)) {
+    .shelf-arrive :where(.shelf-row > :nth-child(-n + 25)) {
       animation: none;
     }
   }

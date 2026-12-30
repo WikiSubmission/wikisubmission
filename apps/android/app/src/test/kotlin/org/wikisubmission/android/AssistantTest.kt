@@ -14,6 +14,8 @@ import org.wikisubmission.android.features.assistant.AssistantClient
 import org.wikisubmission.android.features.assistant.AssistantClient.Part
 import org.wikisubmission.android.features.assistant.ChatSession
 import org.wikisubmission.android.features.assistant.ChatSubject
+import org.wikisubmission.android.features.assistant.Scopes
+import org.wikisubmission.android.features.assistant.Scope
 import org.wikisubmission.android.features.assistant.WorkScope
 import org.wikisubmission.android.features.quran.VerseKey
 import java.time.Instant
@@ -22,6 +24,15 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 
 class AssistantTest {
+  @Test fun aKeptSearchSaysWhereItRan() {
+    val scopes = listOf(Scope(Scope.EVERYTHING, "Everything", ""), Scope("scripture", "Scripture", ""))
+    assertEquals("Scripture", Scopes.label("scripture", scopes, "Communities"))
+    // The communities' own search is none of the Library's sections, and is named for itself.
+    assertEquals("Communities", Scopes.label(Scopes.COMMUNITIES, scopes, "Communities"))
+    // A section since removed reads as Everything, as the iOS app's row does.
+    assertEquals("Everything", Scopes.label("gone", scopes, "Communities"))
+  }
+
   @Test fun aSendThatEndsWithoutAnAnswerWaitsForTheOneBeingWritten() {
     val busy = AssistantClient.Refusal(error = "limit", reason = "busy", retryAfter = 2.0)
     val lost = AssistantClient.Refusal.unanswered

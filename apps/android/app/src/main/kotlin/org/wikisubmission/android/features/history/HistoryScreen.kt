@@ -6,6 +6,7 @@ import kotlinx.coroutines.launch
 import java.util.UUID
 import org.wikisubmission.android.app.WikiSubmissionApp
 import org.wikisubmission.android.features.assistant.Conversations
+import org.wikisubmission.android.features.assistant.Scopes
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -151,6 +152,10 @@ fun HistoryScreen(
   val app = LocalContext.current.applicationContext as WikiSubmissionApp
   val visits by history.visits.collectAsStateWithLifecycle()
   val runs by history.searches.collectAsStateWithLifecycle()
+  // Where a search ran is said by its scope's label, read once a launch.
+  val scopes by app.scopes.all.collectAsStateWithLifecycle()
+  LaunchedEffect(Unit) { app.scopes.load() }
+  val communities = stringResource(R.string.communities)
   val paused by history.paused.collectAsStateWithLifecycle()
   val failed by history.failed.collectAsStateWithLifecycle()
   var part by rememberSaveable { mutableStateOf(if (searches) HistoryPart.Searches else HistoryPart.All) }
@@ -284,7 +289,12 @@ fun HistoryScreen(
             }) {
               when (row) {
                 is Row.Look -> VisitRow(row.visit, catalog, texts, ago(row.at, now, zone)) { onOpen(row.visit) }
-                is Row.Searched -> SearchRow(row.search, ago(row.at, now, zone)) { onSearch(row.search.query) }
+                is Row.Searched ->
+                  SearchRow(
+                    row.search,
+                    row.search.scope.takeIf { it.isNotEmpty() }?.let { Scopes.label(it, scopes, communities) },
+                    ago(row.at, now, zone),
+                  ) { onSearch(row.search.query) }
                 is Row.Asked -> QuestionsRow(row.questions, ago(row.at, now, zone)) { onChat(row.questions.conversation) }
               }
             }
@@ -421,8 +431,12 @@ private fun VisitRow(visit: Visit, catalog: Catalog, texts: Map<String, String>,
 }
 
 @Composable
-private fun SearchRow(search: SearchEntry, ago: String, run: () -> Unit) {
-  Line(R.drawable.search, ago, run) { RoleText(search.query, WSTokens.Role.label, maxLines = 2) }
+private fun SearchRow(search: SearchEntry, where: String?, ago: String, run: () -> Unit) {
+  Line(R.drawable.search, ago, run) {
+    RoleText(search.query, WSTokens.Role.label, maxLines = 2)
+    // Where it ran, under its words, as the iOS app's row; a search of everything says nothing.
+    if (!where.isNullOrEmpty()) RoleText(where, WSTokens.Role.caption, tone = WSTokens.Color.ink3)
+  }
 }
 
 /** A chat's questions on a day: the latest, and how many were asked, resuming the chat. */

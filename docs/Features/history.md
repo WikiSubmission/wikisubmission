@@ -113,8 +113,9 @@ asks first; with none it forgets everything. The apps' Recent has no Clear; the 
 stands once in Recent, at its latest, however often History holds it (`latestRecents`). A search
 kept from the communities' own field says Communities where another says its scope, and leads
 to the place opened from it, else to the communities, since it has no page of results
-(`keptScopeLabel`, `keptSearchHref` in `apps/web/lib/search/scopes.ts`); the iOS app's History
-names it the same (`Scopes.label(kept:)`), and Android's shows no scope. Nothing shows
+(`keptScopeLabel`, `keptSearchHref` in `apps/web/lib/search/scopes.ts`); the apps' History
+names it the same (`Scopes.label(kept:)` on iOS, `Scopes.label` on Android), each keeping a
+search with the scope it ran in. Nothing shows
 on the home page while History is paused; Recent then holds the chats alone, which the pause
 does not keep. In the app the filters are the
 list's first row (`RowChips`), scrolling sideways on a phone.

@@ -271,7 +271,7 @@ fun SearchScreen(
     if (q.isEmpty()) return
     focus.clearFocus()
     field = q
-    history.recordSearch(q)
+    history.recordSearch(q, scope)
     when (val outright = SearchQuery.destination(q)) {
       is Suggestion.Verse -> onVerse(outright.key)
       is Suggestion.Sura -> onSura(outright.number)

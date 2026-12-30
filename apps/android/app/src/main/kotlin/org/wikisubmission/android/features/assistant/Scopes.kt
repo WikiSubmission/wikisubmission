@@ -33,4 +33,17 @@ class Scopes(private val library: LibraryReads, everything: String) {
   }
 
   fun label(id: String): String = state.value.firstOrNull { it.id == id }?.label ?: state.value.first().label
+
+  companion object {
+    /** The scope the site keeps the communities' own search under, which is none of the Library's. */
+    const val COMMUNITIES = "communities"
+
+    /**
+     * Where a kept search ran, as History says it and as the iOS app's `label(kept:)`: a scope's
+     * label among `scopes`, and `communities` for the communities' own search, which would
+     * otherwise read as Everything.
+     */
+    fun label(kept: String, scopes: List<Scope>, communities: String): String =
+      if (kept == COMMUNITIES) communities else scopes.firstOrNull { it.id == kept }?.label ?: scopes.firstOrNull()?.label.orEmpty()
+  }
 }

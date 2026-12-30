@@ -32,14 +32,10 @@ export interface SheetProps {
    */
   scroll?: "content" | "child";
   /**
-   * Where the sheet sits on a phone. "bottom" rises from the bottom edge, for a choice among a
-   * few things. "top" hangs from the top edge and grows downward, for a field: its content
-   * changes as you type, the keyboard takes the bottom half, and the field must not move.
-   * "center" is a small card in the middle of the screen, for one field or one question
-   * (FieldDialog); it never grows past the status width, and once open it keeps its top edge
-   * and grows downward, so suggestions arriving beneath a field move nothing above them.
+   * Sheets center in the viewport by default. "top" keeps a search field above the keyboard.
+   * "center" opens a compact card that holds its top edge still as suggestions arrive.
    */
-  anchor?: "bottom" | "top" | "center";
+  anchor?: "top" | "center";
   /**
    * Buttons in the sheet's toolbar, before its dismiss: `SheetButton`s, for what acts on the whole
    * sheet (stopping the music) rather than on a part of its content.
@@ -77,10 +73,8 @@ export function SheetButton({
 const { share: DISMISS_SHARE, speed: DISMISS_SPEED } = designTokens.motion.pull;
 
 /**
- * The one sheet, as the system presents one: on a phone and a desk alike it rises from the bottom
- * edge and rests on it, its top corners round, the home indicator's room kept beneath, centered 520
- * wide above the narrow breakpoint (a field's sheet, `top`, hangs from the top instead, since the
- * keyboard takes the bottom; a small edit, `center`, is a card in the middle of the screen). Glass over the scrim. The heading sits in a band of its own at the
+ * The sheet opens in the middle of the screen, with room on all sides.
+ * The heading sits in a band of its own at the
  * top, one row as high as its dismiss, a 32 fill circle at the trailing edge, with the title in
  * the interface label face centered on it and the note beneath in the second ink; the band is as
  * short as the reader's page sheet's, since a title and an x need no more. The content scrolls under the band, which takes a hairline once
@@ -99,7 +93,7 @@ export function Sheet({
   footer,
   dismiss = "close",
   scroll = "content",
-  anchor = "bottom",
+  anchor,
   fill = false,
   actions,
 }: SheetProps) {
@@ -167,7 +161,7 @@ export function Sheet({
     body.current?.scrollTo(0, 0);
   }, [view]);
 
-  // A pull down from the heading's band lowers a bottom sheet on touch, as the system's does.
+  // A pull down from the heading's band lowers the standard sheet on touch.
   // The pull is measured from the ref, not the rendered `drag`: a fast flick can end before its
   // last move has rendered, and the ref holds where the finger really was.
   const pull = useRef({ y: 0, t: 0, last: 0, on: false });
@@ -176,7 +170,7 @@ export function Sheet({
   const outside = useRef(false);
   const onTouchStart = (e: TouchEvent<HTMLDivElement>) => {
     const t = e.touches[0];
-    if (anchor !== "bottom" || !t || e.touches.length !== 1) return;
+    if (anchor || !t || e.touches.length !== 1) return;
     pull.current = { y: t.clientY, t: e.timeStamp, last: t.clientY, on: true };
   };
   const onTouchMove = (e: TouchEvent<HTMLDivElement>) => {
@@ -227,20 +221,18 @@ export function Sheet({
         // Its own alignment, whatever holds it: a dialog opened from a centered cutout reads from the start.
         "sheet m-0 bg-transparent p-0 text-start",
         anchor === "top"
-          ? "fixed inset-x-sm top-sm bottom-auto w-auto max-w-none md:inset-x-0 md:mx-auto md:mt-section-lg md:w-full md:max-w-sheet"
-          : anchor === "center"
-            ? "fixed inset-x-sm inset-y-0 my-auto h-fit w-auto max-w-none md:inset-x-0 md:mx-auto md:w-full md:max-w-status"
-            : "fixed inset-x-0 top-auto bottom-0 w-full max-w-none md:mx-auto md:max-w-sheet",
+          ? "fixed inset-x-sm top-sm bottom-auto w-auto max-w-none md:inset-x-0 md:mx-auto md:mt-section-lg md:w-full"
+          : "fixed inset-x-sm inset-y-0 my-auto h-fit w-auto max-w-none md:inset-x-0 md:mx-auto md:w-full",
+        anchor === "center" ? "md:max-w-status" : "md:max-w-sheet",
       )}
     >
       <div
         ref={surface}
         tabIndex={-1}
         className={cn(
-          "sheet-surface glass flex flex-col outline-none",
+          "sheet-surface glass flex flex-col rounded-sheet outline-none",
           // Its height is its limit, which the surface's max-height sets.
           fill && "h-dvh",
-          anchor === "bottom" ? "rounded-t-sheet" : "rounded-sheet",
         )}
         style={
           drag

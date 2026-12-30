@@ -7,7 +7,7 @@ export function OverlaysChapter() {
   return (
     <Chapter
       id="overlays"
-      lede="A sheet rises from the bottom edge; one value changes in a centered card; a page opens over a page; the dock is the one bar at the foot."
+      lede="Sheets open in the center of the screen. A single field fits in a smaller card. The dock stays at the bottom."
     >
       <VStack spacing="xl">
         <Specimens>

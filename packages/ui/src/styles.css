@@ -1797,14 +1797,13 @@
     /* A pull that is let go short of lowering the sheet settles back. */
     transition: transform var(--duration-settle) var(--ease-settle);
   }
-  /*
- * A bottom sheet rests on the bottom edge: it stops short of the navbar, its bottom edge has no
- * line or corner, and its last row keeps the home indicator's room.
- */
-  dialog.sheet[data-anchor="bottom"] > .sheet-surface {
-    max-height: calc(100dvh - var(--spacing-hit) - var(--spacing-rail-margin));
-    border-bottom-width: 0;
-    padding-bottom: env(safe-area-inset-bottom);
+  /* Leave room around a tall sheet, including the phone's safe area. */
+  dialog.sheet:not([data-anchor]) > .sheet-surface {
+    max-height: calc(
+      100dvh -
+      2 *
+      max(var(--spacing-sheet-margin), env(safe-area-inset-top), env(safe-area-inset-bottom))
+    );
   }
   @variant md {
     dialog.sheet[data-anchor="top"] > .sheet-surface {
@@ -1843,18 +1842,9 @@
     backdrop-filter: blur(var(--spacing-xs)) saturate(0.6);
   }
 
-  /* A bottom sheet rises from the edge it rests on; a top one settles in. The scrim fades. */
+  /* The sheet settles into place as the scrim fades. */
   dialog.sheet[open] {
     animation: ws-enter var(--duration-settle) var(--ease-settle) both;
-  }
-  dialog.sheet[data-anchor="bottom"][open] {
-    animation-name: ws-sheet-rise;
-    animation-duration: var(--duration-page);
-  }
-  @keyframes ws-sheet-rise {
-    from {
-      transform: translateY(100%);
-    }
   }
   dialog.sheet[open]::backdrop {
     animation: ws-fade var(--duration-settle) var(--ease-settle) both;

@@ -449,8 +449,11 @@ rows in light and dark appearances. For shared features, compare web, iOS and An
 
 ## Small things that get sent back
 
+- Keep web sheets centered with room around all four corners, even on a phone.
+
 - On the home page, a community dot opens the same details as its name. Keep a divider
   between the areas and Online groups, above the link in a column and before it in a row.
+  Show the directory picture and counts even when the community has no description.
 
 - Every page ends on the site's footer but the chat's. A page that scrolls on its own over
   another (a sura pushed over the Quran's front page) carries the footer inside its own scroller.
@@ -820,7 +823,7 @@ spanning the sheet, and a card padding of air between the rule and the buttons. 
 and the actions scrolls; the heading and the actions never move. This is the policy for every
 sheet and dialog-like surface, on every platform.
 
-A sheet rises from the bottom edge on a phone. A sheet whose content is a field hangs from the top
+On the web, sheets open in the center of the screen at every width. A search field can hang from the top
 edge instead (`anchor="top"`): its content changes as you type and the keyboard takes the bottom
 half, so the field must not move. The field marked `data-autofocus` takes the caret inside the tap
 that opened the sheet, which is the only focus a phone raises its keyboard for. A sheet's

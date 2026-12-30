@@ -2,7 +2,9 @@
 
 import {
   ArrowOutGlyph,
+  Artwork,
   ButtonLink,
+  CalendarGlyph,
   ChevronGlyph,
   List,
   NavLink,
@@ -20,6 +22,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { TilePills } from "../../components/communities/tile-pills";
 import { YOUR_COMMUNITY } from "../../content/communities";
 import { areaHref } from "../../lib/communities/areas";
 import {
@@ -39,6 +42,10 @@ export interface HomePlace extends Placed {
   city: string;
   location: string;
   description: string | null;
+  picture: string | null;
+  contacts: number;
+  locations: number;
+  gatherings: number;
   vicinity: string | null;
   /** Where it stands on the map, in its cells; null where it keeps no coordinates. */
   at: { x: number; y: number } | null;
@@ -96,25 +103,47 @@ function CommunitySheet({ preview, onClose }: { preview: Preview | null; onClose
     <Sheet
       open={!!preview}
       onClose={onClose}
-      title={preview?.title}
+      title={
+        <Text as="span" font="heading">
+          {preview?.title}
+        </Text>
+      }
       note={
-        only ? undefined : `${members.length} ${members.length === 1 ? "community" : "communities"}`
+        only
+          ? [only.city !== place?.title && only.city, only.location].filter(Boolean).join(", ")
+          : `${members.length} ${members.length === 1 ? "community" : "communities"}`
       }
       footer={
         href ? (
-          <ButtonLink variant="primary" href={href}>
+          <ButtonLink variant="primary" size="large" href={href} className="w-full">
             {only ? "View community" : area ? "View area" : "View vicinity"}
+            <ChevronGlyph aria-hidden />
           </ButtonLink>
         ) : null
       }
     >
       {only ? (
-        <VStack spacing="sm">
-          <Text font="body" color="secondary">
-            {[only.city !== place?.title && only.city, only.location].filter(Boolean).join(", ")}
-          </Text>
+        <VStack spacing="md">
+          <div className="relative aspect-video overflow-hidden rounded-card">
+            <Artwork
+              src={only.picture}
+              seed={`community-${only.id}`}
+              size="fill"
+              glyph={false}
+              eager
+              className="h-full"
+            />
+            <div className="absolute inset-x-md top-md">
+              <TilePills people={only.contacts} places={only.locations} events={only.gatherings} />
+            </div>
+          </div>
           {only.description ? <Text font="body">{only.description}</Text> : null}
-          {only.meets ? <Text font="label">{only.meets.when}</Text> : null}
+          {only.meets ? (
+            <Text font="label" className="flex items-center gap-sm">
+              <CalendarGlyph color="secondary" className="shrink-0" aria-hidden />
+              {only.meets.when}
+            </Text>
+          ) : null}
         </VStack>
       ) : (
         <List variant="plain">
@@ -122,6 +151,15 @@ function CommunitySheet({ preview, onClose }: { preview: Preview | null; onClose
             <Row
               key={c.id}
               wrap
+              artwork={
+                <Artwork
+                  src={c.picture}
+                  seed={`community-${c.id}`}
+                  size="fill"
+                  glyph={false}
+                  className="h-full rounded-none"
+                />
+              }
               title={c.city}
               href={`/communities/${c.id}`}
               meta={[c.location, c.meets?.when].filter(Boolean).join(" · ")}

@@ -43,8 +43,9 @@ scriptures' own words, and the app.
   and its points brighten in a halo; its places appear by name beneath the map. Communities that
   share a vicinity go by its one name (Greater Los Angeles), in the names and on the map, with a
   line to each point. A dot and its name open the same sheet. Where dots are close together,
-  the nearest one takes the click. A single community shows its location, description and next
-  gathering when listed, with a button to open its page. An area or a vicinity with several
+  the nearest one takes the click. The centered sheet keeps the location under the name and
+  shows the directory picture and counts, followed by the description and next gathering
+  when listed. The button opens the community page. An area or a vicinity with several
   communities lists the places with links to each and a button for the whole area or vicinity.
   Choosing an area also updates the names beneath the map.
   One name stands on the map with its cities and the gathering it holds next: the one pointed at or

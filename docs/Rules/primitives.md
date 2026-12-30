@@ -635,13 +635,10 @@ be found on a desk (the owner, 2026-12-22).
   above the surrounding size, its own direction. Arabic that stands alone takes the `arabic` role.
 - **SheetButton** is a round glyph on the fill in a sheet's toolbar, before its dismiss and drawn
   as it is, for what acts on the whole sheet (`actions`): sharing the track that plays.
-- **Sheet** is the one modal shape, presented as the system presents a sheet: it rises from
-  the bottom edge and rests on it, its top corners 24 round and its bottom flush, the home
-  indicator's room kept beneath, the whole width on a phone and centered 520 wide above the
-  narrow breakpoint (`anchor="top"` hangs a field's sheet from the top instead, and
-  `anchor="center"` is the one small card in the middle of the screen, for one value, which
-  FieldDialog draws; 2026-10-08, at the owner's request, where a floating dialog had been ruled out).
-  Once open the centered card keeps its top edge and grows downward, so suggestions arriving
+- **Sheet** opens in the center of the browser with four rounded corners and room on every
+  side. It grows to 520 wide. A search field can stay near the top with `anchor="top"`.
+  FieldDialog uses `anchor="center"` for a smaller card.
+  Once open the smaller card keeps its top edge and grows downward, so suggestions arriving
   beneath its field move nothing above them and never slide a button under the pointer
   (2026-10-11, found choosing a city).
   A sheet with several views takes their picker as `bar`, which stays under the heading while the

@@ -15,14 +15,12 @@ import {
   Lede,
   Page,
   Pagination,
-  Rail,
   Text,
   TextLink,
   VStack,
 } from "@ws/ui";
 import { notFound, permanentRedirect } from "next/navigation";
-import type { ReactNode } from "react";
-import { CopyText } from "../../../../components/copy-text";
+import { AtEnd, CopyFact } from "../../../../components/copy-fact";
 import { PeopleNames } from "../../../../components/people";
 import { SharePage } from "../../../../components/share-page";
 import { StudioMarks, unsaidLanguage } from "../../../../components/studio/studio-marks";
@@ -130,18 +128,6 @@ function detailsOf(file: StudioFile) {
     return key !== "alt" && typeof value === "string" && value ? [{ key, name, value }] : [];
   });
 }
-
-/** A fact's own act, at the trailing edge of its row, so one stands under another. */
-const AtEnd = ({ children }: { children: ReactNode }) => (
-  <span className="ms-auto shrink-0 ps-sm">{children}</span>
-);
-
-/** An ID or an address, whole on one line: it scrolls sideways, fading where more lies past. */
-const OneLine = ({ children }: { children: ReactNode }) => (
-  <Rail className="flex-1">
-    <span className="shrink-0 whitespace-nowrap">{children}</span>
-  </Rail>
-);
 
 const capital = (s: string) => `${s[0]?.toUpperCase() ?? ""}${s.slice(1)}`;
 
@@ -352,33 +338,14 @@ export default async function StudioFilePage({ params }: Props) {
                     ) : null}
                     {file.moods.length ? <Fact name="Mood">{file.moods.join(", ")}</Fact> : null}
                     {file.uses.length ? <Fact name="Good for">{file.uses.join(", ")}</Fact> : null}
-                    <Fact
-                      name="ID"
-                      scrolls
-                      accessory={
-                        <AtEnd>
-                          <CopyText text={file.id} label="Copy the ID" />
-                        </AtEnd>
-                      }
-                    >
-                      <OneLine>{file.id}</OneLine>
-                    </Fact>
+                    <CopyFact name="ID" value={file.id} label="Copy the ID" />
                     {link ? (
-                      <Fact
+                      <CopyFact
                         name="File link"
-                        scrolls
-                        accessory={
-                          <AtEnd>
-                            <CopyText text={link} label="Copy the file link" />
-                          </AtEnd>
-                        }
-                      >
-                        <OneLine>
-                          <TextLink href={rawHref(file)} target="_blank">
-                            {link.replace("https://", "")}
-                          </TextLink>
-                        </OneLine>
-                      </Fact>
+                        value={link}
+                        href={rawHref(file)}
+                        label="Copy the file link"
+                      />
                     ) : null}
                     {/* For someone who may change the file; nobody else sees it. */}
                     {manages ? (

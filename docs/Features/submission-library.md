@@ -269,8 +269,10 @@ issue, each linking by `?page=`. A work's topics link to their pages under `/top
 (`quran-reader.md`): chips that close the page's head, with no title over them, on the site
 and in the apps alike. An address a work's text writes out
 (`https://...`) is a link on the site, opened in a new tab, as the apps' text makes it
-(`spansOf` with `linked`); an answer's text is never read so. The work's facts stand folded under About this work, and under Identifiers
-its address, its ID, and each hosted file's address and SHA-256. Where the work also lives
+(`spansOf` with `linked`); an answer's text is never read so. The work's facts stand open under About this work, as a
+Studio file's do: what it is, then its address, its ID, and each hosted file's address and SHA-256,
+each on one line with a copy button (`CopyFact`). The apps set these last under a title of their
+own, Identifiers, and their text is selected to copy. Where the work also lives
 waits in a menu of backups named for their hosts (`SourcesMenu`, `libraryLinkLabel`), never the
 lead while a hosted copy exists.
 
@@ -351,6 +353,8 @@ reader for scripture works and topic pages, the music player, and Storage.
 
 ## Decisions
 
+- 2026-12-31: At the owner's request, the facts that close a work's page on the site are one open panel,
+  as Studio's are, where they had been two folds with addresses that ran to several lines.
 - 2026-12-30: At the owner's request a kept file is addressed by a short code. The apps and every link
   already shared use its id, which goes on opening it.
 - 2026-12-29: At the owner's request, a work's buttons close its head on the site and in both apps:

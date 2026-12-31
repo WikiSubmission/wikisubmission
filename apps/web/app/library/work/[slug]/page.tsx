@@ -12,8 +12,6 @@ import {
   ButtonLink,
   ChevronGlyph,
   ChipLink,
-  Disclosure,
-  DisclosureGroup,
   DownloadGlyph,
   Fact,
   Facts,
@@ -23,11 +21,13 @@ import {
   Page,
   PageHeader,
   Text,
+  TextLink,
   VStack,
 } from "@ws/ui";
 import { notFound, redirect } from "next/navigation";
 import { Fragment, Suspense } from "react";
 import { BookmarkButton } from "../../../../components/bookmarks/bookmark-toggle";
+import { CopyFact } from "../../../../components/copy-fact";
 import { WorkVisit } from "../../../../components/history/visits";
 import { DockPages } from "../../../../components/library/dock-pages";
 import { SharePage } from "../../../../components/share-page";
@@ -402,59 +402,63 @@ export default async function WorkPage({ params, searchParams }: Props) {
               />
             </VStack>
           ) : null}
-          {/* What the Library knows of the work, folded, as the identifiers are: a reader came
-              for the work, and a correction opens what it needs. Beneath the text where the
-              work is read here, so a post reads as a post. */}
-          <VStack width="reading">
-            <DisclosureGroup>
-              <Disclosure summary={<Text font="label">About this work</Text>}>
-                <Facts label="About this work">
-                  <Fact name="Kind">{libraryFormat(v.format)}</Fact>
-                  {author ? (
-                    <Fact name={authors.every((a) => a.role === "author") ? "Author" : "Credits"}>
-                      {author}
-                    </Fact>
-                  ) : null}
-                  {libraryEditor(v.meta) ? (
-                    <Fact name="Editor">{libraryEditor(v.meta)}</Fact>
-                  ) : null}
-                  {v.publisher ? <Fact name="Publisher">{v.publisher}</Fact> : null}
-                  {v.published_on ? (
-                    <Fact name="Published">{libraryDate(v.published_on, v.format)}</Fact>
-                  ) : null}
-                  <Fact name="Collection" href={shelfHref}>
-                    {w.shelf_title}
-                  </Fact>
-                  {authority ? <Fact name="Standing">{authority}</Fact> : null}
-                  {kept.map((r) => (
-                    <Fact key={r.id} name={kept.length > 1 && r.label ? r.label : "File"}>
-                      {[libraryMedia(r.media_type), librarySize(r.size_bytes)]
-                        .filter(Boolean)
-                        .join(", ")}
-                    </Fact>
-                  ))}
-                </Facts>
-              </Disclosure>
-              {/* The identifiers a citation, a backup or a correction names the work by. */}
-              <Disclosure summary={<Text font="label">Identifiers</Text>}>
-                <Facts label="Identifiers">
-                  <Fact name="Address">{`${origin}/library/work/${slug}`}</Fact>
-                  <Fact name="ID">{w.id}</Fact>
-                  {kept.map((r) => {
-                    // Named for the file where the work keeps more than one.
-                    const named = kept.length > 1 && r.label ? `${r.label}, ` : "";
-                    return (
-                      <Fragment key={r.id}>
-                        <Fact name={named ? `${named}address` : "File address"}>
-                          {`${origin}${file(r)}`}
-                        </Fact>
-                        {r.file_hash ? <Fact name={`${named}SHA-256`}>{r.file_hash}</Fact> : null}
-                      </Fragment>
-                    );
-                  })}
-                </Facts>
-              </Disclosure>
-            </DisclosureGroup>
+          {/* What the Library knows of the work, beneath the work itself, as a Studio file's facts
+              stand: what it is, then the identifiers a citation, a backup or a correction names it by. */}
+          <VStack as="section" width="reading" spacing="sm" aria-labelledby="work-about">
+            <Text as="h2" id="work-about" font="heading">
+              About this work
+            </Text>
+            <Facts label="About this work">
+              <Fact name="Kind">{libraryFormat(v.format)}</Fact>
+              {author ? (
+                <Fact name={authors.every((a) => a.role === "author") ? "Author" : "Credits"}>
+                  {author}
+                </Fact>
+              ) : null}
+              {libraryEditor(v.meta) ? <Fact name="Editor">{libraryEditor(v.meta)}</Fact> : null}
+              {v.publisher ? <Fact name="Publisher">{v.publisher}</Fact> : null}
+              {v.published_on ? (
+                <Fact name="Published">{libraryDate(v.published_on, v.format)}</Fact>
+              ) : null}
+              <Fact name="Collection">
+                <TextLink href={shelfHref}>{w.shelf_title}</TextLink>
+              </Fact>
+              {authority ? <Fact name="Standing">{authority}</Fact> : null}
+              {kept.map((r) => (
+                <Fact key={r.id} name={kept.length > 1 && r.label ? r.label : "File"}>
+                  {[libraryMedia(r.media_type), librarySize(r.size_bytes)]
+                    .filter(Boolean)
+                    .join(", ")}
+                </Fact>
+              ))}
+              <CopyFact
+                name="Address"
+                value={`${origin}/library/work/${slug}`}
+                label="Copy the address"
+              />
+              <CopyFact name="ID" value={w.id} label="Copy the ID" />
+              {kept.map((r) => {
+                // Named for the file where the work keeps more than one.
+                const named = kept.length > 1 && r.label ? r.label : "";
+                return (
+                  <Fragment key={r.id}>
+                    <CopyFact
+                      name={named ? `${named}, address` : "File address"}
+                      value={`${origin}${file(r)}`}
+                      href={file(r)}
+                      label={named ? `Copy the address of ${named}` : "Copy the file address"}
+                    />
+                    {r.file_hash ? (
+                      <CopyFact
+                        name={named ? `${named}, SHA-256` : "SHA-256"}
+                        value={r.file_hash}
+                        label={named ? `Copy the SHA-256 of ${named}` : "Copy the SHA-256"}
+                      />
+                    ) : null}
+                  </Fragment>
+                );
+              })}
+            </Facts>
           </VStack>
         </VStack>
       </VStack>

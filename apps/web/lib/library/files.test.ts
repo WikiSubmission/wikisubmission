@@ -4,6 +4,7 @@ import {
   byteRange,
   errorDetail,
   etagMatches,
+  fileAddress,
   fileCache,
   fileDisposition,
   fileEtag,
@@ -39,6 +40,8 @@ test("a file's address carries the work's title after its code", () => {
     "/library/file/M4X7QT/Quran%3A%20The%20Final%20Testament.pdf",
   );
   assert.equal(fileHref(file, "Sermon", true), "/library/file/M4X7QT/Sermon.pdf?download");
+  assert.equal(fileAddress(file), "/library/file/M4X7QT");
+  assert.equal(fileAddress(file, "a-work"), "/library/file/M4X7QT?link=a-work");
 });
 
 test("only a kept type is shown in place, and text says its encoding", () => {

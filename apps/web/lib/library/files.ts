@@ -30,8 +30,15 @@ export function fileName(
   return !ext || base.toLowerCase().endsWith(`.${ext}`) ? base : `${base}.${ext}`;
 }
 
+/** A kept file's address at its shortest, to show and to copy: its row's code alone. */
+export const fileAddress = (
+  file: Pick<Row<"library_resources">, "code">,
+  /** An unlisted work's id, which its page's address stands for. */
+  link?: string,
+) => `/library/file/${file.code}${link ? `?link=${link}` : ""}`;
+
 /**
- * A kept file's address: its row's code, then its name as the download is saved, so a browser's
+ * A kept file's address as a button opens it: its row's code, then its name as the download is saved, so a browser's
  * tab, its viewer and its history call the file by the work's title rather than by the code. The
  * route reads the code alone. `download` asks to save it rather than show it.
  */

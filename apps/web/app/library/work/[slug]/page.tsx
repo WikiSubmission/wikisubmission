@@ -34,7 +34,7 @@ import { SharePage } from "../../../../components/share-page";
 import { aiConfigured } from "../../../../lib/ai";
 import { authClient } from "../../../../lib/auth/server";
 import { workBySlug } from "../../../../lib/library";
-import { fileHref } from "../../../../lib/library/files";
+import { fileAddress, fileHref } from "../../../../lib/library/files";
 import {
   citedTextHref,
   entryHref,
@@ -444,8 +444,8 @@ export default async function WorkPage({ params, searchParams }: Props) {
                   <Fragment key={r.id}>
                     <CopyFact
                       name={named ? `${named}, address` : "File address"}
-                      value={`${origin}${file(r)}`}
-                      href={file(r)}
+                      value={`${origin}${fileAddress(r, link)}`}
+                      href={fileAddress(r, link)}
                       label={named ? `Copy the address of ${named}` : "Copy the file address"}
                     />
                     {r.file_hash ? (

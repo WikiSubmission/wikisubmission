@@ -11,8 +11,8 @@ import { serveKept } from "../../../../lib/library/kept";
 
 /**
  * A kept file, shown in the browser (a PDF in its viewer, a recording in its player) unless
- * `?download` asks to save it. The address is the row's code, or its id from before codes, then the file's name (`fileHref`
- * writes it, so a tab and a viewer call the file by its title); only the first is read, and one whose
+ * `?download` asks to save it. The address is the row's code, or its id from before codes, then the file's name or nothing (`fileHref`
+ * writes the name, so a tab and a viewer call the file by its title); only the first is read, and one whose
  * file was swapped for another leads on to it. The work's
  * policy is checked on every request, as the viewer (the browser's session, or the app's token
  * as it sends it): the row and the Storage object each answer only if the viewer may read them. The bytes stream from Storage as they arrive, a byte range at
@@ -43,7 +43,7 @@ async function serve(request: Request, { params }: { params: Promise<{ file: str
     const { data } = await db.rpc("library_file_led", { p_address: named.key }).maybeSingle();
     if (!data) return refusal(404, "Not found");
     const to = data.file
-      ? `/library/file/${data.file}/${name.map(encodeURIComponent).join("/")}`
+      ? `/library/file/${[data.file, ...name.map(encodeURIComponent)].join("/")}`
       : `/library/work/${data.slug}`;
     return refusal(307, null, { location: `${to}${new URL(request.url).search}` });
   }

@@ -38,7 +38,8 @@ preview and a production preview never share their catalog.
 - /library/work/<slug>: a work's page.
 - /library/file/<file>/<name>: a kept file, inline unless `?download`. The name is the work's
   title with the file's extension; only `<file>` is read, the file's code or, from before codes, its id
-  (`dashboard.md`).
+  (`dashboard.md`). The page's facts show and copy it without the name; its buttons keep the name, which a
+  browser's tab and PDF viewer may show.
 - /library/captions/<work>: a recording's timed text as WebVTT, by the work's code or its id.
 - /library/sitemap.xml: the index, and every section, series and work that holds or is a
   published public work.
@@ -354,7 +355,7 @@ reader for scripture works and topic pages, the music player, and Storage.
 ## Decisions
 
 - 2026-12-31: At the owner's request, the facts that close a work's page on the site are one open panel,
-  as Studio's are, where they had been two folds with addresses that ran to several lines.
+  as Studio's are, where they had been two folds with addresses that ran to several lines. A file's address there stops at its code.
 - 2026-12-30: At the owner's request a kept file is addressed by a short code. The apps and every link
   already shared use its id, which goes on opening it.
 - 2026-12-29: At the owner's request, a work's buttons close its head on the site and in both apps:

@@ -1,3 +1,4 @@
+import { NO_WORDS } from "../../_shared/contract/library.ts";
 import { json } from "../../_shared/db.ts";
 import { env } from "../../_shared/env.ts";
 import { isUuid } from "../../_shared/ids.ts";
@@ -77,8 +78,7 @@ export async function extractResource(input: ExtractInput, caller: Caller, signa
   }
   try {
     const parts = (await fileMaterial(bytes, resource.storage_path)).filter((p) => p.body.trim());
-    if (!parts.length)
-      throw new AiError("input", "No readable text found. Add a transcript or extracted text.");
+    if (!parts.length) throw new AiError("input", NO_WORDS);
     // The write acts as the contributor, so the normal role and stale-editor checks still hold.
     const { error: save } = await publicDb()
       .rpc("replace_library_text", {

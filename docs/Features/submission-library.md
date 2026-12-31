@@ -79,22 +79,27 @@ Not credited, No description, Not in AI (admins) and Check (marked by an import)
 One choice narrows the section and series counts. A selected empty shelf stays open.
 Drag handles appear only in the saved custom order on a single unfiltered shelf.
 
-Add a work is four steps on the composer's parts: Work, Details, Source and Review. It takes the
-shelf, title, kind (starting as the shelf's usual kind), a credit and its role, date, about, a
-file or a link or neither, and whether it is listed. Add keeps the file in Storage under its
-hash (`files/<hash>.<ext>`, so a file is kept once however often it is added), adds the work,
-reads the file's text into it, and opens it. Once the work exists, a credit, source or reading
-that fails is said beside Open the work and Try again, which retries only what failed
-(`finishWork`), since adding again would make a second work.
+Adding begins above the table. Where does it go? names the sections, and a section with series
+opens them; in a shelf the same place takes the files themselves, dropped or chosen, several at a
+time, or a link or a title alone (`library/add.tsx`). Each file is kept in Storage under its hash
+(`files/<hash>.<ext>`) and becomes an unlisted work of its own, titled from its name and of the
+kind its shelf mostly holds, or a recording where it is one (`naming.ts`, `addWork`). One opens on
+its page; several are listed under Just added. A file the Library already keeps is refused with
+the name of the work that has it, and one that fails leaves the rest alone. A link to a file is
+hosted as it is added.
 
-A work's sheet is three views chosen by a capsule at its head (`_frame/sheet-views.tsx`):
-Details (facts, publication, credits, topics), Sources (files, links and the text read from
-them) and Positions. What the work still lacks is said above them. Date and About read Required
-until given. A source row opens it; its pencil reads a kept file's text into the work or removes
-the source. Where a file is kept and no text is, the text's empty state reads it from there
-(`ReadText`) and says why a read failed (`extraction_error`). A part of the text opens on a page
-of its own with Save and Remove, and steps to the parts on either side. Contributors change
-anything; Use in AI and the AI preface are an admin's; removing a work is a developer's.
+A work is a page in the dashboard's One flow (`library/work.tsx`), with no Save: its title, then a
+sentence whose words are changed where they stand (kind, shelf, credit, date, publisher, and AI
+use), then whether it is Live, Unlisted or Staff only. A date is typed as people write it, by the
+day, the month or the year alone. Beneath are About, Sources, Text, Credits, Topics, Positions and
+the AI preface. Only what an import marked Check is said above them. Contributors change anything;
+AI use and the AI preface are an admin's; removing a work is a developer's. A part of the text has
+a page of its own, with the parts on either side a press away (`library/text.tsx`).
+
+A file's text is read into its work as it is added, where the file can have words: a PDF, a text
+or subtitles of at most 50 MB, never a recording. A scan is pictures of its pages, so finding no
+words in one is no failure: adding it says nothing, and Read its text, pressed on its page, says
+so plainly (`NO_WORDS`). A work without text is not marked as lacking it.
 
 Sources lists hosted files first, each named as its download is over its size, then links as
 backups, each named for its host over its address (`libraryAddress`). A link to a file of a
@@ -354,6 +359,8 @@ reader for scripture works and topic pages, the music player, and Storage.
 
 ## Decisions
 
+- 2026-12-31: At the owner's request, a work is added in the manner of Music and Studio, from its files,
+  and is a page and not a sheet. Text that cannot be read is no longer a warning, since many files are scans and recordings.
 - 2026-12-31: At the owner's request, the facts that close a work's page on the site are one open panel,
   as Studio's are, where they had been two folds with addresses that ran to several lines. A file's address there stops at its code.
 - 2026-12-30: At the owner's request a kept file is addressed by a short code. The apps and every link

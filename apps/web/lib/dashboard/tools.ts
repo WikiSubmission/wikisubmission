@@ -320,6 +320,7 @@ export const TOOLS = [
     id: "library-works",
     href: tabById("library").href,
     root: true,
+    records: "page",
     title: "Works",
     description:
       "Every work in the Library by section and series: its credits, files, text, and whether readers and SubmissionAI see it.",

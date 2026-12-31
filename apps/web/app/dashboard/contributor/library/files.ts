@@ -1,4 +1,5 @@
 import { LIBRARY_MEDIA } from "@ws/db";
+import { NO_WORDS } from "@ws/db/contract";
 import { browserAuth } from "../../../../lib/auth/client";
 import type { SourceInput } from "./actions/works";
 
@@ -48,7 +49,10 @@ export async function storeFile(file: File): Promise<SourceInput | string> {
   };
 }
 
-/** Read a kept file's text into the work, as the contributor, replacing the text it had. */
+/**
+ * Read a kept file's text into the work, as the contributor, replacing the text it had. The answer
+ * is why it was not read, or null; `NO_WORDS` where there is nothing in it to read.
+ */
 export async function extractText(work: string, resource: string, revision: number) {
   const endpoint = process.env.NEXT_PUBLIC_AI_URL;
   if (!endpoint) return "Text extraction is unavailable here.";
@@ -65,7 +69,8 @@ export async function extractText(work: string, resource: string, revision: numb
     body: JSON.stringify({ work, resource, revision }),
   });
   const result = await response.json().catch(() => ({}));
-  return response.ok && result.ok
-    ? null
-    : (result.detail ?? "The text could not be read. Try again.");
+  if (response.ok && result.ok) return null;
+  // The service before it said this in the words it shares with the dashboard.
+  if (/^No readable text/.test(result.message ?? "")) return NO_WORDS;
+  return result.message ?? "The text could not be read. Try again.";
 }

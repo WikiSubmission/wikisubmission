@@ -253,8 +253,8 @@ A section's home, adding and choosing several follow Studio's where the things a
 - Deleting for good is offered on what is unlisted, and asks first. A live thing is taken
   down before it can go.
 
-Keep a table and its sheet where records are many and compared, as Members and the Library's works
-are. One flow is for a thing that is made, heard or seen, and judged by itself.
+Keep a table and its sheet where records are many and compared, as Members are. The Library's works
+are found in a table and each opens as a page. One flow is for a thing that is made, heard or seen, and judged by itself.
 
 ### Sections
 

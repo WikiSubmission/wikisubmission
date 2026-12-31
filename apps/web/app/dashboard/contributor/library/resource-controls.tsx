@@ -1,6 +1,7 @@
 "use client";
 
 import type { Row } from "@ws/db";
+import { NO_WORDS } from "@ws/db/contract";
 import {
   ArrowOutGlyph,
   Button,
@@ -38,6 +39,7 @@ import { addSource, hostLink, removeSource, replaceSource } from "./actions/sour
 import { requestHosting } from "./actions/works";
 import { Field } from "./field";
 import { extractText, FILE_TYPES, storeFile } from "./files";
+import { readable } from "./naming";
 
 export const LINK_KINDS = [
   { value: "original", label: "Page", name: "Original source" },
@@ -109,20 +111,28 @@ export function ReadText({
   return (
     <EditOnly>
       <Button
-        variant="primary"
         disabled={pending}
         onClick={() =>
           start(async () => {
             setWhy("");
             const refused = await extractText(work.id, resource.id, work.revision);
             if (refused) setWhy(refused);
+            // Nothing in the file has changed, and nor has the page.
+            if (refused === NO_WORDS) return;
             router.refresh();
           })
         }
       >
         Read its text
       </Button>
-      {why ? <Failure why={why} /> : null}
+      {/* A scan is how the file is, not something that went wrong. */}
+      {why === NO_WORDS ? (
+        <Text font="caption" role="status">
+          {why}
+        </Text>
+      ) : why ? (
+        <Failure why={why} />
+      ) : null}
     </EditOnly>
   );
 }
@@ -468,7 +478,7 @@ export function SourceFact({
                     }}
                   />
                 ) : null}
-                {resource.storage_path && !work.domain_ref ? (
+                {resource.storage_path && !work.domain_ref && readable(resource) ? (
                   <Option
                     title="Read its text into the work"
                     {...(parts ? { subtitle: "Replaces the text the work has" } : {})}

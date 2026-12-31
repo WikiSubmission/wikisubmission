@@ -42,3 +42,9 @@ export function creditLine(credits: ReadonlyArray<{ name: string; role?: string 
     })
     .join(", ");
 }
+
+/**
+ * What the reading of a file answers when there are no words in it, as in a scan or a recording.
+ * That is how the file is and no failure, so the dashboard says it plainly.
+ */
+export const NO_WORDS = "There are no words to read in this file. A scan is pictures of its pages.";

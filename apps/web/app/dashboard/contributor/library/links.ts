@@ -2,7 +2,9 @@ import type { Coded } from "../../../../lib/dashboard/coded.ts";
 import { toolById } from "../../../../lib/dashboard/tools.ts";
 
 export const workHref = (w: Coded) => `${toolById("library-works").href}/${w.code}`;
-export const addHref = `${toolById("library-works").href}/new`;
+/** The works of one shelf, where a work is added to it: a series by its section, or a section alone. */
+export const worksHref = (section: string, series?: string) =>
+  `${toolById("library-works").href}?${new URLSearchParams({ section, ...(series ? { shelf: series } : {}) })}`;
 export const textHref = (work: Coded, page?: number) =>
   `${workHref(work)}/text${page && page > 1 ? `?page=${page}` : ""}`;
 export const partHref = (work: Coded, position: number) => `${workHref(work)}/text/${position}`;

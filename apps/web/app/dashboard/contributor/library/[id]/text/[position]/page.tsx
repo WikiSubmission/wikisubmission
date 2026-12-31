@@ -2,14 +2,13 @@ import { libraryWork } from "@ws/db";
 import { notFound } from "next/navigation";
 import { authClient } from "../../../../../../../lib/auth/server";
 import { addressed } from "../../../../../../../lib/dashboard/codes";
-import { libraryLocation } from "../../../../../../../lib/library/labels";
-import { requireTool } from "../../../../../_frame/access";
-import { SheetTitle } from "../../../../../_frame/sheet-frame";
-import { PartEditor } from "../../../controls";
-import { partHref, textHref } from "../../../links";
+import { requireTool, toolMeta } from "../../../../../_frame/access";
+import { PartPage } from "../../../text";
 
 /** One part of a work's text, changed on a page of its own. */
-export default async function PartPage({
+export const metadata = toolMeta("library-works");
+
+export default async function LibraryPartPage({
   params,
 }: {
   params: Promise<{ id: string; position: string }>;
@@ -32,24 +31,5 @@ export default async function PartPage({
   ]);
   if (part.error) throw part.error;
   if (!work || !part.data) notFound();
-  return (
-    <>
-      <SheetTitle
-        title={
-          libraryLocation(part.data) === `Part ${at + 1}`
-            ? libraryLocation(part.data)
-            : `Part ${at + 1}, ${libraryLocation(part.data).toLowerCase()}`
-        }
-        caption={work.title}
-        back={{ href: textHref(work), label: "Text" }}
-      />
-      <PartEditor
-        key={`${part.data.id}-${work.revision}`}
-        work={work}
-        part={part.data}
-        previous={at > 0 ? { href: partHref(work, at - 1), label: `Part ${at}` } : undefined}
-        next={after.count ? { href: partHref(work, at + 1), label: `Part ${at + 2}` } : undefined}
-      />
-    </>
-  );
+  return <PartPage key={part.data.id} work={work} part={part.data} more={!!after.count} />;
 }

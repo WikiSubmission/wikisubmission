@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowGlyph, Button, Card, cn, HStack, PlusGlyph, Text } from "@ws/ui";
-import { type Ref, useEffect, useImperativeHandle, useRef, useState } from "react";
+import { type ReactNode, type Ref, useEffect, useImperativeHandle, useRef, useState } from "react";
 
 const carriesFiles = (e: DragEvent) => !!e.dataTransfer?.types.includes("Files");
 
@@ -38,6 +38,7 @@ export function UploadCard({
   title,
   note,
   action,
+  also,
   accept,
   busy,
   multiple = false,
@@ -49,6 +50,8 @@ export function UploadCard({
   /** What it takes, or, while it is busy, how far it has come. */
   note: string;
   action: string;
+  /** Another way in, before the button: a link in a file's place. */
+  also?: ReactNode;
   accept: string;
   busy: boolean;
   multiple?: boolean;
@@ -130,6 +133,7 @@ export function UploadCard({
               {note}
             </Text>
           </div>
+          {also}
           {folders ? (
             <Button size="large" disabled={busy} onClick={() => folder.current?.click()}>
               Add a folder

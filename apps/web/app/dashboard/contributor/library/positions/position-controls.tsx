@@ -8,7 +8,6 @@ import {
   HStack,
   Input,
   Pill,
-  PlusGlyph,
   Select,
   Table,
   TableRow,
@@ -353,17 +352,14 @@ export function AddPosition({ work, glyph = false }: { work: string; glyph?: boo
   return (
     <EditOnly>
       {glyph ? (
-        <Button
-          size="small"
+        <SectionAdd
+          label="Add a position"
           onClick={() => {
             setStatement("");
             setWhy(null);
             setOpen(true);
           }}
-        >
-          <PlusGlyph aria-hidden />
-          Add position
-        </Button>
+        />
       ) : (
         <Button
           onClick={() => {

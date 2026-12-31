@@ -1,15 +1,12 @@
 "use server";
 
-// A work itself on the Library's dashboard: adding one with its first credit and source, its
+// A work itself on the Library's dashboard: adding one from its source, its
 // facts, its publication, its AI preface, a hosting request, its parts, and its removal.
 
 import { isUuid, type Json, LIBRARY_FORMATS, librarySlug } from "@ws/db";
-import { isCreditRole } from "@ws/db/contract";
 import { authClient, requireViewer } from "../../../../../lib/auth/server";
-import { justMade } from "../../../../../lib/dashboard/coded";
 import { toolById } from "../../../../../lib/dashboard/tools";
-import { workHref } from "../links";
-import { credit, refusal, sourceRefused } from "./common";
+import { refusal, sourceRefused } from "./common";
 
 /** The Works tool's own gate, so raising the tool's minimum moves its saves with it. */
 const gate = () => requireViewer(toolById("library-works").minimum);
@@ -25,129 +22,78 @@ export type SourceInput = {
   size_bytes?: number;
 };
 
-/** What a new work starts with: its place, its credits, and the file or link it comes from. */
-export type NewWork = {
-  title: string;
-  shelf: string;
-  format: string;
-  credit: FirstCredit | null;
-  published_on: string;
-  description: string;
-  listed: boolean;
+/** A work just added: its row, what reading its file needs, and its source where that failed. */
+export type Added = {
+  work: string;
+  revision: number;
+  resource: string | null;
+  /** Why the file or link was not added, though the work was. */
+  problem: string | null;
 };
 
-/** A work's first credit as the Add a work form takes it: an author there is, or a new name. */
-export type FirstCredit = { author: string | null; name: string; role: string };
+/** The kind a shelf mostly holds, which a work added to it starts as. */
+async function usualFormat(db: Awaited<ReturnType<typeof authClient>>, shelf: string) {
+  const { data } = await db
+    .from("library_works")
+    .select("format")
+    .eq("shelf_id", shelf)
+    .order("created_at", { ascending: false })
+    .limit(200);
+  const tally = new Map<string, number>();
+  for (const { format } of data ?? []) tally.set(format, (tally.get(format) ?? 0) + 1);
+  return [...tally].sort((a, b) => b[1] - a[1])[0]?.[0] ?? "document";
+}
 
 /**
- * What an added work still lacks: the credit and the source that did not go through, each to try
- * again, and why. A credit whose author was made names it, so a retry does not make another.
+ * Add a work to a shelf from a file, a link or its title alone. It starts unlisted, as the kind
+ * its shelf mostly holds, or a recording where its source is one, and the rest is said on its
+ * page. A file the Library already keeps is refused with the name of the work that has it.
  */
-export type Unfinished = {
-  credit: FirstCredit | null;
-  source: SourceInput | null;
-  problems: string[];
-};
-
-/** Add a work, its first credit and its first source in one step, and say where its sheet is. */
-export async function addWork(input: NewWork, source: SourceInput | null) {
+export async function addWork(
+  shelf: string,
+  named: string,
+  source: SourceInput | null,
+): Promise<Added | { error: string }> {
   await gate();
-  const title = input.title.trim();
-  if (!title || title.length > 500) return { error: "Give the work a title." };
-  if (!isUuid(input.shelf)) return { error: "Choose where it goes." };
-  if (!LIBRARY_FORMATS.some((f) => f === input.format)) return { error: "Choose what kind it is." };
-  if (input.published_on && !/^\d{4}-\d{2}-\d{2}$/.test(input.published_on))
-    return { error: "Give the date as year, month and day." };
-  const refused = given(input.credit, source);
-  if (refused) return { error: refused };
+  const title = named.trim().slice(0, 500);
+  if (!title) return { error: "Give the work a title." };
+  if (!isUuid(shelf)) return { error: "Choose where it goes." };
+  if (source && sourceRefused(source)) return { error: "That source cannot be added." };
   const db = await authClient();
+  if (source?.file_hash) {
+    const { data: twin } = await db
+      .from("library_resources")
+      .select("library_works(title)")
+      .eq("file_hash", source.file_hash)
+      .limit(1)
+      .maybeSingle();
+    if (twin) return { error: `Already in the Library as ${twin.library_works.title}.` };
+  }
+  const recorded = source?.kind === "audio" || source?.kind === "video";
+  const usual = recorded ? "recording" : await usualFormat(db, shelf);
+  // A paper kept beside recordings is not one of them.
+  const written = ["pdf", "text"].includes(source?.kind ?? "");
   const { data: work, error } = await db.rpc("save_library_work", {
     p_revision: 0,
     p_data: {
       title,
       slug: `${librarySlug(title)}-${crypto.randomUUID().slice(0, 8)}`,
-      shelf: input.shelf,
-      format: input.format,
-      description: input.description.trim().slice(0, 10000),
-      published_on: input.published_on,
-      status: input.listed ? "published" : "unlisted",
+      shelf,
+      format: written && usual === "recording" ? "document" : usual,
+      status: "unlisted",
     },
   });
   const why = refusal(error);
   if (why || !work) return { error: why ?? "Not added." };
-  return {
-    href: workHref(justMade(work)),
-    work,
-    ...(await attach(db, work, input.credit, source)),
-  };
-}
-
-/** Try again what an added work lacks: its credit, its source, or both. */
-export async function finishWork(
-  work: string,
-  first: FirstCredit | null,
-  source: SourceInput | null,
-) {
-  await gate();
-  if (!isUuid(work)) return { error: "Choose a work." };
-  const refused = given(first, source);
-  if (refused) return { error: refused };
-  return {
-    href: workHref(justMade(work)),
-    work,
-    ...(await attach(await authClient(), work, first, source)),
-  };
-}
-
-/** Why a credit or a source cannot be taken as given, or null. */
-function given(first: FirstCredit | null, source: SourceInput | null) {
-  if (source && sourceRefused(source)) return "That source cannot be added.";
-  if (first && (!isCreditRole(first.role) || (first.author !== null && !isUuid(first.author))))
-    return "Choose who made it.";
-  return null;
-}
-
-/**
- * Credits the work and adds its source, each tried whatever became of the other, and says what
- * did not go through, with the work's revision and the source's row for reading its text.
- */
-async function attach(
-  db: Awaited<ReturnType<typeof authClient>>,
-  work: string,
-  first: FirstCredit | null,
-  source: SourceInput | null,
-): Promise<Unfinished & { revision: number; resource: string | null }> {
-  const left: Unfinished = { credit: null, source: null, problems: [] };
-  if (first) {
-    const credited = await credit(db, work, first.author, first.name);
-    const roled =
-      "error" in credited || first.role === "author"
-        ? null
-        : refusal(
-            (
-              await db.rpc("set_library_author_role", {
-                p_work: work,
-                p_author: credited.id,
-                p_role: first.role,
-              })
-            ).error,
-          );
-    const unsaid = "error" in credited ? credited.error : roled;
-    if (unsaid) {
-      left.credit = { ...first, author: credited.id ?? first.author };
-      left.problems.push(`Not credited: ${unsaid}`);
-    }
-  }
   let resource: string | null = null;
+  let problem: string | null = null;
   if (source) {
-    const { data, error } = await db.rpc("add_library_resource", { p_work: work, p_data: source });
-    if (error || !data) {
-      left.source = source;
-      left.problems.push(`Its source was not added: ${refusal(error) ?? "Try again."}`);
-    } else resource = data;
+    const added = await db.rpc("add_library_resource", { p_work: work, p_data: source });
+    if (added.error || !added.data) problem = refusal(added.error) ?? "Its file was not added.";
+    else resource = added.data;
   }
-  const { data: added } = await db.from("library_works").select("revision").eq("id", work).single();
-  return { ...left, revision: added?.revision ?? 1, resource };
+  const { data: now } = await db.from("library_works").select("revision").eq("id", work).single();
+  return { work, revision: now?.revision ?? 1, resource, problem };
 }
 
 const FIELDS = ["title", "publisher", "format", "description", "published_on", "shelf"];

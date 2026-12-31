@@ -72,6 +72,17 @@ export async function credit(
   if (!id) {
     const given = name.trim();
     if (!given || given.length > 500) return { error: "Name the author." };
+    // A name typed whole that someone already has is theirs, never a twin.
+    const { data: held } = await db
+      .from("library_authors")
+      .select("id")
+      .ilike("name", given.replace(/[\\%_]/g, "\\$&"))
+      .limit(1)
+      .maybeSingle();
+    id = held?.id ?? null;
+  }
+  if (!id) {
+    const given = name.trim();
     const made = await db.rpc("save_library_author", {
       p_revision: 0,
       p_name: given,

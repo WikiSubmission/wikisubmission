@@ -4,14 +4,13 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { type ReactNode, useEffect, useState } from "react";
 import { toolById } from "../../../../lib/dashboard/tools";
 import { RecordSheet } from "../../_frame/record-sheet";
-import type { WorksFilters } from "./filters";
+import type { PositionsFilters } from "./positions/filters";
 import { PositionsBase } from "./positions/positions-base";
-import { WorksBase } from "./works-base";
 
 /**
- * Each tool's list stays beneath the sheet a row opens, as it was. The route's own slot renders
- * whichever page is open, so the list beneath a work is read again in the browser with the search
- * and page it had, and lowering the sheet returns to that address.
+ * Shelves and Positions stay beneath the sheet a row opens, as they were. The route's own slot
+ * renders whichever page is open, so a board they had narrowed is read again in the browser, and
+ * lowering the sheet returns to that address. A work opens as a page of its own.
  */
 export function LibraryRecords({
   shelves,
@@ -37,7 +36,9 @@ export function LibraryRecords({
     if (base) setKept({ tool: tool.id, query: params.toString() });
   }, [base, tool.id, params]);
   const shown = kept?.tool === tool.id ? kept : null;
-  const filters = Object.fromEntries(new URLSearchParams(shown?.query ?? "")) as WorksFilters;
+  const filters = Object.fromEntries(new URLSearchParams(shown?.query ?? "")) as PositionsFilters;
+  // A work is a page of its own, in the list's place.
+  if (tool.id === "library-works") return children;
   return (
     <RecordSheet
       tool={tool}
@@ -47,15 +48,11 @@ export function LibraryRecords({
           children
         ) : tool.id === shelfTool.id ? (
           shelves
-        ) : tool.id === positionsTool.id ? (
-          // The board as it was left where they had narrowed it; the plain one otherwise.
-          shown?.query ? (
-            <PositionsBase filters={filters} />
-          ) : (
-            positions
-          )
+        ) : // The board as it was left where they had narrowed it; the plain one otherwise.
+        shown?.query ? (
+          <PositionsBase filters={filters} />
         ) : (
-          <WorksBase filters={filters} />
+          positions
         )
       }
     >

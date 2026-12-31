@@ -273,7 +273,7 @@ A sheet keeps its own background and margins.
 
 The pattern that came out of Music and Studio (2026-12), and where to start for any section
 whose things are made, brought in or published one at a time. Records that are many and compared
-(members, works) stay a table with a sheet. The dashboard's frame is
+(members) stay a table with a sheet; the Library's works are found in a table and open as pages. The dashboard's frame is
 [One flow](../Features/dashboard.md#one-flow); the parts are in
 [Primitives](primitives.md#one-flow).
 

@@ -22,7 +22,6 @@ import { SectionAdd } from "../../_frame/section-add";
 import { creditAuthor, searchAuthors, setAuthorRole, uncreditAuthor } from "./actions/authors";
 import { filePositionTopic, unfilePositionTopic } from "./actions/positions";
 import { fileUnderTopic, searchTopics, unfileTopic } from "./actions/topics";
-import type { FirstCredit } from "./actions/works";
 import { authorHref, topicHref } from "./links";
 
 type Picked = { error?: string } | { href: string };
@@ -178,51 +177,6 @@ export function AddLabel({
         />
       </FieldDialog>
     </EditOnly>
-  );
-}
-
-/**
- * Who made a work that is not added yet, picked as a work's own sheet picks its credits, with the
- * capacity they are credited in. Reports the credit as it stands, or null while none is named.
- */
-export function CreditPicker({
-  pending,
-  onChange,
-}: {
-  pending: boolean;
-  onChange: (credit: FirstCredit | null) => void;
-}) {
-  const [role, setRole] = useState<CreditRole>("author");
-  const field = useLabelField("author", []);
-  const { chosen, name } = field;
-  useEffect(() => {
-    onChange(chosen ? { author: chosen, name, role } : name ? { author: null, name, role } : null);
-  }, [chosen, name, role, onChange]);
-  return (
-    <>
-      <SuggestField
-        label={KINDS.author.find}
-        placeholder={KINDS.author.find}
-        value={field.picked.value}
-        shown={field.picked.shown}
-        disabled={pending}
-        suggest={field.suggest}
-        onChange={field.setPicked}
-      />
-      <Select
-        aria-label="Role"
-        className="self-start"
-        value={role}
-        disabled={pending}
-        onChange={(e) => setRole(CREDIT_ROLES.find((r) => r === e.target.value) ?? "author")}
-      >
-        {CREDIT_ROLES.map((r) => (
-          <option key={r} value={r}>
-            {CREDIT_ROLE_LABELS[r].one}
-          </option>
-        ))}
-      </Select>
-    </>
   );
 }
 

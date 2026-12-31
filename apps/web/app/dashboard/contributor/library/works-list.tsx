@@ -2,13 +2,11 @@
 
 import { atLeast, LIBRARY_GAPS, type LibraryEntry, type LibraryGap } from "@ws/db";
 import {
-  ButtonLink,
   Chip,
   ChipGroup,
   HStack,
   Pagination,
   Pill,
-  PlusGlyph,
   Select,
   Table,
   TableRow,
@@ -23,14 +21,15 @@ import { toolById } from "../../../../lib/dashboard/tools";
 import { count, dayOf } from "../../../../lib/format";
 import { hostedKind } from "../../../../lib/library/labels";
 import { useDragOrder } from "../../_frame/drag-order";
-import { EditOnly, useEditAccess } from "../../_frame/edit-access";
+import { useEditAccess } from "../../_frame/edit-access";
+import { Flow, FlowBody } from "../../_frame/flow";
 import { useDashboardAccess } from "../../_frame/frame";
 import { LiveSwitch } from "../../_frame/live-switch";
-import { TrailAside } from "../../_frame/tool-panel";
 import { reorderWorks } from "./actions/shelves";
 import { setWorkListed } from "./actions/works";
+import { AddWorks, StartAdding } from "./add";
 import { PAGE_SIZE, type WorksFilters, type WorksPage } from "./filters";
-import { addHref, workHref } from "./links";
+import { workHref } from "./links";
 import { useListSearch } from "./list-search";
 import { SORT_LABELS } from "./shelves/sorts";
 
@@ -83,7 +82,16 @@ function workCell(w: LibraryEntry, editable: boolean, showShelf: boolean) {
   );
 }
 
-export function WorksList({ filters, page }: { filters: WorksFilters; page: WorksPage }) {
+/** The Library's works: where one is added, then all of them as a table to find one in. */
+export function WorksList(props: { filters: WorksFilters; page: WorksPage }) {
+  return (
+    <Flow>
+      <Works {...props} />
+    </Flow>
+  );
+}
+
+function Works({ filters, page }: { filters: WorksFilters; page: WorksPage }) {
   const router = useRouter();
   const admin = atLeast(useDashboardAccess().role, "admin");
   const { section, shelf, counts, gap, total, sort } = page;
@@ -94,8 +102,6 @@ export function WorksList({ filters, page }: { filters: WorksFilters; page: Work
     (key) => (key !== "ai" || admin) && (page.gaps[key] || key === gap),
   );
   const series = section?.series ?? [];
-  const addShelf = shelf ?? series[0];
-  const add = addShelf ? `${addHref}?shelf=${addShelf.id}` : addHref;
   const pages = Math.ceil(total / PAGE_SIZE);
   const filtered = !!(section || gap);
   const clear = () => change({ section: undefined, shelf: undefined, gap: undefined });
@@ -118,15 +124,12 @@ export function WorksList({ filters, page }: { filters: WorksFilters; page: Work
       shelf ? reorderWorks(shelf.id, ids, (page.page - 1) * PAGE_SIZE) : NOT_SAVED_SHORT,
   });
   return (
-    <>
-      <TrailAside>
-        <EditOnly>
-          <ButtonLink variant="primary" href={add}>
-            <PlusGlyph aria-hidden />
-            Add work
-          </ButtonLink>
-        </EditOnly>
-      </TrailAside>
+    <FlowBody>
+      {!editsHere ? null : shelf ? (
+        <AddWorks key={shelf.id} shelf={shelf} />
+      ) : (
+        <StartAdding sections={section ? [section] : page.sections} />
+      )}
       <VStack spacing="md">
         <Table
           label={shelf?.title ?? section?.title ?? "Works"}
@@ -272,6 +275,6 @@ export function WorksList({ filters, page }: { filters: WorksFilters; page: Work
           />
         ) : null}
       </VStack>
-    </>
+    </FlowBody>
   );
 }

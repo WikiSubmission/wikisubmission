@@ -31,10 +31,11 @@ a seat at its limit stops, and the request goes to another route.
    words, pictures of the screens touched, what was checked and what was not. The
    `pull-request` check fails until every section is written and the title is a commit subject
    of at most 64 characters, so the description reads the same whichever agent wrote it.
-5. **Approve.** Someone other than the person who asked reads the description, looks at the
-   pictures and approves. A pull request that touches a guarded path waits for the owner. When
-   an app rather than a person authors the pull request, GitHub cannot tell who asked; the
-   thread or session can, and the person who asked never approves their own.
+5. **Approve.** A teammate's pull request needs one approval, from someone other than the
+   person who asked. One that touches a guarded path needs the owner's. When an app rather than
+   a person authors the pull request, GitHub cannot tell who asked; the thread or session can,
+   and a teammate never approves their own request. The owner may land any pull request without
+   a second person's approval. An agent never uses that bypass unless the owner asks.
 6. **Land.** Squash and merge. A merge to `main` is what production deploys from.
 
 To change something in an open pull request, say so in its thread or session, or as a comment
@@ -97,7 +98,7 @@ owners, the ruleset and the pre-push hook hold for any author, and the rules are
 in git. When one route is down, slow or at its limit, the request goes to another; any other
 coding agent that reads `AGENTS.md` works too, and so does a person at a terminal, since
 `pnpm bootstrap`, `pnpm dev` and `pnpm check` need no AI at all. Every route lands through the same pull request,
-checks and approval. Nothing here waits on one provider.
+checks and approval rules. Nothing here waits on one provider.
 
 ## Decisions
 

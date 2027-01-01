@@ -109,6 +109,7 @@ export async function trackRecord(id: string) {
     lyrics: data.lyrics,
     duration: data.duration,
     src: address(data.audio_path),
+    audio: data.audio_path,
     cover: data.cover_path,
     artwork: address(data.cover_path ?? artists[0]?.image_path),
     artists,

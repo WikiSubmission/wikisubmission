@@ -28,7 +28,7 @@ export interface StandingChoice {
 }
 
 /** Filled where a thing is live, a ring where it is not, beside the word that says so. */
-const Dot = ({ live = false }: { live?: boolean | undefined }): ReactNode => (
+export const StandingDot = ({ live = false }: { live?: boolean | undefined }): ReactNode => (
   <span aria-hidden className="standing-dot" data-live={live || undefined} />
 );
 
@@ -82,7 +82,7 @@ export function FlowStanding({
           aria-expanded={open}
           onClick={() => setOpen((o) => !o)}
         >
-          <Dot live={now?.live} />
+          <StandingDot live={now?.live} />
           {said}
           <ChevronGlyph direction="down" aria-hidden />
         </Button>
@@ -92,7 +92,7 @@ export function FlowStanding({
           {choices.map((c) => (
             <Option
               key={c.value}
-              leading={<Dot live={c.live} />}
+              leading={<StandingDot live={c.live} />}
               title={c.label}
               subtitle={c.says}
               selected={c.value === value}

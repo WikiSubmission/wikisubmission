@@ -245,8 +245,11 @@ pages are One flow's (`docs/Features/dashboard.md`), for contributors with the m
   day. Without a genre it says Choose a genre, which a track may go live without. A word is pressed to
   change it; what it still needs before it can be live is a word asking. Beneath is its recording, which
   plays from any place in it, with Replace recording and Download, and then its lyrics, the full width of
-  the page and changed where they stand.
-- **Draw a cover** opens the cover choices and focuses the Line. The first cover can use the title alone.
+  the page and changed where they stand. Replace recording swaps the file of any track, one made by the
+  earlier generator included, and keeps its name, address, cover, lyrics, date and where it stands; Undo
+  puts the one before back.
+- **Draw a cover** opens the cover choices and focuses the Line. Once the track has one it reads Cover drawn,
+  or Cover added where someone brought it, in the success ink as Live and Featured are, and opens the same. The first cover can use the title alone.
   The cover also opens Add picture, the covers drawn and a plain one, a bin on each the track does not
   wear (`remove_music_cover`), asked first. Another is drawn only once it is described in the Line: with
   covers there to choose from, an empty Line draws nothing.

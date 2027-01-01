@@ -29,6 +29,7 @@ import {
   FlowText,
   type FlowWord,
   namesOf,
+  StandingDot,
   UNLISTED_SAYS,
   useFlow,
 } from "../../_frame/flow";
@@ -245,15 +246,21 @@ function Head({
   const draw =
     editable && !covers && !track.drawing ? (
       <Button
-        variant="glass"
+        // Said as where the track stands is, which it follows: in the success ink once there is one.
+        size="large"
+        positive={!!track.cover}
         onClick={() => {
           close();
           setCovering(true);
           focusLine();
         }}
       >
-        <PhotoGlyph aria-hidden />
-        Draw a cover
+        {track.cover ? <StandingDot live /> : <PhotoGlyph aria-hidden />}
+        {!track.cover
+          ? "Draw a cover"
+          : track.covers.some((c) => c.path === track.cover)
+            ? "Cover drawn"
+            : "Cover added"}
       </Button>
     ) : null;
   const standing = (
@@ -312,7 +319,6 @@ function Head({
               {editable ? (
                 <>
                   {standing}
-                  {draw}
                   <FlowFeatured
                     featured={track.featured}
                     says="It leads Music's front"
@@ -321,6 +327,7 @@ function Head({
                       void act(setFeatured(track.id, on), on ? "Featured" : "No longer featured")
                     }
                   />
+                  {draw}
                 </>
               ) : null}
               {/* A row of its own beneath what is done to the track, as it only leads to it. */}
@@ -377,6 +384,8 @@ function Recording({ track }: { track: TrackRecord }) {
     const why = refusal(recording, RECORDINGS);
     if (why) return say(why, "danger");
     setBusy(true);
+    // The recording replaced stays in the bucket, so it can be put back.
+    const { audio, duration } = track;
     await run(
       (async () => {
         const seconds = await recordingLength(recording).catch(() => null);
@@ -385,6 +394,7 @@ function Recording({ track }: { track: TrackRecord }) {
         return "error" in sent ? sent.error : setTrackFile(track.id, sent.path, seconds);
       })(),
       "The recording is changed",
+      audio && duration ? () => setTrackFile(track.id, audio, duration) : undefined,
     );
     setBusy(false);
   };

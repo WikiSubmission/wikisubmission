@@ -40,9 +40,11 @@ export async function sendFile(
   const as = typed(file, types);
   if (why || !as) return { error: why ?? "Not a file this can take." };
   const path = `${folder}/${crypto.randomUUID()}.${as.ext}`;
+  // A file is sent under its own type whatever `contentType` says, and some have none.
+  const sent = file.slice(0, file.size, as.type);
   const { error } = await browserAuth()
     .storage.from(bucket)
-    .upload(path, file, { contentType: as.type, cacheControl: "31536000", upsert: false });
+    .upload(path, sent, { contentType: as.type, cacheControl: "31536000", upsert: false });
   return error ? { error: "Not sent. Try again." } : { path };
 }
 

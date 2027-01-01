@@ -37,6 +37,12 @@ data class Artist(val id: String, val slug: String, val name: String, val bio: S
   fun siteUrl(site: String): String = "${site.trimEnd('/')}/music/artist/$slug"
 }
 
+/** A part of a track's lyrics: what it is called, where a line in brackets names it, and its words. */
+data class LyricsPart(val name: String?, val words: String)
+
+/** A line that only names the part beneath it, "[Chorus]". */
+private val PART_NAME = Regex("""\s*\[\s*([^\[\]]*[^\[\]\s])\s*\]\s*""")
+
 /**
  * A published track, as the iOS app's `Track` and the site's `music-catalog.ts` read it: by one
  * artist or more in their order, filed under at most one genre, its recording and its cover in the
@@ -68,6 +74,22 @@ data class Track(
   val artwork: String? get() = cover ?: artists.firstNotNullOfOrNull { it.picture }
 
   val hasLyrics: Boolean get() = lyrics.isNotBlank()
+
+  /**
+   * Its lyrics in the parts their bracketed lines name ("[Chorus]", which is not sung), as the
+   * site's `lyricsParts` splits them. Words before the first name are a part without one.
+   */
+  val lyricsParts: List<LyricsPart>
+    get() {
+      val parts = mutableListOf<Pair<String?, MutableList<String>>>(null to mutableListOf())
+      for (line in lyrics.lines()) {
+        val name = PART_NAME.matchEntire(line)?.groupValues?.get(1)
+        if (name != null) parts += name to mutableListOf() else parts.last().second += line
+      }
+      return parts
+        .map { (name, lines) -> LyricsPart(name, lines.joinToString("\n").trim()) }
+        .filter { it.name != null || it.words.isNotEmpty() }
+    }
 
   val year: String? get() = released?.take(4)
 

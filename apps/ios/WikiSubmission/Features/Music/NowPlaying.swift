@@ -515,11 +515,27 @@ struct NowPlaying: View {
 
   // MARK: Lyrics and the queue
 
+  /// What a part is called ("Chorus") is a small heading over its words, so it is not read as sung.
   private func lyrics(_ item: Player.Item) -> some View {
-    Text(Music.shared.track(item.id)?.lyrics ?? "")
-      .role(WSTokens.Role.title)
-      .foregroundStyle(WSTokens.Color.ink1)
-      .textSelection(.enabled)
+    let parts = Track.lyricsParts(Music.shared.track(item.id)?.lyrics ?? "")
+    return VStack(alignment: .leading, spacing: WSTokens.Space.lg) {
+      ForEach(Array(parts.enumerated()), id: \.offset) { _, part in
+        VStack(alignment: .leading, spacing: WSTokens.Space.xs) {
+          if let name = part.name {
+            Text(name)
+              .role(WSTokens.Role.label)
+              .foregroundStyle(WSTokens.Color.ink2)
+              .accessibilityAddTraits(.isHeader)
+          }
+          if !part.words.isEmpty {
+            Text(part.words)
+              .role(WSTokens.Role.title)
+              .foregroundStyle(WSTokens.Color.ink1)
+              .textSelection(.enabled)
+          }
+        }
+      }
+    }
       .padding(.top, WSTokens.Space.md)
       .padding(.bottom, WSTokens.Space.xl)
   }

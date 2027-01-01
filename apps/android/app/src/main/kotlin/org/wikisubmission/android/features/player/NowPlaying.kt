@@ -32,6 +32,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
@@ -197,7 +198,7 @@ fun NowPlaying(
               .verticalScroll(rememberScrollState()),
           ) {
             when (panel) {
-              TrackPanel.Lyrics -> RoleText(track.lyrics.trim(), WSTokens.Role.title, Modifier.padding(top = WSTokens.Space.md, bottom = WSTokens.Space.xl))
+              TrackPanel.Lyrics -> Lyrics(track)
               TrackPanel.Queue -> Upcoming(now, player)
               null -> Unit
             }
@@ -260,6 +261,26 @@ private fun Modifier.widened(by: Dp): Modifier =
     val placeable = measurable.measure(constraints.copy(minWidth = constraints.maxWidth + extra, maxWidth = constraints.maxWidth + extra))
     layout(constraints.maxWidth, placeable.height) { placeable.place(-extra / 2, 0) }
   }
+
+/**
+ * A track's words. What a part is called ("Chorus") is a small heading over them, so it is not read
+ * as sung.
+ */
+@Composable
+private fun Lyrics(track: Track) {
+  val parts = remember(track.lyrics) { track.lyricsParts }
+  Column(
+    Modifier.padding(top = WSTokens.Space.md, bottom = WSTokens.Space.xl),
+    verticalArrangement = Arrangement.spacedBy(WSTokens.Space.lg),
+  ) {
+    parts.forEach { part ->
+      Column(verticalArrangement = Arrangement.spacedBy(WSTokens.Space.xs)) {
+        part.name?.let { RoleText(it, WSTokens.Role.label, Modifier.semantics { heading() }, tone = WSTokens.Color.ink2) }
+        if (part.words.isNotEmpty()) RoleText(part.words, WSTokens.Role.title)
+      }
+    }
+  }
+}
 
 /** What takes the artwork's place for a track: its lyrics, or what plays next. */
 private enum class TrackPanel { Lyrics, Queue }

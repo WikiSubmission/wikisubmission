@@ -52,6 +52,37 @@ struct Track: Decodable, Identifiable, Hashable {
     (coverPath.map { Backend.publicURL(bucket: "music", path: $0) }) ?? artists.lazy.compactMap(\.picture).first
   }
   var hasLyrics: Bool { !lyrics.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+
+  /// A part of the lyrics: what it is called, where a line in brackets names it, and its words.
+  struct LyricsPart: Equatable, Sendable {
+    let name: String?
+    let words: String
+  }
+
+  /// Lyrics in the parts their bracketed lines name ("[Chorus]", which is not sung), as the site's
+  /// `lyricsParts` splits them. Words before the first name are a part without one.
+  static func lyricsParts(_ lyrics: String) -> [LyricsPart] {
+    var parts: [(name: String?, lines: [String])] = [(nil, [])]
+    for line in lyrics.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline).map(String.init) {
+      if let name = partName(line) {
+        parts.append((name, []))
+      } else {
+        parts[parts.count - 1].lines.append(line)
+      }
+    }
+    return parts.compactMap { part in
+      let words = part.lines.joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines)
+      return part.name == nil && words.isEmpty ? nil : LyricsPart(name: part.name, words: words)
+    }
+  }
+
+  /// What a line in brackets calls the part beneath it, or nil for a line that is sung.
+  private static func partName(_ line: String) -> String? {
+    let line = line.trimmingCharacters(in: .whitespaces)
+    guard line.count > 2, line.hasPrefix("["), line.hasSuffix("]") else { return nil }
+    let name = line.dropFirst().dropLast().trimmingCharacters(in: .whitespaces)
+    return name.isEmpty || name.contains("[") || name.contains("]") ? nil : name
+  }
   /// Released in the last week, as its row marks it: today counts, a day to come does not.
   var isNew: Bool {
     guard let released, let date = Self.day.date(from: released) else { return false }

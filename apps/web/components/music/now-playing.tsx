@@ -36,6 +36,7 @@ import { Fragment, memo, useEffect, useRef, useState } from "react";
 import { browserAuth } from "../../lib/auth/client";
 import { currentCue, type TranscriptCue, transcriptCues } from "../../lib/library/transcript";
 import { artistHref, creditLine, playableLine, SKIP_BACK, SKIP_FORWARD } from "../../lib/music";
+import { lyricsParts } from "../../lib/music/lyrics";
 import { fileHref } from "../../lib/studio";
 import { Favorite } from "./favorite";
 import { useMusic, usePlayhead, VideoStage } from "./music";
@@ -289,7 +290,10 @@ export function NowPlaying() {
   );
 }
 
-/** A track's words, read when first shown, and set as large as the app sets them. */
+/**
+ * A track's words, read when first shown, and set as large as the app sets them. What a part is
+ * called ("Chorus") is a small heading over its words, so it is not read as sung.
+ */
 function Lyrics({ id }: { id: string }) {
   const [words, setWords] = useState<string | null>(null);
   useEffect(() => {
@@ -310,9 +314,23 @@ function Lyrics({ id }: { id: string }) {
   if (words === null) return null;
   return (
     <MediaScroll label="Lyrics">
-      <Text font="title" dir="auto" className="whitespace-pre-line">
-        {words}
-      </Text>
+      <VStack spacing="lg">
+        {lyricsParts(words).map((part, i) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: a chorus returns under the same name, and the parts never change place
+          <VStack key={i} spacing="xs">
+            {part.name ? (
+              <Text as="h3" font="label" color="secondary" dir="auto">
+                {part.name}
+              </Text>
+            ) : null}
+            {part.words ? (
+              <Text font="title" dir="auto" className="whitespace-pre-line">
+                {part.words}
+              </Text>
+            ) : null}
+          </VStack>
+        ))}
+      </VStack>
     </MediaScroll>
   );
 }

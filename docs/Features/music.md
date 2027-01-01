@@ -82,7 +82,9 @@ head with all a track's row offers (Favorite, the artist, Download, Share), and 
 artwork. The lyrics glyph is the system's orange (`warning`) where a track has them, the filled
 glass of a choice made while they show, and dim where it has none. Lyrics and the queue show in the
 artwork's place with their ends faded and no scroll bar (`MediaScroll`, `softEnds` in the apps), and
-lyrics opened stay from track to track while the sheet stands. A press on a track in Playing next
+lyrics opened stay from track to track while the sheet stands. A line of the lyrics in square
+brackets ("[Chorus]") names the part beneath it: it shows without its brackets as a small heading in
+the second ink (`label`), apart from what is sung. A press on a track in Playing next
 plays from there.
 
 A track plays from the list it was chosen in. A list's Play stands only while none of its tracks

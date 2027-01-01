@@ -5,6 +5,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.wikisubmission.android.features.music.LyricsPart
 import org.wikisubmission.android.features.music.Track
 
 class MusicTest {
@@ -30,6 +31,21 @@ class MusicTest {
     assertFalse(track("2026-12-03").isNew(today))
     assertFalse(track("2026-12-12").isNew(today))
     assertFalse(track(null).isNew(today))
+  }
+
+  @Test fun `a line in brackets names the part of the lyrics beneath it`() {
+    fun parts(lyrics: String) = track(null).copy(lyrics = lyrics).lyricsParts
+    assertEquals(
+      listOf(LyricsPart("Verse 1", "One\nTwo"), LyricsPart("Chorus", "Three\n\nFour")),
+      parts("[Verse 1]\nOne\r\nTwo\n\n [ Chorus ] \r\nThree\n\nFour\n"),
+    )
+    assertEquals(
+      listOf(LyricsPart(null, "One"), LyricsPart("Instrumental", ""), LyricsPart("Outro", "Two")),
+      parts("One\n[Instrumental]\n\n[Outro]\nTwo"),
+    )
+    val other = "One [softly] two\n[]\n(Three)\n[a] and [b]"
+    assertEquals(listOf(LyricsPart(null, other)), parts(other))
+    assertEquals(emptyList<LyricsPart>(), parts(" \n"))
   }
 
   @Test fun `a recording is saved under its track's name`() {

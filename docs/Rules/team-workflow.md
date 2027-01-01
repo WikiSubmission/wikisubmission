@@ -11,12 +11,15 @@ The size of the change decides where it is made:
 
 - **On `main`:** a fix, a correction to copy or documents, or a small change to something that
   exists.
+- **Ask first:** a medium-sized change, such as one that reworks an existing feature or touches
+  several screens, or any change whose size is unclear. Ask the owner whether it goes on `main`
+  or a branch before the first edit.
 - **On a new branch:** a major change, a new feature, or an experiment that may be discarded. The
   branch gets a worktree of its own under `.claude/worktrees`, since switching branches in the
   shared checkout would move every other session with it. It is merged into `main` when the owner
   says so, and the worktree is removed after.
 
-When it is unclear which a request is, ask before the first edit. `pnpm check` passes before a
+`pnpm check` passes before a
 commit on either. Open a pull request only when the owner asks, and push only when the owner says
 so.
 

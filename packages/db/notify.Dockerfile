@@ -12,7 +12,7 @@
 # Every variable the worker reads must be in the --allow-env list below: scripts/check-functions-env.mjs
 # fails the lint otherwise. The base is pinned as ai.Dockerfile's is.
 
-FROM denoland/deno:2.9.9@sha256:e67caa938875cd44bfa65eb1eca61b5a3f8468da63180d0bdbec293523af3458
+FROM denoland/deno:2.9.10@sha256:1a0ab94dea00a082299e85063c19ffb821ab797f3c5f7539212a866bb1ebe34c
 WORKDIR /repo/packages/db/supabase/functions
 COPY --chown=deno:deno packages/db/supabase/functions/ .
 COPY --chown=deno:deno packages/practices/src/ /repo/packages/practices/src/

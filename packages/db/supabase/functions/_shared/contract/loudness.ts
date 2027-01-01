@@ -1,6 +1,5 @@
 // How loud a recording is from start to end, read from an mp3's own frame headers, so it can be drawn
-// as it sounds without being decoded: the service draws a take as it is made, and the dashboard a
-// recording someone added.
+// as it sounds without being decoded: the dashboard draws a recording someone added.
 
 const KBPS = [
   [0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320],

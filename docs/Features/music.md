@@ -34,7 +34,7 @@ sign in.
 - /music/artist/<slug>: the artist's page. /music/track/<slug>: a track's address, all of Music
   opened on it. /music/favorites: the listener's favorites. /music/sitemap.xml lists the public
   pages.
-- /dashboard/contributor/music: one page for all of it, and a page for each track, preset, artist and
+- /dashboard/contributor/music: one page for all of it, and a page for each track, artist and
   genre (In the dashboard, below).
 
 | Path | Holds |
@@ -45,8 +45,8 @@ sign in.
 | `components/music/favorite.tsx` | The heart |
 | `lib/music/index.ts` | The bucket, file types, addresses, credit lines, rights and dates |
 | `lib/music/catalog.ts` | The public reads and a listener's favorites |
-| `app/dashboard/contributor/music` | The dashboard: `home.tsx`, `track.tsx`, `sound.tsx`, `artist.tsx` and `genre.tsx` are its pages, `wave.tsx` a recording being judged, `music.ts` the words and rules they share, `reads.ts` and `actions.ts` what they read and save |
-| `packages/db/supabase/functions/ai/studio` | The worker that writes and records what is asked for |
+| `app/dashboard/contributor/music` | The dashboard: `home.tsx`, `track.tsx`, `artist.tsx` and `genre.tsx` are its pages, `wave.tsx` a recording as it sounds, `music.ts` the words and rules they share, `reads.ts` and `actions.ts` what they read and save |
+| `packages/db/supabase/functions/ai/covers.ts` | The worker that draws the covers asked for |
 | `packages/ui/src/media.tsx`, `packages/reader/src/dock.tsx` | The player's primitives and `DockMiniPlayer` |
 | `Player.swift` | The app's player |
 
@@ -232,195 +232,49 @@ artist and genre is in `/music/sitemap.xml`; Favorites is kept out of the index.
 
 ### In the dashboard
 
-One track, one path, whether it is made here or sent in: say it, hear it, change it, make it live.
-The pages are One flow's (`docs/Features/dashboard.md`), for contributors with the music grant.
+A track is a recording someone adds: it is uploaded, told of and made live. No music is made here. The
+pages are One flow's (`docs/Features/dashboard.md`), for contributors with the music grant.
 
-- **Music's page** opens on Add recording, the way most tracks begin: a finished file, chosen or dropped, becomes a track and
-  opens its page. A new track, brought or made, is by WikiSubmission until someone else is chosen. Beneath it the Line, named Prompt and marked Experimental. One prompt is one
-  track, however long it is, and it is filled one of two ways. Inspire says what the track is about, a verse, a
-  moment or a feeling, and leaves the rest open. Provide lyrics takes the words to sing, and Notes beneath
-  say how it should sound, or are left empty for the lyrics to settle. Text pasted in that holds lyrics, after "Lyrics:" or as
-  several short lines, goes to Provide lyrics by itself, with what was said about them as the Notes, and
-  Inspire puts it back as it was. Verses are read from the prompt and said back
-  beneath as they are typed. It is made in Freestyle, which is the prompt and nothing beside it, unless a
-  preset is pressed. A preset is a tile for each artist whose work a track may follow, known by their picture, and an artist
-  with several works to follow shows them as Variant beneath. Each plays its sample as it is pressed
-  and pauses when pressed again; a name in the line is only words. The glyph at a tile's corner opens the
-  preset without playing it, as Manage preset does for the one pressed,
-  and Add preset asks whose music it should follow, one film or album after a colon, and opens it. Once
-  there is a prompt or a tile is pressed, how it is made opens beneath: Title,
-  Lyrics (Written for it or Instrumental, under Inspire), Voice where it is sung (Auto, Female, Male or
-  Both, set by itself where the prompt or the Notes name one) and Minutes. The prompt leads: it says what the track is, and a
-  title only names it. A title left empty is written from the prompt or the lyrics, and
-  says so with a check, as settled. It starts instrumental, at Auto, and with lyrics written for it where the
-  prompt asks for singing. Draft it opens the track's page, where the draft is written and waits to be read. What is typed under Inspire also finds a live
-  track by name. Beneath: In the making, where a bin on a cover removes that track once it is
-  confirmed, and Live.
+- **Music's page** opens on Add recording: a finished file, chosen or dropped, becomes a track and
+  opens its page. A new track is by WikiSubmission until someone else is chosen. Beneath: In the
+  making, where a bin on a cover removes that track once it is confirmed, and Live.
 - **Artists** and **Genres** are Music's other pages, in the sidebar and at its head: each lists its own in the order
   listeners browse them, with how many tracks each has, adds one by its name, and opens on its page, where it is
   renamed, moved and removed.
-- **A draft** is what is written before anything is recorded, and is read in a sheet over the track,
-  which opens as it is written; closed, it waits on the page as a card with Review draft. Its head says who
-  sings, its length, key and tempo. Lyrics is the whole song as it is read, and Music is the idea and then
-  what is heard in each part; an instrumental has no Lyrics and no tabs. Both are changed where they stand,
-  or the whole of it by saying what to change at the sheet's foot. That records nothing: the sheet stays
-  open while the draft is written again, then shows the new one. Record it makes one take. A track shows
-  its preset's drawing until a cover is asked for, on its own page. Where the draft is the chosen take with some parts changed, it names the parts
-  recorded again, or counts them past three, with lyric and music changes counted apart, and each tab shows only the parts that differ. Record changes keeps the rest exactly, and the line says how long a
-  recording it uses credits for, which is the whole track's however little of it changed. Each part shown plays as it was
-  recorded, and Keep original puts its lyrics or its music back, so it is not recorded again. Where several
-  lines of a part differ and the rest stand, each says what it was, with Undo for that one alone. Keep all original does
-  so for the music of every part, and what is sung stays. Music left empty goes back too. With nothing left to
-  record the sheet closes. Every change to a track
-  that needs new writing or new lyrics stops here too, and Let go puts back the score of the take there was.
-- **A track's page** says the track as a sentence: who it is by, its preset, its verses, who
-  sings it, its genre and its day. Without a genre it says Choose a genre, which a track may go live without. A word is pressed to change it; what it still needs before it can
-  be live is a word asking. Beneath are its takes, the selected version first and then the newest, the one shown large with its parts named. Any of
-  them plays from a press on it, and Choose makes it the one, which puts it first; on a live track View opens it and
-  changes nothing listeners hear. Another take, in the Line, performs the one in view once more as it was
-  written, and is not offered while something is being recorded. A part
-  pressed on the timeline is pointed at and plays alone, and opens beneath with its place in the recording, its
-  lyrics and what it was told to play. Either is changed there and opens the draft with that part alone
-  different, and Re-record does so with the part as it is written, for one sung or played wrong. Each change saves as its field is left, or on Command Enter, and opens the draft, one already there included. A part
-  in the draft has Review draft in place of Re-record, and Keep original over what was changed. What is said in the Line is about that part too, and leaves every other as it was. Where the score already says what was asked, the part
-  pointed at, or whose lyrics were quoted, is put in the draft to be recorded again; with no part to tell, the page
-  says that nothing changed. Nothing typed makes another take of the same score. Edit parts, which is All parts where nothing can be changed, reads the chosen take whole, or its draft, each part's lyrics and music in order, and a card's
-  Copy takes that part as text. Text, beside Parts at the sheet's head, is all of it as one text, with the
-  limits a part has, to be typed in, taken elsewhere and pasted back, whole or only the parts rewritten:
-  each goes to the part its name in brackets says, its length too. It is saved to the draft by the button
-  or by going back to Parts, and a text of parts pasted over the cards is read the same way. A name the
-  track lacks refuses it all and leaves what was typed, so no part is lost unsaid.
-  A part keeps its length whatever is written in it, and its length is typed where it stands, in the
-  cards, on the timeline and in the draft. Where it has more lyrics or fewer than it was recorded with,
-  Fit offers the length that keeps their pace (`fitOf`). Any part is changed there, one after another, and the draft
-  they make opens as it is closed. Each part plays alone from its card, and the take's own player stays at the
-  sheet's foot. Re-record on a card puts that part in the draft as it is written, and Keep original in its
-  place takes the part out again, whatever was changed in it; nothing is recorded until the draft is. At
-  the foot, Re-record from the place being heard keeps what comes before it in that part, and Line before and Line after say
-  which line it is sung from. A part waiting to be
-  recorded has Follow another part, which has it played like the part chosen, and its text says so in a line,
-  Follows: Verse 1. Download saves the chosen take's recording under the track's name. New take, or the
-  preset, the verses or the voice in the sentence, opens the settings the take was made with and a
-  line for anything else to change; what comes of it is a draft, and the take stays. It is for another version
-  of the whole track: lyrics already sung are changed in the parts, and are asked for here only where there are none. Where only the lyrics changed, line
-  for line, the draft is the same score with them and nothing is written again. While something is
-  made the page says which step it is at, for how long, and with what. Draw a cover opens the cover choices and focuses the Line. The first cover can use the title alone. The cover also opens Add picture, the covers drawn and
-  a plain one, a bin on each the track does not wear (`remove_music_cover`), asked first. Another is drawn only
-  once it is described in the Line: with covers there to choose from, an empty Line draws nothing. Lyrics follow
-  the full width of the page, to be read against
-  the take and changed where they stand. On a track not yet live, lyrics that still fall into its parts,
-  verse for verse or line for line, open the draft at once with only the parts they touch to be sung again. Where the take sings others, or none of them, the page says so over
-  them, and Draft new take there, or Another take in the Line, drafts one that sings them as they now are. The
-  selected take wears a pill with a green check, Selected version, which on a live track opens it as listeners have it; no other
-  act wears one. It keeps the pill, and a card of its own, while another take is open beneath it, and on a live track that
-  other wears a plain pill, Newest, not live or Not live. The picker of a sheet's views, Parts and Text or Lyrics and Music, stays under its
-  heading while the content scrolls.
-- **Make live** copies the chosen take to the public bucket. A live track has Take down, Remove track and Featured
-  or Not featured in a button of its own, with Open in music beneath them; Undo puts back both. A take made after a track is live changes nothing listeners
-  hear until Use this take. Live or not, a take is the one shown large as soon as it is recorded.
-- **A preset's page** is an artist's: their picture and name at the head, then a card for each variant
-  with what it waits for ("2 to hear"), and Add variant last. The page holds every variant, so a card
-  goes to its own at once, and the address keeps which (`?variant=`). What follows is the chosen one's,
-  under its name. The picture is shown in black and white, is shared by the variants and is pressed to
-  change it; Shuffle cover draws a variant another drawing at random, which its card and its tracks
-  without a cover wear.
-- **A preset is trained** by ear. Its samples, half a minute each, stand with the newest at the top and
-  those kept beneath: Keep makes one something its tracks follow, beside any kept before, and Let go
-  passes one over; both can be undone. Keeping several that differ is what keeps its tracks from
-  sounding alike. Something said in the Line writes the preset again and records two more samples;
-  nothing said records two more of it as it is. Add our own recording gives it a recording of ours, at
-  most ten minutes, which is kept, and the preset is written from what is heard in it. It must be music
-  we own. Beneath are its traits in words, which can be set by hand: how it sounds, and what is always
-  and never heard.
+- **A track's page** says the track as a sentence: who it is by, its genre, why it may be shared and its
+  day. Without a genre it says Choose a genre, which a track may go live without. A word is pressed to
+  change it; what it still needs before it can be live is a word asking. Beneath is its recording, which
+  plays from any place in it, with Replace recording and Download, and then its lyrics, the full width of
+  the page and changed where they stand.
+- **Draw a cover** opens the cover choices and focuses the Line. The first cover can use the title alone.
+  The cover also opens Add picture, the covers drawn and a plain one, a bin on each the track does not
+  wear (`remove_music_cover`), asked first. Another is drawn only once it is described in the Line: with
+  covers there to choose from, an empty Line draws nothing.
+- **Make live** needs a recording, who it is by and why it may be shared, and dates the track today where
+  it has no day. A live track has Take down, Remove track and Featured or Not featured in a button of its
+  own, with Open in music beneath them; Undo puts back both.
 - **An artist's** and **a genre's page** hold their name, their place among the others, an artist's
   words, and their tracks. The place is typed there, or a row is dragged by its grip in the list of them, or
-  moved with the arrow keys. A genre is only how listeners browse; it says nothing of how a track is made.
+  moved with the arrow keys. A genre is only how listeners browse.
   It names how a track sounds. When it is for (a time of day) and what it is about (scripture, a story) are
   not genres: a track has one, and those cut across them all.
 
-A voice or words asked for in the Line are followed however the track stood, and the track is then
-sung. A voice someone chose (`music_pieces.voice`: `female`, `male` or `both`) is the only one the score is
-written for: a sung part that names another is written again, and the recording is asked for that voice and
-refused the other. On Auto the score chooses, and says which. Another voice over a take records every sung
-part again. Lyrics a person gave are held to (`music_pieces.words`): a score that leaves out, changes, moves or
-adds a line is written again, and never recorded. A line may return, unless the lyrics were just changed by
-hand: those are sung as they now are, whatever else is asked beside them, and the lines taken out are kept
-from Claude and refused if they come back. Only a request about lyrics no one has just changed may alter
-them. A score written, or one put back, brings its own lyrics, so those of an earlier draft are never sung
-again. A line in brackets ("[Chorus]")
-names a part and is not sung. A preset's samples are instrumental, and a track in it is sung wherever it
-has lyrics: the score says what voice belongs to that sound.
-
 Removing a track asks first, and takes a live one down with it. Recordings and covers listeners were given stay in the bucket;
-nothing sweeps the music bucket yet. Takes never made live go with the track. An artist is removed once no track credits
+nothing sweeps the music bucket yet. Recordings an earlier studio made of a track go with it. An artist is removed once no track credits
 them; removing a genre leaves its tracks with none. An address is made from a name once and kept
 through a rename.
 
-### How a track is made
+### How a cover is drawn
 
-The page says preset; the code and the tables say sound (`music_sounds`).
+The `ai` service draws covers (`packages/db/supabase/functions/ai/covers.ts`) from the queue `music_jobs`,
+wherever `OPENAI_API_KEY` is set; after two minutes with nothing running, the page says the service may not
+be running. Claude chooses a fresh scene from the title, the lyrics and the editor's note, unlike those
+drawn lately, and OpenAI draws one high quality 1024 by 1024 JPEG. What Claude writes is held to a month's
+dollars (`music_studio`, $20), held as a job is claimed. No page shows or changes that limit; a developer
+changes it with `save_music_studio`. A track removed still counts, since it was paid for.
 
-The `ai` service runs the queue (`music_jobs`) wherever `ELEVENLABS_API_KEY` is
-set; without the key a track says it waits, and after two minutes that the studio may not be running. The jobs: `read` fills in what the line left open,
-`score` writes a plan of sections and asks for nothing after it, since a person reads it first, `take` records it with ElevenLabs and measures how loud it is,
-`cover` uses OpenAI to draw a square photograph, `sound` drafts a sound's traits and asks for two
-samples, `sample` makes one, and `hear` has ElevenLabs listen to a recording brought to a sound and
-asks for the draft. Two recordings at most are made at once. ElevenLabs limits recordings and OpenAI limits covers. What Claude writes for them is held to a
-month's dollars (`music_studio`, $20), held as a job is claimed. No page shows or changes that limit;
-a developer changes it with `save_music_studio`. A track removed still counts, since it was paid for.
-
-Minutes at Auto sets no length (`music_pieces.seconds` is null): the score settles it, 30 to 600
-seconds, by the length the line asks for, else by its words, its verses and three minutes
-as the usual. Written again, it stays near the length it has unless the change asks otherwise. A length someone
-picks is held to within a tenth.
-
-A piece with no sound is Freestyle (`FREESTYLE` in `score.ts`): its score is written from the line word
-for word, with nothing wanted, refused or held to a model
-track, and what came of earlier takes is its own track's alone. Reading a line never picks a sound.
-
-A section is sent with its own directions, the preset's first two traits (`CORE` in `score.ts`), and what
-the preset refuses. The preset's other traits are a palette the score brings in and takes out, and something
-refused that a section names, by Claude or by a person in the draft, is let in there. Each section says first
-what is new in it, and a sung piece has sections for the instruments alone.
-
-A take may be recorded from another (`music_jobs.take_id`, kept as `music_takes.from_take`): `changedParts`,
-which the page and the service share, compares the two scores part by part, and `revisePlan` in
-`score.ts` keeps every part that is the same from ElevenLabs' stored copy, unchanged. An instrumental part given words, or another length, over the same direction is made again held closely to how it was
-played (`condition_strength` high, thirty seconds of it at most), so its music stays close and is not identical. A part
-that sang other words, one asked for again as it is written (`again` in its section) and one with another direction are
-made from their direction alone: held to the recording, they would sing it again as it was, old words included. One
-whose start is right keeps it (`kept`, its seconds and the lines sung in them): that much is the recording, and only
-the rest is made, in the same order. A part may
-follow another (`follows`, that part's place): it is held to that one's recording at medium strength, thirty seconds
-of it at most, since a rhythm described in words came back as another rhythm. The stretches are never joined by us: ElevenLabs plays a track as one
-piece, so what is new follows the rest of it. Another key, tempo or number of parts is another piece and
-is recorded whole. The month's seconds count the whole length either way.
-
-A sample is half a minute of the sound in a piece of its own (`sampleOf` in `score.ts`): its melody,
-opening, home note, tempo and the trait said first are drawn at random, since samples asked for in the
-same words come out alike. It is instrumental, and is conditioned on no other. Those kept are the
-sound's variants. As a track's music is claimed, `vary_music_piece` gives it the kept sample the
-sound's other tracks have used least. The track is conditioned on its sample at low strength, from its fullest half minute, and its
-score is told what the sound's other tracks are, so it takes another key, pace, lead and way in. It
-keeps its sample when it is made again, unless the sample is let go or the preset is changed.
-
-A draft reads what was kept, let go, brought and asked to change (`learnedOf` in `runner.ts`). A sound
-with nothing kept holds its tracks by its words alone, and its tile plays its latest sample. This is
-not ElevenLabs' own training of a model (its Finetunes), which this does not use. Claude chooses a fresh scene from the title, lyrics, brief, verses and the editor's note. OpenAI draws one high quality 1024 by 1024 JPEG with the service's existing `OPENAI_API_KEY`. A generated cover from the sound's first live track serves as a reference when available.
-
-Whose work a sound follows (`music_sounds.artist` and `work`, and `picture_path`, a file in the
-private `music-takes` bucket) is for the team and for Claude, which
-writes from it what is heard and never who is heard. No name goes further: a draft, a score, a title
-or a brief that holds one is asked for once more and then refused, and `runner.ts` looks through every
-plan for the names before it is sent (`namesIn` in `score.ts`), so traits set by hand are held to it
-too. A name of several words is found in any case; one that is also a plain word, only where it is
-written as a name. ElevenLabs refuses such names as well. The presets the studio starts with are kept
-with the operations files. A score's checks decide what is kept.
-The prompts (`music-read`, `music-score`, `music-sound`, `artwork-subject`, `artwork-look`) are edited on the
-dashboard. A cover's look is `docs/Rules/artwork.md`, Track covers and reciters' pictures.
-
-On the site and in both apps a listener meets such a track as any other: nothing there changed.
-The studio is the site's dashboard alone; the apps have no dashboard.
+The prompts (`artwork-subject`, `artwork-look`) are edited on the dashboard. A cover's look is
+`docs/Rules/artwork.md`, Track covers and reciters' pictures. The apps have no dashboard.
 
 ## What it stores
 
@@ -430,13 +284,13 @@ The studio is the site's dashboard alone; the apps have no dashboard.
   (`original`, `permission`, `licensed`, `public_domain`), rights_note, published, featured
   (only while published). `music_track_artists`: track_id, artist_id, position. Content: rows
   live in production, logged in `content_changes`, and copied down by `pnpm db sync`.
-- The studio, runtime data behind the tracks and never copied down: `music_pieces` (a track's line,
-  sound, verses, voice, words given, length, score and chosen take), `music_takes`, `music_samples` (what a
-  sound is trained on), `music_covers` and `music_jobs`. Its
-  settings are content, logged in `content_changes`: `music_sounds` and `music_studio` (the month's
-  limit on writing). Contributors read them; the site writes through functions that check the role and the
-  grant, and only the service claims and finishes a job. Takes wait in the private `music-takes`
-  bucket, and samples stay in it, so a sound is trained in the database it is used in. `packages/db/scripts/sql/check-music-studio.sql` proves it.
+- `music_covers` (the covers drawn for a track) and `music_jobs` (the queue), runtime data never copied
+  down, and `music_studio` (the month's limit on writing), content. Contributors read them; the site asks
+  through `request_music_job`, and only the service claims and finishes a job.
+- Kept from the music generator removed on 2027-01-01, and read by no page: `music_pieces`, `music_takes`,
+  `music_sounds`, `music_samples`, their functions, and the private `music-takes` bucket, which holds the
+  recordings never made live. The service fails any job but a cover without spending. Removing a track
+  still removes its files there. `packages/db/scripts/sql/check-music-studio.sql` proves them while they stand.
 - `music_favorites`: user_id, track_id. Runtime data, each account's own, never copied down.
 - Guests read artists, genres, published tracks and their credits; contributors read every
   track. Writes go through `save_music_track` (its `artists` replaces the credits in order),
@@ -465,6 +319,9 @@ site's search dock; the site map, whose Music link it makes live; the sitemaps a
 
 ## Decisions
 
+- 2027-01-01: At the owner's request, the experiment that made music from a prompt with ElevenLabs is removed,
+  with its drafts, takes and presets, and a track is only ever uploaded. Covers are still drawn, by OpenAI,
+  and from the title and lyrics alone. The tables and recordings it left are kept until the owner decides on them.
 - 2026-12-28. Draw a cover opens the editor before a paid request. Featured keeps the whole square on all three platforms. New covers use cinematic photography.
 
 - 2026-12-25: At the owner's request, More in the apps' Now Playing offers what a track's row does. iOS had
@@ -485,11 +342,8 @@ site's search dock; the site map, whose Music link it makes live; the sitemaps a
 - 2026-12-23: The owner asked whether a shared track could be played where its link is posted, and that
   nothing be made ahead for it. The first version was a file made by a script for each track and named in a
   column of its row; both are gone.
-- 2026-12-23: Another take recorded the newest score, whichever take was open, so going back to an older one
-  and asking again brought the newer arrangement. It now records the one in view.
-- 2026-12-23: A cover is drawn only when asked for. The first recording had drawn one by itself, and most went
-  with tracks let go. A track also records one request at a time, and a draft of a few parts says that
-  credits go to the whole length.
+- 2026-12-23: A cover is drawn only when asked for. The first recording had drawn one by itself, and most
+  went unused.
 - 2026-12-23: At the owner's request, Music lists every track down the page, last, under a short row of genres
   and one of artists. Tracks and genres had stood in columns that swiped, a grid that hid most of them.
 - 2026-12-23: At the owner's request, a press on the track playing starts it again, on all three platforms. It had paused it.
@@ -497,81 +351,15 @@ site's search dock; the site map, whose Music link it makes live; the sitemaps a
   leads the covers, an empty Line draws nothing there, and a cover not worn can be removed.
 - 2026-12-23: At the owner's request, an artist's place is typed or dragged. First, Earlier, Later and Last took a
   press for every step.
-- 2026-12-22: A rewrite of three parts had to be pasted a field at a time. One paste now fills every part it
-  names, and the text asks for the answer in that shape. Its buttons gave way to the text itself, a view
-  of the sheet beside the cards.
-- 2026-12-22: A second verse rewritten in words alone came back faster and in another rhythm than the first, four
-  times. It can now follow the first one's recording. It is chosen and not assumed, since a chorus should not be
-  played like a verse. How closely it follows is to be judged by ear on the first recording made with it.
-- 2026-12-22: A verse right but for its end had to be sung again whole. A part now keeps its start. Recording
-  only a part and joining it ourselves would spend less, and the owner declined it: the
-  music is made as a whole, so a track's full length is counted however little of it changes.
-- 2026-12-22: Lyrics added to a part were rushed into the length it had. Its length is now changed where it
-  stands, and one that fits the lyrics is offered; it is not set unasked, since a person may mean the pace.
 - 2026-12-22: A renamed track still showed its first name in its address, which had been kept so that links
   shared would hold. The address now goes by the name, and the old one leads to it, so both are true.
-- 2026-12-22: The owner pasted new music into a part and no draft opened. It opened only where there was none
-  before, so a change to a draft already waiting showed nothing. A change on the timeline now always opens it, and the part
-  itself leads back to it. One line of several can be undone alone.
-- 2026-12-22: A part with corrected lyrics still sang the old ones, and could not be recorded again since
-  nothing in it differed. Such a part is no longer held to its old recording, at the cost of a melody that may
-  differ more, and any part can be recorded again as it is written. A request that changed nothing had
-  shown no draft and said nothing; it now drafts the part it meant, or says so.
-- 2026-12-22: A draft changed the music of seven parts when the owner wanted other things changed, and only
-  the whole of it could be let go. A part, or all the music, now goes back to how it was recorded, and
-  where only lyrics or one part were asked about the studio itself holds the rest to the take. At the
-  owner's request a part on the timeline plays alone and shows its lyrics and directions, to change there.
-- 2026-12-22: Lyrics the owner edited came back mixed with the old ones. A note sent beside them lifted the
-  check on what is sung while the old score stood in the request, and lyrics from an earlier draft stayed
-  what the next was held to. Edited lyrics are now the only ones a draft may sing.
-- 2026-12-22: The owner wanted a female voice and got a male one: the score had picked it, and nothing on
-  the page asked. Voice is now a choice, and what is typed about the sound reaches the score as it was said.
-- 2026-12-22: The owner found the draft confusing to read, part by part with lyrics and music mixed. It is
-  now the song under Lyrics and the sound under Music. The sheet had also closed as a change was sent, which
-  looked as if it had been recorded, so it stays open and shows the revised draft.
 - 2026-12-22: At the owner's request a track's menu has a glyph before each choice and Download, on every
   platform, and stands on the dashboard's live tracks too.
-- 2026-12-22: At the owner's request a take can be downloaded, letting one go is in the danger ink, and
-  the acts on a take have a glyph before their words. Those under the title are words alone, but for Open
-  in music.
-- 2026-12-22: The draft moved from the track's page to a sheet, at the owner's request: nine parts of
-  lyrics over the takes were too much to read past. What the studio could not make is said in a toast.
 - 2026-12-22: Six empty genres from an earlier plan of this section were removed, at the owner's request.
   Scripture, Songs to God, Stories and Throughout the day are not sounds, and Beats and Abstract rhythms
   had no track. Shoegaze was added.
-- 2026-12-22: The owner liked a take's instrumentals and wanted other lyrics. Any change had recorded the
-  whole piece again, and one part could be made again only unread, from under the waveform. A change is now
-  always a draft, and records only the parts it touches.
-- 2026-12-22: The owner heard a good take as flat, with no variance or new beats. Every section had been sent
-  all of the preset's traits, a long crescendo among them, and refused drums throughout, so its parts were
-  asked for alike. Two traits now run through a track and the rest move.
-- 2026-12-22: Nothing is recorded, and no cover drawn, before a person has read the draft, at the owner's
-  request: it was unclear whether a prompt would write lyrics, and what it wrote was first met in a
-  finished take. How many takes to make is no longer asked: each is one, and Another take makes the next.
-- 2026-12-22: The owner made a prompt one track always, where a line each had made several and pasted
-  lyrics came out as dozens, and gave lyrics a place of their own beside it (Inspire, Provide lyrics). A
-  track in a preset can now be sung; before, only one in Freestyle could.
-- 2026-12-22: The owner made Add recording the default way to a new track and the prompt an
-  experiment, since most of ElevenLabs' credits are for other work. A prompt now makes one take
-  unless more are asked for; before, two.
-- 2026-12-22: At the owner's request, a preset is an artist whose work a track follows, with a variant
-  for one work where the artist is too broad to follow whole. Its samples are instrumental, a genre no
-  longer says how music is written, and who is followed is never sent or shown to listeners. It
-  replaced presets named for a mood, with voices of their own.
-- 2026-12-22: A preset keeps several samples and its tracks take turns with them, at the owner's
-  request: tracks under one came out near identical. Samples are each asked for in other words, a new
-  score is told what the preset's other tracks are, and a track follows its sample lightly, for the
-  same reason. It is trained by ear on samples that also preview it.
-- 2026-12-22: At the owner's request, a track is as long as it needs unless someone picks its
-  minutes. Before, every one was asked for at three.
-- 2026-12-22: At the owner's request, a track is made in Freestyle unless a preset is pressed. Before,
-  one was chosen for it, and a line that held its name took it.
 - 2026-12-22: At the owner's request, what can be changed on a page of the dashboard says so at
   rest, with a wash and a pencil, and the section's header folds away as a record opens.
-- 2026-12-22: The owner found the first music studio, six tools of tables and forms, too
-  complicated and its ways of making a track scattered. It was replaced before it shipped by one
-  flow on one page, of new primitives other sections can take.
-- 2026-12-22: A new series is made with ElevenLabs beside the present catalog, which stays. Its original covers used the site's painted look.
 - 2026-12-17: At the owner's request, the featured cards at the head of Music stand under the
   title Featured, set as the sections' titles are, on the site and in both apps.
 - 2026-12-17: At the owner's request, the apps' search is a button in the bar whose field stays as

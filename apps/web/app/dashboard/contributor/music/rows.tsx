@@ -17,13 +17,7 @@ export function TrackRows({ title, tracks }: { title: string; tracks: readonly T
             key={t.id}
             href={trackPage(t)}
             picture={
-              <Artwork
-                src={t.artwork}
-                seed={t.id}
-                drawing={t.drawing}
-                glyph={!t.src}
-                making={t.drawn && !t.artwork}
-              />
+              <Artwork src={t.artwork} seed={t.id} glyph={!t.src} making={t.drawn && !t.artwork} />
             }
             title={t.title}
             note={[t.artists.map((a) => a.name).join(", "), t.live ? t.under : t.standing]

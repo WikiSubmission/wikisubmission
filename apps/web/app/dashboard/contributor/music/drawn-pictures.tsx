@@ -24,14 +24,14 @@ export const drawingLine = ({
   drawn: readonly Drawn[];
   /** Whether one is being drawn already. */
   drawing: boolean;
-  /** It has waited so long that the studio may not be running. */
+  /** It has waited so long that the service may not be running. */
   stalled?: boolean;
   onClear: () => void;
   send: (note: string) => Save;
 }): FlowLine => ({
   label: "What the cover should show",
   placeholder: stalled
-    ? "Nothing has started: the studio may not be running."
+    ? "Nothing has started: the service may not be running."
     : drawing
       ? "A cover is being drawn"
       : drawn.length
@@ -66,7 +66,7 @@ export function DrawnPictures({
   worn: string;
   src: string | null;
   /** What it looks like without one. */
-  plain: Pick<ComponentProps<typeof Artwork>, "seed" | "drawing">;
+  plain: Pick<ComponentProps<typeof Artwork>, "seed">;
   folder: string;
   bucket?: string;
   wear: (path: string) => Promise<string | null>;

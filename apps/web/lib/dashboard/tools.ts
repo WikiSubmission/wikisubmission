@@ -373,7 +373,7 @@ export const TOOLS = [
     records: "page",
     title: "Tracks",
     description:
-      "The music on WikiSubmission: make a track from a line, add a recording, hear what is being made, and choose what listeners hear.",
+      "The music on WikiSubmission: add a recording, say who it is by, and choose what listeners hear.",
     tab: "music",
     minimum: "contributor",
   },

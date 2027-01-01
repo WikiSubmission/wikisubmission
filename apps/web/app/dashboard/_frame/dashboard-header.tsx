@@ -15,7 +15,7 @@ export const sectionIntro: Record<TabId, string> = {
   requests: "Review edit requests and suggestions from readers.",
   library: "Find works, organize shelves and review statements from the Library.",
   quran: "Check translation progress and manage recitations.",
-  music: "Manage the music collection and experiment with AI.",
+  music: "Manage the music collection.",
   studio: "Footage, pictures, sound and templates to make things with. Drafts stay off the site.",
   writers: "Review writing assignments and recent activity.",
   notifications: "Check delivery, review announcements and find devices.",

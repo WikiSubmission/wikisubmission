@@ -4,15 +4,14 @@
 // On a plain Deno host the writers run beside the answers (writers/runner.ts): the functions
 // runtime stops a worker between requests, so it never runs them. AI_WRITERS=off keeps them off,
 // as `pnpm db ai:serve` does unless asked, so a local server never spends on the schedule. The
-// music studio (studio/runner.ts) runs there too wherever ELEVENLABS_API_KEY is set, since a person
-// asks for everything it makes.
+// covers of music (covers.ts) are drawn there too wherever OPENAI_API_KEY is set, since a person asks
+// for every one.
 import { env } from "../_shared/env.ts";
 import { warn } from "../_shared/log.ts";
-import { elevenLabsKey } from "./elevenlabs.ts";
+import { coversIn, startCovers } from "./covers.ts";
 import { handle } from "./handler.ts";
 import { BATCH_MS, serviceDb } from "./library/db.ts";
 import { drainOnTerm } from "./serve.ts";
-import { startStudio, studioIn } from "./studio/runner.ts";
 import { jobsIn, startWriters } from "./writers/runner.ts";
 import { todayStore, todayWriter } from "./writers/today.ts";
 
@@ -28,11 +27,11 @@ if (port && env("AI_WRITERS", "optional") !== "off") {
     warn("ai writers: not started", error);
   }
 }
-if (port && elevenLabsKey()) {
+if (port && env("OPENAI_API_KEY", "optional")) {
   try {
-    stops.push(startStudio(studioIn(serviceDb(BATCH_MS))));
+    stops.push(startCovers(coversIn(serviceDb(BATCH_MS))));
   } catch (error) {
-    warn("ai studio: not started", error);
+    warn("ai covers: not started", error);
   }
 }
 drainOnTerm(server, undefined, undefined, { stops });

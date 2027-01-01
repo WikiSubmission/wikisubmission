@@ -21,7 +21,7 @@ test("a credit line joins the last two with an ampersand", () => {
 });
 
 test("a recording is saved under its track's name", () => {
-  const at = "http://localhost:54321/storage/v1/object/sign/music-takes/a/00.mp3?token=t";
+  const at = "http://localhost:54321/storage/v1/object/sign/music/a/00.mp3?token=t";
   const saved = new URL(saveHref(at, 'Who/What: "God"?'));
   assert.equal(saved.searchParams.get("download"), "Who What God .mp3".replace(" .", "."));
   assert.equal(saved.searchParams.get("token"), "t");

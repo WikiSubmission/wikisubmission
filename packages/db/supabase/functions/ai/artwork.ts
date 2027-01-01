@@ -9,41 +9,22 @@ export interface Picture {
   type: string;
 }
 
-export async function paint(
-  { prompt, beside }: { prompt: string; beside?: Picture | null },
-  send = fetch,
-): Promise<Picture> {
-  const headers = new Headers({ authorization: `Bearer ${env("OPENAI_API_KEY")}` });
-  const options = {
-    model: PICTURE_MODEL,
-    prompt,
-    size: "1024x1024",
-    quality: "high",
-    output_format: "jpeg",
-  };
-  let body: BodyInit;
-  if (beside) {
-    const form = new FormData();
-    for (const [key, value] of Object.entries(options)) form.set(key, value);
-    form.set(
-      "image[]",
-      new Blob([new Uint8Array(beside.bytes)], { type: beside.type }),
-      `reference.${beside.type.split("/")[1]}`,
-    );
-    body = form;
-  } else {
-    headers.set("content-type", "application/json");
-    body = JSON.stringify(options);
-  }
-  const response = await send(
-    `https://api.openai.com/v1/images/${beside ? "edits" : "generations"}`,
-    {
-      method: "POST",
-      headers,
-      body,
-      signal: AbortSignal.timeout(300_000),
+export async function paint({ prompt }: { prompt: string }, send = fetch): Promise<Picture> {
+  const response = await send("https://api.openai.com/v1/images/generations", {
+    method: "POST",
+    headers: {
+      authorization: `Bearer ${env("OPENAI_API_KEY")}`,
+      "content-type": "application/json",
     },
-  );
+    body: JSON.stringify({
+      model: PICTURE_MODEL,
+      prompt,
+      size: "1024x1024",
+      quality: "high",
+      output_format: "jpeg",
+    }),
+    signal: AbortSignal.timeout(300_000),
+  });
   if (!response.ok) throw new Error(`OpenAI could not draw the cover (status ${response.status}).`);
   const result = await response.json();
   const image = result.data?.[0]?.b64_json;
@@ -95,19 +76,9 @@ export async function sceneFor(
   return scene.slice(0, 1200);
 }
 
+/** The scene, in the look every cover shares. */
 export const paintScene = (
   scene: string,
-  { look, own, beside }: { look: string; own: string; beside: Picture | null },
+  look: string,
   painter: Painter = paint,
-): Promise<Picture> => {
-  const prompt = [
-    scene,
-    look,
-    own && `Use these details only where they fit the film's colors and lighting: ${own}`,
-    beside &&
-      "Keep the same person's face if the reference shows the chosen character. Change the setting, action, clothing and camera angle. Ignore any illustrated style.",
-  ]
-    .filter(Boolean)
-    .join("\n\n");
-  return painter({ prompt, beside });
-};
+): Promise<Picture> => painter({ prompt: [scene, look].filter(Boolean).join("\n\n") });

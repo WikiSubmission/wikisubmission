@@ -12,7 +12,6 @@ export * from "./notifications.ts";
 export * from "./packs.ts";
 export * from "./practices.ts";
 export * from "./prompts.ts";
-export * from "./score.ts";
 export * from "./search.ts";
 export * from "./shelves.ts";
 export * from "./slug.ts";

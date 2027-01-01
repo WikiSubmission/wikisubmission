@@ -14,8 +14,6 @@ import { type Coded, justMade } from "./coded.ts";
 const ID = "0192a3b4-c5d6-7e8f-9a0b-1c2d3e4f5a6b";
 const LINKS: Array<[string, (record: Coded) => string]> = [
   ["music_tracks", music.trackPage],
-  ["music_sounds", music.soundPage],
-  ["music_sounds", music.trackIn],
   ["music_artists", music.artistPage],
   ["music_genres", music.genrePage],
   ["library_works", library.workHref],

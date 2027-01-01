@@ -8,11 +8,9 @@ export type CodedTable = {
 
 /** Where in the dashboard each kind of record is named, by the part of its address before it. */
 const PLACES: ReadonlyArray<readonly [RegExp, CodedTable]> = [
-  [/^contributor\/music\/sounds\/$/, "music_sounds"],
   [/^contributor\/music\/artists\/$/, "music_artists"],
   [/^contributor\/music\/genres\/$/, "music_genres"],
   [/^contributor\/music\/$/, "music_tracks"],
-  [/^contributor\/music\?sound=$/, "music_sounds"],
   [/^contributor\/library\/positions\/$/, "ai_positions"],
   [/^contributor\/library\/shelves\/topics\/$/, "library_topics"],
   [/^contributor\/library\/shelves\/authors\/$/, "library_authors"],

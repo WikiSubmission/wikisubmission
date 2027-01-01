@@ -118,9 +118,8 @@ Track covers are photographs. The rule against faces for illustrations does not 
 
 - **The scene** comes from the title, lyrics and direction. Show trust in God through a candid moment in an adult's life. Vary the place, gesture and camera angle. Never depict God, a messenger, a prophet or an angel.
 - **The photograph** fills the square. Warm light catches the person against deep blue shadows. Keep the face and gesture above the title area. No lettering, logos or borders. Keep the whole frame in Featured on the site and both apps.
-- **The prompts** are editable on the dashboard. `artwork-subject` guides Claude and `artwork-look` guides OpenAI. A generated cover from the sound's first live track can guide the person's appearance. The request lives in `packages/db/supabase/functions/ai/artwork.ts`.
-- **Without a picture** a track wears its sound's line drawing (`Artwork`'s `drawing`) on the
-  dashboard and the usual stand-in for listeners. A cover is never needed to go live.
+- **The prompts** are editable on the dashboard. `artwork-subject` guides Claude and `artwork-look` guides OpenAI. The request lives in `packages/db/supabase/functions/ai/artwork.ts`.
+- **Without a picture** a track wears the usual stand-in. A cover is never needed to go live.
 - **A reciter's picture** comes from the dashboard's portrait builder. A cut paper profile faces
   right, with widening arcs from the mouth. Keep the face blank, the shoulders in view and the
   ground all the way to the edge. Vary the brow, nose, lips and chin along the outline, keeping

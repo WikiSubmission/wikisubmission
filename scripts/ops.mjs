@@ -11,7 +11,6 @@ const COMMANDS = {
   secrets: "deployment/scripts/secrets.mjs",
   "auth:apple-secret": "deployment/scripts/apple-secret.mjs",
   "restore:drill": "deployment/scripts/restore-drill.mjs",
-  "release:export": "deployment/release/export.mjs",
 };
 
 const [name, ...rest] = process.argv.slice(2);

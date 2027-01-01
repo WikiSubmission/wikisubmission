@@ -29,8 +29,7 @@
     "icons": "node scripts/icons.mjs",
     "prepare": "git rev-parse --git-dir >/dev/null 2>&1 && git config core.hooksPath .githooks || true",
     "notify:keys": "node scripts/notify-keys.mjs",
-    "secrets": "node scripts/ops.mjs secrets",
-    "release:export": "node scripts/ops.mjs release:export"
+    "secrets": "node scripts/ops.mjs secrets"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.10",

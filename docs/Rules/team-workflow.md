@@ -1,14 +1,24 @@
 # How the product changes
 
-Most changes are made in the owner's local checkout and land on `main` directly. Team sessions,
+Most changes are made in the owner's local checkout: small ones directly on `main`, larger ones
+on a branch. Team sessions,
 including every cloud session, and outside contributions go through a pull request. The agent's
 instructions for both are in `AGENTS.md`.
 
 ## In the owner's checkout
 
-Work and commit directly on `main`, after `pnpm check` passes. Create a branch or open a pull
-request only when the owner asks, and push only when the owner says so. No approval is waited for
-beyond what the owner asks for in the session.
+The size of the change decides where it is made:
+
+- **On `main`:** a fix, a correction to copy or documents, or a small change to something that
+  exists.
+- **On a new branch:** a major change, a new feature, or an experiment that may be discarded. The
+  branch gets a worktree of its own under `.claude/worktrees`, since switching branches in the
+  shared checkout would move every other session with it. It is merged into `main` when the owner
+  says so, and the worktree is removed after.
+
+When it is unclear which a request is, ask before the first edit. `pnpm check` passes before a
+commit on either. Open a pull request only when the owner asks, and push only when the owner says
+so.
 
 Several sessions often share this checkout, its local database and port 3000:
 

@@ -197,8 +197,10 @@ The corrections made most often, in every kind of session:
 
 ## Sessions
 
-In the owner's local checkout, work and commit directly on `main` by default. Create a branch
-or open a pull request only when the owner asks. Run `pnpm check` before committing and keep
+In the owner's local checkout, fixes and small changes are committed directly on `main`. A major
+change, a new feature or an experiment gets a new branch, in a worktree of its own so the shared
+checkout stays on `main`, and is merged when the owner says so. When unsure which it is, ask
+before the first edit. Open a pull request only when the owner asks. Run `pnpm check` before committing and keep
 unrelated changes out of the commit. Several sessions may share the checkout: read `git status`
 first, leave changes you did not make, and commit by explicit path.
 

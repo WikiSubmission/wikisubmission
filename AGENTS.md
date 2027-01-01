@@ -199,7 +199,8 @@ The corrections made most often, in every kind of session:
 
 In the owner's local checkout, work and commit directly on `main` by default. Create a branch
 or open a pull request only when the owner asks. Run `pnpm check` before committing and keep
-unrelated changes out of the commit.
+unrelated changes out of the commit. Several sessions may share the checkout: read `git status`
+first, leave changes you did not make, and commit by explicit path.
 
 All other checkouts and every cloud session follow the team workflow
 (`docs/Rules/team-workflow.md`). The following rules apply only to team sessions.

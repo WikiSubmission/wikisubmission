@@ -26,8 +26,9 @@ checks you ran. Open an issue first for proposals that change a public interface
 
 ## Naming and boundaries
 
-The project is prelaunch. Internal renames update every caller in one change; retired names are
-removed once unused. Keep the content and development data unless the change needs to remove it.
+Both apps are public, so a table, column, RPC or wire value a shipped build reads is not internal
+(`AGENTS.md`, Project stage). Internal renames update every caller in one change; retired names
+are removed once unused. Keep the content and development data unless the change needs to remove it.
 
 - TypeScript files and folders use lowercase names separated by hyphens. React components and
   types use PascalCase; functions and local values use camelCase; fixed constants use UPPER_CASE.

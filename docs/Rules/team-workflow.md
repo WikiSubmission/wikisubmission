@@ -1,15 +1,31 @@
 # How the product changes
 
-In the owner's local checkout, work and commit directly on `main` by default. Create a branch
-or open a pull request only when the owner asks. Run `pnpm check` before committing.
+Most changes are made in the owner's local checkout and land on `main` directly. Team sessions,
+including every cloud session, and outside contributions go through a pull request. The agent's
+instructions for both are in `AGENTS.md`.
 
-The rest of this document covers team sessions, including every cloud session, and outside
-contributions. Each change goes through a pull request, checks and review. The agent's
-instructions are in `AGENTS.md`.
+## In the owner's checkout
+
+Work and commit directly on `main`, after `pnpm check` passes. Create a branch or open a pull
+request only when the owner asks, and push only when the owner says so. No approval is waited for
+beyond what the owner asks for in the session.
+
+Several sessions often share this checkout, its local database and port 3000:
+
+- Read `git status` before touching a file. A change you did not make is another session's:
+  leave it, and never stash, restore or reformat it.
+- Commit by explicit path, never `git add -A` or `git commit -a`, since the index is shared.
+- Use the server and the local stack already running. Say so before `pnpm db reset`, which
+  empties the database under every session.
+- The hooks check the working tree, so another session's unfinished file can fail your commit.
+  Wait or ask; never skip the hook.
+
+The sections from here to the last cover team sessions and outside contributions, except where
+they name the owner's checkout.
 
 ## Where to ask
 
-Every route is an agent on the asking person's own seat, reading `AGENTS.md`, running
+Every team route is an agent on the asking person's own seat, reading `AGENTS.md`, running
 `scripts/agent-setup.sh` in the cloud and ending in a pull request:
 
 - a cloud session on this repository at `claude.ai/code`, on a Claude Team seat;
@@ -59,7 +75,7 @@ An agent may still change a guarded path when the request needs it. The pull req
 so in its first line, and only the owner's approval lands it. To propose a new rule, ask an agent
 for it like any other change.
 
-Production is not reachable from a session at all. Its configuration, its secrets and the
+Production is not reachable from a team session at all. Its configuration, its secrets and the
 commands that reach it live apart from this repository, and the commands that need them
 (`scripts/ops.mjs`) do nothing without them. Content stays edited on the dashboard, by the people
 whose role allows it.
@@ -83,13 +99,13 @@ reviews its own diff before it asks for approval and lists what it found and fix
 - **Schema.** A migration is applied to production before its pull request merges, since the
   site's build reads the database. Only the owner can do that, so only the owner merges one.
 
-## Two requests at once
+## Two team requests at once
 
-Each session has its own clone and branch, so sessions never share a working tree. Before it
-starts, an agent lists the open pull requests (`gh pr list`) and reads any that touch the same
-feature; it builds on that branch or waits, and says which. A pull request behind `main` is
-rebased by its own session. A migration's version is the time it was written, and two open pull
-requests never share one.
+Each team session has its own clone and branch. Before it starts, its agent lists the open pull
+requests (`gh pr list`) and reads any that touch the same feature; it builds on that branch or
+waits, and says which. A pull request that conflicts with `main` is brought up to date by its
+own session. A migration's version is the time it was written, and no two migrations share one,
+in the owner's checkout or in a pull request.
 
 ## When a provider is unavailable
 
@@ -97,10 +113,11 @@ The gates are GitHub's, not an agent's: the `check` and `pull-request` workflows
 owners, the ruleset and the pre-push hook hold for any author, and the rules are plain documents
 in git. When one route is down, slow or at its limit, the request goes to another; any other
 coding agent that reads `AGENTS.md` works too, and so does a person at a terminal, since
-`pnpm bootstrap`, `pnpm dev` and `pnpm check` need no AI at all. Every route lands through the same pull request,
-checks and approval rules. Nothing here waits on one provider.
+`pnpm bootstrap`, `pnpm dev` and `pnpm check` need no AI at all. Every team route lands through the same
+pull request, checks and approval rules. Nothing here waits on one provider.
 
 ## Decisions
 
 A feature document's Decisions say what was decided and why, dated, newest first, and name no
-one: the pull request records who asked and who approved.
+one: git history records who made the change, and a pull request, where there was one, who asked
+and who approved.
